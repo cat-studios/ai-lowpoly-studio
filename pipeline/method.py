@@ -35,6 +35,38 @@ CASE_RULES = (SOLO + "This is a mystery told as a story people tell ('they say..
               "happened to a real person, never as a fact, no 'based on a true story', no source. Invent your own names and "
               "places: use none of the names in the title or the angle. Quiet and eerie: she doesn't joke, no gore, nothing "
               "explicit, everyone is an adult. The ending stays open or ends on one last scare. " + story_editor.OPEN_END)
+# a claim (case_file.kind_of) ends on a question case_file.signs_of can read, for its two answer signs
+CLAIM_RULE = ("The last two lines are two separate lines. The line before the last is her verdict: one plain sentence that answers the "
+              "title's question so nobody can mistake it, and it is true to what is known (when nothing is known: her own "
+              "guess, and it sounds like one). The very last line is one single sentence, a question that asks the viewer "
+              "whether they believed it before this video, and it ends with the exact words \"yes or no?\". No other words in that line.")
+YES_NO = re.compile(r"(?i)\byes or no\W*$")            # ... that question at a line's end
+
+
+def claim_rule(title):
+    """CLAIM_RULE, or "" for a title that offers its own answers ("Is a tomato a fruit or a vegetable?": no yes or no)."""
+    import case_file
+    return "" if re.search(r"(?i)\bor\b(?! not\b)", case_file.PAIRS.sub("", str(title or ""))) else CLAIM_RULE
+
+
+def asks(lines):
+    """Do these lines end on CLAIM_RULE's question, one that yes or no answers ("Why are they yellow, yes or no?" isn't)?"""
+    return bool(lines and YES_NO.search(lines[-1]) and not re.search(r"(?i)\b(?:why|how|which|who|where|when)\b[^.!?]*\W*$", lines[-1]))
+
+
+def own_question(lines):
+    """A claim's last question on a line of its own: a verdict written in front of it gets the line before ("It isn't so.
+    Did you believe it, yes or no?" is two lines), and only the last line asks it. No question there: as they are."""
+    if not lines or not YES_NO.search(lines[-1]):
+        return lines
+    head, said = re.match(r"^((?:\[[^\]]*\]\s*)*)(.*)$", lines[-1], re.S).groups()
+    parts = re.split(r"(?<=[.!?\u2026])\s+", said)
+    if len(parts) > 1 and len(parts[-1].split()) < 5:       # ("Did you know? Yes or no?" stays together)
+        parts[-2:] = [" ".join(parts[-2:])]
+    before = lines[:-2] + [ln for ln in lines[-2:-1] if not YES_NO.search(ln)]          # (Make it better: a second one)
+    return before + ([head + " ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else lines[-1:])
+
+
 # a list title: "Top 25 snacks", "7 signs your cat ...", "The 3 worst naps" - a count (2 or more) and a list word or a
 # superlative; a number
 # in a name ("12 Angry Men", "3 Body Problem", "Three Little Pigs retold") is the AI's to judge

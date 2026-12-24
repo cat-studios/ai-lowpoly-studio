@@ -8,6 +8,7 @@ import grounded
 import llm
 import llm_lines as LL
 import llm_writer as LW
+import method
 import story_editor
 
 # igreply.cta_line: "Comment VOLCANO and I'll send you the wallpaper!" (brackets / "Name:" in front are fine)
@@ -217,4 +218,4 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     if source:
         who = " ".join(_split(ln, {name.lower()})[1] for ln in lines)               # who talks in the script already
         out, _ = grounded.fix(url, model, out, source, log, title, LW._people(character, others, f"{asked} {who}"))
-    return out + keyword
+    return (method.own_question(out) if method.CLAIM_RULE in rules else out) + keyword

@@ -243,6 +243,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     others: co-stars ([{"name"}]) - each beat names who says it and they get about half the lines (the plan was one
     character's, so a co-star never spoke: production Duo vibe test, 2026-12-03)."""
     import grounded
+    import method
     n = int(lines)
     names = [str(o.get("name")) for o in (others or []) if isinstance(o, dict) and o.get("name")]
     me = character.get("name") or "the character"
@@ -274,6 +275,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     user = (f"Title: {title}\nCharacter: {character.get('name') or 'the character'}. "
             f"{str(character.get('about') or '')[:300]} {bits_note(character)}\nTone: {tone}\n"
             + (f"Notes for this kind of video: {extra[:900]}\n" if extra else "")
+            + (f"{method.CLAIM_RULE}\n" if method.CLAIM_RULE in extra[900 - len(method.CLAIM_RULE) + 1:] else "")     # (cut off above)
             + grounded.note(facts, "Background facts (true, from Wikipedia)"))
     r = None
     for t in range(2):          # the local model left "beats" out of the visual plan 2 times in 3 (2026-12-04)
@@ -599,11 +601,13 @@ def score_script(lines, bad, title, beats=(), want=6):
     return sc
 
 
-def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3, game="", notes="", guess=False):
+def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3, game="", notes="", guess=False,
+                  claim=False):
     """The checking pass: only the lines that are wrong (a false fact, off the topic, not following from the line
     before, unclear, broken English, a joke used twice) get a better line; good lines stay exactly as they are.
-    (polish_script rewrote every line, and the small model made good lines worse as often as better.)"""
+    (polish_script rewrote every line, and the small model made good lines worse as often as better.) claim: the last line stays method.CLAIM_RULE's question."""
     import grounded
+    import method
     if not lines:
         return lines, 0
     heads, texts = [], []
@@ -649,7 +653,7 @@ def review_script(url, model, title, lines, tone="funny", facts="", beats=(), te
         if not (0 <= i < len(lines)) or not nw or len(nw.split()) > 18 or "[" in nw:
             continue
         lost = set(re.findall(r"\+[a-z0-9_]+", texts[i])) - set(re.findall(r"\+[a-z0-9_]+", nw))
-        if lost:
+        if lost or claim and i == len(lines) - 1 and method.asks(texts) and not method.asks([nw]):
             continue
         out[i] = heads[i] + nw
         n_fixed += 1
@@ -868,6 +872,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     check: the source's whole text, for grounded.fix (None = not checked).
     example_kind: whose example scripts it is shown (a method video: its shape), else the kind's."""
     import grounded
+    import method
     import story_editor as SE
     import templates
     chain = bool(templates.wants_game(kind)) if kind else True       # a Top 5's entries don't follow from each other
@@ -896,6 +901,9 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
     bare = ("walk_off",) if "[walk_off]" in tools else ()       # (a method fake-out's)
     outs = [_draft(url, model, system, user, tp, lines, others, character, bare)[0] for tp in temps]
+    claim = method.CLAIM_RULE in extra
+    if claim:                                  # one that forgot its last question only wins when they all did
+        outs = [d for d in outs if method.asks(d)] or outs
     talk = [d for d in outs if len(d) >= max(3, int(lines * 0.6)) and not silent(d, others)]
     outs = talk or outs                        # a co-star who was asked for and says nothing isn't in the video
     out = best_draft(url, model, title, outs, lines, log) if len(outs) > 1 else outs[0]
@@ -913,18 +921,19 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
                       f"it and found:\n{notes}\nWrite the whole script again and fix that: keep the lines that work, make "
                       "every line follow from the one before, and end the SAME problem it starts with.",
                       temperature, lines, others, character, bare)[0]
-        return [] if set(silent(new, others)) - set(silent(now, others)) else new      # it lost a co-star's lines
+        return [] if set(silent(new, others)) - set(silent(now, others)) or claim and method.asks(now) and not method.asks(new) \
+            else new                           # it lost a co-star's lines or a claim's question
 
     out, verdict = SE.edit(url, model, title, out, rewrite, chain, log,
                            **({"open_end": True} if SE.OPEN_END in extra else {}))      # (a mystery's: part 6)
     if report is not None and verdict and verdict["weak"]:
         report.update(weak=True, why=SE.notes(verdict))
     out = limit_nya(fix_self_names(first_person(out, character.get("name") or ""), character))
-    out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
+    out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim)), off)
     if scenes != "move":
         out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
     if check is not None:
-        out = drop_repeats(grounded.fix(url, model, out, check, log, title, _people(character, others, extra))[0])
+        out = drop_repeats(grounded.fix(url, model, out, check, log, title, _people(character, others, extra))[0], claim)
     return SE.stage(out, spine["object"], title, log) if spine and spine["object"] else out
 
 
@@ -965,7 +974,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     source_idea: the source is the idea's own page (or one the writer found), not one the user gave: a method story,
     chat or fake-out isn't written from it (as a made-up kind: batch.page_of).
     idea, idea_where: the idea it came from ("topic - angle") and its subreddit: a method story they make a mystery
-    (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra."""
+    (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra; a claim ends on
+    method.CLAIM_RULE's question."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -979,6 +989,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
     shape, own_rules, shape_examples = "", "", ""          # (a method video's examples are its shape's)
+    claim = False                          # (method.CLAIM_RULE is in extra)
     alone = None                           # (a mystery's: whose story it is, told_alone)
     if kind == "method":                   # the method: the script picks its shape, an old kind underneath does the rest
         import case_file
@@ -1006,6 +1017,9 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             else:
                 alone = character
             extra, tone = f"{rules} {extra}", "quiet and eerie"
+        elif case_file.kind_of(title, idea, shape, "stage", idea_where) == "claim":     # (its staging is picked later)
+            extra = f"{extra} {method.claim_rule(title)}".strip()       # at the end: the story plan reads only the first 900 characters
+            claim = method.CLAIM_RULE in extra
         import factcheck
         if source_idea and shape not in factcheck.METHOD_SHAPES:
             source = None
@@ -1037,7 +1051,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
                                     tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
-                                    example_kind=shape_examples), shape, alone)
+                                    example_kind=shape_examples), shape, alone, claim)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     bare = ("walk_off",) if shape == "fakeout" else ()
     plan = None
@@ -1141,7 +1155,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             notes += ("\nThe main character talks about herself as 'she' in line(s) " + ", ".join(str(i + 1) for i in she)
                       + " - she is the one speaking: rewrite them with 'I' / 'my'.")
         out, n_fixed = review_script(url, model, title, out, tone, facts, beats, game=(plan or {}).get("game", ""),
-                                     notes=notes, guess=grounded.GUESS in extra)
+                                     notes=notes, guess=grounded.GUESS in extra, claim=claim)
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
         out, _ = tidy_writer_lines(out, character, bare=bare)
@@ -1155,8 +1169,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
-    out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
-    return _shaped(stay_put(out) if scenes == "stay" else out, shape, alone)
+    out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim)), off)
+    return _shaped(stay_put(out) if scenes == "stay" else out, shape, alone, claim)
 
 
 def told_alone(lines, character):
@@ -1201,15 +1215,17 @@ def told_alone(lines, character):
     return [ln for ln in out if ln.strip()]
 
 
-def _shaped(lines, shape, alone=None):
+def _shaped(lines, shape, alone=None, claim=False):
     """The finished script without bars that never change, in its method shape (shape "" = an old kind: as it is):
     two place changes at most, one status tag a line, an explainer's model only when the studio has one.
-    alone: the character who tells a mystery by herself (told_alone)."""
+    alone: the character who tells a mystery by herself (told_alone). claim: its question gets the last line for itself."""
     lines = drop_flat_bars(out_of_ten(lines))
     if not shape:
         return lines
     import method
     lines = method.one_status(method.cap_places(told_alone(lines, alone) if alone else lines, 2))
+    if claim:
+        lines = method.own_question(lines)
     if shape == "explainer":
         import story_editor
         lines = method.keep_shows(lines, story_editor.in_library)
@@ -1229,16 +1245,17 @@ def stay_put(lines):
     return out
 
 
-def drop_repeats(lines):
+def drop_repeats(lines, claim=False):
     """A line saying what an earlier one said goes (the check's new line repeated its neighbour - "He taps his paw..."
     x2; a rituals video ended on four lines of "Pip, which tiny ritual would you try?", 2026-12-10): 60 % of its words
-    already in one earlier line. The last line may echo the first (the loop ending)."""
+    already in one earlier line. The last line may echo the first (the loop ending), a claim's question (claim) any of them."""
+    import method
     kept, sets = [], []
     for i, ln in enumerate(lines):
         m = _LINE_HEAD.match(ln)
         ws = set(re.findall(r"[a-z']{3,}", (m.group(2) if m else ln).lower())) - {"nya", "and", "the", "you", "that"}
         last = i == len(lines) - 1
-        if ws and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets)):
+        if ws and not (claim and last and method.YES_NO.search(ln)) and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets)):
             continue
         kept.append(ln)
         sets.append(ws)
