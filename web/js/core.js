@@ -119,7 +119,8 @@ function changesOf(old, now) {
 }
 
 /* ------------------------------------------------------------------ jobs */
-function watchJob(job, box, onDone, onGone) {          // onGone: the server doesn't know it any more (a restart)
+// onGone: the server doesn't know it any more (a restart); without it onDone gets the job as failed, with `gone`
+function watchJob(job, box, onDone, onGone) {
   // one status line where the job was started; its log lives in the job panel (the user, 2026-12-08: no little
   // terminal under every button - the panel already shows it)
   box = box || document.createElement("div");      // its page was left: keep following the job, show it nowhere
@@ -130,7 +131,14 @@ function watchJob(job, box, onDone, onGone) {          // onGone: the server doe
   let from = 0;
   const tick = async () => {
     let j;
-    try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch (e) { return onGone && e.status === 404 ? onGone() : setTimeout(tick, 2000); }
+    try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch (e) {
+      if (e.status !== 404) return setTimeout(tick, 2000);
+      st.textContent = "stopped"; st.className = "status failed";
+      line.textContent = "· Stopped by a restart of the studio";
+      if (onGone) return onGone();
+      if (onDone) await onDone({ ...job, status: "failed", stopped: true, gone: true });
+      return toast(`Stopped by a restart of the studio: ${job.title}`, true);
+    }
     from = j.log_len;
     st.textContent = j.status; st.className = `status ${j.status}`;
     line.textContent = "· " + jobLine(j);
@@ -308,8 +316,8 @@ async function drawJobPanel() {
     pre.scrollTop = keepScroll[id] === undefined || keepScroll[id] === "end" ? pre.scrollHeight : keepScroll[id];
     // fetch new log lines for the open job
     try {
-      const j = await api("GET", `/api/jobs/${id}?from=${JOBUI.logFrom[id] || 0}`);
-      if (j.log.length) {
+      const from = JOBUI.logFrom[id] || 0, j = await api("GET", `/api/jobs/${id}?from=${from}`);
+      if (j.log.length && from === (JOBUI.logFrom[id] || 0)) {          // (else another draw brought these lines already)
         JOBUI.logs[id] = (JOBUI.logs[id] || []).concat(j.log).slice(-1500);
         JOBUI.logFrom[id] = j.log_len;
         const cur = $(`#jobpanel .jp-log[data-id="${id}"]`);

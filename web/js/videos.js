@@ -976,7 +976,7 @@ async function editorPage(id, root, preset) {
     }).then(() => draw(m));
   };
   // what saving costs: a re-encode when only sound / text / look changed, else every 3D frame again
-  const baseKey = vtPicture(ep);
+  let baseKey = vtPicture(ep);              // the shots as the last render drew them
   const showCost = (m) => {
     const el = $("#ve-cost", m);
     if (!el) return;
@@ -1111,13 +1111,16 @@ async function editorPage(id, root, preset) {
     state();
     if (savedOld()) toast(savedOld());
     else if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
-    const order = VT.order(), job = await api("POST", "/api/render", { id, fresh_voice: false });
+    const order = VT.order(), sent = vtPicture(ep), job = await api("POST", "/api/render", { id, fresh_voice: false });
     watchJob(job, $("#ve-job", m), async (j) => {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
       if (j.status === "done" && document.body.contains(m) && location.hash.endsWith(encodeURIComponent(id))) {
+        const edited = vtPicture(ep) !== sent;      // while it rendered
         await VZ.fromDisk(id);
+        baseKey = edited ? sent : vtPicture(ep);
         MP.load();
         await VT.reload("", order);         // the new render in the player
+        showCost(m);
         state();
       }
     });

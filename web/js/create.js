@@ -406,7 +406,7 @@ function scriptPanel(o) {
           if (S.check !== run || ep.script !== script) {
             return o.root.isConnected && toast("The script or its source changed during the check, so the result isn't shown.", true);
           }
-          S.facts = j.status === "done" ? j.result : { status: "error", error: "Details shows why", claims: [] };
+          S.facts = j.status === "done" ? j.result : { status: "error", error: j.gone ? "a restart of the studio stopped it, check again" : "Details shows why", claims: [] };
           o.redraw();
         });
       } catch (err) { b.disabled = false; throw err; }

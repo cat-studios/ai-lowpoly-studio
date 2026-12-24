@@ -1155,11 +1155,11 @@ async function examplesEditor(box) {
       list.splice(+b.dataset.del, 1); box.dataset.dirty = 1; draw();
     }));
     $("#ex-add", box).addEventListener("click", () => { list.push({ title: "", kind: "", script: "" }); draw(); });
-    $("#ex-save", box).addEventListener("click", async () => {
+    $("#ex-save", box).addEventListener("click", guard(async () => {
       const got = await api("PUT", "/api/examples", { examples: list });
       list = got.examples; r.mine = true; delete box.dataset.dirty; draw();
       $("#ex-out", box).textContent = `✓ Saved ${list.length} example(s)`;
-    });
+    }));
   };
   draw();
 }
