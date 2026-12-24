@@ -131,7 +131,7 @@ python -m unittest discover tests                 # before every push
 - Scripts are English; `translate_episode` (en, lt) translates lines, title, end card; `line_src` keeps the English.
 
 ## Script brackets (vocabulary in `catalog.py`, parsed by `direct_lines.parse_directions`)
-Every word with examples: README, "Words in brackets". In short:
+Every word with examples: the wiki's Script Brackets page (README has the main ones). In short:
 - `[camera, move, expression, action mark]` at the line's start (166 built-in animations, `[do:word]` for any action), light words,
   weather / effects (`blender_fx.FX`). `Name: ...` = that person speaks. `[@ place]`, `[@ new:<place>]`, `[@ <set id>]` until the next `@`.
 - `[+name verb from_left]` brings someone / something on (verbs of things: `catalog`; people: any animation), styles `ghost` / `shadow`,
