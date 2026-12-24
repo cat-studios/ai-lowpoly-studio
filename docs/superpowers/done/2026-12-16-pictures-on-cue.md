@@ -24,7 +24,7 @@
 - A video still renders with ComfyUI, Ollama and the internet off.
 - Stdlib only on the system Python. No new dependencies. No new outside assets.
 - Files on disk are the user's: nothing is hard-deleted. `assets/visuals/` is gitignored.
-- No video renders or long encodes in dev. Single still frames at 540x960 are fine. Never touch `C:\Users\kat5\ai-lowpoly-studio` or port 8765.
+- No video renders or long encodes in dev. Single still frames at 540x960 are fine. Never touch `%USERPROFILE%\ai-lowpoly-studio` or port 8765.
 - CLAUDE.md stays under 50,000 characters.
 
 ## Decisions (where the spec and the code disagree)

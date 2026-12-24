@@ -15,8 +15,8 @@ developer map: what is true **today**, by topic.
 ## Rules: working with this user
 
 **Development and production**
-- This repo (`C:\Users\kat5\git\ai-lowpoly-studio-dev`, GitHub) is the development copy: ALL code changes, straight on `main`.
-- Production = `C:\Users\kat5\ai-lowpoly-studio`, a clean clone, port **8765** with `--lan`, holding their characters, voices,
+- This repo (`%USERPROFILE%\git\ai-lowpoly-studio-dev`, GitHub) is the development copy: ALL code changes, straight on `main`.
+- Production = `%USERPROFILE%\ai-lowpoly-studio`, a clean clone, port **8765** with `--lan`, holding their characters, voices,
   sets, videos, settings. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> ask the user to update
   (Settings -> Maintenance -> Update the app, or `git pull` + restart) -> test there on :8765.
 - Only the user presses Update / Restart. Never start anything on :8765 from dev.

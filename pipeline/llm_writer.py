@@ -20,7 +20,7 @@ from llm_lines import (  # noqa: F401
     AUDIENCE_RULE, MOVES_NOTE, STATUS_NOTE, is_explicit)
 
 
-# ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
+# ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or the big server").
 # A small model writes much better when it isn't asked to do everything at once: real facts are looked up first
 # (Wikipedia), the story is planned (one short note per line), two drafts are written from the plan and scored in
 # code, and only the lines a checking pass finds weak are rewritten.

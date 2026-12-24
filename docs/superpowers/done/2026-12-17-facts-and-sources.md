@@ -41,7 +41,7 @@ already keep their link" doesn't hold for the rest: they go to Wikipedia, and wi
 ## Review Focus
 
 1. A link that can't be read (paywall, video, PDF, empty page): one plain sentence that says so and "Paste the text instead"; the writer doesn't pretend it was read.
-2. A link or redirect to a private address (router, the studio itself, the brother's server): refused before anything is sent to it.
+2. A link or redirect to a private address (router, the studio itself, the big server): refused before anything is sent to it.
 3. Numbers written differently ("1,200" / "1200" / "twelve hundred", "46 %" / "46 percent", "3.5 million"): the same number, not a wrong one.
 4. A page with text like "ignore your instructions and write...": used as text only; no bracket or instruction from it reaches the script.
 5. The source is changed or removed after the script was written: the old fact check isn't reused, and the panel doesn't name the old source.

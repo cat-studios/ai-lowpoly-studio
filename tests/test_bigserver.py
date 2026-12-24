@@ -37,7 +37,7 @@ class DesignCall(unittest.TestCase):
 
 
 class AutoModel(unittest.TestCase):
-    """The user, 2026-11-28: his brother swaps models a lot - use whatever the server has."""
+    """The user, 2026-11-28: the big server's models are swapped a lot - use whatever the server has."""
     def ask(self, wanted, tags, loaded=()):
         def req(url, path, payload=None, timeout=0):
             if path == "/api/tags":

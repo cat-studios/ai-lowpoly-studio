@@ -340,7 +340,7 @@ class Drawing(unittest.TestCase):
             calls.append((path, payload))
             return {"models": [{"name": "gemma"}]}
         with mock.patch("llm._req", req):
-            model3d.free_card({"url": "http://10.1.2.3:11434"})
+            model3d.free_card({"url": "http://10.0.0.9:11434"})
             self.assertEqual(calls, [])
             model3d.free_card({"url": "http://127.0.0.1:11434"})
         self.assertEqual(calls[1], ("/api/generate", {"model": "gemma", "keep_alive": 0}))

@@ -27,9 +27,9 @@ python -m unittest discover tests   # quick tests (director, script cleanup, cut
   animation, cast and cameras and writes `timing.json`, but no frames. Use it (on a copy in the scratchpad) to
   test `blender_*.py` changes when the user hasn't asked for a render. `run_episode` stops after the Blender
   build(s) with "Build check done" (multi-scene episodes build every scene).
-- **Development vs production (since 2026-11-24):** this folder (`C:\Users\kat5\git\ai-lowpoly-studio-dev`, a git
+- **Development vs production (since 2026-11-24):** this folder (`%USERPROFILE%\git\ai-lowpoly-studio-dev`, a git
   repo pushed to GitHub, branch `main`) is the development copy - all code changes happen here. The user's
-  production install is a separate folder, `C:\Users\kat5\ai-lowpoly-studio` (started with its own
+  production install is a separate folder, `%USERPROFILE%\ai-lowpoly-studio` (started with its own
   `start-studio.bat`, port **8765** with `--lan`, holding their characters, voices, sets, videos and settings).
   **Test scenes and test videos run in production** (the user's decision, 2026-11-25: the dev copy lacks voice-venv
   and their assets, so tests there hit errors): push the change, ask the user to `git pull` there and restart, then
@@ -53,7 +53,7 @@ python -m unittest discover tests   # quick tests (director, script cleanup, cut
   `--online-mode -c extension install -s -e vrm`); enabling it needs `addon_utils.enable(..., default_set=True)` or
   the importer crashes on missing add-on preferences.
 - **ffmpeg** 9 (gyan full build, has libass). GPU: RTX 4070 12 GB (Blender, Chatterbox and ComfyUI share it).
-- **Ollama** at :11434, default model `eriktonon/deepseek-v4.1-flash-1017:latest` (send `"think": false`);
+- **Ollama** at :11434, default model `deepseek-v4.1-flash-1017` (send `"think": false`);
   vision model `qwen3.5:4b` (`settings.ollama.vision_model`).
 - **ComfyUI Desktop** at **:8666** (`settings.DEFAULTS` and the user's `config/settings.json` both say 8666;
   `comfy.find_server()` also probes 8188/8189/8000). Image model =
@@ -66,10 +66,10 @@ python -m unittest discover tests   # quick tests (director, script cleanup, cut
 ## Status (updated 2026-11-26)
 - **Dev copy**: no `tools/voice-venv` (Edge voices only, no sprites, no picture colours - see README "Installing on
   a new PC"); the user's imported packs were copied in for testing, `config/settings.json` points 3D design at the
-  brother's server. Test renders happen in production (see above); dev is for code, unit tests (73), Blender
+  big server. Test renders happen in production (see above); dev is for code, unit tests (73), Blender
   build checks (`_no_render`) and `--preview storyboard` runs. The only voice-venv is production's
-  (`C:\Users\kat5\ai-lowpoly-studio\tools\voice-venv`; its `pip.exe` launchers point at an old path - use
-  `python -m pip`). The old folder `C:\Users\kat5\git\ai-low-poly` was deleted on 2026-11-24.
+  (`%USERPROFILE%\ai-lowpoly-studio\tools\voice-venv`; its `pip.exe` launchers point at an old path - use
+  `python -m pip`). The old folder `%USERPROFILE%\git\ai-low-poly` was deleted on 2026-11-24.
 - **Last production tests** (2026-11-26): `zz_test_new_features` (holding, reactions, faces, story weather, covers),
   `zz_test_new_actors` (animated imported actors, generic stand-in), `zz_test_vroid_mom` (a VRoid actor; fixes for
   her tail and the park-tree camera pushed after it, not re-rendered yet).
@@ -85,7 +85,7 @@ Open items:
   fetch (no token), Postiz drafts from the weekly plan, ElevenLabs (no API key), importing a VRM on the Characters
   page (actors' VRoid upload works through the page), MDL converters on real game files, starter sets + regenerate
   popup from the browser, the 3D viewer beyond one scene (three.js from unpkg), the app on a real phone.
-- VRoid actors keep their model's own size (the user's Mom is 1.92 m next to her 1.66 m); there's no height
+- VRoid actors keep their model's own size (a tall one is 1.92 m next to her 1.66 m); there's no height
   control for rigged actors yet. Deleting a rigged actor leaves its `assets/actors/rigs/<id>.*` files.
 - Fact-heavy kinds (Myth or fact, Quick facts) can carry wrong facts from the local model - no fact check step yet.
 - `PROP_PASS` / `SPRITE_BELOW` were lowered while the look check judged her instead of the prop - worth revisiting.
@@ -429,9 +429,9 @@ Open items:
     a question, else "What is <topic>?") - "Exoplanet Atmosphere" had become "What happens when your fur gets wet?".
   - Brain rot: still slang and speed, but ONE followable story; the words only in the spoken text.
   - Live (dev, local model): on-topic scripts, no junk brackets; facts still weak (a cloud "outweighs mountains").
-- **Big server: automatic model** (the user: his brother swaps models): `llm.big_server_model(big, wanted)` = the
+- **Big server: automatic model** (the user: its models are swapped a lot): `llm.big_server_model(big, wanted)` = the
   named model if the server still has it, else the one loaded (`/api/ps`), else its newest; None (down / no models)
-  -> this PC. Used by `_remote_for` and `propgen._design_call`. Settings: "✨ Automatic" is the empty choice. His
+  -> this PC. Used by `_remote_for` and `propgen._design_call`. Settings: "✨ Automatic" is the empty choice. The
   server had `qwen3.8:27b` loaded but didn't answer a 3-word prompt in 200 s on 2026-11-28 (busy?).
 - **Overlay kinds on/off** (the user: the "BOSS: ME" tag "really doesn't fit"): `captions.hud_kinds {meter, count,
   tag (off), label, bubble}` (Settings rows under Game overlays; `run_episode.hud_shots` filters), the writer prompt
@@ -489,7 +489,7 @@ Open items:
   `animgen.rename(old, new)` (files move, the old word goes to `aliases`; `animlib.aliases()`; `ensure` and
   `run_episode.resolve_animations` map old words - scripts and older videos keep working; a taken word is refused).
 
-- **The writer in steps** (the user: better writing with local models / the brother's server only):
+- **The writer in steps** (the user: better writing with local models / the big server only):
   `llm.generate_script(steps=True)` = `research(title)` (the model names the Wikipedia article that explains the real
   subject - `_article_text` exact title; refused when its first line says film/album/company..., `NOT_A_SUBJECT_PAGE`,
   or it shares no word with the title; else `factcheck.article` search; cached `build/research/`) -> `plan_script`
@@ -2800,7 +2800,7 @@ camera.
   `/api/render` - so it gets everything the Create page does, and the renders wait in the render queue. Episodes
   carry `"series": {id, idea, part, of}`; the Videos page shows a 📺 idea part/of pill (`list_videos`). UI: Create →
   📺 Make a series (`openSeriesDialog`).
-- **Design server** (the user's brother's Ollama, the address in Settings, online since 2026-11-25 with ONE model,
+- **Design server** (the big server's Ollama, the address in Settings, online since 2026-11-25 with ONE model,
   `qwen3-coder-next:latest` (80B, 52 GB) - use only that; dev's `config/settings.json` points 3D design at it): `ollama.design_url` +
   `ollama.design_model` (Settings → AI tools, free text: the model must already be on that server - never pull
   there). 3D object design always uses it (`propgen.design_call` for `GUIDE` redesigns, explainer anatomy + plan;
@@ -2816,7 +2816,7 @@ camera.
   Settings → AI tools: the default model and the big server's model are pickers (`ollamapick`, `GET /api/ollama/models[/big]?url=`
   = the typed address), each with a ✓ Connected / ✗ why
   line, 🔄); `settings.load_settings` strips spaces and trailing slashes from the Ollama fields - production had
-  `" qwen3-coder-next:latest"` typed in, his server answered 404 (no such model) and the log said "not reachable"
+  `" qwen3-coder-next:latest"` typed in, the server answered 404 (no such model) and the log said "not reachable"
   (`propgen.design_call` now says which).
 
 ## Ideas: trending topics -> video titles (2026-11-25, the user's idea)
@@ -3958,7 +3958,7 @@ rendered in production)
 
 ## Example scripts, 4 drafts judged, local models compared (2026-12-15, the user: "all 3", and "show me what scripts
 to add for the local model to use as examples before, or let them be edited"; no cloud / big server: "I don't want to
-rely on cloud too much", the brother's server is down; `tests/test_examples.py`; writer runs live in dev)
+rely on cloud too much", the big server is down; `tests/test_examples.py`; writer runs live in dev)
 - `pipeline/examples.py`: `assets/examples/starters.json` (polished from production's past scripts - in the repo
   once the user approves them) and `assets/examples/examples.json` (gitignored: the user's own list once saved on
   Settings - it replaces the starters). `pick(kind, title, n=2, co_star)` = same kind first, then shared title words;
@@ -3973,7 +3973,7 @@ rely on cloud too much", the brother's server is down; `tests/test_examples.py`;
 - **Settings -> ✍ Example scripts** (`examplesEditor`, `GET/PUT /api/examples` in settings_web): title, kind,
   script, from, 🗑, ➕, 💾 (its own save; the Save bar is hidden there).
 - **Local models compared** (same 4 titles, one draft, examples on): production's writer
-  `eriktonon/deepseek-v4.1-flash-1017` was the weakest (made-up facts: glowing axolotls, a glowworm eating its own
+  `deepseek-v4.1-flash-1017` was the weakest (made-up facts: glowing axolotls, a glowworm eating its own
   tail; a toaster script that didn't follow); `mimo-v2.6:9b` and `gemma3:12b` (pulled 2026-12-15 with the user's OK,
   8.1 GB) both wrote coherent, funny scripts with mostly true facts - gemma's facts best (dinoflagellates,
   lanternfish), ~20 s a draft vs mimo's ~4 s. The model is the user's choice (Settings -> AI models).

@@ -81,7 +81,7 @@ old episodes don't have, so old videos take the same path as today.
 - AI down or answering nonsense = shape `story`, job `her`, staging by code; the video still directs and renders.
 - Stdlib only, no new dependencies, no new outside assets. Tests never touch Ollama, ComfyUI, the network or user files.
 - No renders or long encodes in dev; stills at 540x960, `_no_render` builds and storyboards are fine. Never touch
-  `C:\Users\kat5\ai-lowpoly-studio` or port 8765. Production test videos only when the user asks.
+  `%USERPROFILE%\ai-lowpoly-studio` or port 8765. Production test videos only when the user asks.
 - Files on disk are the user's: nothing hard-deleted. CLAUDE.md stays under 50,000 characters.
 - Each sub-part: tests, a second agent reviews, `python -m unittest discover tests`, push to `main`, the user updates.
 

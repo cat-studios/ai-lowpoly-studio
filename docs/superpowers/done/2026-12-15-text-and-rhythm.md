@@ -23,7 +23,7 @@
 - Comments say why, in plain words, like the surrounding code. Lines up to 120 characters.
 - Python files are LF or CRLF: keep each file's own line endings.
 - Run tests from the repo root: `python -m unittest discover tests` (1007 pass before this plan).
-- Work on `main`; commit per task, do not push. Never touch `C:\Users\kat5\ai-lowpoly-studio` (production).
+- Work on `main`; commit per task, do not push. Never touch `%USERPROFILE%\ai-lowpoly-studio` (production).
 
 ## Review Focus
 

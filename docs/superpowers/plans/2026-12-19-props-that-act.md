@@ -159,7 +159,7 @@ episodes don't have (shot `act`, cast `act`, episode `dress`).
 - Part 4's rules: approvals (`method_ok.json`, 3), Story mode `simple=True`, one camera a line + one drift. Silent
   transitions, dry voices, no music by default (unchanged).
 - Dev: no renders or long encodes (540x960 single-frame stills, `_no_render` builds, storyboards); never touch
-  `C:\Users\kat5\ai-lowpoly-studio` or port 8765. [production] = a real render there, only when the user asks.
+  `%USERPROFILE%\ai-lowpoly-studio` or port 8765. [production] = a real render there, only when the user asks.
 - CLAUDE.md is at 49,993 of 50,000 characters: updates replace text, net zero or shorter.
 - Each sub-part: tests, a second agent reviews, `python -m unittest discover tests`, push to `main`, the user updates.
 
