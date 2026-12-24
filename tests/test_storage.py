@@ -1,9 +1,12 @@
 """Settings -> Free up disk space (web/storage_web.py): what it counts and what its buttons remove.
 python -m unittest discover tests"""
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "web"))
@@ -31,13 +34,54 @@ class Disk(unittest.TestCase):
     def test_sizes(self):
         r = W.report(self.root)
         self.assertEqual({g["key"]: (g["bytes"], g["files"]) for g in r["groups"]},
-                         {"frames": (122, 4), "previous": (20, 1), "trash": (38, 2), "generated": (12, 3), "tts": (40, 1), "videos": (50, 1)})
+                         {"frames": (122, 4), "previous": (20, 1), "posting": (0, 0), "trash": (38, 2), "generated": (12, 3), "tts": (40, 1), "videos": (50, 1)})
         self.assertEqual(r["total"], 282)
         self.assertEqual(W.group(self.root, "trash")["parts"], [{"path": "output/.trash", "bytes": 30, "files": 1},
                                                                  {"path": "sets/.trash", "bytes": 8, "files": 1}])
         self.assertEqual(self.left(), set(FILES))                    # looking removes nothing
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(W.report(empty)["total"], 0)
+
+    def test_the_copies_made_for_posting(self):
+        d = self.root / "build/igpost"
+        for name in ("a.mp4", "previous_a.mp4", "busy.mp4", "notes.json", "sub/deep.mp4"):
+            (d / name).parent.mkdir(exist_ok=True)
+            (d / name).write_bytes(b"x" * 9)
+            os.utime(d / name, (5, 5))
+        (d / "now.mp4").write_bytes(b"x" * 9)                        # just made: its post may still be running
+        g = W.group(self.root, "posting")
+        self.assertEqual((g["bytes"], g["files"], g["action"]), (27, 3, "delete"))
+        rm = W._rm
+
+        def locked(p):
+            if p.name == "busy.mp4":
+                raise PermissionError("in use")
+            rm(p)
+        with mock.patch.object(W, "_rm", locked):
+            self.assertEqual(W.clean(self.root, "posting"), {"ok": True, "freed": 18})
+        self.assertEqual(self.left(), (set(FILES) - {"build/igpost/a.mp4"})
+                         | {f"build/igpost/{n}" for n in ("busy.mp4", "notes.json", "sub/deep.mp4", "now.mp4")})
+
+    @unittest.skipUnless(os.name == "nt", "Windows links")
+    def test_the_copies_are_never_looked_for_through_a_link(self):
+        d = self.root / "build/igpost"
+        (d / "a.mp4").unlink()
+        d.rmdir()
+        os.utime(self.root / "output/a.mp4", (5, 5))
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(d), str(self.root / "output")], check=True, capture_output=True)
+        self.addCleanup(os.rmdir, d)
+        self.assertEqual(W.clean(self.root, "posting")["freed"], 0)
+        self.assertTrue((self.root / "output/a.mp4").exists())
+
+    def test_nothing_goes_while_a_job_is_open(self):
+        os.utime(self.root / "build/igpost/a.mp4", (5, 5))
+        h = mock.Mock()
+        h.body_json.return_value = {"what": "posting"}
+        with self.assertRaisesRegex(ValueError, "1 job"):
+            W.handle(h, "POST", ["clean"], root=self.root, busy=[object()])
+        self.assertEqual(self.left(), set(FILES))
+        W.handle(h, "POST", ["clean"], root=self.root, busy=[])
+        self.assertEqual(self.left(), set(FILES) - {"build/igpost/a.mp4"})
 
     def test_the_buttons(self):
         self.assertEqual(W.clean(self.root, "frames")["freed"], 122)

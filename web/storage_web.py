@@ -3,12 +3,14 @@ Settings -> Free up disk space (mounted by web/server.py under /api/storage).
 
     GET  /api/storage                 -> {"groups": [...], "total": bytes}
     GET  /api/storage/<group>         -> that group alone (the page asks for each, so the quick ones show at once)
-    POST /api/storage/clean {what}    -> what = "frames" | "previous" | "trash" | "generated"
+    POST /api/storage/clean {what}    -> what = "frames" | "previous" | "trash" | "generated" | "posting"
 
 What can be cleaned, and what it costs:
   frames   - render work files in build/<episode>/ (PNG frames, Blender scenes). Deleted for good. Renders make them
              again; until then "Re-apply look only" doesn't work for those videos. Voices, timing and logs stay.
   previous - earlier versions of videos (output/previous/) -> moved to output/.trash (nothing freed until emptied).
+  posting  - the copies igpost.reels_copy makes for Instagram / Facebook (build/igpost/*.mp4). Deleted for good. Every post
+             makes its copy again first, so nothing reads an old one.
   trash    - every .trash folder in the project, emptied for good (the page lists them first).
 The voice cache (build/tts_cache) is shown but never cleaned here: re-rendering an old video would record new takes.
 Refused while a job is queued or running.
@@ -56,6 +58,17 @@ def _sizes(paths):
     return sum(b for b, _ in got), sum(f for _, f in got)
 
 
+def _copies(root):
+    """The copies made for posting, without the last hour's: a post the studio lost sight of (a restart) may still be
+    sending one. Never through a link."""
+    d = root / "build" / "igpost"
+    if d.is_symlink() or d.is_junction() or not d.is_dir():
+        return []
+    with os.scandir(d) as it:
+        return [Path(e.path) for e in it if e.name.lower().endswith(".mp4") and e.is_file(follow_symlinks=False)
+                and e.stat().st_mtime < time.time() - 3600]
+
+
 def _generated(root):
     """Everything the AI made: generated sets (recipe, preview, 3D view, texture folder) and the prop library
     (3D props, sprites, their pictures). Not themes, the hidden list, imported models or anything else."""
@@ -89,6 +102,13 @@ def _previous(root):
     b, f = _size(root / "output" / "previous")
     return {"label": "Earlier versions of videos (output/previous)", "bytes": b, "files": f, "action": "trash",
             "note": "Moved to output/.trash - empty the trash afterwards to free the space."}
+
+
+def _posting(root):
+    b, f = _sizes(_copies(root))
+    return {"label": "Copies made for posting (build/igpost)", "bytes": b, "files": f, "action": "delete",
+            "note": "Copies the studio made to send to Instagram and Facebook. Deleted for good. Your videos stay, and a new post "
+                    "makes its copy again. Copies from the last hour are left alone."}
 
 
 def _trash(root):
@@ -127,7 +147,7 @@ def _videos(root):
             "note": "Remove single videos on the Videos page (they go to the trash)."}
 
 
-GROUPS = {"frames": _frames, "previous": _previous, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
+GROUPS = {"frames": _frames, "previous": _previous, "posting": _posting, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
 
 
 def group(root, key):
@@ -160,7 +180,7 @@ def _rm(p):
 
 def clean(root, what):
     root = Path(root)
-    before = group(root, what)["bytes"] if what in ("frames", "trash") else 0      # (a move to the trash frees nothing)
+    before = group(root, what)["bytes"] if what in ("frames", "trash", "posting") else 0      # (a move to the trash frees nothing)
     if what == "frames":
         for p in _frame_paths(root):
             _rm(p)
@@ -178,6 +198,12 @@ def clean(root, what):
             dst = p.parent / ".trash" / f"cleared-{stamp}"
             dst.mkdir(parents=True, exist_ok=True)
             p.replace(dst / p.name)
+    elif what == "posting":
+        for p in _copies(root):
+            try:
+                _rm(p)
+            except OSError:                         # in use: it stays
+                pass
     elif what == "trash":
         for rel in TRASH_DIRS:
             d = root / rel
