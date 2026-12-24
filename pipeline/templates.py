@@ -6,6 +6,7 @@ A template steers three steps:
 - shots   (autodirect.direct: how often it cuts, walks, moves the camera, wipes)
 Used by the video editor's Script panel (the kind), batches and auto-make (pipeline/batch.py).
 """
+import body_danger
 
 TEMPLATES = {
     "what_if": {
@@ -194,17 +195,16 @@ TEMPLATES = {
         "name": "Cosy explainer",
         "icon": "🎮",
         "about": "An everyday question (is it OK to sleep with your cat? how dirty is your phone?) answered like a "
-                 "cosy life-sim game: a new little place for each point, an HP bar and a risk dial over her head, a "
-                 "magnifying glass full of germs, a silly hat, fast cuts and one-word game captions.",
+                 "cosy life-sim game: a new little place for each point, a magnifying glass full of germs, a silly hat, "
+                 "fast cuts and one-word game captions. When the topic is a danger to her own body (germs, no sleep, "
+                 "too much coffee), an HP bar and a risk dial over her head too.",
         "title_starts": ["Is it safe to", "Is it bad to", "How dirty is your", "What happens if you", "Should you"],
         "title_hint": "an everyday habit or worry about home, pets, food, sleep or cleaning that everyone has wondered "
                       "about",
         "script": ("A cosy life-sim style EXPLAINER of 3-4 points, each with a real fact. Line 1 is the hook and "
-                   "starts with [hat: propeller] [hp: 100] (a silly hat and her HP bar, full). Every point starts in "
+                   "starts with [hat: propeller] (a silly hat). Every point starts in "
                    "its OWN little place: [@ <a cosy place that fits the point: a bedroom, a kitchen, a bathroom, a "
-                   "garden...>]. Show the risk with a dial over her head: [risk: low], [risk: medium] or [risk: high] "
-                   "on the line that says how risky it is, and let the HP bar drop when something bad comes up "
-                   "([hp: 60]) and fill back at the end ([hp: 100]). For tiny things (germs, bacteria, dust mites, "
+                   "garden...>]. For tiny things (germs, bacteria, dust mites, "
                    "cells) put [magnify: germs] (or cells, bugs, atoms, crystals) at the start of that line - she "
                    "holds up a magnifying glass showing them. Short punchy lines (5-12 words). Camera words are "
                    "welcome here: [dutch] (tilted, when something goes wrong), [worms_eye] (from the floor), "
@@ -534,6 +534,25 @@ def extras(tid):
 
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
              "places", "fisheye", "couch", "cams", "topic", "extras", "teaser", "deadpan", "party")   # kept with beats off too
+
+
+# Cosy explainer, only when the topic is a danger to her own body (body_danger.to_her; the user, 2026-12-24: her health bar
+# made no sense in "Is it bad to overwater houseplants?")
+HER_BARS = ("The topic is a danger to her own body, so she has an HP bar and a risk dial over her head: line 1 also has "
+            "[hp: 100] (full). Put [risk: low], [risk: medium] or [risk: high] on the line that says how risky it is, and let "
+            "the HP bar drop when something bad comes up ([hp: 60]) and fill back at the end ([hp: 100]).")
+
+
+def for_writer(tid, title="", idea="", source=""):
+    """(the kind's rules, its on-screen extras) as the writer gets them for this topic. What the script asks for by hand
+    is not decided here: pacing() lets every extra of the kind through."""
+    rules, own = get(tid)["script"], extras(tid)
+    if tid == "cosy_explainer":
+        if body_danger.to_her(title, idea, source):
+            rules = f"{rules} {HER_BARS}"
+        else:
+            own -= {"hp", "gauge"}
+    return rules, own
 
 
 def pacing(tid, beats_on=True):

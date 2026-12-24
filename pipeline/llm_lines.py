@@ -31,6 +31,12 @@ def off_overlays(cfg=None):
         return set()
 
 
+def overlay_kinds(lines):
+    """The on-screen extras a script asks for in its brackets ({"hp", "meter"})."""
+    import overlays
+    return {h["kind"] for ln in lines for b in re.findall(r"\[([^\]]*)\]", ln) for h in overlays.parse(b)[0]}
+
+
 def drop_off_overlays(lines, off):
     """Lines without the bracket parts of switched-off overlay kinds ("[meter: stress 90, happy]" -> "[happy]")."""
     if not off:

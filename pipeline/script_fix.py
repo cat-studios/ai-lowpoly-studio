@@ -57,6 +57,10 @@ CALLED = {"sfx": "sound noise effect", "emote": "emoji", "texts": "text message 
 SAME = 0.6                      # this alike, word for word in order = the same line ("nest" -> "pile")
 
 
+# a note that is about the bars itself ("give her a health bar")
+BARS = re.compile(r"(?i)\b(?:hp|health|risk|gauges?|dials?|bars?)\b")
+
+
 def _word(w):
     """A regex for the word and its other endings: dance -> dancing, pat -> patting, dragon -> dragons."""
     w = w.lower()
@@ -200,6 +204,8 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
         raise ValueError(f"The AI only gave {len(out)} usable lines back (the script has {len(lines)}) - your script is "
                            "unchanged, try again")
     out = keep_brackets(shown, out, note, (name, character.get("id")))
+    if not BARS.search(note):              # an HP bar or risk dial the script never had: the model's own idea
+        out = LL.drop_off_overlays(out, {"hp", "gauge"} - LL.overlay_kinds(lines))
     if asks and not any("[" in ln for ln in out):
         out = _directions(url, model, out, character, log)
         if not any("[" in ln for ln in out):
