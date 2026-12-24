@@ -4,6 +4,7 @@ section headers."""
 import re
 
 import catalog
+import llm_lines as LL
 import visual_plan
 from direct_lines import (  # noqa: F401
     GROUP_WORDS, LIE_ON_WORDS, _says, cast_kind)
@@ -658,7 +659,13 @@ def limit_meters(shots):
         ks = sorted(set(ks))
         if len(ks) <= MAX_METER_STEPS:
             continue
-        keep = {ks[0], ks[len(ks) // 2], ks[-1]}
+        val = {k: next(h["value"] for h in shots[k]["hud"] if isinstance(h, dict) and h.get("kind") == "meter"
+                       and str(h.get("name", "")).lower() == name) for k in ks}
+        mid, off = ks[len(ks) // 2], lambda k: abs(val[k] - val[ks[0]])  # noqa: E731
+        far = max(ks, key=off)
+        if off(far) >= LL.BAR_SEEN > max(off(mid), off(ks[-1])):       # 90 20 90 20 90: the three would all say 90
+            mid = far
+        keep = {ks[0], mid, ks[-1]}
         for k in ks:
             if k in keep:
                 continue

@@ -37,6 +37,55 @@ def overlay_kinds(lines):
     return {h["kind"] for ln in lines for b in re.findall(r"\[([^\]]*)\]", ln) for h in overlays.parse(b)[0]}
 
 
+# the brackets of a bar that shows a value: "[meter: stress 90]", "[hp: 60]", "[risk: high]"
+BAR_KEYS = "meter|battery|hp|health|healthbar|risk|gauge|dial"
+BAR_SEEN = 15          # a change this big (of 100) is seen on the bar
+
+
+IS_BAR = re.compile(rf"(?i)\s*(?:{BAR_KEYS})\s*:")
+
+
+def _bars(lines):
+    """{(kind, whose, name): [its values, in order]} of the meters, HP bars and dials a script writes. Not a battery: a
+    phone battery is a picture of its own."""
+    import overlays
+    got = {}
+    for h in (h for ln in lines for b in re.findall(r"\[([^\]]*)\]", ln) for h in overlays.parse(b)[0]):
+        if h["kind"] in ("meter", "hp", "gauge") and h.get("look") != "battery" and h["value"] is not None:
+            got.setdefault((h["kind"], h.get("who"), h["name"]), []).append(h["value"])
+    return got
+
+
+def out_of_ten(lines):
+    """The AI's "[meter: panic 9]" ... "[meter: panic 2]" = out of 10: a third of the "Talk to you" drafts, and on the bar (of
+    100) 9 % and 2 % look the same. Two values or more and none over 10."""
+    small = {k[2] for k, v in _bars(lines).items() if k[0] == "meter" and max(v) - min(v) >= 2 and max(v) <= 10}
+    if not small:
+        return lines
+
+    def fix(m):
+        name = re.sub(r"[_\s]+", " ", m[2]).strip().upper()[:16]                 # (as overlays.parse names it)
+        return f"{m[1]}{m[2]}{float(m[3]) * 10:g}" if name in small else m[0]
+    return [re.sub(r"(\bmeter\s*:\s*)([^,\]]*?[\s_])(\d+(?:\.\d+)?)(?=\s*[,\]])", fix, ln, flags=re.I) for ln in lines]
+
+
+def drop_flat_bars(lines, was=()):
+    """The AI's script without the bars that never change: half the meters showed one number the whole video (the user,
+    2026-12-24). was: the script it was made from - a bar standing still in there is the user's own and stays."""
+    import overlays
+    flat = {k for k, v in _bars(lines).items() if max(v) - min(v) < BAR_SEEN}
+    flat -= {k for k, v in _bars(was).items() if max(v) - min(v) < BAR_SEEN}
+    if not flat:
+        return lines
+
+    def fix(m):
+        keep = [p for p in _bsplit(m.group(1))
+                if not any((h["kind"], h.get("who"), h.get("name")) in flat and h.get("look") != "battery" for h in overlays.parse(p)[0])]
+        inner = ",".join(keep).strip(" ,")
+        return f"[{inner}]" if inner else ""
+    return [re.sub(r"\s{2,}", " ", re.sub(r"\[([^\]]*)\]", fix, ln)).strip() for ln in lines]
+
+
 def drop_off_overlays(lines, off):
     """Lines without the bracket parts of switched-off overlay kinds ("[meter: stress 90, happy]" -> "[happy]")."""
     if not off:
@@ -80,7 +129,11 @@ def _clean_lines(text, keep=(), main=(), people=True):
     brought = set()                     # +names seen so far
     lines = []
     # some models put the whole script on one line: a new "[directions]" after a sentence starts a new line
-    text = re.sub(r"(?<=[.!?\"'])\s+(?=\[)", "\n", text)
+    # - but "Oh no! [hp: 60]" at a line's end is that line's (alone it was lost: 2026-12-24, half the bars never changed)
+    text = re.sub(rf"(?<=[.!?\"'])\s+(?=\[)(?!(?:\[\s*(?:{BAR_KEYS})\s*:[^\]\n]*\][ \t]*)+$)", "\n", text, flags=re.M | re.I)
+    # "[meter: <calm> 85]": the prompt's marks copied round a real word (the whole line was dropped for them)
+    text = re.sub(rf"\[[^\]\n]*\b(?:{BAR_KEYS})\s*:[^\]\n]*\]", lambda m: re.sub(r"<(?!feeling|lower|number|name)([^<>]+)>", r"\1", m[0]),
+                  text, flags=re.I)
     pending = ""                        # a bare direction line ("+mom enter, angry") waiting for the next line
     for raw in text.splitlines():
         s = raw.strip().strip('"').strip()
@@ -776,7 +829,7 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
 
         def _out(mm):
             s = mm.group(0).strip()
-            if s.startswith("[") and re.match(r"^\[\s*(?:label|count|meter|bubble|sticker|cutaway|cut|show|fire)\s*:",
+            if s.startswith("[") and re.match(rf"^\[\s*(?:label|count|{BAR_KEYS}|bubble|sticker|cutaway|cut|show|fire)\s*:",
                                               s, re.I):
                 moved.append(s[1:-1].strip())             # "[label: Cloud-O-Matic]" mid-line: to the front, not lost
                 if re.match(r"^\[\s*label\s*:", s, re.I) and mm.string[:mm.start()].strip():
@@ -834,6 +887,7 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
             if re.match(r"^(?:I|I'm|I'd|I'll|I've|We|You|Wait|Oh|So|But|And|Now)\b", rest):
                 text2 = rest
             else:
+                carry += [k for k in kept if IS_BAR.match(k)]
                 bad += 1
                 continue
         if name and not label:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
@@ -846,7 +900,7 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
             text2 = ""                                    # "Beach Dude: Beach Dude" - only the name was left
         if not re.search(r"[A-Za-z]{2}", text2):          # nothing left to say: its +cast goes to the next line
             carry += [k for k in kept if k.startswith(("+", "@")) or
-                      re.match(r"^(?:label|count|meter|bubble|sticker|cutaway|show|fire)\s*:", k, re.I)]
+                      re.match(rf"^(?:label|count|{BAR_KEYS}|bubble|sticker|cutaway|show|fire)\s*:", k, re.I)]
             bad += 1
             continue
         kept = carry + kept
@@ -859,6 +913,10 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
         head = f"[{', '.join(uniq)}] " if uniq else ""
         out.append(head + (f"{label}: " if label else "") + text2)
         bad += 1 if changed else 0
+    left = [k for k in carry if IS_BAR.match(k)]
+    if left and out:                                      # a "[hp: 100]" alone under the last line
+        head, said = _BRACKETS.match(out[-1]).groups()
+        out[-1] = f"{head} [{', '.join(left)}] {said}".strip()
     return out, bad
 
 

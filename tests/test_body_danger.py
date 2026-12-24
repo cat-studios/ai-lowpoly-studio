@@ -146,10 +146,12 @@ class ToHer(unittest.TestCase):
 
 class Writer(unittest.TestCase):
     def test_her_bars_only_for_her_own_body(self):
-        rules, extras = templates.for_writer("cosy_explainer", GUM)
+        rules, extras, tools = templates.for_writer("cosy_explainer", GUM)
+        self.assertIn("[hp:]", tools)
         self.assertRegex(rules, r"\[hp: 100\].*\[risk: high\]")
         self.assertEqual(extras, {"hp", "gauge"})
-        rules, extras = templates.for_writer("cosy_explainer", PLANTS)
+        rules, extras, tools = templates.for_writer("cosy_explainer", PLANTS)
+        self.assertEqual(tools, "")
         self.assertNotRegex(rules, BARS)                    # no example left to copy
         self.assertIn("[hat: propeller]", rules)
         self.assertIn("[magnify: germs]", rules)
@@ -159,16 +161,16 @@ class Writer(unittest.TestCase):
         for kind, t in templates.TEMPLATES.items():
             if kind != "cosy_explainer":
                 for title in (GUM, PLANTS):
-                    self.assertEqual(templates.for_writer(kind, title), (t["script"], templates.extras(kind)))
+                    self.assertEqual(templates.for_writer(kind, title), (t["script"], templates.extras(kind), t.get("story_tools") or ""))
         self.assertEqual(templates.for_writer(None, GUM), templates.for_writer(templates.DEFAULT, GUM))
 
     def test_what_the_writer_adds_anyway_goes(self):
         from test_grounded import write
         draft = ["[hat: propeller, hp: 100] Too much water drowns the roots.", "[risk: high] The leaves turn yellow first.",
-                 "[gauge: water 90, sad] Then the soil smells like a swamp.", "My fern forgave me on a Sunday."]
+                 "[gauge: water 90, sad] Then the soil smells like a swamp.", "[hp: 40, risk: low] My fern forgave me on a Sunday."]
         for story in (True, False):
             for title, there in ((PLANTS, False), (GUM, True)):
-                rules, extras = templates.for_writer("cosy_explainer", title)
+                rules, extras, _ = templates.for_writer("cosy_explainer", title)
                 with mock.patch("llm_writer.research", return_value=("", "")):
                     out, sent = write(story, "cosy_explainer", title, draft=draft, extra=rules, extras=extras)
                 (self.assertRegex if there else self.assertNotRegex)("\n".join(out), r"hp: 100")

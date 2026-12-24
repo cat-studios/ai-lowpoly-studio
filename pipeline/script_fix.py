@@ -205,7 +205,7 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
                            "unchanged, try again")
     out = keep_brackets(shown, out, note, (name, character.get("id")))
     if not BARS.search(note):              # an HP bar or risk dial the script never had: the model's own idea
-        out = LL.drop_off_overlays(out, {"hp", "gauge"} - LL.overlay_kinds(lines))
+        out = LL.drop_flat_bars(LL.drop_off_overlays(out, {"hp", "gauge"} - LL.overlay_kinds(lines)), lines)
     if asks and not any("[" in ln for ln in out):
         out = _directions(url, model, out, character, log)
         if not any("[" in ln for ln in out):
