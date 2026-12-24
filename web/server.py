@@ -8,6 +8,7 @@ background job queue; the page polls their logs.
 """
 import contextlib
 import functools
+import gzip
 import importlib
 import ipaddress
 import json
@@ -434,6 +435,17 @@ def idle_loop():
             logs.event(f"IDLE AUTO-MAKE error: {exc.__class__.__name__}: {str(exc)[:200]}")
 
 
+def trace_loop():
+    """The 🔎 Logs page's own files, older than 30 days: at the start, then once a day while the server runs."""
+    import studiotrace
+    while True:
+        try:
+            studiotrace.prune()
+        except Exception as exc:
+            logs.event(f"LOGS: old trace files not cleaned ({exc.__class__.__name__}: {str(exc)[:200]})")
+        time.sleep(86400)
+
+
 def plan_loop():
     """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old). Like auto-make it
     waits while the disk has less than IDLE_MIN_FREE_GB free or no AI answers (the week isn't used up)."""
@@ -697,6 +709,9 @@ AREAS = {
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 
 
+TEXT_FILES = (".js", ".css", ".html", ".svg", ".json", ".webmanifest")      # sent gzipped
+
+
 class ClientGone(ConnectionAbortedError):
     """Our own client hung up before the answer was written. (A plain connection error in a route is a call WE made,
     to Ollama, ComfyUI, Instagram...: a real error.)"""
@@ -789,12 +804,20 @@ class Handler(BaseHTTPRequestHandler):
     # ---- responses
     def send_json(self, data, status=200):
         body = json.dumps(data).encode()
+        small = len(body) > 2000 and self.takes_gzip()
+        if small:
+            body = gzip.compress(body, 5)
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        if small:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def takes_gzip(self):
+        return "gzip" in (self.headers.get("Accept-Encoding") or "")
 
     def fail(self, msg, status=400):
         self.send_json({"error": msg}, status)
@@ -804,9 +827,30 @@ class Handler(BaseHTTPRequestHandler):
         if not path.is_file():
             return self.fail("not found", 404)
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        size = path.stat().st_size
+        st = path.stat()
+        size = st.st_size
         start, end = 0, size - 1
         rng = self.headers.get("Range")
+        # "no-cache" = the browser asks each time; the same file again is answered without sending it. (Not video and
+        # sound: those come in pieces, and a replaced one must never be mixed with the old.)
+        keep = [("Cache-Control", "private, max-age=3600" if cache else "no-cache")]
+        if not ctype.startswith(("video/", "audio/")):
+            tag = f'W/"{st.st_mtime_ns:x}-{size:x}"'
+            keep += [("ETag", tag), ("Vary", "Accept-Encoding")]
+            if tag in (self.headers.get("If-None-Match") or ""):
+                self.send_response(304)
+                for k, v in keep:
+                    self.send_header(k, v)
+                self.end_headers()
+                return
+        if not rng and size > 2000 and path.suffix in TEXT_FILES and self.takes_gzip():
+            body = gzip.compress(path.read_bytes(), 5)
+            self.send_response(200)
+            for k, v in [("Content-Type", ctype), ("Content-Encoding", "gzip"), ("Content-Length", str(len(body))), *keep]:
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+            return
         m = re.match(r"bytes=(\d*)-(\d*)", rng or "")
         if m and (m.group(1) or m.group(2)):
             if m.group(1):
@@ -827,7 +871,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1))
-        self.send_header("Cache-Control", "max-age=3600" if cache else "no-cache")
+        for k, v in keep:
+            self.send_header(k, v)
         self.end_headers()
         try:
             left, small = end - start + 1, b""
@@ -915,6 +960,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[\w.-]+\.(mp4|png|jpg)", name):
                     return self.fail("not found", 404)
                 return self.send_file(OUTPUT / "previous" / name)
+            if method == "GET" and path.startswith("/media/thumb/"):      # the Videos page's small covers
+                import videos_web
+                name = path[len("/media/thumb/"):]
+                if not re.fullmatch(r"[\w.-]+_cover\.jpg", name):
+                    return self.fail("not found", 404)
+                return self.send_file(videos_web.thumb(name), cache=True)      # (its address has the cover's time)
             if method == "GET" and path.startswith("/media/"):
                 name = path[len("/media/"):]
                 if not re.fullmatch(r"[\w.-]+\.(mp4|png|wav|jpg)", name):
@@ -1259,8 +1310,6 @@ def main():
             if attempt == 59:
                 raise
             time.sleep(1)
-    import studiotrace
-    studiotrace.prune()                              # the 🔎 Logs page's own files, older than 30 days
     logs.prune()                                     # server-*.log, older than 90 days
     import update_web
     update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
@@ -1287,6 +1336,9 @@ def main():
         print("  PIN: " + ("on" if current_pin() else "off - anyone on your network can use the app "
                                                      "(set one in Settings -> Phone & network)"))
     threading.Thread(target=plan_loop, daemon=True).start()      # the weekly plan (Settings -> Weekly plan)
+    import videos_web
+    threading.Thread(target=videos_web.warm_up, daemon=True).start()   # the first look at the Videos page
+    threading.Thread(target=trace_loop, daemon=True).start()     # logs/trace, older than 30 days
     threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
     import autoreply_web
     threading.Thread(target=autoreply_web.loop, daemon=True).start()   # Instagram keyword DMs (Settings -> 📸 Instagram)

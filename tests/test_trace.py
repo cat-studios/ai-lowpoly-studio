@@ -53,6 +53,24 @@ class Trace(unittest.TestCase):
         self.assertEqual([e["kind"] for e in ev], ["step"])
         self.assertIn("down", T.read(T.path_for())[0][0]["data"]["error"])
 
+    def test_old_files_go_while_the_server_runs(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
+        import server
+        old, new = T.path_for(job="old"), T.path_for(job="new")
+        naps = []
+
+        def nap(s):                      # a month passes, then the loop is stopped
+            naps.append(s)
+            if len(naps) > 1:
+                raise KeyboardInterrupt
+            self.assertTrue(old.exists())
+            os.utime(old, (0, 0))
+        for p in (old, new):
+            T.event("step", "x", job=p.stem)
+        with mock.patch.object(server.time, "sleep", nap), self.assertRaises(KeyboardInterrupt):
+            server.trace_loop()
+        self.assertEqual((old.exists(), new.exists(), naps), (False, True, [86400, 86400]))
+
     def test_comfy_workflow_summary(self):
         w = comfy.trace_workflow({"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red duck, no text"}},
                                   "2": {"class_type": "UNETLoader", "inputs": {"unet_name": "z_image_turbo"}},

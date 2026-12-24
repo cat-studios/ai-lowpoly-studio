@@ -95,7 +95,7 @@ DEFAULTS = {
             # into a new place, a riser into the turn, a low boom after the punchline
             "cues": {"hook": True, "place": True, "turn": True, "punch": True},
             "sparkle": "all"},            # sentence text: one sparkle in "all" lines, only those with a "big" word, or "off"
-    "ollama": {"url": "http://127.0.0.1:11434", "model": "eriktonon/deepseek-v4.1-flash-1017:latest",
+    "ollama": {"url": "http://127.0.0.1:11434", "model": "gemma3:12b",
                "temperature": 0.85,
                "vision_model": "qwen3.5:4b",         # reads pictures (scene from a picture); must support images
                "design_model": "",                   # builds props / explainer models in 3D ("" = "model")
@@ -280,6 +280,24 @@ def write_json(path, data, indent=2):
 
 class BrokenFile(ValueError):
     """One of the studio's own lists can't be read; a copy is kept and the file is left as it is."""
+
+
+_GLANCED = {}
+
+
+def glance(path, pick, st=None):
+    """pick(the JSON in `path`), remembered until the file changes (`st`: its stat, when the folder's listing gave it): the
+    pages that show every video read thousands of files. Missing or broken = None. `pick` is a named function that
+    takes only the few fields it needs; what comes back is shared, so never change it."""
+    key = str(path), pick
+    try:
+        st = st or os.stat(path)
+        mark = st.st_mtime_ns, st.st_size                # (before the read: written in between = read again next time)
+        if key not in _GLANCED or _GLANCED[key][0] != mark:
+            _GLANCED[key] = mark, pick(json.loads(Path(path).read_text(encoding="utf-8-sig")))
+        return _GLANCED[key][1]
+    except Exception:
+        return None
 
 
 def read_json(path, default, must=False):

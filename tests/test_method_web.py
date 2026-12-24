@@ -339,6 +339,20 @@ class Web(unittest.TestCase):
                                                            "signs": ["YES", "NO"]})[0], 400)    # signs: claims only
             self.assertEqual(self.ask("/api/method/case", {**body, "idea": "none"})[0], 400)    # (without its idea: no mystery)
 
+    def test_the_ideas_file_is_read_again_only_when_it_changed(self):
+        import ideas
+        import method_web as W
+        db = self.root / "ideas.json"
+        read = mock.Mock(wraps=ideas.load)
+        with mock.patch.object(ideas, "DB", db), mock.patch.object(ideas, "load", read):
+            db.write_text(json.dumps({"ideas": [{"id": "i1", "topic": "A"}]}), encoding="utf-8")
+            self.assertEqual([W._idea("i1", W._ideas_stamp())["topic"] for _ in range(5)], ["A"] * 5)
+            self.assertEqual(read.call_count, 1)
+            db.write_text(json.dumps({"ideas": [{"id": "i1", "topic": "Another"}]}), encoding="utf-8")
+            self.assertEqual(W._idea("i1", W._ideas_stamp())["topic"], "Another")
+            db.unlink()
+            self.assertIsNone(W._idea("i1", W._ideas_stamp()))
+
 
 if __name__ == "__main__":
     unittest.main()

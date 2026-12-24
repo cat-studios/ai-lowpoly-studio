@@ -234,7 +234,7 @@ pub bar restaurant shop store cafe school office hospital city town village stre
 answer answers recap twist summary truth lesson reason reasons secret problem solution point idea ideas question
 questions theory science explanation fact facts verdict conclusion
 hallway hall corridor classroom bedroom bathroom lobby library gym gymnasium playground campus yard garden park
-home station airport stadium theater theatre museum church factory forest beach ocean sea desert cave
+tipping home station airport stadium theater theatre museum church factory forest beach ocean sea desert cave
 country""".split())    # headings / places, not things (2026-12-06, -07)
 _VOCAB = None
 

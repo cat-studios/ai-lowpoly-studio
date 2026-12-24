@@ -21,7 +21,10 @@ function learnedPanel(L, name) {
 }
 
 async function pageStats() {
-  const s = await api("GET", "/api/stats");
+  drawStats(await api("GET", "/api/stats"));
+}
+function drawStats(s) {
+  const pg = pageSlice("stats", s.videos, 30), rowOf = new Map(s.rows.map((r) => [r.key, r]));      // each row has a menu of 50 posts
   const num = (x) => x == null ? "-" : Number(x).toLocaleString();
   const dims = { kind: "Kind of video", hook: "Hook style (the first line)", length: "Length", cover: "Cover posted", set: "Set", brainrot: "🧠 Brain rot mode", staging: "Staging (the method)" };
   const tplName = (id) => { const t = tplOf(id); return t.name ? `${t.icon} ${t.name}` : id; };
@@ -51,15 +54,16 @@ async function pageStats() {
     ${s.rows.length ? `<div class="stats-by">${Object.entries(dims).map(([d, label]) => (s.by[d] || []).length ? `<div class="panel"><h4>${label}</h4>
       ${(s.by[d] || []).map((e) => `<div class="st-bar"><span>${esc(valueName(d, e.value))}</span><b>${num(e.avg)}</b> <span class="muted small">avg · ${e.videos} video${e.videos > 1 ? "s" : ""}</span></div>`).join("")}</div>` : "").join("")}</div>`
       : '<p class="muted">No numbers yet - fetch them, or type a video\'s views below.</p>'}
-    <div class="panel"><h4>Videos</h4><table class="st-table"><tr><th>Video</th><th>Instagram views</th><th>Likes</th><th>Saves</th><th>Instagram post</th><th>YouTube views</th><th>% watched</th><th>YouTube</th><th>Facebook views</th><th>Likes</th></tr>
-      ${s.videos.map((v) => { const r = s.rows.find((x) => x.key === v.key) || {};
+    <div class="panel"><h4>Videos</h4>${pagerHtml("stats", pg, s.videos.length)}<table class="st-table"><tr><th>Video</th><th>Instagram views</th><th>Likes</th><th>Saves</th><th>Instagram post</th><th>YouTube views</th><th>% watched</th><th>YouTube</th><th>Facebook views</th><th>Likes</th></tr>
+      ${pg.items.map((v) => { const r = rowOf.get(v.key) || {};
         return `<tr data-key="${esc(v.key)}"><td>${esc(v.title)}<div class="muted small">${esc(r.template ? tplName(r.template) : "")}${r.seconds ? ` · ${r.seconds} s` : ""}${s.covers[v.key] ? ` · cover ${s.covers[v.key].toUpperCase()}` : ""}</div></td>
           <td><input type="number" min="0" data-f="views" value="${r.views ?? ""}" style="width:90px"></td><td>${num(r.likes)}</td><td>${num(r.saved)}</td>
           <td><select data-f="ig_id"><option value="">-</option>${s.posts.map((p) => `<option value="${esc(p.id)}" ${r.ig_id === p.id ? "selected" : ""}>${esc((p.timestamp || "").slice(0, 10) + " " + (p.caption || "").slice(0, 40))}</option>`).join("")}</select>
             ${r.permalink ? `<a href="${esc(r.permalink)}" target="_blank" rel="noopener">↗</a>` : ""}</td>
           <td>${num((r.yt || {}).views)}</td><td>${(r.yt || {}).avg_view_pct == null ? "-" : r.yt.avg_view_pct + "%"}</td>
           <td>${(r.yt || {}).id ? `<a href="https://youtu.be/${esc(r.yt.id)}" target="_blank" rel="noopener">↗</a>` : (r.yt || {}).url ? `<a href="${esc(r.yt.url)}" target="_blank" rel="noopener">↗</a>` : "-"}</td>
-          <td>${num((r.fb || {}).views)}${(r.fb || {}).url ? ` <a href="${esc(r.fb.url)}" target="_blank" rel="noopener">↗</a>` : ""}</td><td>${num((r.fb || {}).likes)}</td></tr>`; }).join("")}</table></div>`;
+          <td>${num((r.fb || {}).views)}${(r.fb || {}).url ? ` <a href="${esc(r.fb.url)}" target="_blank" rel="noopener">↗</a>` : ""}</td><td>${num((r.fb || {}).likes)}</td></tr>`; }).join("")}</table>${pagerHtml("stats", pg, s.videos.length, true)}</div>`;
+  bindPager("stats", () => drawStats(s));
   $("#st-fetch").onclick = guard(async (e) => {
     const btn = e.currentTarget; btn.disabled = true;
     const job = await api("POST", "/api/stats/fetch");

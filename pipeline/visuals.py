@@ -426,7 +426,7 @@ def surface_of(recipe):
         style = next((v for name, v in SURFACES.items() if kind.startswith(name)), None)
         parts = ((recipe.get("custom_props") or {}).get(kind) or {}).get("parts") or []
         flat = [q for q in parts if q.get("shape") == "box" and not any(q.get("rot") or ())]
-        if not style or not flat or math.cos(rot) < 0.8 or style == "chalk" and recipe.get("theme") not in CLASSROOMS \
+        if p.get("dressed") or not style or not flat or math.cos(rot) < 0.8 or style == "chalk" and recipe.get("theme") not in CLASSROOMS \
                 or kind.startswith("st_monitor") and recipe.get("theme") not in DESK_PLACES:
             continue
         area = lambda q: q["size"][0] * q["size"][2]                                             # noqa: E731

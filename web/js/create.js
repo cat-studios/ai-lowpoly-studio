@@ -294,7 +294,7 @@ function scriptPanel(o) {
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
     if (brainrotOn() && r.case_file?.kind !== "mystery") ep.brainrot = true; else delete ep.brainrot;   // a mystery is quiet (Decision 4)
     const caseNo = ep.case_file?.no;                                   // a Case File's number stays (server.remember_look gave it)
-    for (const k of ["staging", "staging_scores", "drift", "neon", "desk_news", "case_file"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
+    for (const k of ["staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
     if (ep.case_file && caseNo != null) ep.case_file.no = caseNo;
     if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own) the Void's quiet captions, the Desk's
     else if (ep.staging !== "desk" && ep.captions?.style === "desk") {     // away from the desk: its earlier captions, else Settings'
@@ -422,7 +422,7 @@ function scriptPanel(o) {
           if (S.check !== run || ep.script !== script) {
             return o.root.isConnected && toast("The script or its source changed during the check, so the result isn't shown.", true);
           }
-          S.facts = j.status === "done" ? j.result : { status: "error", error: "Details shows why", claims: [] };
+          S.facts = j.status === "done" ? j.result : { status: "error", error: j.gone ? "a restart of the studio stopped it, check again" : "Details shows why", claims: [] };
           o.redraw();
         });
       } catch (err) { b.disabled = false; throw err; }

@@ -1,0 +1,89 @@
+"""The pages' shared job line and log, and what the video cards say about a post, run in Node with a stand-in page
+(skipped without it). python -m unittest discover tests"""
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+JS = Path(__file__).resolve().parent.parent / "web" / "js"
+NODE = shutil.which("node")
+PAGE = """
+const el = () => ({ dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, setAttribute() {},
+  querySelector(q) { return (this.kids ||= {})[q] ||= el(); }, querySelectorAll: () => [], innerHTML: "", textContent: "",
+  scrollTop: 0, clientHeight: 0, scrollHeight: 0 });
+const document = Object.assign(el(), { body: el(), createElement: el }), window = { addEventListener() {} };
+const location = { hash: "#videos" }, localStorage = { getItem: () => null, setItem() {} };
+const NOW = 1790000000;
+"""
+
+
+def js(code, *files):
+    """What the async JS `code` returns, with the page's scripts in scope."""
+    src = PAGE + "\n".join((JS / f).read_text(encoding="utf-8") for f in ("core.js", *files))
+    src += f"\n(async () => {{ {code} }})().then((r) => {{ console.log(JSON.stringify(r ?? null)); process.exit(0); }});"
+    r = subprocess.run([NODE, "-"], input=src, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    if r.returncode:
+        raise AssertionError(r.stderr[-1500:])
+    return json.loads(r.stdout)
+
+
+@unittest.skipUnless(NODE, "needs Node")
+class Jobs(unittest.TestCase):
+    GONE = """globalThis.fetch = async () => ({ ok: false, status: 404, statusText: "x", json: async () => ({ error: "no such job" }) });
+      const box = el(), said = [], job = { id: "a", title: "Facts", status: "running" }, nap = () => new Promise((r) => setTimeout(r, 50));"""
+
+    def test_a_restart_ends_the_line(self):
+        got = js(self.GONE + """watchJob(job, box, (j) => said.push(j.status, j.gone)); await nap();
+          return [said, box.kids[".status"].textContent, box.kids["[data-jl]"].textContent, $("#toast").textContent];""")
+        self.assertEqual(got[0], ["failed", True])
+        self.assertEqual(got[1], "stopped")
+        self.assertIn("restart", got[2])
+        self.assertIn("restart", got[3])
+
+    def test_who_handles_a_restart_itself_still_does(self):
+        self.assertEqual(js(self.GONE + """watchJob(job, box, () => said.push("done"), () => said.push("gone")); await nap(); return said;"""), ["gone"])
+
+    def test_a_lost_connection_keeps_waiting(self):
+        self.assertEqual(js(self.GONE + """globalThis.fetch = async () => { throw new TypeError("offline"); };
+          watchJob(job, box, () => said.push("done")); await nap(); return [said, box.kids[".status"].textContent || job.status];"""), [[], "running"])
+
+    def test_two_draws_at_once_show_a_line_once(self):
+        got = js("""const log = ["one", "two"];
+          globalThis.fetch = async (url) => { const from = +url.split("from=")[1]; await new Promise((r) => setTimeout(r, 20));
+            return { ok: true, json: async () => ({ log: log.slice(from), log_len: log.length }) }; };
+          $("#jobpanel").querySelector(".jp-log").dataset.id = "a"; JOBUI.openLog = "a";
+          await Promise.all([drawJobPanel(), drawJobPanel()]); log.push("three"); await drawJobPanel();
+          return JOBUI.logs.a;""")
+        self.assertEqual(got, ["one", "two", "three"])
+
+
+@unittest.skipUnless(NODE, "needs Node")
+class Cards(unittest.TestCase):
+    def test_a_maybe_is_never_called_posted(self):
+        for where, sure in (("instagram", "posted"), ("facebook", "posted"), ("youtube", "posted"), ("tiktok", "in inbox")):
+            for maybe in (True, False):
+                got = js(f"""VID_ALL = [{{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW,
+                  {where}: {{ at: NOW, maybe: {str(maybe).lower()} }} }}];
+                  drawVideos(); return [app.innerHTML, VID_FILTERS.filter(([id, , f]) => id !== "all" && id !== "unsent" && f(VID_ALL[0])).map(([id]) => id)];""", "videos.js")
+                with self.subTest(where=where, maybe=maybe):
+                    chip = [x for x in got[0].split("check-chip")[1:]][0].split(">")[1]
+                    self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
+                    self.assertEqual(got[1], ["maybe" if maybe else where])
+
+    def test_a_post_with_a_lost_answer_is_never_called_failed(self):
+        for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "failed")):
+            got = js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [{{ key: "a", facebook: {{ at: NOW, maybe: {str(maybe).lower()} }} }}] }});
+              location.hash = "#stats";
+              await postEnded({{ status: "failed", gone: {str(gone).lower()} }}, "a", "facebook", "Facebook", "Posted"); return $("#toast").textContent;""", "videos.js")
+            with self.subTest(gone=gone, maybe=maybe):
+                self.assertIn(said, got)
+
+    def test_the_calendar(self):
+        got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),
+          calStatus({ status: "failed", error: "no" }), calStatus({ status: "posted" })];""", "calendar.js")
+        self.assertEqual(got, ["⚠ maybe posted", "⚠ failed", "✓ posted"])
+
+
+if __name__ == "__main__":
+    unittest.main()

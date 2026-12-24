@@ -1254,7 +1254,7 @@ def _things():
     import propwords
     import stock_props
     last = {w for e in stock_props.STOCK.values() for phrase in e["words"] for w in words(phrase[-1])}
-    amounts = {"bar", "roll", "leg", "stack", "pile", "gnome"}  # "Gold Coin Stack" is coins, "ChickenLeg" chicken
+    amounts = {"bar", "roll", "leg", "stack", "pile", "row", "gnome"}  # "Gold Coin Stack" is coins, "ChickenLeg" chicken
     return last - PART_WORDS - propwords.DESCRIBING - propwords.MATERIALS - amounts | {"character", "cross", "light"}
 
 

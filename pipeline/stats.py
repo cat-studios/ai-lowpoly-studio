@@ -560,21 +560,29 @@ def _video_titles():
     return out
 
 
-def facts(key):
-    """What a video was: its kind, length, set, hook line, regulars - from its episode and render."""
-    ep = {}
+def _scripts():
+    """{video key: its episode file}"""
+    out = {}
     for p in (ROOT / "episodes").glob("*.json"):
-        if re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_") == key:
-            ep = json.loads(p.read_text(encoding="utf-8-sig"))
-            break
-    secs = None
-    try:
-        t = json.loads((ROOT / "build" / key / "timing.json").read_text(encoding="utf-8-sig"))
-        secs = round(t["total_frames"] / t["fps"], 1)
-    except Exception:
-        pass
+        out.setdefault(re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_"), p)
+    return out
+
+
+def _seconds(timing):
+    return round(timing["total_frames"] / timing["fps"], 1)
+
+
+def facts(key, scripts=None):
+    """What a video was: its kind, length, set, hook line, regulars - from its episode and render. `scripts` = _scripts(),
+    for many videos at once."""
+    p = (_scripts() if scripts is None else scripts).get(key)
+    about = (S.glance(p, _about) if p else None) or _about({})
+    return {**about, "title": about["title"] or key, "seconds": S.glance(ROOT / "build" / key / "timing.json", _seconds)}
+
+
+def _about(ep):
     shots = ep.get("shots") or []
-    return {"title": ep.get("title") or key, "template": ep.get("template") or "what_if", "seconds": secs,
+    return {"title": ep.get("title"), "template": ep.get("template") or "what_if",
             "set": ep.get("set") or "", "hook": next((s.get("line") for s in shots if s.get("line")), ""),
             "hook_style": ep.get("hook_style") or "?",                 # llm.HOOK_STYLES id ("?" = made before 2026-11-27)
             "brainrot": bool(ep.get("brainrot")),
@@ -620,26 +628,26 @@ def _yt_by(rows, field):
                   key=lambda e: -(e["avg_views"] or 0))
 
 
-def keyword_counts():
+def keyword_counts(scripts=None):
     """The comment-keyword auto-reply (igreply): people who commented a keyword and got a DM, per video."""
     try:
         import igreply
         n = igreply.counts()
     except Exception:
         return {"asked": 0, "sent": 0, "top": []}
-    top = sorted(({"key": k, "title": facts(k).get("title") or k, **v} for k, v in n.items() if k != "?"),
+    top = sorted(({"key": k, "title": facts(k, scripts).get("title") or k, **v} for k, v in n.items() if k != "?"),
                  key=lambda e: -e["asked"])[:8]
     return {"asked": sum(v["asked"] for v in n.values()), "sent": sum(v["sent"] for v in n.values()), "top": top}
 
 
 def summary():
     """Every video with numbers + the averages by kind, length, cover and set; and YouTube's by kind."""
-    db = load()
+    db, scripts = load(), _scripts()
     rows = []
     for key, v in db["videos"].items():
         if v.get("views") is None and v.get("reach") is None and not v.get("yt") and not v.get("fb"):
             continue
-        rows.append({"key": key, **facts(key), **v})
+        rows.append({"key": key, **facts(key, scripts), **v})
     groups = {}
     for r in rows:
         score = _score(r)
@@ -652,7 +660,7 @@ def summary():
     avg = {dim: sorted(({"value": k, "videos": len(x), "avg": round(sum(x) / len(x))} for k, x in d.items()),
                        key=lambda e: -e["avg"]) for dim, d in groups.items()}
     yt = db.get("youtube") or {}
-    return {"rows": sorted(rows, key=lambda r: -(_score(r) or 0)), "by": avg, "keyword": keyword_counts(),
+    return {"rows": sorted(rows, key=lambda r: -(_score(r) or 0)), "by": avg, "keyword": keyword_counts(scripts),
             "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by(rows, "hook_style"),
             "youtube": {"channel": yt.get("channel"), "subscribers": yt.get("subscribers"),
                         "fetched": yt.get("fetched"), "history": (yt.get("history") or [])[-60:]},
