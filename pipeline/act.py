@@ -14,6 +14,7 @@ import visuals
 
 ACT_H = 1.1                    # metres: how tall one is shown at most (she is about 1.66 m)
 TILT = {"level": 0, "left": -16, "right": 16}
+ROW_LOOK = {"r_laundromat": "shirt_row"}       # the row in the place's own look (same part names and moves); by hand only
 NAME_MAX = 6                   # letters: a longer name, or one on two lines, can't be read on a plate at 216x384
 
 
@@ -64,12 +65,12 @@ def plates(names):
 
 def def_for(prop, shots, info):
     """The definition of the cast member `info` (cast "act" = prop) for these shots. Its own fields: "names" [left, right]
-    (scale), "count" 3-5 (row: built for her right, blender_cast.explain_moves turns it round on her left)."""
+    (scale), "count" 3-5 and "row" (ROW_LOOK's stock prop) (row: built for her right, blender_cast.explain_moves turns it round on her left)."""
     states = [(k, str(s["act"]["state"]), s["act"].get("word") or "") for k, s in enumerate(shots) if s.get("act")]
     n = None
     if prop == "number_row":
         n = str(max(3, min(5, max([int(info.get("count") or 0)] + [int(st) for _, st, _ in states]))))
-    d = stock_props.stock_def(prop, variant=n)
+    d = stock_props.stock_def(info.get("row") or prop, variant=n)
     if prop == "balance_scale":
         d["parts"] += plates(info.get("names"))
     if prop == "needle_gauge" and _rest(states):
@@ -366,7 +367,8 @@ def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
         return place[a] == place[b] and not any(busy[i][1] for i in range(a, b + 1)) and len(set(place[a:b + 1])) == 1
     row = _row(lines, title) if shape == "list" else None
     if row and all(free[k] for k, _, _ in row) and together(row[0][0], row[-1][0]):
-        return {"prop": "number_row", "states": row, "count": len(row)}
+        look = ROW_LOOK.get(place[row[0][0]])
+        return {"prop": "number_row", "states": row, "count": len(row), **({"row": look} if look else {})}
     ok = [free[k] and shots[k].get("job") not in ("feeling", "question") and not ln.rstrip().endswith("?") for k, ln in enumerate(lines)]
 
     def run(prop, found, **more):
@@ -409,7 +411,7 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     import catalog
     prop, states = found["prop"], found["states"]
     who = prop if prop.startswith("act_") else f"act_{prop}"
-    cast[who] = {"type": "thing", "explainer": True, "demo": True, "act": prop, **{k: found[k] for k in ("names", "count") if k in found}}
+    cast[who] = {"type": "thing", "explainer": True, "demo": True, "act": prop, **{k: found[k] for k in ("names", "count", "row") if k in found}}
     first, last = states[0][0], states[-1][0]
     x, y = _her_spot(shots, first, set_id, start)
     to = [round(x + (-1 if x > 0.3 else 1) * aside(prop, found.get("count")), 2), round(y + BESIDE[1], 2)]
