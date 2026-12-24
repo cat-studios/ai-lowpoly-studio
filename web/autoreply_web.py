@@ -21,7 +21,7 @@ def run(why="loop"):
         lines = []
         try:
             r = igreply.run_once(log=lines.append)
-        except Exception as exc:                      # never let one bad answer stop the loop
+        except (SystemExit, Exception) as exc:        # never let one bad answer stop the loop
             r = {"at": time.time(), "replied": 0, "errors": [f"{exc.__class__.__name__}: {str(exc)[:200]}"]}
         STATE["last"] = r
         for ln in lines:
@@ -47,7 +47,7 @@ def loop():
             if c.get("autoreply") and igreply.creds(c)[0] and time.time() - last >= every:
                 last = time.time()
                 run()
-        except Exception as exc:
+        except (SystemExit, Exception) as exc:
             logs.event(f"INSTAGRAM auto-reply error: {exc.__class__.__name__}: {str(exc)[:200]}")
 
 

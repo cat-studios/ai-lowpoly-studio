@@ -477,7 +477,9 @@ def plan_loop():
 
 def queue_render(p, fresh_voice=False, reuse_frames=False):
     """The render job for an episode file (the render route, remixes)."""
-    remember_look(p)                            # the first render keeps the look this video is made with
+    import igreply
+    with igreply.EP_LOCK:                       # (the auto-reply may be saving its secret there)
+        remember_look(p)                        # the first render keeps the look this video is made with
     cmd = [sys.executable, "-u", str(PIPE / "run_episode.py"), str(p)]
     if fresh_voice:
         cmd.append("--fresh-voice")

@@ -21,7 +21,7 @@ const OTHER_WIKI = /^https?:\/\/(?!en\.wikipedia\.org\b)([\w.-]+\.)?wikipedia\.o
 const ideaPage = (it) => (["nasa", "hackernews", "wikipedia"].includes(it.source) && !OTHER_WIKI.test(it.url) && it.url) || "";
 
 // 💬 the comment keyword (pipeline/igreply.py answers it on Instagram): the title's longest real word, in capitals
-const CTA_GIFTS = { text: "only my message", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
+const CTA_GIFTS = { text: "my message, or a little secret", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
 const CTA_STOP = new Set("the a an and or of to in on at for with is are was were be you your my me i we it this that what why how when where who which do does did can could would should will if than then so just not no yes".split(" "));
 function ctaWord(title) {
   const ws = (String(title || "").match(/[A-Za-z]+/g) || []).filter((w) => w.length >= 3 && !CTA_STOP.has(w.toLowerCase()));
@@ -31,6 +31,28 @@ function ctaWord(title) {
 function ctaDefault() {
   const ig = (META.settings || {}).instagram || {};
   return { on: !!ig.cta_auto && Number(ig.cta_chance ?? 30) >= 100, word: "", gift: ig.cta_gift || "text", message: ig.cta_message || "" };
+}
+
+// what the "text" keyword's DM tells: a little secret about this video (pipeline/dm_secret.py), yours to change
+// cta.ai = the studio's own words: a new script drops them, your own text stays
+function ctaForget(ep) {
+  if (!ep.cta?.ai) return;
+  delete ep.cta.ai;
+  ep.cta.message = "";
+  const box = $('textarea[data-act="cta"]');
+  if (box) box.value = "";
+}
+async function ctaSecret(ep, again) {
+  const c = ep.cta;
+  if (!c?.word || (c.gift || "text") !== "text" || !(ep.script || "").trim() || (c.message && !again)) return;
+  const had = c.message || "", script = ep.script;
+  const r = await api("POST", "/api/ai/secret", { title: ep.title, script, character: ep.character || "", language: ep.language || "",
+    template: ep.template || "", cast: ep.cast || {}, source: !!ep.source?.text });
+  const box = $('textarea[data-act="cta"]');
+  if (ep.cta !== c || (c.message || "") !== had || ep.script !== script || (c.gift || "text") !== "text"
+    || (box && box.value.trim() !== had.trim())) return;       // changed by hand meanwhile (or being typed right now)
+  c.message = r.message; c.ai = true;
+  if (box) box.value = c.message;
 }
 
 /* ------------------------------------------------------------------ CREATE
@@ -292,6 +314,7 @@ function scriptPanel(o) {
     }
     if (ep.staging === "desk" && ep.desk_news && styleWas && styleWas !== "desk") ep.desk_news.style_was = styleWas;
     o.directed();
+    ctaSecret(ep).catch(() => {});                          // (without it: written at the first comment)
     autoCheck();
     const style = (r.captions || {}).style;
     toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? `The Desk: she tells it from her desk${source()?.text ? ", with fact cards" : ". No page = no fact cards, only her label"} and her own captions. ` : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
@@ -349,7 +372,7 @@ function scriptPanel(o) {
           co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, source_idea: !!idea, caption_style: (ep.captions || {}).style || "",
           idea: S.topic, idea_where: S.where,       // a mystery: told as a story, the idea's names taken out (llm_writer)
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
-        ep.script = r.script;
+        ep.script = r.script; ctaForget(ep);
         const now = source();                // what it was really written from; another one given meanwhile stays
         const used = r.source ? { ...r.source, ...(!sent || sent.url !== r.source.url ? { how: "found" } : idea ? { idea } : {}) } : null;
         if (S.turn === turn) setSource(used);
@@ -385,7 +408,7 @@ function scriptPanel(o) {
           co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "", source: used,
           shape: ep.shape || "", source_idea: !!(used && (used.idea || used.how === "found")), case: ep.case_file?.kind || "" });   // (a mystery: method.CASE_RULES)
         o.undoPoint(true);
-        ep.script = r.script; S.facts = S.check = null; S.fix = "";
+        ep.script = r.script; ctaForget(ep); S.facts = S.check = null; S.fix = "";
         if (ep.shots.length) {
           const box = $('[data-sp="script"]', o.root);
           if (box) box.value = ep.script;
@@ -417,7 +440,7 @@ function scriptPanel(o) {
     usefix: async () => {
       if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Direct it again, then check the facts.", true);
       o.undoPoint(true);
-      ep.script = S.facts.fixed_script; S.facts = null;
+      ep.script = S.facts.fixed_script; ctaForget(ep); S.facts = null;
       toast("Fixed lines in - check them, then 🎬 Direct it again");
       o.redraw();
     },
@@ -427,7 +450,7 @@ function scriptPanel(o) {
     if (S.regs === null) api("GET", "/api/actors").then((r) => { S.regs = r.actors.filter((a) => a.regular); }, () => { S.regs = []; }).then(o.redraw);
     box.oninput = (e) => {
       const k = e.target.dataset.sp;
-      if (k === "script") { ep.script = e.target.value; $("[data-sp-fix]", box).hidden = !ep.script.trim(); }
+      if (k === "script") { ep.script = e.target.value; ctaForget(ep); $("[data-sp-fix]", box).hidden = !ep.script.trim(); }
       else if (k === "fixnote") S.fix = e.target.value;
       else if (k === "source") S.given = e.target.value;
       else if (k === "note") S.note = e.target.value;
