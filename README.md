@@ -23,7 +23,7 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 [Create](#create) · [Ideas](#ideas) · [Auto-make](#auto-make) · [Sets](#sets) · [Assets](#assets) · [Videos](#videos) ·
 [Characters](#characters) · [Settings](#settings) · [Writing scripts](#writing-scripts) · [Kinds of video](#kinds-of-video) ·
 [Words in brackets](#words-in-brackets) · [Look, captions, sound](#look) · [Posting](#posting) · [AI tools](#optional-ai-tools) ·
-[Command line](#command-line)
+[Command line](#command-line) · [Licence](#licence)
 
 ## Installing on a new PC (Windows 10/11)
 
@@ -643,3 +643,13 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 - The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
 
 `python pipeline/feature_tests.py list` shows one short test video per feature. Run without `list`, while the studio is running, it renders them all as `zz_test_<name>`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Not under it:
+
+- **The characters**: Lavender and the others, their models, voices and pictures (also the ones in this repository, like `web/looks`, `assets/looks` and
+  the app icon), and the videos made with them. They belong to the owner. Their models and voices aren't in this repository.
+- **Parts made by others** keep their own licence: the [pixel explosion](assets/fx_sprites/LICENSE-pixelfx.txt) (MIT), the fonts
+  [Inter](web/fonts/inter.LICENSE), [JetBrains Mono](web/fonts/jetbrains-mono.LICENSE) and [VT323](web/fonts/vt323.LICENSE) (OFL), and the
+  [Lucide line icons](web/js/icons.LICENSE) (ISC).
