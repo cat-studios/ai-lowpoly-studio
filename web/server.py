@@ -434,6 +434,17 @@ def idle_loop():
             logs.event(f"IDLE AUTO-MAKE error: {exc.__class__.__name__}: {str(exc)[:200]}")
 
 
+def trace_loop():
+    """The 🔎 Logs page's own files, older than 30 days: at the start, then once a day while the server runs."""
+    import studiotrace
+    while True:
+        try:
+            studiotrace.prune()
+        except Exception as exc:
+            logs.event(f"LOGS: old trace files not cleaned ({exc.__class__.__name__}: {str(exc)[:200]})")
+        time.sleep(86400)
+
+
 def plan_loop():
     """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old). Like auto-make it
     waits while the disk has less than IDLE_MIN_FREE_GB free or no AI answers (the week isn't used up)."""
@@ -1259,8 +1270,6 @@ def main():
             if attempt == 59:
                 raise
             time.sleep(1)
-    import studiotrace
-    studiotrace.prune()                              # the 🔎 Logs page's own files, older than 30 days
     logs.prune()                                     # server-*.log, older than 90 days
     import update_web
     update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
@@ -1287,6 +1296,7 @@ def main():
         print("  PIN: " + ("on" if current_pin() else "off - anyone on your network can use the app "
                                                      "(set one in Settings -> Phone & network)"))
     threading.Thread(target=plan_loop, daemon=True).start()      # the weekly plan (Settings -> Weekly plan)
+    threading.Thread(target=trace_loop, daemon=True).start()     # logs/trace, older than 30 days
     threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
     import autoreply_web
     threading.Thread(target=autoreply_web.loop, daemon=True).start()   # Instagram keyword DMs (Settings -> 📸 Instagram)
