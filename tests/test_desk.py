@@ -55,6 +55,7 @@ def run(script=TD.SCRIPT, staging=None, src=None, shape="story", last="", ai=Non
 def digest(res):
     res = json.loads(json.dumps(res))
     (res.get("staging_scores") or {}).pop("desk", None)            # (desk's own score is new: the rest must not move)
+    res.pop("dress", None)                                         # (nor by part 7's things in the room: test_dress.py)
     return hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()[:16]
 
 

@@ -743,6 +743,7 @@ class Finish(unittest.TestCase):
             st, shape, title = key.split("|")
             res, pace = TM.run(staging=st, shape=shape, title=title)
             self.assertNotIn("case_file", res)
+            res.pop("dress", None)                   # (part 7: things in her room On location, all else stays: test_dress.py)
             got = hashlib.sha256(json.dumps([res, pace], sort_keys=True, default=str).encode()).hexdigest()[:16]
             self.assertEqual(got, want, key)
 

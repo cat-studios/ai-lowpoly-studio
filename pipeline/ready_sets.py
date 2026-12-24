@@ -1970,10 +1970,11 @@ def vary(rec, n):
         rec["marks"] = marks
         if rec.get("neon_sign"):
             rec["neon_sign"]["spot"][0] = -rec["neon_sign"]["spot"][0]
+        named = {p["kind"] for p in rec.get("props") or [] if p.get("dressed")}     # (dress: "a salad" stays one)
         for k, d in list((rec.get("custom_props") or {}).items() if not rec.get("fixed_colours") else ()):
             sid = (d or {}).get("stock")
             vs = (SPm.STOCK.get(sid) or {}).get("variants") or []
-            if sid and len(vs) > 1 and not k.startswith(("souv", "base_")) \
+            if sid and len(vs) > 1 and k not in named and not k.startswith(("souv", "base_")) \
                     and d.get("variant") not in SPm.PLACE_ONLY.get(sid, ()):
                 cur = d.get("variant") if d.get("variant") in vs else vs[0]
                 rec["custom_props"][k] = SPm.stock_def(sid, d.get("kind") or sid, d.get("looks", ""),
@@ -2008,6 +2009,21 @@ def add_neon(rec, neon):
         if wname == "window" and key in rec.get("custom_props", {}):     # (the only wall piece with a night look)
             rec["custom_props"][key]["parts"] = SB.w_window(dict(p["palette"]), None, True)[0]
     return rec
+
+
+def dress(rec, dressing):
+    """A ready place with the things a method video's script names (dress.plan's {place, things}), tagged "dressed"; a small
+    one on its own side table. Before vary(), which mirrors them with the place."""
+    things = []
+    for t in dressing["things"]:
+        (x, y), v, rot = t["pos"], t.get("v"), t.get("rot") or 0
+        if SP.STOCK[t["kind"]]["on"] == "wall":       # [x, z]
+            things.append(W(t["kind"], x, y, v))
+        elif t.get("on_table"):
+            things += [T("side_table", x, y), on(t["kind"], "side_table", x, y, v, rot=rot)]
+        else:
+            things.append(T(t["kind"], x, y, rot, v))
+    return place_things(rec, things, tag="dressed")
 
 
 def dress_made(rec):

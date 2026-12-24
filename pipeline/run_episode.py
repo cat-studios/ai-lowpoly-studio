@@ -825,7 +825,7 @@ def picture_data(ep):
 
 def place_recipe(ep, sid):
     """A place the way segment_episode gives it to Blender (None = built in code)."""
-    sub = {k: ep[k] for k in ("title", "set_variant", "neon") if k in ep}
+    sub = {k: ep[k] for k in ("title", "set_variant", "neon", "dress") if k in ep}
     sub["set"] = sid
     embed_set(sub)
     return sub.get("set_recipe")
@@ -3504,6 +3504,8 @@ def embed_set(ep):
         if isinstance(ep.get("neon"), dict) and ep["neon"].get("place") == sid:   # a method video's night with a sign
             # (method.neon_for), only in the place it was made for: segment_episode copies "neon" to every place
             ready_sets.add_neon(recipe, ep["neon"])
+        if isinstance(ep.get("dress"), dict) and ep["dress"].get("place") == sid:   # the things its script names (dress.plan)
+            ready_sets.dress(recipe, ep["dress"])
         n = ep.get("set_variant")
         if n is None and cfg_sets.get("ready_variants", True):
             n = ready_sets.variant_of(ep.get("title") or "", sid)
