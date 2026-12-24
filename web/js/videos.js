@@ -948,7 +948,7 @@ async function editorPage(id, root, preset) {
         </div>
         ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map((e) => `<div class="tl-ev">
           <span>${esc(castName(ep, e.who))} <span class="muted small">${esc(e.do || "")}</span></span>
-          ${ep.cast?.[e.who]?.act ? '<span class="muted small">set by its clips</span>' : `<button class="danger" data-ev data-who="${esc(e.who || "")}" data-do="${esc(e.do || "")}" title="Take this out of the shot">🗑</button>`}</div>`).join("")}` : ""}
+          ${ep.cast?.[e.who]?.act ? '<span class="muted small" data-act-ev>set by its clips</span>' : `<button class="danger" data-ev data-who="${esc(e.who || "")}" data-do="${esc(e.do || "")}" title="Take this out of the shot">🗑</button>`}</div>`).join("")}` : ""}
         <p class="muted small" style="margin-top:10px">To change who or what plays someone, use the 👥 Cast panel.</p>`;
   };
   const bindFix = (root, i, after) => {

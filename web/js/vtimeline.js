@@ -84,6 +84,7 @@ function veTimeline(c) {
     }
     if (c.TL.shots?.length) tag();           // a preview may have come in since that step
     T.sel = T.sel !== null && T.sel < ep.shots.length ? T.sel : null;
+    toast("Undone");                         // (over what the undone step said)
     refresh();
   };
 

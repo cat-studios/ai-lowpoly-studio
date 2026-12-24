@@ -365,6 +365,7 @@ function methodPanel(o) {
       o.undoPoint("act");
       actRemove(ep);
       o.redraw();
+      $$("[data-act-ev]").forEach((x) => { x.closest(".tl-ev").hidden = true; });      // (the phone's popup isn't redrawn)
       toast("The prop is gone: full re-render (↩ Undo brings it back)");
     } else if (b.dataset.mp === "dress-off") {
       o.undoPoint("act");
