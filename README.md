@@ -23,7 +23,7 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 [Create](#create) · [Ideas](#ideas) · [Auto-make](#auto-make) · [Sets](#sets) · [Assets](#assets) · [Videos](#videos) ·
 [Characters](#characters) · [Settings](#settings) · [Writing scripts](#writing-scripts) · [Kinds of video](#kinds-of-video) ·
 [Words in brackets](#words-in-brackets) · [Look, captions, sound](#look) · [Posting](#posting) · [AI tools](#optional-ai-tools) ·
-[Command line](#command-line)
+[Command line](#command-line) · [Licence](#licence)
 
 ## Installing on a new PC (Windows 10/11)
 
@@ -237,7 +237,7 @@ Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **M
 - **🎛 Remix**: the same script in another set, look or language, up to 3 at once. **⚖️ Compare** plays them side by side.
 - **Good method video**: teaches auto-make (method videos only).
 
-**The check after every render** looks for what goes wrong: she is missing or hidden, things too quick to see, props that don't look like
+**The check after every render** looks for what goes wrong: she is missing or hidden, captions over a face, things too quick to see, props that don't look like
 themselves, two sounds at once, silence, wrong facts, a broken file. The card says **⚠️ N to look at** (tap it) or **✓ checked**. For one-place videos the
 flagged shots are rendered once more by themselves. "⏱ pace" is only a tip.
 
@@ -575,7 +575,8 @@ itself leaves this box.
 
 ## Optional AI tools
 
-- **Ollama** (http://127.0.0.1:11434) writes titles, scripts, sets, props, translations and captions, and a vision model checks pictures. Pick the models in Settings → 🧠 AI models.
+- **Ollama** (http://127.0.0.1:11434) writes titles, scripts, sets, props, translations and captions, and a vision model checks pictures. A new install
+  expects `ollama pull gemma3:12b` (writes; about 8 GB) and `ollama pull qwen3.5:4b` (looks at pictures). Pick others in Settings → 🧠 AI models.
   A **big model server** (another PC with Ollama) can do the 3D design, and the writing too if you want. When it's off, this PC takes over.
 - **☁️ Cloud AI** (OpenRouter, off by default, paid): one key for Gemini, Claude, GPT and many more. Tick what it does: writing, picture checks, 3D design. It stops at a daily limit ($2
   unless you change it, 0 = no limit), and local AI takes over when it fails. What it works on is sent to OpenRouter and the model's company. Drawings and voices always stay on this PC.
@@ -643,3 +644,13 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 - The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
 
 `python pipeline/feature_tests.py list` shows one short test video per feature. Run without `list`, while the studio is running, it renders them all as `zz_test_<name>`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Not under it:
+
+- **The characters**: Lavender and the others, their models, voices and pictures (also the ones in this repository, like `web/looks`, `assets/looks` and
+  the app icon), and the videos made with them. They belong to the owner. Their models and voices aren't in this repository.
+- **Parts made by others** keep their own licence: the [pixel explosion](assets/fx_sprites/LICENSE-pixelfx.txt) (MIT), the fonts
+  [Inter](web/fonts/inter.LICENSE), [JetBrains Mono](web/fonts/jetbrains-mono.LICENSE) and [VT323](web/fonts/vt323.LICENSE) (OFL), and the
+  [Lucide line icons](web/js/icons.LICENSE) (ISC).
