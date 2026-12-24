@@ -237,7 +237,7 @@ Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **M
 - **🎛 Remix**: the same script in another set, look or language, up to 3 at once. **⚖️ Compare** plays them side by side.
 - **Good method video**: teaches auto-make (method videos only).
 
-**The check after every render** looks for what goes wrong: she is missing or hidden, things too quick to see, props that don't look like
+**The check after every render** looks for what goes wrong: she is missing or hidden, captions over a face, things too quick to see, props that don't look like
 themselves, two sounds at once, silence, wrong facts, a broken file. The card says **⚠️ N to look at** (tap it) or **✓ checked**. For one-place videos the
 flagged shots are rendered once more by themselves. "⏱ pace" is only a tip.
 
