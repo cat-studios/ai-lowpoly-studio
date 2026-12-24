@@ -38,8 +38,8 @@ CASE_RULES = (SOLO + "This is a mystery told as a story people tell ('they say..
 # a claim (case_file.kind_of) ends on a question case_file.signs_of can read, for its two answer signs
 CLAIM_RULE = ("The last two lines are two separate lines. The line before the last is her verdict: one plain sentence that answers the "
               "title's question so nobody can mistake it, and it is true to what is known (when nothing is known: her own "
-              "guess, and it sounds like one). The very last line is one single sentence, a question that asks the viewer whether they believed it before this video, and it ends with the exact "
-              "words \"yes or no?\". No other words in that line.")
+              "guess, and it sounds like one). The very last line is one single sentence, a question that asks the viewer "
+              "whether they believed it before this video, and it ends with the exact words \"yes or no?\". No other words in that line.")
 YES_NO = re.compile(r"(?i)\byes or no\W*$")            # ... that question at a line's end
 
 
