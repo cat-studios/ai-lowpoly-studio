@@ -14,7 +14,7 @@ The pipeline is a set of plain Python modules, Python standard library only (plu
    - makes the cover and runs the check.
 4. **Posting modules** publish the video or make drafts: Instagram, Facebook, YouTube, TikTok and Postiz.
 
-Modules that run inside Blender (`blender_*.py`, `prepare_character.py`, `*_preview.py`, `imported_probe.py`, `stock_preview.py`) import `bpy`. Every other module runs under the system Python 3. Three helpers run in the separate `tools/voice-venv` Python: `local_tts.py`, `sprite_cut.py` and `picture_colors.py`.
+Modules that run inside Blender (`blender_*.py`, `prepare_character.py`, `*_preview.py`, `imported_probe.py`, `stock_preview.py`) import `bpy`. Every other module runs under the system Python 3. `local_tts.py`, `sprite_cut.py` and `picture_colors.py` run in the separate `tools/voice-venv` Python, `kokoro_tts.py` in `tools/kokoro-venv`.
 
 The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports these modules and starts their command-line scripts as jobs.
 
@@ -24,12 +24,16 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 | Module | Entry points |
 |---|---|
-| `run_episode.py` | CLI `run_episode.py [episode] [--no-tts] [--no-render] [--full-render] [--fresh-voice] [--say TEXT] [--character ID] [--out] [--no-keyword] [--preview storyboard\|rough]` [run_episode.py:main]. Steps: voice and timing → `resolved.json` → Blender per scene → captions and ffmpeg → shot sheet → cover → check → copy without the keyword. Also importable:<br>• `resolve_character`, `resolve_co_stars`, `resolve_cast`, `resolve_scenes`, `resolve_cutaways`, `resolve_animations`<br>• `tts`, `prefetch_local`, `word_starts`, `write_captions` (`CAPTION_STYLES`)<br>• `picture_key`, `frames_complete`, `render_mix`, `keyword_copy`, `embed_set`<br>[run_episode.py:resolve_cast,tts,write_captions,picture_key,render_mix] |
+| `run_episode.py` | CLI `run_episode.py [episode] [--no-tts] [--no-render] [--full-render] [--fresh-voice] [--say TEXT] [--character ID] [--out] [--no-keyword] [--preview storyboard\|rough\|blender [--shot N]]` [run_episode.py:main]. Steps: voice and timing → `resolved.json` → Blender per scene → captions and ffmpeg → shot sheet → cover → check → copy without the keyword. Also importable:<br>• `resolve_character`, `resolve_co_stars`, `resolve_cast`, `resolve_scenes`, `resolve_cutaways`, `resolve_animations`<br>• `tts`, `prefetch_local`, `word_starts`, `write_captions` (`CAPTION_STYLES`)<br>• `picture_key`, `frames_complete`, `render_mix`, `keyword_copy`, `embed_set`<br>[run_episode.py:resolve_cast,tts,write_captions,picture_key,render_mix] |
 | `blender_build.py` | `blender -b --factory-startup --python blender_build.py -- resolved.json frames_dir [scene.blend]` [blender_build.py]. Holds `ANIMS`, `CAMS`, `LIGHT_KEYS`, `OBST`, `TRACKS`, `CAST_TRACKS`, `VRoidRig`, `build_track`, `fix_faces` and `seat_place`. It passes its globals to the other Blender modules as one namespace. Per-episode flags: `_no_render`, `_still`, `_export_glb`, `_resume_frames`, `_head_track`, `samples`. |
-| Blender helpers | One module per job:<br>• `blender_sets.build(recipe, helpers)` and `make_thing`: sets and props<br>• `blender_cast.build`: the cast; `spot`, `demo_spot`, `offstage`, `detour`<br>• `blender_fx.build`: particles; `FX`, `effective`<br>• `blender_fire.build`, `blender_puff.build`<br>• `blender_hats.build`/`write`<br>• `blender_lights.build`/`place_rig`<br>• `blender_opart.build`/`animate`<br>• `blender_detail.apply`: material detail<br>• `blender_models.load_model`: obj/fbx/blend/glb<br>• `blender_visuals.build`: pictures on cue, from the shots' `visual_on` only<br>[blender_sets.py:build, blender_cast.py:build, blender_fx.py:build, blender_models.py:load_model] |
+| Blender helpers | One module per job:<br>• `blender_sets.build(recipe, helpers)` and `make_thing`: sets and props<br>• `blender_cast.build`: the cast; `spot`, `demo_spot`, `offstage`, `detour`<br>• `blender_fx.build`: particles; `FX`, `effective`<br>• `blender_fire.build`, `blender_puff.build`<br>• `blender_hats.build`/`write`<br>• `blender_lights.build`/`place_rig`<br>• `blender_opart.build`/`animate`<br>• `blender_detail.apply`: material detail<br>• `blender_models.load_model`: obj/fbx/blend/glb<br>• `blender_people`: guests: `Turn`, `bones_of` (no `bpy`)<br>• `blender_springs.Springs`: hair, skirt, chest<br>• `blender_physics.add`/`run`: flung and tipped things<br>• `blender_events.build`: the big events (wave, blast, meteor...)<br>• `blender_rooms.build`/`hide`: a room's other walls<br>• `blender_faces.measure`: where every face is on screen, into `timing.json`<br>• `blender_void.apply`: a fake-out's black stage and walk-off<br>• `blender_live.open_shot`: a shot in the Blender that's open<br>• `blender_visuals.build`: pictures on cue, from the shots' `visual_on` only<br>[blender_sets.py:build, blender_cast.py:build, blender_fx.py:build, blender_models.py:load_model] |
 | `progress.py` | `report(frac, stage)` prints `PROGRESS <0-1> <stage>`. Also `quiet()` and `FrameWatcher` [progress.py:report] |
 | `studiotrace.py` | `event(kind, title, job=None, **data)`, `source(name)`, `step`, `save_image`, `read`, `prune(days=30)` [studiotrace.py:event,source,read,prune] |
 | `visuals.py` | Pictures on cue (`shot["visual"]`). CLI `visuals.py draw <json>` prints `VISUAL=`. Importable: `choose`, `clean`, `draw`, `prepare`, `surfaces`, `set_times`, `film`, `stand_by`; `KINDS`, `MAX_PICTURES` 8 [visuals.py:choose,clean,draw,prepare,set_times] |
+| `sentence_text.py`, `transitions.py` | Big sentence text (`captions.style` `build`): `plan`, `ass_lines`, `sparkles`; the silent transitions `cuts`, `smear_filters`, `block_lines` [sentence_text.py:plan, transitions.py:cuts] |
+| `hyperphone.py` | The phone's lock screen drawn by HyperFrames: `lock_overlays`, `render` [hyperphone.py:lock_overlays] |
+| `look_previews.py` | CLI: an example picture of every look preset in `web/looks/` [look_previews.py:make] |
+| `clipcheck.py` | CLI `clipcheck.py <animation>...`: do her hands go through her body [clipcheck.py:check] |
 | `overlays.py`, `desktop.py`, `phone.py` | Screen overlays (HUD, desktop, phone). `parse`/`events` make the HUD's ASS subtitle lines. `filters`/`ass_lines` make the desktop and phone modes [overlays.py:parse,events, desktop.py:filters, phone.py:filters] |
 | `cover.py` | CLI `cover.py <episode> [--shot N]`. Importable: `make`, `candidates`, `pick` [cover.py:make] |
 | `review.py` | CLI `review.py <episode.json>`. Importable: `check(...)` returns the list of issues; also `pace`, `real_cuts` [review.py:check] |
@@ -37,9 +41,11 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `source.py` | What a script is written from. `read(given)` takes a link or pasted text and returns `{url, title, text}` (`url` `""` for text; `cut` when pasted text was longer than `MAX_TEXT` 20,000). `name(src)`, `Unreadable` (its message is shown as it is). CLI none [source.py:read] |
 | `grounded.py` | Checks a script against its source, in code. `problems(lines, text, title)`, `fix(...)`, `pick(text, claim)` (`LIMIT` 3,500), `note`, `Picked`, `GUESS`, `NO_FACTS` [grounded.py:problems,fix] |
 | `gif.py` | CLI `gif.py <input> [--out --width --fps --colors --dither --max-mb]` prints `GIF=` [gif.py:main] |
-| `sfx.py` | CLI `sfx.py` (synthesises the built-in sounds again). Importable: `SLOTS`, `trigger`, `suggest`, `generate_sound`, `add_custom_slot` [sfx.py:SLOTS] |
+| `sfx.py` | CLI `sfx.py` (synthesises the built-in sounds again). Importable: `SLOTS`, `trigger`, `suggest`, `generate_sound` (a recording from `openverse.py` first, else a synth), `add_custom_slot` [sfx.py:SLOTS] |
+| `openverse.py` | `find`, `fetch`: CC0 recordings only [openverse.py:find,fetch] |
 | `music_gen.py` | CLI `music_gen.py --style --seconds --bpm --engine auto\|ace\|synth --name` prints `MUSIC=` [music_gen.py:main] |
 | `local_tts.py` | voice-venv CLI `local_tts.py jobs.json`: Chatterbox, then a faster-whisper check [local_tts.py] |
+| `kokoro_tts.py`, `kokoro_setup.py` | kokoro-venv CLI `kokoro_tts.py jobs.json`; the setup script makes that venv [kokoro_tts.py:main, kokoro_setup.py:main] |
 
 ### Director
 
@@ -59,14 +65,17 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Module | Entry points |
 |---|---|
 | `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096; `NUM_CTX` 16,384, sent with every call to this PC's Ollama and to no other server. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
-| `llm_writer.py` | `generate_script(..., source=None)` runs in this order: the source (given, or `research`: a Wikipedia article picked from a list) → plan → 2 scored drafts → cold read → review → `grounded.fix`; it reports the source it really used. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `series_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
+| `llm_writer.py` | `story_script` = Story mode (the default): a plan, drafts judged in pairs, a cold read (`story_editor`). Else `generate_script(..., source=None)` runs in this order: the source (given, or `research`: a Wikipedia article picked from a list) → plan → 2 scored drafts → cold read → review → `grounded.fix`; it reports the source it really used. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
 | `method.py` | The method (part 4): `SHAPES`, `SHAPE_KIND` (the old kind underneath), `SHAPE_RULES`, `pick_shape` (a counted title = list, a co-star = conversation, else one AI call; anything wrong = story), `tools_for`, `cap_places`, `one_status`, `keep_shows`. `generate_script(kind="method")` uses it and reports `shape`. Directing: `stage` (jobs, `score`, `pick_staging` over `READY`: stage, on location, face to face, together, desk), `finish`, `drift`, `void`, `at_desk`; the editor's `apply_job`, approvals `approve` / `ready` [method.py:pick_shape,stage,finish, llm_writer.py:_shaped] |
+| `story_editor.py` | `plan`, `stage`, `read`, `edit`, `best_of`; `CANDIDATES` 3, `WEAK`, `ROUNDS` [story_editor.py:plan,read,edit] |
+| `script_fix.py` | 🪄 Make it better: `improve`, `keep_brackets` [script_fix.py:improve] |
+| `examples.py` | The example scripts the writer imitates: `load`, `save`, `pick`, `note` [examples.py:note] |
 | `case_file.py` | Part 6 Case File: `kind_of` (mystery / claim / None, real cases out), `plan` (chapters, ending, signs), `strip_names` / `unnamed` (a mystery idea's names out), `next_no` (the number, `output/case_files.json`), `ass_lines` (the top band), `signs` / `sign_lines` (two signs, comment box), `band_bottom` (for the check) [case_file.py:kind_of,plan,ass_lines,signs] |
 | `desk.py` | Part 5 Desk: `backed` / `cards` (numbers said that the source has: the Desk's score), `plan` (mood, fact cards on shot `fact`, ticker and label in `desk_news`; one AI call, calm when it fails), `card_of` (checked again at render), `bands` / `ass_lines` (label, cards, ticker as ASS at render size), `translated`; the editor's `serious`, `retune` (the mood's acting again), `typed_ticker` [desk.py:plan,card_of,ass_lines,retune] |
 | `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] |
 | `llm_sets.py` | `design_set` (from text or a picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title` [llm_sets.py:design_set] |
 | `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
-| `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make] |
+| `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make]. `blocky_model.py` runs in Blender: the painted mesh becomes a few hundred flat faces in 8 colours |
 | `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS` (kinds, stagings...), `PRIOR` 3 [learn.py:rank] |
 
 ### Sets, props and models
@@ -77,6 +86,8 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `setgen.py` | `generate_random`, `generate_from_plan`, `generate_air`, `save`, `load_all`, `recipe_path`, `preview_path`, `hide`/`unhide`; `THEMES`, `PROPS`, `READY_DIR` [setgen.py:load_all] |
 | `set_bases.py` | Hand-built set bases: `create(...)`, `pick_base`, `dress`, `palette_pass`; `BASES` (12) [set_bases.py:create] |
 | `ready_sets.py` | CLI `ready_sets.py list \| build [ids] \| recipes [ids]`. Importable: `PLACES`, `recipe`, `place_things`, `vary`, `variant_of`, `dress_made` [ready_sets.py:recipe] |
+| `full_rooms.py` | `furnish(recipe)`: what stands along a room's other three walls [full_rooms.py:furnish] |
+| `wall_pictures.py` | Pictures on walls: `crop`, `panel_uv`, `neon_fits`, `check` [wall_pictures.py:crop,check] |
 | `opart_set.py` | Pattern worlds. CLI `opart_set.py --name --kind --palette --shape --change-every --speed --no-preview` prints `SET_ID=`. Importable: `make_for`, `wants_pattern` [opart_set.py:make_for] |
 | `bsp_convert.py` / `bsp_set.py` / `bsp_view.py` | Sets from Source engine `.bsp` maps:<br>• `bsp_convert.py <bsp> [out_dir] …`<br>• `bsp_set.py <bsp> --name … [--replace id]` prints `SET_ID=`<br>• `bsp_view.py <bsp> [--out]`<br>[bsp_set.py:recipe_for, bsp_view.py:view_data] |
 | `set_preview.py` / `set_export.py` | Set pictures and 3D files. `set_preview.py <id>...` makes the preview picture; `set_export.py <id>` makes the `.glb` [set_preview.py:preview, set_export.py:export] |
@@ -85,7 +96,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `starter_sets.py` | CLI `starter_sets.py [count]` [starter_sets.py] |
 | `propgen.py` | `design(kind, looks, …)`. Tries in order: imported model, stock prop, library, Made 3D, AI shapes, fallback. Also `fix_def`, `make_real`, `set_verified`, `look_checked`, `add_sprite` (only with `force`). CLI `propgen.py make3d <kind…\|all> \| redraw <kind> \| missing \| <kind> <looks>` [propgen.py:design] |
 | `propwords.py` | `head`, `core_words`, `simple_kind`, `without_with`, `is_group`, `not_a_thing` [propwords.py:not_a_thing] |
-| `stock_props.py` | The stock prop catalogue:<br>• `STOCK`, `_e`, part helpers `box/cyl/sph/cone/pyr/rock/pic`<br>• `match(kind, looks)`, `pick_variant`, `stock_def(sid, kind, looks, variant)`, `find`, `refresh`, `catalogue()`, `add_more`<br>CLI `stock_props.py [list\|previews [id…]\|art\|match <name> [looks]]`<br>`stock_home`, `stock_town`, `stock_nature` and `stock_fantasy` each register a `MORE` dict through `add_more`.<br>[stock_props.py:match,stock_def,add_more, stock_town.py:MORE] |
+| `stock_props.py` | The stock prop catalogue:<br>• `STOCK`, `_e`, part helpers `box/cyl/sph/cone/pyr/rock/pic`<br>• `match(kind, looks)`, `pick_variant`, `stock_def(sid, kind, looks, variant)`, `find`, `refresh`, `catalogue()`, `add_more`<br>CLI `stock_props.py [list\|previews [id…]\|art\|match <name> [looks]]`<br>The other `stock_*.py` files (home, town, food, wild...) each register a `MORE` dict through `add_more`; a new file goes in the list there.<br>[stock_props.py:match,stock_def,add_more, stock_town.py:MORE] |
 | `stock_art.py` / `stock_preview.py` | Pixel-art pictures drawn in code: `make_all`. Blender previews: `-- <out_dir> [id…] [--size N]` [stock_art.py:make_all, stock_preview.py] |
 | `imported.py` | CLI `imported.py import\|list\|previews\|dedupe\|set-categories\|convert\|rebuild\|delete`. Importable:<br>• `match`, `crowd_def`, `person_def`<br>• `load_index`/`save_index`, `IndexBroken`<br>• `import_zip`, `add_made`, `rebuild_index`<br>[imported.py:match,save_index] |
 | Model converters | `mdl_convert.py model.mdl out_dir`, `fbx_ascii.py <in.fbx> <out_dir>`, `imported_probe.py` / `imported_preview.py` (Blender) [mdl_convert.py:convert, fbx_ascii.py:convert] |
@@ -118,6 +129,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Module | Entry points |
 |---|---|
 | `igpost.py` | CLI `igpost.py <video> [--spec json] [--check]`. Importable: `post`, `reels_copy`, `spec_problems`; `PostError` [igpost.py:post] |
+| `igaudio.py` | Songs from Instagram's own library for a posted Reel: `search`, `songs`, `add`, `remove`, `choose`, `configuration` [igaudio.py:choose] |
 | `igreply.py` | Comment keywords and DM replies. CLI `igreply.py [run [--dry] \| check \| words \| forget <user>]`. Importable:<br>• `run_once`, `retry_failed`, `forget`<br>• `pick_word`, `cta_of`, `keyword_shots`, `file_for`<br>• `renew_token`, `token_state`<br>[igreply.py:run_once] |
 | `fbpost.py` | CLI `fbpost.py <video> [--spec json] [--check]`. Importable: `post`, `pages`, `problems`; `KINDS` `video\|reel` [fbpost.py:post] |
 | `ytpost.py` | CLI `ytpost.py <video> [--spec json] [--check] [--discord-test]`. Importable:<br>• `post`, `auth_url`, `finish_connect`, `access_token`<br>• `quota`, `spend`<br>• `tell_discord`<br>[ytpost.py:post,quota] |
@@ -211,7 +223,8 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 - Blender (`BLENDER` env, else the 5.3 path);
 - ffmpeg/ffprobe (`FFMPEG`);
-- the voice-venv Python;
+- the voice-venv and kokoro-venv Python;
+- `npx` for HyperFrames [hyperphone.py:render];
 - PowerShell `System.Speech` for the Windows voice.
 
 [run_episode.py:tool]
@@ -228,6 +241,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - A web page the user gave, or an idea's page: `http`/`https`, ports 80 and 443, public addresses only (checked on the connected socket, redirects included), 20 s, 2 MB, 5 redirects; sends only `User-Agent: LowPolyStudio/1.0` [source.py:read].
 - The idea sources: Google Trends and News, Wikimedia, NASA, Nager.Date, Bluesky, Hacker News, YouTube, Redlib, Arctic Shift [ideas.py:gather].
 - Edge TTS and ElevenLabs [run_episode.py:tts].
+- Openverse, a generic User-Agent [openverse.py].
 
 **Network: posting, stats and links**
 
@@ -237,7 +251,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - Postiz [postiz.py].
 - Zipline [zipline.py].
 - Discord webhooks [ytpost.py:tell_discord].
-- The studio's own HTTP API [batch.py, series.py, feature_tests.py].
+- The studio's own HTTP API [batch.py, feature_tests.py].
 
 **Files written, by folder**
 

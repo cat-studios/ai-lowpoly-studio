@@ -44,7 +44,7 @@ Folders not documented here:
 
 - `tests/`: unit tests.
 - Data folders, gitignored: `assets/`, `sets/`, `episodes/`, `output/`, `build/`, `logs/`, `config/`.
-- `tools/` (the voice-venv) and `docs/`.
+- `tools/` (the voice venvs) and `docs/`.
 
 ## Global Invariants
 
@@ -62,7 +62,7 @@ Folders not documented here:
   - Tokens and keys are kept out of logs and error text [pipeline/igreply.py:graph, pipeline/zipline.py:_req].
 - **Nothing goes public without the user.**
   - Postiz posts and TikTok uploads are drafts only [pipeline/postiz.py:draft, pipeline/ttpost.py:post].
-  - The 🚀 Post everywhere button never includes TikTok [web/schedule_web.py:POST_ALL].
+  - TikTok is only part of 📤 Post when the user ticks it, and stays a draft [web/schedule_web.py:POST_TO].
   - Jobs interrupted by a restart are resumed only when the user asks [web/jobsave.py].
 - **Ids and files are safe.**
   - Ids match `[a-z0-9_-]` patterns [pipeline/settings.py:valid_id].
@@ -78,7 +78,8 @@ Folders not documented here:
 
 - Blender 5.3, headless;
 - ffmpeg and ffprobe;
-- the `tools/voice-venv` Python for Chatterbox, Whisper and Pillow;
+- the `tools/voice-venv` Python for Chatterbox, Whisper and Pillow, and `tools/kokoro-venv` for Kokoro;
+- HyperFrames through `npx`, for the phone's lock screen;
 - PowerShell `System.Speech`.
 
 [pipeline/run_episode.py:tool]
@@ -92,6 +93,7 @@ Folders not documented here:
 - **Fact check, ideas and voices:**
   - Wikipedia;
   - the idea sources;
+  - Openverse (CC0 sound recordings);
   - Edge TTS and ElevenLabs.
 - **Posting and stats:**
   - Instagram and Facebook Graph;
