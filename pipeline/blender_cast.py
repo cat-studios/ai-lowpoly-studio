@@ -125,6 +125,7 @@ STOOD = {}      # who -> (position, yaw and scale per frame, size): where a thin
 ACT_R = 0.6     # a prop that acts takes no more room than this: a row of numbers slants away from her, its circle is mostly empty
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
 DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
+ACTS = []       # props that act: (root, first frame, the frame it's gone), for act_boxes
 LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
 PERSON_R = 0.45  # a main character's own room on the floor (a thing comes no closer than this + its radius)
 HOLD_MIN = 0.12          # a held thing's biggest side at least (a coin is still seen)...
@@ -305,6 +306,8 @@ def demo_spot(who, e, f0, f1, r, act=False):
     if act:
         r = min(r, ACT_R)
     h = her(f0)
+    if act and (asked - h).length > 2.2:             # a mirrored place turned her mark round: beside where she really is
+        asked = h + Vector((-1.5 if h.x > 0.3 else 1.5, 0.4, 0.0))
     people = _people(f0, f1)
     mine = [(p, r2) for p, r2, a, b in LIVE]
 
@@ -1345,7 +1348,9 @@ def move_frames(moves, said, t_on, spare):
     sched, owed = [], {}
     for mv in moves:
         word, shot, part = _stem(mv.get("word", "")), mv.get("shot"), mv.get("part")
-        hit = next((fr for w, fr, si in said if shot in (None, si) and _word_match(w, word)), None)
+        here = [(w, fr) for w, fr, si in said if shot in (None, si) and _word_match(w, word)]
+        # (a strict one is a word of the line itself: "thirty" isn't the "thirsty" before it)
+        hit = next((fr for w, fr in here if mv.get("strict") and w == word), here[0][1] if here else None)
         if hit is None and mv.get("strict"):
             if mv["do"] == "turn":
                 owed[part] = owed.get(part, 0) + mv["amount"]
@@ -1385,6 +1390,8 @@ def explain_moves(who, root, d, size, plan):
     sched = move_frames(moves, said, t_on, spare)
     for k in {mv["shot"] for mv in moves if mv.get("strict") and mv["shot"] >= 0}:      # (review.act_issues)
         B.shot_info[k]["act"] = any(mv.get("shot") == k for _, mv in sched)
+    if ((B.EP.get("cast") or {}).get(who) or {}).get("act"):
+        ACTS.append((root, t_on, t_off))
     if d.get("stock") in ("number_row", "shirt_row") and where.x < her(t_on).x:       # it runs away from her on her left too
         for e, _ in info["groups"].values():
             e.location.x = -e.location.x
@@ -1626,6 +1633,29 @@ def demo_focus(plan):
                 if si not in FOCUS or DEMO_ON.get(si, -1) < t_on <= info["f0"] + info["n"] and si in DEMO_ON:
                     FOCUS[si] = where.copy()
                     DEMO_ON[si] = t_on
+
+
+def act_boxes(shot_cams):
+    """Where a prop that acts is seen, for run_episode.text_boxes: the shot's "act_box" [left, top, right, bottom] in shares
+    of the frame, over its middle and its end (a drift moves it a little)."""
+    import bpy
+    from bpy_extras.object_utils import world_to_camera_view
+    for root, t_on, t_off in ACTS:
+        parts = [o for o in root.children_recursive if o.type == "MESH"]
+        for cam, f0, f1 in shot_cams:
+            k = next((k for k, i in enumerate(B.shot_info) if i["f0"] <= f0 < i["f0"] + i["n"]), None)
+            if k is None or f1 < t_on or f0 >= t_off or B._is_cutaway(B.SHOTS[k]):
+                continue
+            seen = []
+            for fr in {max(t_on, (f0 + f1) // 2), min(f1, t_off - 1)}:
+                B.scene.frame_set(fr)
+                bpy.context.view_layer.update()
+                seen += [world_to_camera_view(B.scene, cam, o.matrix_world @ Vector(c)) for o in parts for c in o.bound_box]
+            seen = [v for v in seen if v.z > 0]
+            box = seen and [max(0, min(v.x for v in seen)), max(0, 1 - max(v.y for v in seen)),
+                            min(1, max(v.x for v in seen)), min(1, 1 - min(v.y for v in seen))]
+            if box and box[0] < box[2] and box[1] < box[3]:
+                B.shot_info[k]["act_box"] = [round(v, 4) for v in box]
 
 
 def written_in_hand():
