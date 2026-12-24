@@ -127,6 +127,7 @@ office, cinema, Theatre Stage...) they go on it and she points. Anywhere else th
 - In the first sentence it waits until the title is gone. It isn't shown under a phone screen, and a header, meter or counter in its way is hidden.
 - ComfyUI draws them (now, or at the render: about 5-8 new ones a render) and the picture model looks at each one first. A bad one is
   drawn once more. If it is still bad, or ComfyUI is off, the word itself is shown. Without any AI, Choose pictures only finds numbers, bars and strong words.
+- In another language its words are translated too. One without a translation is left out.
 - A picture stays with its word when you split, merge or move shots. Changing one is a **full** re-render.
 
 ### Ideas
@@ -360,11 +361,12 @@ Each video gets one **staging**, not the same as the method video before it:
 - **Face to face**: feelings and jokes, straight to you.
 - **Together**: two characters talk.
 - **Desk**: she tells the news at her desk. Only when the script was written from a page and she says numbers that are on it. Numbers get a **fact card**
-  with the source's name, a ticker runs along the bottom, and her label is at the top. Her mood is calm or gossipy; serious topics are always calm.
+  with the source's name, a ticker runs along the bottom, and her label is at the top (all three are left out when you tick Big sentence text). Her mood is calm or gossipy; serious topics are always calm.
 
 And some special touches:
 - **Case File**: a band at the top with a case number, chapter and progress line, for made-up **mystery stories** (told by her alone, at night) and for
-  **yes-or-no questions** on the Stage. A question that offers two answers ends with two signs and a comment box.
+  **yes-or-no questions** on the Stage. A question that offers two answers ends with two signs and a comment box (with a comment
+  keyword only the copy for the other platforms gets them).
 - **Neon nights**: 12 shops, cafés and streets can be at night with a neon sign with a made-up cat pun.
 - **The Void**: on the twist of a fake-out everything goes black, with one spotlight on her. `[walk_off]` makes her leave the picture and come back.
 
@@ -395,6 +397,7 @@ In the editor each clip says its job, and you can change that, the staging, the 
 - 💞 **Duo vibe**: two friends dance and tease in a pattern world. Needs a co-star.
 - 📜 **Fake lore**: the dead-serious made-up history of something silly.
 - 🛋️ **Couch date**: two on a sofa trade silly, sweet lines, with pokes, head pats, cuddles and a kiss from several angles. Needs a co-star. Good with the Dreamy Pink look.
+  Words make them touch: "boop" = a poke, "good girl" = a head pat, "come here" = a cuddle, "hold me" = an arm round the other, "lap" = sitting on it.
 - 🎉 **Party chaos**: a get-together gets out of hand: everyone dances and things fly, while the real facts land as big text.
 
 ## Words in brackets
@@ -406,8 +409,8 @@ the app: **📖 Words you can use in [brackets]** in the Script panel. The main 
 |---|---|
 | `[closeup, push_in, happy, wave]` | camera, camera move, face, action |
 | `[do:juggle]` | an action it doesn't know: the AI makes it |
-| `[night]` `[sunset]` `[lamp]` `[rain]` `[confetti]` `[no_fx]` | light, weather and effects |
-| `[@ park]` / `[@ new:haunted bakery]` | the story moves there, until the next `@` |
+| `[night]` `[sunset]` `[lamp]` `[rain]` `[confetti]` `[no_fx]` | light, weather and effects. After the first line, a time of day only counts on a line that talks about the time or the light |
+| `[@ park]` / `[@ new:haunted bakery]` | the story moves there, until the next `@`. In the sky, in space or under the sea there is no floor: she falls or floats |
 | `[+mom enter from_left]`, then `Mom: ...` | someone comes on and speaks. Also `exit`, `appear`, `vanish`, or any action |
 | `[+car crash_in]` `[+meteor fall]` | things: also `fly_by`, `bounce`, `spin`, `shake`, `grow`, `shrink`, `fling`, `tip_over` |
 | `[+robot appear object]` | it is a thing, not a person |
@@ -417,7 +420,7 @@ the app: **📖 Words you can use in [brackets]** in the Script panel. The main 
 | `[cutaway: a plane flying past]` | shown full screen while she keeps talking |
 | `[hold: mug]` / `[hold: paper "I QUIT"]` / `[hold: bag of nuts]` | in her hand; with your words on it; a labelled package |
 | `[sign: PRAGUE / 1601]` / `[frame: the printing press / 1440]` | a wooden sign, a painting with a year plate |
-| `[hat: crown]` `[fire: window]` `[emote: heart]` `[pattern: rings]` | a hat, a fire, a mark over her head, another pattern. `off` ends the first three |
+| `[hat: crown]` `[fire: window]` `[emote: heart]` `[pattern: rings]` | a hat, a fire, a mark over her head, another pattern. `off` ends the first three. `[fire]` burns beside her, `[fire: car]` burns that thing, `[fire: car off]` ends only that one |
 | `[hug mom]` `[kiss]` `[pat]` `[poke]` `[cuddle]` `[arm_around]` `[lap_sit]` | with someone there; alone she hugs or blows a kiss to you |
 | `[+balloons hold]`, `[float_up]`, `[land]` | she floats away and comes down |
 | `[sfx: cat purr]` or just `[boom]` | a sound |
@@ -470,10 +473,12 @@ watermark can sit in a corner or under the captions.
 
 **Big sentence text** (one tick in 🔤 Text) builds up whole sentences word by word, with key words in colour, one big last word that slams in, a silent
 transition after every sentence and a soft sparkle. It never covers a face. The title card, sound words and most extras are left out. Switching it is quick: the 3D
-pictures are reused. Its **status tags** fill in while she talks: `[status: night 1 ok / night 2 ok]` or `[status: kiss 77 / 168]`.
+pictures are reused. Its **status tags** fill in while she talks: `[status: night 1 ok / night 2 ok]` or `[status: kiss 77 / 168]`
+(up to 3 rows, 24 letters each, no commas).
 
 **Video language:** write in English and pick English or Lithuanian in 🔤 Text, or for all videos in Settings → 📼 Video file & branding. Lines, captions, title and end
-card are translated by Ollama and spoken by a Microsoft voice. **🌐 Check translation** shows every line so you can fix it: have a Lithuanian speaker read it. The watermark isn't translated.
+card are translated by Ollama and spoken by a Microsoft voice. **🌐 Check translation** shows every line so you can fix it: have a Lithuanian speaker read it. The watermark isn't translated. The voice is a woman's or a
+man's, like the English one; `"gender": "male"` in the character's file decides it yourself.
 
 ## Sound
 
@@ -520,14 +525,15 @@ A token keeps the permissions it was made with: add one = make a new token. It l
 **app secret** for that). Under 10 days left, Settings warns you.
 
 - **🧪 Trial reel** shows the Reel to people who don't follow you first. It is ticked by default in Instagram's own box, and unticked in 📤 Post.
-- **The cover** is your cover A or B. Instagram fetches the video from a public link, so you need **Zipline** (below).
+- **The cover** is your cover A or B. Instagram fetches the video from a public link, so set up **Zipline** (below). Without it only an "EAA…" token can post: it sends the file
+  itself, big Reels were refused that way, and the cover is then a plain frame without the title.
 - **🎵 Your songs**: search Instagram's music, listen, ➕ add. Every Reel then gets one, quiet under the voice. Needs the "EAA…" token.
 - Limits: 3 seconds to 15 minutes, 300 MB.
 
 **💬 Comment keyword** ("Comment WORD and I'll send you…"):
 1. Give a video a word in 🔤 Text, or let 30 % of the new auto-made videos get one (Settings).
 2. Switch on **Answer keyword comments**. While the studio runs it reads the comments every few minutes and sends one private message per comment: your text, the facts with their
-   sources, the cover as a wallpaper, or the video as a GIF (the last two need Zipline). It can also reply under the comment.
+   sources (Wikipedia as a link, any other page only by name), the cover as a wallpaper, or the video as a GIF (the last two need Zipline). It can also reply under the comment.
 3. The other platforms get a **copy without the keyword**, made by itself.
 
 Nobody gets two messages for one comment. Instagram hides some comments from apps; the status line says so in red. Records are deleted after 90 days. **🗑 Delete someone's data** (Settings → 📸 Instagram)
@@ -547,7 +553,7 @@ token and paste it in. Then pick your Page in Settings → 📘 Facebook. Post i
 5. Optional: verify your channel (youtube.com/verify), so the cover can be the thumbnail.
 
 You choose the title, text, tags, who can see it, made for kids and the category. Vertical videos up to 3 minutes become Shorts. About **6 uploads a day** are free. **💬 Post the link on
-Discord**: paste a channel's webhook URL in the same tab. It never pings everyone, and private videos aren't announced.
+Discord**: paste a channel's webhook URL in the same tab (Discord: Server settings → Integrations → Webhooks). It never pings everyone, and private videos aren't announced.
 
 ### TikTok (drafts)
 
@@ -565,19 +571,20 @@ At most 5 drafts can wait a day.
 caption per platform, at most 5 hashtags, a thumbnail, a first comment and your channel's next free time slot. Postiz posts are always drafts: you publish them there. A platform that the studio posts to
 itself leaves this box.
 
-**Zipline** is a file host you run yourself. Its address and token are in the same tab. Instagram needs it, and Discord drafts use its links.
+**Zipline** is a file host you run yourself. Its address and token are in the same tab. Instagram should have it (an "IG…" token can't post without it), and Discord drafts use its links.
 
 ## Optional AI tools
 
 - **Ollama** (http://127.0.0.1:11434) writes titles, scripts, sets, props, translations and captions, and a vision model checks pictures. Pick the models in Settings → 🧠 AI models.
   A **big model server** (another PC with Ollama) can do the 3D design, and the writing too if you want. When it's off, this PC takes over.
 - **☁️ Cloud AI** (OpenRouter, off by default, paid): one key for Gemini, Claude, GPT and many more. Tick what it does: writing, picture checks, 3D design. It stops at a daily limit ($2
-  unless you change it), and local AI takes over when it fails. What it works on is sent to OpenRouter and the model's company. Drawings and voices always stay on this PC.
+  unless you change it, 0 = no limit), and local AI takes over when it fails. What it works on is sent to OpenRouter and the model's company. Drawings and voices always stay on this PC.
 - **ComfyUI** (http://127.0.0.1:8666, other usual ports are tried too) draws textures and pictures (Z-Image Turbo) and makes music (ACE-Step 1.5). Settings → 🖼 ComfyUI: **Required**
   (sets always get textures, fails when it's off), **Only when needed** (only pictures) or **Off**.
 - **🧊 Real 3D models** (Settings → 🏠 Sets, props & her room): a missing thing is drawn and turned into a low-poly model with **TRELLIS 2**, a few minutes each, and kept in Assets → Imported
   → Made 3D. ComfyUI needs trellis_2_int8_convrot, dino_v3_L_naf_fp32, trellis_2_shape_vae_bf16, trellis_2_texture_vae_bf16 and birefnet (its "Pixal3D & TRELLIS.2: Image to Model" template
-  lists them). A model nobody would recognise is drawn once more, then left out. Birds and dragons get beating wings when they fly.
+  lists them). A model nobody would recognise is drawn once more, then left out.
+  *3D model detail* sets how blocky they are. Assets → Props can remake older props too (one or all), and **↩ Use the shapes again** switches one back. Birds and dragons get beating wings when they fly.
 
 ## Command line
 
@@ -593,6 +600,11 @@ python pipeline/music_gen.py --style "lofi chill" --seconds 60
 The video goes to `output/<id>.mp4`, work files to `build/<id>/`. Options of the first: `--fresh-voice` (new voice takes), `--no-tts` (no voice), `--no-render` (use the
 existing pictures), `--full-render`, `--preview storyboard|rough|blender`. More: `python pipeline/review.py episodes/<id>.json` (the check), `python pipeline/sfx.py` (make the built-in sounds
 again), `python pipeline/look_previews.py` (redraw the look pictures), `python pipeline/bsp_set.py map.bsp --name "My map"` (a set from a game map; `--spots` lists the places to centre on), `python pipeline/imported.py set-categories FILE.json --dry` (sort imported models from a file of `{"id", "category"}`; without `--dry` it saves) and the [wiki](../../wiki/How-It-Works).
+
+A VRoid model by hand, without the Characters page:
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python pipeline/prepare_character.py -- model.vrm --out assets/characters/<id>.blend
+```
 
 ## Episode format
 

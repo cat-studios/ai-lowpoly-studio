@@ -120,7 +120,7 @@ python -m unittest discover tests                 # before every push
 6. **After**: cover A + B, souvenir, regulars' lines, keyword-free copy (`keyword_copy`), the
    check (`review.check`), and once a redo of shots it flagged (`review.fix_plan` -> `--redo-shots`).
 - **Frames are reused** when the picture didn't change: `picture_key` = the episode minus `PICTURE_SKIP` / `SHOT_SKIP`, plus every
-  `blender_*.py`, every place's recipe, the animations it can use, named files. A text-only shot field must go in `SHOT_SKIP`
+  `blender_*.py`, every place's recipe (not her room's souvenirs / season), the animations it can use, named files. A text-only shot field must go in `SHOT_SKIP`
   **and** its copy `VT_SKIP_SHOT` in `web/js/vtimeline.js` (a top-level one: `PICTURE_SKIP` and `VT_SKIP_TOP`). An interrupted
   render resumes (`partial.key`, `done.key`); a redo keeps other frames (`redo_keep`, `redo.json`).
 - A look / caption option that changes the frames must be copied into the episode in `run_episode` (like `dof`, `glide`,
@@ -143,7 +143,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 ## Data formats
 - **Episode** `episodes/<id>.json`: `title`, `template` (kind), `script` (the text it was directed from), `set`, `start` (mark),
   `character`, `co_stars`, `cast`, `look_preset`, `look`, `captions`, `branding`, `music` (`""` = none), `ambience`, `voice`,
-  `language`, `simple`, `cta`, `brainrot`, `idea`, `source` (`{url, title, text}`, `null` = none), `staging`, `to_calendar`,
+  `language`, `simple`, `cta`, `brainrot`, `idea`, `source` (`{url, title, text}`, `null` = none; the page adds `how`, `idea`), `translations`, `hook_style`, `bleep`, `staging`, `to_calendar`,
   `home_bookend`, `set_variant`, `pet`, `shots[]`.
 - **Shot**: `line`, `speaker`, `camera` (+`zoom`), `move`, `action` (+`to` mark or `[x, y]`, `at`, `on`, `face`, `times`) or
   `actions[]`, `expression`, `duration`, `beat_group`, `job`, `sfx` (missing = auto, `""` = none), `particles`, `set`, `light`, `events`
@@ -254,7 +254,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 ## Cast and actors
 - Main characters = `assets/characters` (co-stars get their own track, `TRACKS`); extra people = actors (`generic` / `rigged` VRoid /
   `imported`), `CAST_TRACKS`. Speaking people always have an actor or a generic body. `characters_named` turns your characters in
-  a script into co-stars. `[+<co-star> enter]` = shot `arrive` (`direct_places`); `run_episode` works out who is `away`.
+  a script into co-stars. `[+<co-star> enter]` = shot `arrive` (`direct_places`); `run_episode` works out who is `away` (strolls, POV, `exit`: no walk).
 - Imported people are turned, de-T-posed and lit. With a known skeleton (`blender_people.bones_of`, the 19 Quaternius people) they
   play every animation like a generic guest (`blender_build.ModelRig`). No skeleton (43): the whole body moves (`whole_body`). Others play their own clips. Models `FROZEN` in a pose are never picked unless named; an actor whose model isn't `LIVING` (a wall) keeps `still`.
 - Guests never snap round: `blender_people.Turn` eases, except as they come on or after a fall. After a hug they step back (`off_her`).
@@ -279,9 +279,9 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   pack `made_3d`; refused for junk names. A name refused twice waits in `assets/imported/refused.json` until the user retries it
   (Assets -> Props). `propgen._make_model` never raises and stops for the render after 2 refusals, 10 wasted minutes or a timeout
   (`MAKING`): keep both. Its cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
-  Flyers have their own record `flying_<kind>`, beside the standing one (`flying_copy`).
+  Flyers have their own record `flying_<kind>`, beside the standing one (`flying_copy`: only when both are made models).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one becomes
-  a whole Made 3D model or nothing. A model beside her must really be it (`propgen._really`).
+  a whole Made 3D model or nothing. A model beside her must really be it (`propgen._really`); exact stock names skip the junk check, a lone unknown word (cog) is asked of the AI (`is_real`).
 - History: 1,000 stock props; Model categories by hand; Explainer objects.
 
 ## Sets and lights
@@ -295,7 +295,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - **Game maps**: `.bsp` -> `bsp_convert` / `bsp_set`, spot picker `bsp_view` + `mappick.js`. Only maps the user made or may reuse; map
   colours, never their textures. **Pattern worlds**: `opart_set` / `blender_opart`. **Air sets**: `air` + `motion` fall / float, only picked with `AIR_WORDS`.
 - **Light**: `LIGHT_KEYS` per shot (sun, ambient, gradient sky + fog together); `blender_lights` = mood lights, place rig (only lights
-  the characters), lamps at night; `soft_light` off = the flat Classic look.
+  the characters), lamps and dark windows at night; `soft_light` off = the flat Classic look.
 - **The other three walls** (`full_rooms` lists per kind of place -> `blender_rooms`): recipe `surround`, never `props` - so no obstacle,
   seat or mark - and no shadow; hidden per shot when in the way. A new indoor ready place needs a `KIND` entry. Code that looks for set
   things by object name must skip `around_*` (only dark windows and physics want them).
