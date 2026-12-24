@@ -343,7 +343,7 @@ def main(spec_path):
                         **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
         if src:
             ep["source"] = src
-        ep.update({k: d[k] for k in ("shape", "staging", "staging_scores", "drift", "neon", "desk_news", "case_file") if k in d})     # a method video's
+        ep.update({k: d[k] for k in ("shape", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file") if k in d})     # a method video's
         co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
         if co:
             ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)

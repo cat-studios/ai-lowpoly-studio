@@ -2010,6 +2010,21 @@ def add_neon(rec, neon):
     return rec
 
 
+def dress(rec, dressing):
+    """A ready place with the things a method video's script names (dress.plan's {place, things}), tagged "dressed"; a small
+    one on its own side table. Before vary(), which mirrors them with the place."""
+    things = []
+    for t in dressing["things"]:
+        (x, y), v, rot = t["pos"], t.get("v"), t.get("rot") or 0
+        if SP.STOCK[t["kind"]]["on"] == "wall":       # [x, z]
+            things.append(W(t["kind"], x, y, v))
+        elif t.get("on_table"):
+            things += [T("side_table", x, y), on(t["kind"], "side_table", x, y, v, rot=rot)]
+        else:
+            things.append(T(t["kind"], x, y, rot, v))
+    return place_things(rec, things, tag="dressed")
+
+
 def dress_made(rec):
     """The ready places' finish for a set the studio made or a game map (2026-12-05, "the new look for made sets"):
     the light setup (fill + rim), soft contact shadows under its floor things, and code-made floor / wall materials

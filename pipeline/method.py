@@ -522,6 +522,12 @@ def finish(res, st, title, ollama, log=print, character=None):
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
     if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)
         res["neon"] = neon
+    if st["staging"] == "on_location" and st.get("case") != "mystery":      # part 7: the room gets what she talks about there
+        import dress                                 # (a mystery's things come when their line names them, never before)
+        here = [s.get("line") for s in shots if (s.get("set") or st["set"]) == st["set"]]
+        dressing = dress.plan(here, st["set"], title, res.get("cast"), log)
+        if dressing:
+            res["dress"] = dressing
     if st.get("case"):                               # part 6: the Case File frame (case_file.py)
         import case_file
         res["case_file"] = case_file.plan(st["case"], shots, st.get("cta"))
