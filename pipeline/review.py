@@ -10,6 +10,7 @@ Checks (all cheap; one vision call per 8 shots):
 - cutaways too short to see (one landed on the two words "Number 5:")
 - cutaways the script asked for that didn't make it into the video (all 7 animals of a Top 5 were dropped)
 - made props shown although they failed their look check
+- captions over a face for half a second or more (the words as drawn, the faces as Blender measured them)
 - cast members squeezed into a spot away from her (Blender's "no free spot" warning)
 - two sound effects at the same moment
 - video and audio of different lengths (a broken encode)
@@ -105,6 +106,99 @@ def case_issues(ep, build, out, timing=None):
     if why and why != "shown":
         _issue(out, "info", f"The two answer signs weren't shown: {why}", (),
                "Give the question line a wider camera, or nothing else on it and the line after.")
+
+
+FACE_CHIN = 0.2       # the lowest fifth of a face is chin: words there hide nothing
+CAP_HIGH = 0.08       # of the rest's height: one row of words over the eyes or mouth of a close face hides 10-15 %
+CAP_WIDE = 1 / 3      # of the face's width: less is a letter beside her cheek
+CAP_SECONDS = 0.5     # shorter than this nobody notices (most word groups last about a second)
+
+
+def caption_boxes(ass):
+    """Every row of ordinary caption text in a captions.ass, as drawn: [(from, to, left, top, right, bottom)] in seconds
+    and shares of the frame. Letters only (about 0.2-0.75 of a row), the whole row when it has a box."""
+    import fonts
+    W, H = (int(re.search(rf"PlayRes{a}: *(\d+)", ass)[1]) for a in "XY")
+    st = re.search(r"^Style: Caption,(.+)$", ass, re.M)[1].split(",")
+    font, size, gap, boxed, pad = st[0], float(st[1]), float(st[12]), st[14] == "3", float(st[15])
+    side, low = float(st[18]) + float(st[19]), float(st[20])
+    secs = lambda t: sum(float(x) * m for x, m in zip(t.split(":"), (3600, 60, 1)))              # noqa: E731
+    out = {}                                        # (the game style draws a caption once a colour band: one box)
+    for ln in ass.splitlines():
+        p = ln.split(",", 9)
+        if not ln.startswith("Dialogue:") or p[3] != "Caption":
+            continue
+        fs, words = size, [[]]
+        for tag, text in re.findall(r"\{([^}]*)\}|([^{]+)", p[9]):
+            got = re.findall(r"\\fs(\d+)", tag)
+            fs = float(got[-1]) if got else fs
+            for k, part in enumerate(re.split(r"\s+", text)):
+                if k:
+                    words.append([])
+                if part:
+                    words[-1].append((part, fs))
+        grow = {a: float((re.findall(rf"\\fsc{a}(\d+)", p[9]) or [100])[-1]) / 100 for a in "xy"}     # once its pop is over
+        words = [(sum(fonts.text_width(s, font, z) + gap * len(s) for s, z in w) * grow["x"], max(z for _, z in w) * grow["y"])
+                 for w in words if w]
+
+        def wrap(room):
+            rows = []
+            for w, z in words:
+                space = fonts.text_width(" ", font, z) * grow["x"] + gap
+                if rows and rows[-1][0] + space + w <= room:
+                    rows[-1] = [rows[-1][0] + space + w, max(rows[-1][1], z)]
+                else:
+                    rows.append([w, z])
+            return rows
+
+        room = W - side if "\\q2" not in p[9] else math.inf
+        rows = wrap(room)
+        while 1 < len(rows) < len(words) and len(wrap(room - 1)) == len(rows):    # (libass makes rows about equally long)
+            room -= 1
+            rows = wrap(room)
+        y = H - (float(p[7]) or low)
+        for w, z in reversed(rows):
+            top, end = (y - z - pad, y + pad) if boxed else (y - 0.75 * z, y - 0.2 * z)
+            out[secs(p[1].split()[-1]), secs(p[2]), (W - w) / 2 / W, top / H, (W + w) / 2 / W, end / H] = True
+            y -= z
+    return list(out)
+
+
+def caption_issues(ep, timing, build, out):
+    """Ordinary captions over a face Blender measured (timing.json "face"; without it nothing is said). Big sentence text
+    keeps off faces by itself. No kind: another camera would only move the face, so it's never redone by itself."""
+    import phone
+    import run_episode as R
+    p, shots, tms, fps = Path(build) / "captions.ass", ep["shots"], timing["shots"], float(timing["fps"])
+    boxes = caption_boxes(p.read_text(encoding="utf-8")) if p.exists() else []
+    if not boxes or not any("face" in (t or {}) for t in tms):
+        return
+    skip = [s.get("camera") == "back" or screen == "lock" for s, screen in zip(shots, phone.screen_of(shots))]
+    dx, dy = R.FACE_GAP
+    heads = [(a, b, l + dx, top + dy, r - dx, top + dy + (chin - top - 2 * dy) * (1 - FACE_CHIN))
+             for a, b, l, ears, top, r, chin in R.text_boxes(ep, shots, timing) if ears != top]     # (pictures, screens: equal)
+
+    def hides(c, l, top, r, end):                   # how much of the face's height a row of words hides
+        wide = min(r, c[4]) - max(l, c[2]) >= CAP_WIDE * (r - l)
+        return max(0, min(end, c[5]) - max(top, c[3])) if wide else 0
+
+    hits, step = [], max(1, round(fps / 12))                  # (blender_faces measures every `step` frames)
+    for k, tm in enumerate(tms):
+        if "face" not in (tm or {}) or skip[k]:
+            continue
+        over, on = [], {fr + d for pts in tm["face"].values() for fr, *_ in pts for d in range(-step, step + 1)}
+        for f in sorted(on & set(range(tm["n"]))):            # (text_boxes keeps a face that left until the shot's end)
+            t = (tm["f0"] - 1 + f + 0.5) / fps
+            words = [c for c in boxes if c[0] <= t < c[1]]
+            if any(sum(hides(c, *face) for c in words) >= CAP_HIGH * (face[3] - face[1])
+                   for a, b, *face in heads if words and a <= t < b):
+                over.append(t)
+        if len(over) / fps >= CAP_SECONDS:
+            hits.append((k + 1, int(over[0]), len(over) / fps))
+    if hits:
+        _issue(out, "warn", f"The captions cover a face in {len(hits)} shot(s): " + ", ".join(
+            f"at {t // 60}:{t % 60:02d} for {n:.1f} s" for _, t, n in hits), [k for k, *_ in hits],
+            "Give those lines another camera, or use 'Big sentence text' (Text panel): it keeps off faces.")
 
 
 def cast_issues(ep, build, out):
@@ -500,7 +594,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     res = {"time": time.time(), "issues": out}
     for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)), (act_issues, (timing, out)),
                      (cast_issues, (ep, build, out)), (desk_issues, (ep, build, out)),
-                     (case_issues, (ep, build, out, timing)),
+                     (case_issues, (ep, build, out, timing)), (caption_issues, (ep, timing, build, out)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),
