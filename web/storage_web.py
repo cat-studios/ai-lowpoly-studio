@@ -2,6 +2,7 @@
 Settings -> Free up disk space (mounted by web/server.py under /api/storage).
 
     GET  /api/storage                 -> {"groups": [...], "total": bytes}
+    GET  /api/storage/<group>         -> that group alone (the page asks for each, so the quick ones show at once)
     POST /api/storage/clean {what}    -> what = "frames" | "previous" | "trash" | "generated"
 
 What can be cleaned, and what it costs:
@@ -16,6 +17,7 @@ import os
 import shutil
 import stat
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 TRASH_DIRS = [".trash", "output/.trash", "episodes/.trash", "sets/.trash", "assets/props/.trash",
@@ -26,19 +28,32 @@ FRAME_GLOBS = ["build/*/frames", "build/*/scene*/frames", "build/*/scene.blend",
 
 
 def _size(p):
-    """(bytes, files) of a file or folder."""
-    p = Path(p)
-    if p.is_file():
-        return p.stat().st_size, 1
-    total = files = 0
-    for dirpath, _dirs, names in os.walk(p):
-        for n in names:
-            try:
-                total += os.stat(os.path.join(dirpath, n)).st_size
-                files += 1
-            except OSError:
-                pass
+    """(bytes, files) of a file or folder; nothing there = (0, 0)."""
+    if os.path.isfile(p):
+        return os.stat(p).st_size, 1
+    total, files, todo = 0, 0, [p]
+    while todo:
+        try:
+            with os.scandir(todo.pop()) as it:
+                for e in it:
+                    try:
+                        if e.is_dir(follow_symlinks=False):
+                            todo.append(e.path)
+                        elif not e.is_dir():
+                            total += e.stat().st_size          # (Windows: known from the listing, no second look at the file)
+                            files += 1
+                    except OSError:
+                        pass
+        except OSError:
+            pass
     return total, files
+
+
+def _sizes(paths):
+    """_size of them all, several at once (production has millions of frames)."""
+    with ThreadPoolExecutor(8) as ex:
+        got = list(ex.map(_size, paths))
+    return sum(b for b, _ in got), sum(f for _, f in got)
 
 
 def _generated(root):
@@ -63,51 +78,64 @@ def _frame_paths(root):
     return [p for g in FRAME_GLOBS for p in root.glob(g) if "tts_cache" not in p.parts]
 
 
-def report(root):
-    root = Path(root)
-    groups = []
-    fb = ff = 0
-    for p in _frame_paths(root):
-        b, f = _size(p)
-        fb, ff = fb + b, ff + f
-    groups.append({"key": "frames", "label": "Render work files (frames, Blender scenes)", "bytes": fb, "files": ff,
-                   "action": "delete",
-                   "note": "Deleted for good. A new render makes them again; until then “Re-apply look only” "
-                           "doesn't work for those videos. Finished videos are not touched."})
-    pb, pf = _size(root / "output" / "previous") if (root / "output" / "previous").is_dir() else (0, 0)
-    groups.append({"key": "previous", "label": "Earlier versions of videos (output/previous)", "bytes": pb,
-                   "files": pf, "action": "trash",
-                   "note": "Moved to output/.trash - empty the trash afterwards to free the space."})
-    parts, tb, tf = [], 0, 0
+def _frames(root):
+    b, f = _sizes(_frame_paths(root))
+    return {"label": "Render work files (frames, Blender scenes)", "bytes": b, "files": f, "action": "delete",
+            "note": "Deleted for good. A new render makes them again; until then “Re-apply look only” "
+                    "doesn't work for those videos. Finished videos are not touched."}
+
+
+def _previous(root):
+    b, f = _size(root / "output" / "previous")
+    return {"label": "Earlier versions of videos (output/previous)", "bytes": b, "files": f, "action": "trash",
+            "note": "Moved to output/.trash - empty the trash afterwards to free the space."}
+
+
+def _trash(root):
+    parts = []
     for rel in TRASH_DIRS:
-        d = root / rel
-        if d.is_dir():
-            b, f = _size(d)
-            if f:
-                parts.append({"path": rel, "bytes": b, "files": f})
-                tb, tf = tb + b, tf + f
-    groups.append({"key": "trash", "label": "Trash folders", "bytes": tb, "files": tf, "action": "empty",
-                   "parts": parts,
-                   "note": "Everything you removed in the app (videos, sets, sounds, props, packs...) and the code "
-                           "backup. Deleted for good - it can't be undone."})
+        b, f = _size(root / rel)
+        if f:
+            parts.append({"path": rel, "bytes": b, "files": f})
+    return {"label": "Trash folders", "bytes": sum(p["bytes"] for p in parts), "files": sum(p["files"] for p in parts),
+            "action": "empty", "parts": parts,
+            "note": "Everything you removed in the app (videos, sets, sounds, props, packs...) and the code "
+                    "backup. Deleted for good - it can't be undone."}
+
+
+def _made(root):
     gen = _generated(root)
     nsets = sum(1 for p in gen if p.parent.name == "sets" and p.suffix == ".json")
     nprops = sum(1 for p in gen if p.parent.name == "props" and p.suffix == ".json")
-    gb = sum(_size(p)[0] for p in gen)
-    groups.append({"key": "generated", "label": f"Everything the AI made: {nsets} scene(s), {nprops} prop(s) and "
-                                                 f"sprite(s)",
-                   "bytes": gb, "files": len(gen), "action": "trash",
-                   "note": "Generated sets (with their previews, 3D views and textures) and every made 3D prop and "
-                           "2D sprite move to the trash, so new videos make fresh ones. The built-in Cafe / Park, "
-                           "your imported models, characters and finished videos stay. Older videos that used them "
-                           "can't be re-rendered until the trash is restored."})
-    cb, cf = _size(root / "build" / "tts_cache") if (root / "build" / "tts_cache").is_dir() else (0, 0)
-    groups.append({"key": "tts", "label": "Voice cache (build/tts_cache)", "bytes": cb, "files": cf, "action": None,
-                   "note": "Kept: re-rendering an old video would otherwise record new voice takes."})
-    ob = sum(p.stat().st_size for p in (root / "output").glob("*.mp4"))
-    groups.append({"key": "videos", "label": "Finished videos (output)", "bytes": ob,
-                   "files": len(list((root / "output").glob("*.mp4"))), "action": None,
-                   "note": "Remove single videos on the Videos page (they go to the trash)."})
+    return {"label": f"Everything the AI made: {nsets} scene(s), {nprops} prop(s) and sprite(s)",
+            "bytes": _sizes(gen)[0], "files": len(gen), "action": "trash",
+            "note": "Generated sets (with their previews, 3D views and textures) and every made 3D prop and "
+                    "2D sprite move to the trash, so new videos make fresh ones. The built-in Cafe / Park, "
+                    "your imported models, characters and finished videos stay. Older videos that used them "
+                    "can't be re-rendered until the trash is restored."}
+
+
+def _tts(root):
+    b, f = _size(root / "build" / "tts_cache")
+    return {"label": "Voice cache (build/tts_cache)", "bytes": b, "files": f, "action": None,
+            "note": "Kept: re-rendering an old video would otherwise record new voice takes."}
+
+
+def _videos(root):
+    b, f = _sizes((root / "output").glob("*.mp4"))
+    return {"label": "Finished videos (output)", "bytes": b, "files": f, "action": None,
+            "note": "Remove single videos on the Videos page (they go to the trash)."}
+
+
+GROUPS = {"frames": _frames, "previous": _previous, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
+
+
+def group(root, key):
+    return {"key": key, **GROUPS[key](Path(root))}
+
+
+def report(root):
+    groups = [group(root, k) for k in GROUPS]
     return {"groups": groups, "total": sum(g["bytes"] for g in groups)}
 
 
@@ -132,7 +160,7 @@ def _rm(p):
 
 def clean(root, what):
     root = Path(root)
-    before = report(root)["total"]
+    before = group(root, what)["bytes"] if what in ("frames", "trash") else 0      # (a move to the trash frees nothing)
     if what == "frames":
         for p in _frame_paths(root):
             _rm(p)
@@ -158,14 +186,15 @@ def clean(root, what):
                     _rm(child)
     else:
         raise ValueError("unknown clean-up")
-    after = report(root)
-    return {"ok": True, "freed": max(0, before - after["total"]), **after}
+    return {"ok": True, "freed": max(0, before - group(root, what)["bytes"]) if before else 0}
 
 
 def handle(h, method, parts, *, root, busy):
     arg = parts[0] if parts else ""
     if method == "GET" and not arg:
         return h.send_json(report(root))
+    if method == "GET" and arg in GROUPS:
+        return h.send_json(group(root, arg))
     if method == "POST" and arg == "clean":
         if busy:
             raise ValueError(f"{len(busy)} job(s) are queued or running - wait until they finish, then clean up")

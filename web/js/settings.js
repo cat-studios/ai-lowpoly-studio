@@ -629,19 +629,28 @@ function bindMaintenance(st) {
 const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
 const DISK_ACTION = { delete: ["🗑 Delete", "Delete these for good?"], trash: ["Move to trash", "Move these to the trash?"],
   empty: ["🗑 Empty the trash", "Empty every trash folder for good?"] };
+const DISK_GROUPS = { frames: "Render work files", previous: "Earlier versions of videos", trash: "Trash folders",
+  generated: "Everything the AI made", tts: "Voice cache", videos: "Finished videos" };      // storage_web.GROUPS
 async function drawDisk() {
   const box = $("#s-disk");
   if (!box) return;
-  let d;
-  try { d = await api("GET", "/api/storage"); } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
-  box.innerHTML = d.groups.map((g) => `<div style="padding:6px 0;border-bottom:1px dashed var(--line)">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${esc(g.label)}</b>
+  box.innerHTML = Object.entries(DISK_GROUPS).map(([key, name]) => `<div data-disk="${key}" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+      <div style="display:flex;gap:8px"><b style="flex:1">${name}</b><span class="muted">Counting…</span></div></div>`).join("")
+    + `<p class="muted" data-disktotal style="margin:6px 0 0">Total: still counting…</p>`;
+  const total = $("[data-disktotal]", box);
+  // each group by itself: the render frames can be millions of files, the others are there at once
+  const sizes = await Promise.all($$("[data-disk]", box).map(async (row) => {
+    try { const g = await api("GET", `/api/storage/${row.dataset.disk}`); diskRow(row, g); return g.bytes; }
+    catch (e) { row.innerHTML = `<b>${DISK_GROUPS[row.dataset.disk]}</b> <span class="err">${esc(e.message)}</span>`; return null; }
+  }));
+  total.textContent = sizes.includes(null) ? "Total: not everything could be counted" : `Total: ${fmtBytes(sizes.reduce((a, b) => a + b, 0))}`;
+}
+function diskRow(row, g) {
+  row.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${esc(g.label)}</b>
         <span class="mono">${fmtBytes(g.bytes)}</span>
         ${g.action && g.bytes ? `<button data-clean="${g.key}" class="${g.action === "trash" ? "" : "danger"}">${DISK_ACTION[g.action][0]}</button>` : ""}</div>
-      <div class="muted">${esc(g.note)}${(g.parts || []).length ? "<br>" + g.parts.map((p) => `${esc(p.path)}: ${fmtBytes(p.bytes)}`).join(" · ") : ""}</div></div>`).join("")
-    + `<p class="muted" style="margin:6px 0 0">Total: ${fmtBytes(d.total)}</p>`;
-  $$("[data-clean]", box).forEach((b) => b.onclick = guard(async () => {
-    const g = d.groups.find((x) => x.key === b.dataset.clean);
+      <div class="muted">${esc(g.note)}${(g.parts || []).length ? "<br>" + g.parts.map((p) => `${esc(p.path)}: ${fmtBytes(p.bytes)}`).join(" · ") : ""}</div>`;
+  $$("[data-clean]", row).forEach((b) => b.onclick = guard(async () => {
     if (!(await uiConfirm(`${g.label}: ${fmtBytes(g.bytes)} (${g.files} files).\n\n${g.note}`,
       { title: DISK_ACTION[g.action][1], ok: DISK_ACTION[g.action][0], danger: g.action !== "trash" }))) return;
     const r = await busy(b, "Working…", () => api("POST", "/api/storage/clean", { what: g.key }));
