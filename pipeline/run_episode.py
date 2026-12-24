@@ -2708,8 +2708,9 @@ def resolve_cast(ep, cfg, log=print):
                 log(f"  cast: {who} - the imported model you picked ({info['model_id']}) is gone; choosing again")
         if info.get("act"):                              # a prop that acts: built and moved by code, never by show_def
             import act as ACT
-            info["type"], info["def"] = "thing", ACT.def_for(info["act"], ep["shots"], info)
             ACT.stand(ep, who)
+            info = dict(ep["cast"][who])
+            info["type"], info["def"] = "thing", ACT.def_for(info["act"], ep["shots"], info)
             info["scale"] = min(1.0, ACT.ACT_H / info["def"]["height"])
             log(f"  cast: {who} (a prop that acts: {info['act']}, {len(info['def']['moves'])} moves)")
             cast[who] = info

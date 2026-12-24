@@ -89,7 +89,7 @@ def in_place(cast, idxs):
             for w, i in cast.items()}
 
 
-# ---- what a save refuses (web/js/method.js keeps it sound while you edit) ----
+# ---- what a save takes out (web/js/method.js keeps it sound while you edit) ----
 
 NAMES = {"balance_scale": "balance scale", "needle_gauge": "gauge", "thermometer": "thermometer", "number_row": "numbered row", "act_globe": "globe"}
 
@@ -106,14 +106,9 @@ def _state_ok(prop, state, count):
     return bool(re.fullmatch(r"\d+(?:\.\d+)?", state)) and float(state) <= 1
 
 
-def says(shot, word):
-    """Does she say the word in this shot, as the render listens for it (blender_cast.move_frames)?"""
-    stem = lambda w: re.sub(r"[^a-z0-9]+", "", str(w).lower())      # noqa: E731
-    return isinstance(word, str) and bool(stem(word)) and stem(word) in map(stem, str(shot.get("line_src") or shot.get("line") or "").split())
-
-
 def check(ep):
-    """Raises ValueError, in words for the page, for a prop the render would stop at or show wrongly."""
+    """Raises ValueError (why, for the page) for a prop the render would stop at or show wrongly. A word she doesn't say any
+    more is none: it stands still there, and the page says so (method.js actStill)."""
     shots = [s if isinstance(s, dict) else {} for s in ep.get("shots") or []]
     cast = ep.get("cast") if isinstance(ep.get("cast"), dict) else {}
     props = {w: i for w, i in cast.items() if isinstance(i, dict) and i.get("act")}
@@ -121,28 +116,60 @@ def check(ep):
     if not props and not on:
         return
     if len(props) != 1:
-        raise ValueError("a video has one prop that moves, not several" if props else f"Clip {on[0] + 1}: its prop isn't in this video any more. Direct it again")
+        raise ValueError("a video has one, not several" if props else "it isn't in the cast any more")
     (who, info), = props.items()
     prop, count = info["act"], info.get("count", 5)
     if not isinstance(prop, str) or prop not in NAMES or info.get("row") not in (None, *ROW_LOOK.values()):
         raise ValueError("there's no such prop")
     if not isinstance(count, int) or not 3 <= count <= 5 or not (info.get("names") is None or isinstance(info["names"], list)):
-        raise ValueError(f"the {NAMES[prop]} can't be read. Remove it or direct the video again")
+        raise ValueError(f"the {NAMES[prop]} can't be read")
     if not on:
-        raise ValueError(f"the {NAMES[prop]} has no clip left where it moves. Remove it")
+        raise ValueError(f"the {NAMES[prop]} has no clip left where it moves")
     for k in on:
         a = shots[k]["act"]
         if not isinstance(a, dict) or not _state_ok(prop, a.get("state"), count):
-            raise ValueError(f"Clip {k + 1}: the {NAMES[prop]} can't show that. Pick again what it shows")
-        if not says(shots[k], a.get("word")):
-            raise ValueError(f"Clip {k + 1}: she doesn't say “{a.get('word') or ''}” there, so the {NAMES[prop]} would stand still. Pick another word in the clip's Method box or remove the prop")
+            raise ValueError(f"the {NAMES[prop]} can't show what clip {k + 1} asks")
+        if not isinstance(a.get("word"), str):
+            raise ValueError(f"the {NAMES[prop]} has no word to move on in clip {k + 1}")
         if (shots[k].get("show") or {}).get("who") != who:
-            raise ValueError(f"Clip {k + 1}: the camera misses the {NAMES[prop]}. Direct it again")
+            raise ValueError(f"the camera misses the {NAMES[prop]} in clip {k + 1}")
     place = lambda k: shots[k].get("set") or ep.get("set")      # noqa: E731
     came, left = ([k for k, s in enumerate(shots) for e in s.get("events") or [] if isinstance(e, dict) and e.get("who") == who and e.get("do") == do]
                   for do in ("appear", "vanish"))
     if len(came) != 1 or came[0] > on[0] or len(left) > 1 or left and left[0] <= on[-1] or len({place(k) for k in (*came, *on, *left)}) > 1:
-        raise ValueError(f"the {NAMES[prop]} comes or goes at the wrong moment. Direct the video again or remove it")
+        raise ValueError(f"the {NAMES[prop]} comes or goes at the wrong moment")
+
+
+def mend(ep):
+    """Before a save: a prop that can't be shown goes, the rest of the video is saved. -> what to tell, or ""."""
+    try:
+        check(ep)
+        return ""
+    except (ValueError, TypeError, AttributeError) as exc:       # (the last two: a field of the wrong type)
+        why = str(exc) if type(exc) is ValueError else "it can't be read"
+    shots, cast = ep["shots"], ep.get("cast") if isinstance(ep.get("cast"), dict) else {}
+    who = [w for w, i in cast.items() if isinstance(i, dict) and i.get("act")]
+    for k, s in enumerate(shots):
+        if not isinstance(s, dict):
+            continue
+        a, show, events = s.pop("act", None), s.get("show"), s.get("events")
+        if a or isinstance(show, dict) and show.get("who") in who:
+            s.pop("show", None)
+        if isinstance(a, dict) and isinstance(a.get("visual"), dict):       # the picture it took the place of, on its sentence
+            while k and s.get("beat_group") is not None and shots[k - 1].get("beat_group") == s["beat_group"]:
+                k -= 1
+            shots[k].setdefault("visual", a["visual"])
+        if isinstance(events, list):
+            left = [e for e in events if not (isinstance(e, dict) and e.get("who") in who)]
+            if left != events:
+                s["events"] = left
+                if not left:
+                    del s["events"]
+    for w in who:
+        del cast[w]
+    if who and not cast:
+        del ep["cast"]
+    return f"The prop was taken out of the video: {why}. Direct the video again to get one."
 
 
 # ---- which prop, on which lines, on which word (method.finish) ----
@@ -415,8 +442,14 @@ def beside(shots, k, set_id, start, prop, count=None):
 
 
 def stand(ep, who):
-    """At render: a place beside her for a prop whose lines moved in the editor (its coming has no "to" then)."""
+    """At render, for a prop whose lines moved in the editor: a place beside her (its coming has no "to" then) and the row's
+    look of the place it is in now."""
     info = ep["cast"][who]
+    if info["act"] == "number_row":
+        look = ROW_LOOK.get(next((s.get("set") for s in ep["shots"] if s.get("act")), None) or ep.get("set"))
+        info.pop("row", None)
+        if look:
+            info["row"] = look
     for k, s in enumerate(ep["shots"]):
         for e in s.get("events") or []:
             if e.get("who") == who and e.get("do") == "appear" and not e.get("to"):

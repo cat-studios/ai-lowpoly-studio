@@ -1032,19 +1032,31 @@ async function editorPage(id, root, preset) {
     body: `<p class="modal-msg">It was saved in another window or on another device after you opened it here. Which one do you want to keep?</p>
       <p class="muted small">Keep mine: your version is saved, the other one goes to episodes/.trash.<br>Open the other one: your changes here are gone.</p>`,
     buttons: [{ label: "Cancel", value: null }, { label: "Open the other one", danger: true, value: "other" }, { label: "Keep mine", primary: true, value: "mine" }] });
+  // what the save had to take out of the file goes from the page too
+  const takeOut = (mended) => {
+    if (!Object.keys(mended || {}).length) return;
+    same(() => { if (mended.act) actOut(ep); if (mended.dress) delete ep.dress; });
+    if (root.isConnected) draw(root);
+  };
+  const saidOf = (r) => {                   // what to tell after a save, "" = nothing special
+    const out = Object.values(r.mended || {}).join(" "), still = actStill(ep);
+    return out || savedOld() || (r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "")
+      || (still.length ? `Saved. The prop stands still in clip ${still.join(", ")}: she doesn't say its word there. Pick another in the Method box` : "");
+  };
   const write = async () => {
     await SP.settled();                     // a link still being read belongs to the video too
     VZ.settle();
     const clean = cleanEp(), state = stateNow();
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
       id = episodeId(ep.title);
-      await api("PUT", `/api/episodes/${id}`, clean);
-      known = JSON.parse(JSON.stringify(clean)); saved = state;
+      const made = await api("PUT", `/api/episodes/${id}`, clean);
+      known = JSON.parse(JSON.stringify(made.base || clean)); saved = state;
+      takeOut(made.mended);
       if (document.body.contains(root)) {     // (a slow link: another page may be open by now)
         history.replaceState(null, "", "#create/" + encodeURIComponent(id));
         localStorage.setItem("lp_edit", id);
       }
-      return { ok: true };
+      return made;
     }
     const models = { ...castChoice };
     const send = (force) => api("POST", `/api/episodes/${id}/apply`, { episode: clean, cast_models: models, base: known, ...(force ? { force } : {}) });
@@ -1058,6 +1070,7 @@ async function editorPage(id, root, preset) {
       throw new Error("This is the other version now. Yours wasn't saved");
     });
     known = r.base; saved = state;
+    takeOut(r.mended);
     return r;
   };
   let saving = Promise.resolve();
@@ -1118,15 +1131,14 @@ async function editorPage(id, root, preset) {
     await busy(e.currentTarget, "Reading…", () => SP.settled());
     const r = await save();
     state();
-    toast(savedOld() || (r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved"));
+    toast(saidOf(r) || "Saved", !!Object.keys(r.mended || {}).length);
   });
   $("#ve-render", m).onclick = guard(async (e) => {
     if (!ep.shots.length) { VT.panel("script"); return toast("Write a script and direct it first (✍ Script)", true); }
     await busy(e.currentTarget, "Reading…", () => SP.settled());
     const r = await save();
     state();
-    if (savedOld()) toast(savedOld());
-    else if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
+    if (saidOf(r)) toast(saidOf(r), !!Object.keys(r.mended || {}).length);
     const order = VT.order(), sent = vtPicture(ep), job = await api("POST", "/api/render", { id, fresh_voice: false });
     watchJob(job, $("#ve-job", m), async (j) => {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
@@ -1228,6 +1240,6 @@ async function editorPage(id, root, preset) {
     }
     if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
   });
-  draw(m);
+  same(() => draw(m));                       // (the timeline tidies the prop: opening a video is no change of yours)
   if (root.isConnected) UNSAVED = () => root.isConnected && stateNow() !== saved;
 }

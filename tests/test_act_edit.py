@@ -1,8 +1,9 @@
 """Part 7, E1: the prop that acts and the dressed things in the editor. The page's plain functions (web/js/method.js, run in
-Node, skipped without it), what a save refuses (act.check, dress.check), and that what was taken off stays off in a remix.
+Node, skipped without it), what a save takes out (act.mend, dress.mend), and that what was taken off stays off in a remix.
 python -m unittest discover tests"""
 import copy
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -202,9 +203,8 @@ class Save(unittest.TestCase):
     def test_refused_in_plain_words(self):
         def put(k, **more):
             return lambda ep: ep["shots"][k]["act"].update(more)
-        self.assertIn("Clip 2", self.bad(put(1, state="up")))
-        self.assertIn("“most”", self.bad(put(1, word="most")))
-        for change in (put(1, state=None), put(1, word=""), put(1, word=5), lambda ep: ep["shots"][1].update(act="left"),
+        self.assertIn("clip 2", self.bad(put(1, state="up")))
+        for change in (put(1, state=None), put(1, word=5), lambda ep: ep["shots"][1].update(act="left"),
                        lambda ep: ep["cast"][WHO].update(act="ballot_box"), lambda ep: ep["cast"][WHO].update(act=["x"]),
                        lambda ep: ep.pop("cast"), lambda ep: ep["cast"].update(act_globe={"act": "act_globe"}),
                        lambda ep: ep["shots"][1].pop("events"), lambda ep: ep["shots"][4].update(events=ep["shots"][1]["events"]),
@@ -223,6 +223,61 @@ class Save(unittest.TestCase):
         self.bad(lambda ep: ep["cast"]["act_number_row"].update(count="many"), row())
         self.bad(lambda ep: ep["cast"]["act_number_row"].update(row="sofa"), row())
 
+    def test_a_word_she_no_longer_says_never_stops_a_save(self):
+        """A line edited while the prop waits for its old word: your words are saved, the prop stands still."""
+        for word, line in (("more", "Cats nap a lot."), ("more", ""), ("", "Cats nap.")):
+            ep = video()
+            ep["shots"][1]["act"]["word"], ep["shots"][1]["line"] = word, line
+            was = copy.deepcopy(ep)
+            self.assertEqual((act.mend(ep), ep), ("", was))
+        if NODE:
+            ep["shots"][2]["line"] = "Dogs don't."
+            self.assertEqual(js("return [actStill(ep), actStill($v.good)]", ep=ep, good=video()), [[2, 3], []])
+
+    @unittest.skipUnless(NODE, "needs Node")
+    def test_the_page_hears_what_the_render_hears(self):
+        import types
+        with mock.patch.dict("sys.modules", {m: mock.MagicMock() for m in ("bpy", "mathutils", "bpy_extras", "bpy_extras.object_utils")}):
+            src = (JS.parent.parent / "pipeline" / "blender_cast.py").read_text(encoding="utf-8")
+            B = types.SimpleNamespace(FPS=30)
+            code = {"re": re, "B": B}
+            exec(src[src.index("def _stem("):src.index("def word_frames(")] + src[src.index("def move_frames("):src.index("def explain_moves(")], code)
+        for word, line in (("drops", "Then it dropped fast."), ("thirty", "The thirsty eat thirty."), ("more", "Cats sleep more, more, MORE."), ("dont", "I don't."),
+                           ("35°C", "It is 35°C."), ("3", "Number 3: 30 cats."), ("less", "A lesson."), ("a", "An apple."), ("", "Hm."), ("four", "Fourteen fours.")):
+            said = [(code["_stem"](w), i, 0) for i, w in enumerate(line.split())]
+            got = code["move_frames"]([{"word": word, "shot": 0, "part": "x", "do": "slide", "strict": True}], said, -1, 0)
+            cue = js("return actCue({ line: $v.line, act: { word: $v.word } })", ep=None, line=line, word=word)
+            self.assertEqual(code["_stem"](cue) if cue else None, said[got[0][0]][0] if got else None, (word, line))
+
+    def test_a_broken_one_is_taken_out(self):
+        ep = video()
+        ep["cast"]["mom"] = {"type": "person"}
+        ep["shots"][1]["events"].append({"who": "mom", "do": "enter"})
+        for s in ep["shots"][:2]:
+            s["beat_group"] = 1
+        ep["shots"][1]["act"]["state"] = "up"
+        self.assertIn("clip 2", act.mend(ep))
+        self.assertEqual((ep["cast"], ep["shots"][1]["events"]), ({"mom": {"type": "person"}}, [{"who": "mom", "do": "enter"}]))
+        self.assertFalse([k for s in ep["shots"] for k in ("act", "show") if k in s])
+        self.assertEqual((ep["shots"][0]["visual"], "events" in ep["shots"][4]), (BARS, False))
+        self.assertEqual(act.mend(ep), "")
+        for change in (lambda ep: ep["shots"][1].update(act="left"), lambda ep: ep["shots"][1].update(show="x"), lambda ep: ep["shots"][3].update(events=5),
+                       lambda ep: ep.pop("cast"), lambda ep: ep.update(cast=["x"]), lambda ep: ep["cast"].update(act_globe={"act": "act_globe"})):
+            ep = video()
+            change(ep)
+            self.assertTrue(act.mend(ep))
+            self.assertEqual(act.mend(ep), "")
+            self.assertEqual([s["line"] for s in ep["shots"]], [s["line"] for s in video()["shots"]])
+
+    @unittest.skipUnless(NODE, "needs Node")
+    def test_the_page_takes_out_the_same(self):
+        for change in (lambda ep: ep["shots"][1]["act"].update(state="up"), lambda ep: ep["cast"].update(act_globe={"act": "act_globe"}), lambda ep: ep.pop("cast")):
+            ep = video()
+            change(ep)
+            page = js("actOut(ep); return ep", ep=ep)
+            act.mend(ep)
+            self.assertEqual(page, ep)
+
     def test_the_room(self):
         ok = {"place": "r_laundromat", "things": [{"kind": "sock_pile", "v": None, "pos": [1.5, 2], "rot": 15, "on_table": False}]}
         for d in (None, ok, {**ok, "things": []}):
@@ -230,9 +285,23 @@ class Save(unittest.TestCase):
         dress.check({})
         for d in ([], "x", {**ok, "place": 5}, {**ok, "things": None}, {**ok, "things": ["sock_pile"]},
                   *({**ok, "things": [{**ok["things"][0], **m}]} for m in ({"kind": "nope"}, {"kind": ["x"]}, {"pos": [1]}, {"pos": ["a", 1]},
-                                                                             {"pos": [float("nan"), 1]}, {"rot": "x"}, {"pos": None}))):
+                                                                             {"pos": [float("nan"), 1]}, {"rot": "x"}, {"pos": None}, {"pos": [1e9, 1]}, {"v": ["x"]})),
+                  {**ok, "things": ok["things"] * 5}):
             with self.assertRaises(ValueError, msg=str(d)):
                 dress.check({"dress": d})
+            ep = {"title": "x", "dress": d}
+            self.assertTrue(dress.mend(ep))
+            self.assertEqual(ep, {"title": "x"})
+
+    def test_the_row_takes_the_look_of_the_place_it_is_in_now(self):
+        for ep_set, shot_set, look in (("r_laundromat", None, "shirt_row"), ("r_library", None, None), ("r_library", "r_laundromat", "shirt_row"), ("r_laundromat", "r_library", None)):
+            ep = {**row(), "set": ep_set}
+            ep["cast"]["act_number_row"]["row"] = "shirt_row"            # (chosen when it was in the Laundromat)
+            for s in ep["shots"]:
+                s.update({"set": shot_set} if shot_set else {})
+            got = run_episode.resolve_cast(ep, {"comfy": {"mode": "off"}}, log=lambda *a: None) or ep["cast"]
+            info = ep["cast"]["act_number_row"]
+            self.assertEqual((info.get("row"), info["def"]["stock"]), (look, look or "number_row"), (ep_set, shot_set, got))
 
     def test_without_a_place_it_stands_beside_her(self):
         ep = video(start="center")
@@ -248,20 +317,27 @@ class Save(unittest.TestCase):
 
 class OverTheWeb(TW.Web):
     """Saving in the editor, both ways it does."""
-    def test_a_bad_one_is_never_written(self):
+    def test_a_bad_one_goes_and_the_rest_is_saved(self):
         good, bad = video(), video()
         bad["shots"][1]["act"]["state"] = "up"
         room = {**video(), "dress": {"place": "x", "things": [{"kind": "nope", "pos": [0, 0]}]}}
         path = self.root / "episodes" / "e1.json"
         for ep in (bad, room):
+            what = "act" if ep is bad else "dress"
             status, got = self.ask("/api/episodes/e1", ep, "PUT")
-            self.assertEqual((status, path.exists()), (400, False), got)
-        self.assertEqual(self.ask("/api/episodes/e1", good, "PUT")[0], 200)
-        was = path.read_bytes()
-        for ep in (bad, room):
-            self.assertEqual(self.ask("/api/episodes/e1/apply", {"episode": ep, "base": good})[0], 400)
-            self.assertEqual(path.read_bytes(), was)
-        self.assertEqual(self.ask("/api/episodes/e1/apply", {"episode": good, "base": good})[0], 200)
+            disk = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual((status, list(got["mended"]), got["base"]), (200, [what], disk))
+            self.assertEqual(("cast" in disk, "dress" in disk, disk["shots"][3]["line"]), (ep is room, False, "Someone has to."))
+            path.unlink()
+        self.assertEqual(self.ask("/api/episodes/e1", good, "PUT"), (200, {"ok": True, "id": "e1", "mended": {}}))
+        status, got = self.ask("/api/episodes/e1/apply", {"episode": bad, "base": good})
+        disk = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual((status, list(got["mended"]), got["base"]), (200, ["act"], disk))
+        self.assertNotIn("cast", disk)
+        self.assertEqual(self.ask("/api/episodes/e1/apply", {"episode": good, "base": disk})[1]["mended"], {})
+        good["shots"][1]["line"] = "Cats nap a lot."                  # (its word is gone: saved all the same)
+        self.assertEqual(self.ask("/api/episodes/e1/apply", {"episode": good, "base": video()})[1]["mended"], {})
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), good)
 
 
 for _name in [n for n in dir(TW.Web) if n.startswith("test_")]:       # (they ran in test_method_web)

@@ -7,7 +7,7 @@
    shows its number, the clip's chapter and a claim's two sign words; one that may be a Case File offers to make it one.
    Part 7: a prop that acts (pipeline/act.py: its cast member with "act", shot.act = what it shows on which word) and the things
    the room was dressed with (ep.dress): change what the prop shows, or remove either. First their plain functions
-   (tests/test_act_edit.py runs them in Node); a save checks the same on the server (act.check, dress.check).
+   (tests/test_act_edit.py runs them in Node); a save takes out what the render can't show (act.mend, dress.mend).
    Changes stay on the page until you save, like any other edit. */
 
 const MP_STAGING = { stage: "Stage", on_location: "On location", face_to_face: "Face to face", together: "Together", desk: "Desk" };
@@ -29,8 +29,15 @@ const ACT_PROPS = {
 const actWho = (ep) => Object.keys(ep.cast || {}).find((w) => ep.cast[w]?.act);
 const castName = (ep, w) => ACT_PROPS[ep.cast?.[w]?.act]?.name || titleCase(w || "");
 const actStem = (w) => String(w ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-// does she say it in this clip, as the render listens (act.says)
+// does she say exactly it in this clip
 const actSays = (s, word) => !!actStem(word) && (s.line_src || s.line || "").split(/\s+/).some((w) => actStem(w) === actStem(word));
+// the word of the clip the render moves it on (blender_cast.move_frames, _word_match): that one, else a form of it ("dropped" for "drops")
+const actCue = (s) => {
+  const words = vzWords((s.line_src || s.line || "").split(/\s+/).join(" ")), w = actStem(s.act.word), k = Math.max(4, w.length - 2);
+  return words.find((x) => w && actStem(x) === w) || words.map((x) => [x, actStem(x)]).find(([, x]) => x.length >= 4 && w.length >= 3
+    && (x.startsWith(w.slice(0, k)) || w.startsWith(x.slice(0, k))))?.[0];
+};
+const actStill = (ep) => ep.shots.flatMap((s, i) => (s.act && !actCue(s) ? [i + 1] : []));      // the clips where it won't move
 const actStates = (c) => ACT_PROPS[c.act]?.states || (c.act === "number_row"
   ? Object.fromEntries(Array.from({ length: c.count || 5 }, (_, k) => [String(k + 1), `Number ${k + 1}`])) : null);
 const actText = (c, state) => actStates(c)?.[state] || `${Math.round(state * 1000) / 10} %`;
@@ -53,11 +60,12 @@ function actEvents(ep, who, verb) {        // taken out of the clips: how many t
   return n;
 }
 function actOut(ep) {
-  const who = actWho(ep);
   for (const s of ep.shots) if (s.act) actDrop(ep, s);
-  actEvents(ep, who);
-  delete ep.cast[who];
-  if (!Object.keys(ep.cast).length) delete ep.cast;
+  for (let who; (who = actWho(ep));) {
+    actEvents(ep, who);
+    delete ep.cast[who];
+    if (!Object.keys(ep.cast).length) delete ep.cast;
+  }
 }
 const takenOff = (ep, what) => { ep.taken_off = [...new Set([...(ep.taken_off || []), what])]; };      // a remix leaves it out too (method.finish)
 const actRemove = (ep) => { actOut(ep); takenOff(ep, "act"); };
@@ -222,7 +230,7 @@ function methodPanel(o) {
     if (!c) return "";
     const s = ep.shots[i], a = s.act, states = actStates(c), names = c.act === "balance_scale" && c.names ? ` ${c.names.join(" / ")}` : "";
     const clips = ep.shots.map((x, k) => (x.act ? `Clip ${k + 1}: ${actText(c, x.act.state)}` : "")).filter(Boolean).join(" · ");
-    const words = vzWords(s.line_src || s.line || "").filter((w) => actSays(s, w)), cur = a && words.find((w) => actStem(w) === actStem(a.word));
+    const words = vzWords(s.line_src || s.line || "").filter((w) => actSays(s, w)), cur = a && actCue(s);
     return `<div class="mp-desk"><span>⚖ Prop: <b>${esc(ACT_PROPS[c.act]?.name || c.act)}</b>${esc(names)}</span>
         <button class="danger" data-mp="act-off" title="Take the prop out of this video">🗑 Remove</button></div>
       ${a ? `<div class="row"><label>${states ? "What it shows here" : esc(ACT_PROPS[c.act].percent)}${states
@@ -344,7 +352,7 @@ function methodPanel(o) {
     const s = ep.shots[i];
     if (el.dataset.mp === "act-word" && !el.value) return;
     const was = JSON.stringify(s.act);
-    o.undoPoint("act");
+    o.undoPoint();                                   // (the shots only: the timeline took the same point as the field changed)
     try { if (el.dataset.mp === "act-word") s.act = { ...s.act, word: el.value }; else actSet(ep, i, el.value); } catch (e) { paint(); throw e; }
     o.redraw();
     if (JSON.stringify(s.act) !== was) toast(`Clip ${i + 1}: ${actText(ep.cast[actWho(ep)], s.act.state)} on “${s.act.word}”: full re-render`);
