@@ -651,8 +651,16 @@ def p_custom(r, p, d):
         if part.get("mat") and not glow and o is not None:     # a stock prop's soft part: woven fabric (blender_detail)
             import blender_detail
             blender_detail.apply(o, part["mat"], H.add_fog)
+        if part.get("text"):
+            part_text(r, p, part)
     if d.get("sign"):
         sign_text(r, p, d["sign"])
+
+
+def part_text(r, p, part, origin=(0, 0, 0)):
+    """The writing on a part (stock_act.py: a number, a name), 2 cm in front of it; r stands at `origin`."""
+    (x, y, z), (w, dp, h) = (a - b for a, b in zip(part["pos"], origin)), part["size"]
+    sign_text(r, p, {"text": part["text"], "x": x, "y": y - dp / 2 - 0.02, "z": z, "w": w * 0.9, "h": h * 0.9})
 
 
 def picture_part(r, name, part):
@@ -764,6 +772,7 @@ def p_explainer(r, p, d):
     and are taken away to show it cut open. Each empty sits at the group's pivot: a turn's own pivot, the bottom
     middle for fill/drain (the level rises from the bottom), else the middle."""
     parts = d.get("parts", [])
+    floor = 0.0015 if d.get("by") == "stock" else 0.01        # as in p_custom
     by_name, covers = {}, []
     for part in parts:
         (covers if part.get("cover") else by_name.setdefault(part.get("name") or "body", [])).append(part)
@@ -793,13 +802,15 @@ def p_explainer(r, p, d):
         e = H.empty(f"{p['kind']}__{name}", holder, tuple(piv))
         for i, part in enumerate(group_parts):
             kind, kw = SHAPE_PRIM.get(part.get("shape"), SHAPE_PRIM["box"])
-            sx, sy, sz = (max(0.01, v / 2) for v in part.get("size", (0.5, 0.5, 0.5)))
+            sx, sy, sz = (max(floor, v / 2) for v in part.get("size", (0.5, 0.5, 0.5)))
             rx, ry, rz = (math.radians(v) for v in part.get("rot", (0, 0, 0)))
             loc = tuple(a - b for a, b in zip(part.get("pos", (0, 0, sz)), piv))
             o = P(kind, f"{p['kind']}__{name}_{i}", loc, (sx, sy, sz), part.get("color", "#9a9180"), e,
                   unlit=bool(part.get("glow")), rot=(rx, ry, rz), **kw)
             if part.get("half") in ("back", "front"):
                 _half(o, part["half"], shade(part.get("color", "#9a9180"), 0.62))
+            if part.get("text"):
+                part_text(e, p, part, piv)
         return e
 
     for name, gp in by_name.items():

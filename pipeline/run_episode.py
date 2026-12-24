@@ -2704,6 +2704,13 @@ def resolve_cast(ep, cfg, log=print):
                 log(f"  cast: {who} (your pick: imported model '{md.get('name')}')")
             else:
                 log(f"  cast: {who} - the imported model you picked ({info['model_id']}) is gone; choosing again")
+        if info.get("act"):                              # a prop that acts: built and moved by code, never by show_def
+            import act as ACT
+            info["type"], info["def"] = "thing", ACT.def_for(info["act"], ep["shots"], info)
+            info["scale"] = min(1.0, ACT.ACT_H / info["def"]["height"])
+            log(f"  cast: {who} (a prop that acts: {info['act']}, {len(info['def']['moves'])} moves)")
+            cast[who] = info
+            continue
         if info.get("explainer") and not (info.get("def") or {}).get("explainer"):
             # "[show: toilet]": a model with moving parts, designed for what the narration says about it
             first = next((i for i, s in enumerate(ep["shots"]) if (s.get("show") or {}).get("who") == who), 0)
@@ -3350,6 +3357,9 @@ def segment_episode(ep, sid, idxs, first):
             sh.pop("to", None)
         shots.append(sh)
     sub["shots"] = shots
+    if any(i.get("act") for i in (ep.get("cast") or {}).values() if isinstance(i, dict)):
+        import act
+        sub["cast"] = act.in_place(ep["cast"], idxs)
     if any(s.get("visual_on") for s in ep["shots"]):
         import visuals
         try:

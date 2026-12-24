@@ -1330,6 +1330,27 @@ def word_frames(si):
     return [(_stem(w), min(f0 + n - 1, f0 + round((lead + float(t)) * B.FPS))) for w, t in zip(words, wt)]
 
 
+def move_frames(moves, said, t_on, spare):
+    """[(frame, move)] in time order: when each move starts, from the words `said` [(stem, frame, shot index)]. A move with
+    a "shot" listens only in that shot, a "strict" one whose word is never said doesn't play (the next turn of its part
+    makes up for it, else the scale would tip 32 degrees from level); any other plays at `spare`, one after another."""
+    sched, owed = [], {}
+    for mv in moves:
+        word, shot, part = _stem(mv.get("word", "")), mv.get("shot"), mv.get("part")
+        hit = next((fr for w, fr, si in said if shot in (None, si) and _word_match(w, word)), None)
+        if hit is None and mv.get("strict"):
+            if mv["do"] == "turn":
+                owed[part] = owed.get(part, 0) + mv["amount"]
+            continue
+        if hit is None:
+            hit = spare
+            spare += round(0.8 * B.FPS)
+        if part in owed and mv["do"] == "turn":
+            mv = dict(mv, amount=mv["amount"] + owed.pop(part))
+        sched.append((max(hit, t_on + 1), mv))
+    return sorted(sched, key=lambda x: x[0])
+
+
 def explain_moves(who, root, d, size, plan):
     """Animate an explainer object's parts (blender_sets.p_explainer): each move plays when its word is said while
     the object is on stage (moves whose word never comes play one after another in its first shot), and the part
@@ -1348,31 +1369,24 @@ def explain_moves(who, root, d, size, plan):
     shown = [si for si, s in enumerate(B.SHOTS) if (s.get("show") or {}).get("who") == who
              and t_on <= B.shot_info[si]["f0"] + B.shot_info[si]["n"] - 1 and B.shot_info[si]["f0"] < t_off]
     # when each move starts
-    said = [(w, fr) for si in range(len(B.SHOTS)) for w, fr in word_frames(si) if t_on <= fr < t_off]
+    said = [(w, fr, si) for si in range(len(B.SHOTS)) for w, fr in word_frames(si) if t_on <= fr < t_off]
     first = shown[0] if shown else None
     spare = (B.shot_info[first]["f0"] + round(float(B.SHOTS[first].get("lead", 0) or 0) * B.FPS)) if first is not None \
         else t_on + 2
-    sched = []
-    for mv in d.get("moves") or []:
-        if mv.get("part") not in info["groups"]:
-            continue
-        hit = next((fr for w, fr in said if _word_match(w, _stem(mv.get("word", "")))), None)
-        if hit is None:
-            hit = spare
-            spare += round(0.8 * B.FPS)
-        sched.append((max(hit, t_on + 1), mv))
-    sched.sort(key=lambda x: x[0])
+    moves = [mv for mv in d.get("moves") or [] if mv.get("part") in info["groups"]]
+    sched = move_frames(moves, said, t_on, spare)
     dur = max(2, round(0.7 * B.FPS))
     # the cut-open view: the cover comes away at the first shot that asks for it open
     opens = [B.shot_info[si]["f0"] for si in shown if (B.SHOTS[si].get("show") or {}).get("open")]
     t_open = opens[0] if opens else None
     for name, (e, box) in info["groups"].items():
         mine = [(t0, mv) for t0, mv in sched if mv["part"] == name]
-        if not mine:
+        planned = [mv for _, mv in mine] or [mv for mv in moves if mv["part"] == name]   # (none played: it rests at its start)
+        if not planned:
             continue
         base_loc = e.location.copy()
-        lv = [mv for _, mv in mine if mv.get("do") in ("fill", "drain")]
-        level0 = (0.15 if lv[0]["do"] == "fill" else 1.0) if lv else 1.0
+        lv = [mv for mv in planned if mv.get("do") in ("fill", "drain")]
+        level0 = lv[0].get("start", 0.15 if lv[0]["do"] == "fill" else 1.0) if lv else 1.0
         for fr in range(1, B.TOTAL + 1):
             rot, offv, sc, level = [0.0, 0.0, 0.0], Vector((0.0, 0.0, 0.0)), 1.0, level0
             for t0, mv in mine:
