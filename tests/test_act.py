@@ -482,8 +482,8 @@ class Staged(unittest.TestCase):
         self.assertEqual(res["cast"]["act_number_row"]["count"], 5)
         self.assertEqual([x["act"]["state"] for x in s if x.get("act")], [*"54321"])
         self.assertTrue(all(x["camera"] in act.CAMS["on_location"] and x["move"] != "follow" for x in s if x.get("act")))
-        # calm: always the wide view, every second one a step back, never from the floor
-        self.assertEqual([(x["camera"], x["zoom"]) for x in s[1:6]], [("wide", z) for z in (.65, .9, .65, .9, .65)])
+        # calm: one wide view, never from the floor, no orbit (it slid the blocks over each other)
+        self.assertEqual({(x["camera"], x["zoom"], x["move"]) for x in s[1:6]}, {("wide", act.NEAR, "glide")})
         self.assertFalse(any(e["do"] == "vanish" for x in s for e in x.get("events") or []))       # (nothing left to say after it)
 
     def test_it_goes_two_lines_later(self):

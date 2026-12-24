@@ -91,7 +91,7 @@ def in_place(cast, idxs):
 # ---- which prop, on which lines, on which word (method.finish) ----
 
 CAMS = {"stage": ("wide", "low"), "on_location": ("wide", "low")}       # the stagings with a prop, and the views that show it with her
-NEAR, BACK = 0.65, 0.9       # the wide view comes this much nearer: its writing is read on a phone; every second one in a row a step back
+NEAR = 0.65                                          # the wide view comes this much nearer: its writing is read on a phone
 SIDEWAYS = ("side", "back", "lead", "face_off")      # from there it could stand between the lens and her
 MAX_GAP = 3                                          # lines between two states: longer and it only stands about
 GONE_AFTER = 2                                       # lines after its last state it leaves
@@ -463,7 +463,8 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
         was = s.pop("visual", None) or prop == "balance_scale" and (pics or {}).get(k)
         if was:
             s["act"]["visual"] = was
-        if s.get("move") == "follow":                # (that keeps the camera on her alone)
+        # (a follow keeps the camera on her alone, an orbit slides a row's blocks over each other)
+        if s.get("move") == "follow" or prop == "number_row" and s.get("move") == "orbit":
             s["move"] = "glide"
         if s.get("action") in catalog.FACE_HANDS:    # (small in the picture as she is: her whole face)
             s["action"] = "idle"
@@ -479,5 +480,5 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
             s["camera"] = "wide"
             s.pop("zoom", None)
         if k in on and k not in asked and s["camera"] == "wide":
-            s["zoom"] = BACK if before.get("camera") == "wide" and before.get("zoom") == NEAR else NEAR
+            s["zoom"] = NEAR
     return who
