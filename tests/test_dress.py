@@ -86,8 +86,8 @@ def snapshots():
 class Unchanged(unittest.TestCase):
     # taken before part 7 C1 (0d3b79d)
     SNAPSHOT = {"mini_story True": "4e0eec263ab3e95e", "mini_story False": "2d30a87ecfe6bdde", "deep_theory True": "779c7acde3b208b2",
-                "deep_theory False": "847a326e83b7bc1b", "method stage": "f4ac6d417e0aba30", "method face_to_face": "930aa659070ee64f",
-                "method together": "d5a636d81f1ca1d3", "method desk": "4da40d5931751a5f", "method on_location": "05c5d6b33f5508c9",
+                "deep_theory False": "847a326e83b7bc1b", "method stage": "93c44b208bd61d95", "method face_to_face": "88b77cd0db60cedf",
+                "method together": "d7333c9f92cf2baa", "method desk": "4da40d5931751a5f", "method on_location": "05c5d6b33f5508c9",
                 "neon r_bakery": "6f18aad9488a86ff", "neon r_city_street": "bf166a57e333c427"}
 
     def test_without_dress_byte_for_byte(self):

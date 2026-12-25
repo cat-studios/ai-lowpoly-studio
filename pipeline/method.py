@@ -327,7 +327,7 @@ def direct_kwargs(staging, title, mystery=False):
     staging's own cameras; a serious title or a mystery (part 6) is calm, with rain when it's out on location."""
     import autopick
     import templates
-    kw = {**templates.pacing("method", beats_on=False), "simple": True, "teaser": False, "deadpan": False, "move_every": 0,
+    kw = {**templates.pacing("method", beats_on=False), "simple": True, "teaser": False, "deadpan": False, "move_every": 0, "cams_first": True,
           "cams": [c for c in STAGING_CAMS.get(staging, STAGING_CAMS["face_to_face"]) if c != "selfie"]}
     if mystery or autopick.SERIOUS.search(str(title or "")):
         kw.update(calm=True, line_voice=dict(CALM_VOICE))
@@ -480,8 +480,11 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     if not set_id or set_id == "auto":
         sets = catalog.all_sets()
         homes = [s for s in STAGING_SETS.get(staging, ()) if s in sets]
-        there = next((m.group(1).strip() for ln in lines for m in [re.search(r"\[[^\]]*@\s*([^,\]]+)", ln)] if m), "")
-        if homes:                                    # the least used lately
+        there = next((d["scene"] for ln in lines for d in [direct_lines.parse_directions(ln, [])[0]] if d.get("scene")), "")
+        own = direct_places.ready_for_title(b.get("title")) if staging == "stage" else None
+        if own:                                      # the title names a ready place ("the first underground train")
+            set_id = own
+        elif homes:                                  # the least used lately
             used = direct_places.recent_sets()
             set_id = min(homes, key=lambda sid: (used.count(sid), homes.index(sid)))
         elif there:                                  # on location: where the script goes first
@@ -532,6 +535,7 @@ def per_shot(shots, st):
 def finish(res, st, title, ollama, log=print, character=None):
     """After directing: the jobs on the shots, pictures for numbers, comparisons and things (the first time), the
     staging's views; at the desk her mood, the fact cards and the ticker (desk.plan; character = her profile: the label)."""
+    import act                                       # part 7: one prop beside her that moves on her words
     shots = res["shots"]
     jobs = mine_jobs(shots, per_shot(shots, st), st.get("mine"))
     if st.get("case") == "mystery":                  # part 6: quiet and dark (before apply: the twist keeps the night)
@@ -541,8 +545,15 @@ def finish(res, st, title, ollama, log=print, character=None):
         show_object(shots, res.get("cast") or {}, log, st["lines"], ask)      # (before the pictures: none on its close-up)
         clear_face(shots, ask)
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
-        for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
-            shots[k]["visual"] = v
+        if st["fresh"]:                              # first the thing the title is about (not on a line that shows its own)
+            row = act._row([str(s.get("line") or "") for s in shots], title) if st["shape"] == "list" else None
+            skip = [k for k, s in enumerate(shots) if s.get("job_mine") or jobs[k] not in ("thing", "feeling", "her")]
+            skip += [k for k, _, _ in row or ()]
+            for k, v in visuals.topic(shots, title, ollama, log, skip).items():
+                shots[k]["visual"] = v
+                jobs[k] = "thing"
+            for k, v in visuals.choose(shots, title, ollama, log, auto=True).items():
+                shots[k]["visual"] = v
     except Exception as exc:                         # better nothing than a crash: no pictures
         log(f"  [method] no pictures ({exc.__class__.__name__})")
     for s in shots:                                  # (a scale is chosen from the bars it took the place of: act.put_on)
@@ -563,7 +574,6 @@ def finish(res, st, title, ollama, log=print, character=None):
         import desk
         res["captions"] = dict(DESK_CAPTIONS)        # (Q5) over Big sentence text; your own tick in the editor wins
         res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log, st.get("language") or "en")
-    import act                                       # part 7: one prop beside her that moves on her words
     prop = act.plan(shots, st["shape"], st["staging"], title, st["set"], res.get("cast"), asked, pics) if st.get("case") != "mystery" and "act" not in st["taken_off"] else None
     if prop:
         act.put_on(shots, res.setdefault("cast", {}), prop, st["staging"], st["set"], res.get("start"), pics, asked)

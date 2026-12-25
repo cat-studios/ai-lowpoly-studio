@@ -5,7 +5,7 @@ import re
 import catalog
 from direct_lines import (  # noqa: F401
     ARRIVAL_CAMS,
-    GROUP_WORDS, ROLE_PEOPLE, _merge_cutaway_beats, _stage_for_events, apply_styles, cast_kind)
+    GROUP_WORDS, ROLE_PEOPLE, _merge_cutaway_beats, _stage_for_events, apply_styles, cast_kind, place_named)
 
 
 BODY_PARTS = set("head heads hand hands arm arms leg legs foot feet eye eyes ear ears nose mouth face tooth teeth "
@@ -225,7 +225,23 @@ def _words(text):
     return {w.rstrip("s") for w in re.findall(r"[a-z]+", str(text).lower()) if w not in STOP and len(w) > 2}
 
 
-def fit_score(place, sid, s):
+# last words that don't say which place: a castle hall is a castle, a bus station no police station
+NO_KIND = set("hall counter wash station village stair house bar shop waiting space".split())
+NOT_WHERE = {"nasa", "rocket", "sunny"}     # beside another word they don't say where: "NASA HQ" isn't the moon, "sunny sidewalk" no park
+
+
+def _kind_word(place):
+    """What a place is: "NASA HQ - a clean" -> {"hq"}, "a street with shops" -> {"street"} (as _words gives it); nothing for NO_KIND."""
+    for part in re.split(r"\s+[-\u2013\u2014]\s+|[,:(.]|\b(?:with|of|in|on|at|to|under|over|above|below|through|near|by|from|for|full|where|"
+                         r"inside|outside|during|after|before|behind)\b", str(place).lower()):
+        ws = [w for w in re.findall(r"[a-z]+", part) if w not in STOP]
+        if ws:
+            return _words(ws[-1]) - NO_KIND
+    return set()
+
+
+def fit_score(place, sid, s, title=False):
+    """title: the words of a video's title, not the name of a place (no AI to name one)."""
     q = _words(place)
     if not q:
         return 0.0
@@ -234,6 +250,8 @@ def fit_score(place, sid, s):
     # a ready-made place lists the words it stands for ("bedroom bed sleep nap pajamas..."): those count like its name
     name_w |= _words(s.get("words", ""))
     if not (q & (name_w | desc_w)) - _words(s.get("weak", "")):    # only its weak words ("desk"): another place's
+        return 0.0
+    if not title and q & (name_w | desc_w) <= NOT_WHERE and set(re.findall(r"[a-z]+", place.lower())) - STOP - NOT_WHERE:
         return 0.0
     return min(1.0, (2.0 * len(q & name_w) + 1.0 * len(q & desc_w)) / (2.0 * len(q)))
 
@@ -279,10 +297,11 @@ AIR_WORDS = re.compile(r"\b(sky|skies|cloud|clouds|air|mid-?air|falling|fall|fel
                        r"space|orbit|zero gravity|weightless|underwater|under the sea|ocean floor|deep sea|core)\b", re.I)
 
 
-def match_set(place, sets, policy="reuse"):
-    """The best existing set for a place description, or "new:<place>" if none fits (or policy == "new")."""
+def match_set(place, sets, policy="reuse", title=False):
+    """The best existing set for a place description, or "new:<place>" if none fits (or policy == "new"). title: see fit_score."""
     if place.startswith("new:"):            # already decided (the Create popup's Scenes step)
         return place
+    place = place_named(place) or place
     # camera words aren't a place: auto-made videos got sets called "Cutaway at Sunset" (2026-12-03)
     place = re.sub(r"\s+", " ", re.sub(r"\b(cutaways?|cut away|close ?ups?|wide shot|macro)\b", " ", place,
                                        flags=re.I)).strip(" ,.-") or place
@@ -306,7 +325,7 @@ def match_set(place, sets, policy="reuse"):
         for sid, s in pool.items():
             if s.get("air") and not airy:
                 continue      # a sky / falling set only for sky words ("Deep Air Bedroom" for an alarm clock story)
-            sc = fit_score(place, sid, s)
+            sc = fit_score(place, sid, s, title)
             if sc > 0:
                 ranked.append((sc, sid))
         if not ranked:
@@ -315,6 +334,8 @@ def match_set(place, sets, policy="reuse"):
         top = ranked[0][0]
         # nearly as good a fit = the one used least lately (Cafe / Park / Kitchen carried most videos, 2026-12-08)
         close = [sid for sc, sid in ranked if sc >= top - CLOSE_FIT]
+        kind = set() if title else _kind_word(place)      # "a dusty kitchen" is a kitchen, not the dusty attic
+        close = [sid for sid in close if kind & (_words(pool[sid].get("name", "")) | _words(pool[sid].get("words", "")))] or close
         used = recent_sets()
         pick = min(close, key=lambda sid: (used.count(sid), close.index(sid)))
         return pick, dict((sid, sc) for sc, sid in ranked)[pick]
@@ -354,9 +375,42 @@ def auto_set(title, policy="reuse", ollama=None, log=print, template=None):
         place = llm.place_for_title(o["url"], o["model"], title or "an ordinary day")["place"]
     except Exception as exc:
         log(f"[set] couldn't ask the AI for a place ({exc.__class__.__name__}) - using the title words")
+    named = bool(place)
     place = place or re.sub(r"^(what if|how does|how do|why is|why do|what does|how can|what happens if)\s+", "",
                             str(title or "").strip(" ?!."), flags=re.I) or "a sunny park"
-    return match_set(place, catalog.all_sets(), policy), place
+    return match_set(place, catalog.all_sets(), policy, title=not named), place
+
+
+# a title is about a place when it says "the <place>" and there the name ends: the title too, or a word that can't belong to the
+# name follows ("the Moon so dusty", "does a bank turn"; no "bank holiday", "power bank", "train a cat", "a castle in chess")
+TITLE_NAMES = {"airplane", "airport", "castle", "cave", "forest", "hospital", "hotel", "lighthouse", "moon", "mountain", "school",
+               "spaceship", "tomb", "train"}         # what a place with a longer name is called too
+_THE = (r"\b(?:an?|the|this|that|my|your|our|every) (?:(?:first|last|next|old|oldest|big|biggest|real|empty|abandoned|haunted|"
+        r"underground) ){0,2}")
+_ENDS = (r"(?: ?[?!.,:]| ?$| (?:so|at|or|and|is|was)\b)", r" (?:turn|run|work|make|move|disappear|vanish|change|look|feel|smell|stay|"
+         r"keep|survive|explode|erupt)(?:e?d|s)?\b")       # (the verbs only after "does a ...")
+SAYING = re.compile(r"\b(?:say|saying|call|called|mean|means|meaning|phrase|idiom|word|at the moon)\b")     # (howl at the moon)
+
+
+def ready_for_title(title):
+    """The ready place a title is about ("the first underground train": the Train Platform), or None (better none than a silly
+    one): the one with that very name, then the one used least lately."""
+    t = re.sub(r"\s+", " ", str(title or "").lower().replace("\u2019", "'")).strip()
+    if SAYING.search(t):                                  # ("why do we say over the moon?")
+        return None
+
+    def named(name):
+        return re.search(rf"{_THE}{name}{_ENDS[0]}|\b(?:do|does|did|can|could|would|will|if) {_THE}{name}{_ENDS[1]}", t)
+    called = {n for n in TITLE_NAMES if named(n)}
+    fits = {}
+    for k, v in catalog.all_sets().items():
+        if v.get("kind") == "ready" and not v.get("weak"):
+            if named(re.escape(v["name"].lower())):
+                fits[k] = 0
+            elif called & set(v["name"].lower().split()):
+                fits[k] = 1
+    used = recent_sets()
+    return min(fits, key=lambda k: (fits[k], used.count(k), k)) if fits else None
 
 
 def particles_for(text):

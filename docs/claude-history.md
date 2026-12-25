@@ -5241,3 +5241,16 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - A title match only fills a video without a known post: an older post with the same title used to take over the numbers, more so with 200 posts.
 - Facebook views need `read_insights` (and, says Meta's Video Insights page, `pages_manage_engagement`): the live token had neither view nor reach, only likes and comments.
 - `postiz.draft` still notes what was sent (`remember_postiz`); its state isn't refreshed any more.
+
+## Ten topics, five fixes (2026-12-25)
+- The ten spec topics ran with the real writer: 5 stagings and no repeats, but 0.667 of the shots straight on (goal under 0.5), no topic clear with the sound off, wrong pages, junk places ("[@ place]", NASA HQ = the moon).
+- Topic: an explainer shows its main thing once (`visuals.topic`), never on a line with its own number, comparison or prop. `_about` refuses a drawing of something else (a brick for a locomotive), in auto-made picks only.
+- Cameras: the staging's cycle beats the mood camera (`cams_first`), the writer isn't offered medium / closeup and loses them; what the user typed stays, also in Make it better (`script_fix._your_views`, parsed cameras).
+- Answer: `story_editor.answer` looks the title's answer up in the source for plan and drafts; the editor says which line gives it. Only a clear "none" is unanswered: a word check called good scripts weak. A rewrite must not be more broken than the old one. `_covers`: the page must be about the subject.
+- Places: `place_named` drops junk, `ready_for_title` stages a title only in "a / the <place>" at the name's end. A strict rule beat a word list: bridges, river banks and train-your-cat titles got silly places.
+- Pictures: a talking guest is whole (`cut_off`, `whole_too`) unless she moves (`keeps_still`); big cutaway things are lit from in front (`blender_lights.clear_of`).
+
+## Stats page and what works (2026-12-25)
+- The page was 7,300 px, the same facts three times and 324 mostly empty rows. Now: totals, one "What works best" box, the videos with numbers, details on click.
+- The old score took the first platform with a number. The platforms hardly agree (rank correlation Instagram-YouTube 0.23, Instagram-Facebook -0.08). Now every platform against its own median, in logs, + half a weight each for engagement and % watched (against videos of similar length); posts under 3 days wait.
+- "8+ videos and 10 % off" was luck: shuffled scores gave a finding in 91-97 % of tries. `PROOF` 2.5 standard errors: 3.5 %. Proven on 69 videos: only that over 50 s does worse (0.82). Kinds, hooks, 35-50 s: not proven.

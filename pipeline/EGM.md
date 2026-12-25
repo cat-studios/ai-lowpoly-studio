@@ -73,7 +73,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `body_danger.py` | `to_her(...)`: is the topic a danger to her own body (then a Cosy explainer gets an HP bar and a risk dial). Rules in code, unsure = no [body_danger.py:to_her] |
 | `story_editor.py` | `plan`, `stage`, `read`, `edit`, `best_of`; `CANDIDATES` 3, `WEAK`, `ROUNDS` [story_editor.py:plan,read,edit] |
 | `script_fix.py` | 🪄 Make it better: `improve`, `keep_brackets` [script_fix.py:improve] |
-| `examples.py` | The example scripts the writer imitates: `load`, `save`, `pick`, `note` [examples.py:note] |
+| `examples.py` | The example scripts the writer imitates: `load`, `save`, `pick`, `note`; `best` = your own best-scoring scripts, only for videos made without you while learning is active [examples.py:best] |
 | `case_file.py` | Part 6 Case File: `kind_of` (mystery / claim / None, real cases out), `plan` (chapters, ending, signs), `strip_names` / `unnamed` (a mystery idea's names out), `next_no` (the number, `output/case_files.json`), `ass_lines` (the top band), `signs` / `sign_lines` (two signs, comment box), `band_bottom` (for the check) [case_file.py:kind_of,plan,ass_lines,signs] |
 | `desk.py` | Part 5 Desk: `backed` / `cards` (numbers said that the source has: the Desk's score), `plan` (mood, fact cards on shot `fact`, ticker and label in `desk_news`; one AI call, calm when it fails), `card_of` (checked again at render), `bands` / `ass_lines` (label, cards, ticker as ASS at render size), `translated`; the editor's `serious`, `retune` (the mood's acting again), `typed_ticker` [desk.py:plan,card_of,ass_lines,retune] |
 | `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] Bars: `drop_flat_bars`, `out_of_ten`, `overlay_kinds`; too long: `shorten`. |
@@ -81,7 +81,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `awake.py` | `clock`, `run`: time limits that stand still while a job is paused |
 | `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
 | `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make]. `blocky_model.py` runs in Blender: the painted mesh becomes a few hundred flat faces in 8 colours |
-| `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS` (kinds, stagings...), `PRIOR` 3 [learn.py:rank] |
+| `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS` (kinds, stagings, places...), `PRIOR` 3. One score a video over every platform it is on, posts under `GROWN` 3 days left out; `sure` = more than luck, only those steer [learn.py:scores,lifts] |
 
 ### Sets, props and models
 
@@ -123,7 +123,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Module | Entry points |
 |---|---|
 | `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts`, `page_of`, `title_ok`; `IDEA_PAGES` (`nasa`, `hackernews`, `wikipedia`: the ideas whose link is a page with facts) [batch.py:main,page_of] |
-| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `topic_for`, `CARDS`, `KIND_TOPICS`. `autopick.plan_items`, `fitting_kinds`, `wants_sentences`, `pick_kind`, `guest_fit`, `co_star_ids`; `wants_method` (after `method.ready()`, about half of the auto-made videos), `next_staging`, `recent_stagings` [randomvid.py:item, autopick.py:plan_items,wants_method] |
+| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `topic_for`, `CARDS`, `KIND_TOPICS`. `autopick.plan_items`, `fitting_kinds`, `wants_sentences`, `pick_kind`, `learned_lines` (another length than planned, only for a proven reason), `guest_fit`, `co_star_ids`; `wants_method` (after `method.ready()`, about half of the auto-made videos), `next_staging`, `recent_stagings` [randomvid.py:item, autopick.py:plan_items,wants_method] |
 | `weekly.py` | `due`, `state`, `mark_ran`, `spec_for`, `pick`, `roll_brainrot`, `calendar_for` [weekly.py:due,pick] |
 | `ideas.py` | CLI `ideas.py fetch [source]`. Importable: `SOURCES`, `load`, `add`, `mark_used`, `fresh`, `fetch`, `gather`, `pick_ideas`, `name_problem` [ideas.py:fetch] |
 | `feature_tests.py` | CLI `feature_tests.py [list] [names] [--save-only] [--port N]` [feature_tests.py:main] |
@@ -142,7 +142,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `postiz.py` | CLI `postiz.py channels \| captions <video> \| draft <video> [--posts f] [--mp4] [--date ISO]` prints `POSTIZ_RESULT=`. Importable: `draft`, `captions`, `next_slot`, `cover_for` [postiz.py:draft] |
 | `zipline.py` | CLI `zipline.py check \| upload <file> [--fresh]` prints `ZIPLINE_URL=`. Importable: `upload`, `check`, `folder_id`; `CutOff` [zipline.py:upload] |
 | `schedule.py` | `PLATFORMS` (instagram, facebook, youtube, tiktok), `add`, `move`, `update`, `cancel`, `delete`, `next_slot`, `tick`, `month`; `STATUSES` [schedule.py:PLATFORMS,tick] |
-| `stats.py` | CLI `stats.py fetch` (with no argument it prints the summary). Importable: `fetch_all`, `fetch_youtube`, `fetch_facebook`, `update`, `summary`, `match` [stats.py:fetch_all] |
+| `stats.py` | CLI `stats.py fetch` (with no argument it prints the summary). Importable: `fetch_all`, `fetch_youtube`, `fetch_facebook`, `update`, `summary`, `post_views`, `match` [stats.py:fetch_all] |
 
 ## Invariants
 

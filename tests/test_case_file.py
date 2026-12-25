@@ -730,21 +730,22 @@ def direct(script, title, staging, shape="story", **b):
 
 
 class Finish(unittest.TestCase):
-    # make_web.direct_script of method videos that aren't a Case File, taken before part 6 B (0bd05a3)
-    SNAPSHOT = {"stage|story|My lazy cat": "7d42c7243865106b",
-                "stage|story|Why is the night so dark?": "7d42c7243865106b",
-                "stage|explainer|How my cat sleeps 16 hours": "464692f497d7294c",
-                "on_location|story|My lazy cat": "c53c6451861c9346",
-                "on_location|explainer|Does my cat sleep 16 hours?": "2d7f7f57fd4cb9bd",
-                "on_location|story|Why is the night so dark?": "538c5c3106e480bb",
-                "on_location|explainer|How my cat sleeps 16 hours": "2d7f7f57fd4cb9bd",
-                "face_to_face|story|My lazy cat": "188a76ee8291bb12",
-                "face_to_face|explainer|Does my cat sleep 16 hours?": "53b293031cc12c83",
-                "face_to_face|story|Why is the night so dark?": "188a76ee8291bb12",
-                "together|story|My lazy cat": "a279db11de485006",
-                "together|explainer|Does my cat sleep 16 hours?": "2c107a45fc0d283f",
-                "desk|story|My lazy cat": "d15fc160c1225f4c",
-                "desk|explainer|Does my cat sleep 16 hours?": "6fac1339183c2c7f"}
+    # make_web.direct_script of method videos that aren't a Case File, taken before part 6 B (0bd05a3), and on
+    # 2026-12-25 with the staging's own cameras first (cams_first; without it they are still the same)
+    SNAPSHOT = {"stage|story|My lazy cat": "cd2e30869fefeb74",
+                "stage|story|Why is the night so dark?": "cd2e30869fefeb74",
+                "stage|explainer|How my cat sleeps 16 hours": "0b8d0f28cf64a079",
+                "on_location|story|My lazy cat": "3bced64bbd03decf",
+                "on_location|explainer|Does my cat sleep 16 hours?": "9be05b211c238938",
+                "on_location|story|Why is the night so dark?": "b5a3082a46004ad6",
+                "on_location|explainer|How my cat sleeps 16 hours": "9be05b211c238938",
+                "face_to_face|story|My lazy cat": "70b36e347ad03457",
+                "face_to_face|explainer|Does my cat sleep 16 hours?": "fea6f53974f81696",
+                "face_to_face|story|Why is the night so dark?": "70b36e347ad03457",
+                "together|story|My lazy cat": "8fe77d45102eda93",
+                "together|explainer|Does my cat sleep 16 hours?": "a0fd1aa1616f0164",
+                "desk|story|My lazy cat": "7d459aeffe01d26b",
+                "desk|explainer|Does my cat sleep 16 hours?": "4f6d187b1ae1d254"}
 
     def test_no_case_file_unchanged(self):
         import test_method_direct as TM
@@ -900,11 +901,11 @@ class Writer(unittest.TestCase):
 
     def test_writer_unchanged_without_a_mystery(self):
         import test_method_writer as TW
-        # generate_script's prompts and lines, taken before part 6 B (0bd05a3)
-        want = {"My lazy cat": ("story", "b7c76a6538c41f52"),
-                "A room so quiet it scares you": ("story", "8309dfdb61f57125"),
-                "Why is the sky blue?": ("explainer", "b6a3290087967727"),      # (a claim has its rule: ClaimWriter)
-                "The haunted bakery": ("fakeout", "fdab1601ce7d2a76")}
+        # generate_script's prompts and lines, taken before part 6 B (0bd05a3), and on 2026-12-25 without [medium] / [closeup]
+        want = {"My lazy cat": ("story", "dea98ef165dad676"),
+                "A room so quiet it scares you": ("story", "7ab4f69c32101433"),
+                "Why is the sky blue?": ("explainer", "128a03d090656857"),      # (a claim has its rule: ClaimWriter)
+                "The haunted bakery": ("fakeout", "9072dfa97ccf1178")}
         for title, (shape, h) in want.items():
             out, sent, _ = TW.write(title, shape)
             self.assertEqual(hashlib.sha256(json.dumps([out, sent], sort_keys=True).encode()).hexdigest()[:16], h, title)

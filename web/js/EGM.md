@@ -79,7 +79,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | TikTok | `pageTiktok`, `drawTiktok` [tiktok.js] | `GET/POST /api/tiktok/drafts` (caption, done), `/api/tiktok/prepare` |
 | Characters | `pageCharacters`, `drawCharacter` [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|preview`) |
 | Settings | `pageSettings`, `drawSettingsTab`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_TABS`, `S_NAV` [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
-| Stats | `pageStats`, `learnedPanel` (kinds, stagings...) [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
+| Stats | `pageStats`, `drawStats` (`ST` = what is open or picked), `stWorks` (what works best, from `learned.dims`; only `sure` values are findings), `stRow`, `stDetails` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
 | Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
 | GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
 

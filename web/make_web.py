@@ -163,6 +163,7 @@ def handle(h, method, parts):
                                        b.get("note"), char, others, templates.get(b.get("template"))["tone"],
                                        chain=bool(templates.wants_game(b.get("template"))), temperature=o["temperature"],
                                        source=((None if method_drops(b) else given_source(b.get("source"))) or {}).get("text", ""),
+                                       kind=b.get("template") or "",
                                        bare=("walk_off",) if b.get("template") == "method" and b.get("shape") == "fakeout" else (),
                                        rules={"mystery": CASE_RULES, "claim": claim_rule(b.get("title"))}.get(str(b.get("case")), ""))   # (part 6)
             return h.send_json({"lines": lines, "script": "\n".join(lines)})
@@ -215,6 +216,7 @@ def handle(h, method, parts):
                                         source=src,
                                         sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build",
                                         source_idea=bool(b.get("source_idea")),
+                                        learned=bool(b.get("learn")),      # made without you (batch.py)
                                         idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")

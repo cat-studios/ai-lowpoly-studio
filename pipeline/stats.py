@@ -95,12 +95,17 @@ def update(key, data):
     if data.get("posted_cover") in ("a", "b", ""):
         v["posted_cover"] = data["posted_cover"]
     if "ig_id" in data:
-        v["ig_id"] = str(data["ig_id"] or "")
+        old, v["ig_id"] = v.get("ig_id"), str(data["ig_id"] or "")
+        if old and v["ig_id"] and old != v["ig_id"] and not v.get("manual"):      # another post: the old one's numbers go
+            for k in (*NUMBERS, "permalink"):
+                v.pop(k, None)
         post = next((p for p in db.get("posts") or [] if p["id"] == v["ig_id"]), None)
         if not v["ig_id"]:                       # taken off by hand: its link must not bring it back
             v.pop("permalink", None)
         if post:
             v.update({k: post.get(k) for k in NUMBERS if post.get(k) is not None}, permalink=post.get("permalink"))
+            if post.get("views") is not None:    # else the typed ones stay, with their day
+                v.pop("manual", None)
     if data.get("yt_id"):                    # uploaded to YouTube from the studio (ytpost.py): fetch_youtube links it
         v["yt"] = {**_same(v.get("yt"), _yt_id, str(data["yt_id"])), "via": "studio"}
     if data.get("fb_id"):                    # posted to the Facebook Page from the studio (fbpost.py)
@@ -108,8 +113,7 @@ def update(key, data):
     for k in NUMBERS:
         if k in data and str(data[k]).strip() != "":
             v[k] = int(float(data[k]))
-            v["manual"] = True
-    v["updated"] = time.time()
+            v["manual"], v["updated"] = True, time.time()
     save(db)
     return v
 
@@ -276,7 +280,8 @@ def _yt_videos(api_key, channel):
             st = v.get("statistics") or {}
             videos.append({"id": v["id"], "title": (v.get("snippet") or {}).get("title") or "",
                            "views": _int(st.get("viewCount")), "likes": _int(st.get("likeCount")),
-                           "comments": _int(st.get("commentCount"))})
+                           "comments": _int(st.get("commentCount")),
+                           "published": (v.get("snippet") or {}).get("publishedAt")})
     return subs, videos
 
 
@@ -335,7 +340,7 @@ def fetch_youtube(log=print):
         taken.add(key)
         yt = dict((db["videos"].setdefault(key, {}).get("yt") or {}))      # keep the retention numbers if this fetch has none
         yt.update({"id": v["id"], "title": v["title"], "views": v["views"], "likes": v["likes"],
-                   "comments": v["comments"], "updated": now}, **(analytics.get(v["id"]) or {}))
+                   "comments": v["comments"], "published": v.get("published"), "updated": now}, **(analytics.get(v["id"]) or {}))
         db["videos"][key]["yt"] = yt
         n += 1
     hist = ((db.get("youtube") or {}).get("history") or []) + ([[now, subs]] if subs is not None else [])
@@ -406,7 +411,7 @@ def fetch_facebook(log=print):
     for key, rec in mine.items():
         vid = rec["video_id"]
         try:
-            fields = fbpost.call("GET", vid, pt, fields="likes.summary(true),comments.summary(true),permalink_url")
+            fields = fbpost.call("GET", vid, pt, fields="likes.summary(true),comments.summary(true),permalink_url,created_time")
         except fbpost.FbError as exc:
             log(f"  Facebook: {key}: {exc}")
             continue
@@ -425,7 +430,8 @@ def fetch_facebook(log=print):
         url = fields.get("permalink_url") or rec.get("permalink")
         if url and url.startswith("/"):
             url = "https://www.facebook.com" + url
-        got[key] = {**nums, "id": vid, "url": url, "via": "studio", "updated": time.time()}
+        got[key] = {**nums, "id": vid, "url": url, "via": "studio", "published": fields.get("created_time"),
+                    "updated": time.time()}
     db = load()                                      # asking took a while: on top of what's there now
     for key, new in got.items():
         v = db["videos"].setdefault(key, {})
@@ -508,15 +514,11 @@ def length_bucket(secs):
     return "under 20 s" if secs < 20 else "20-35 s" if secs < 35 else "35-50 s" if secs < 50 else "50 s +"
 
 
-def _score(r):
-    """The number averages use: Instagram views, else reach, else YouTube views, else Facebook views."""
-    if r.get("views") is not None:
-        return r["views"]
-    if r.get("reach") is not None:
-        return r["reach"]
-    if (r.get("yt") or {}).get("views") is not None:
-        return r["yt"]["views"]
-    return (r.get("fb") or {}).get("views")
+def post_views(r):
+    """{platform: views of its post} of one row; where Instagram gave no views its reach stands in."""
+    ig = r.get("views") if r.get("views") is not None else r.get("reach")
+    return {p: v for p, v in (("ig", ig), ("yt", (r.get("yt") or {}).get("views")), ("fb", (r.get("fb") or {}).get("views")))
+            if v is not None}
 
 
 def _avg(xs):
@@ -550,29 +552,22 @@ def keyword_counts(scripts=None):
 
 
 def summary():
-    """Every video with numbers + the averages by kind, length, cover and set; and YouTube's by kind."""
+    """Every video with numbers, most views first, and YouTube's averages by kind and hook style (what works: learn.report)."""
     db, scripts = load(), _scripts()
+    when = {p["id"]: p.get("timestamp") for p in db.get("posts") or []}
     rows = []
     for key, v in db["videos"].items():
         if v.get("views") is None and v.get("reach") is None and not v.get("yt") and not v.get("fb"):
             continue
-        rows.append({"key": key, **facts(key, scripts), **v})
-    groups = {}
-    for r in rows:
-        score = _score(r)
-        for dim, val in (("kind", r["template"]), ("length", length_bucket(r["seconds"])),
-                         ("cover", (r.get("posted_cover") or "?").upper()), ("set", r["set"]),
-                         ("hook", r.get("hook_style") or "?"), ("brainrot", "on" if r.get("brainrot") else "off"),
-                         ("staging", r.get("staging") or "-")):
-            g = groups.setdefault(dim, {}).setdefault(val, [])
-            g.append(score or 0)
-    avg = {dim: sorted(({"value": k, "videos": len(x), "avg": round(sum(x) / len(x))} for k, x in d.items()),
-                       key=lambda e: -e["avg"]) for dim, d in groups.items()}
+        row = {"key": key, **facts(key, scripts), **v}
+        if v.get("ig_id") in when:                   # Instagram's own date, and when its numbers were read (learn.py)
+            row.update(published=when[v["ig_id"]], updated=v.get("updated") if v.get("manual") else db.get("fetched"))
+        rows.append(row)
     yt = db.get("youtube") or {}
-    return {"rows": sorted(rows, key=lambda r: -(_score(r) or 0)), "by": avg, "keyword": keyword_counts(scripts),
+    return {"rows": sorted(rows, key=lambda r: -sum(post_views(r).values())), "keyword": keyword_counts(scripts),
             "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by(rows, "hook_style"),
             "youtube": {"channel": yt.get("channel"), "subscribers": yt.get("subscribers"),
-                        "fetched": yt.get("fetched"), "history": (yt.get("history") or [])[-60:]},
+                        "history": (yt.get("history") or [])[-60:]},
             "posts": [{k: p.get(k) for k in ("id", "caption", "permalink", "timestamp")} for p in db.get("posts") or []],
             "fetched": max(db.get("fetched") or 0, db.get("fb_fetched") or 0, yt.get("fetched") or 0) or None, "covers": {k: v.get("posted_cover") for k, v in db["videos"].items()}}
 

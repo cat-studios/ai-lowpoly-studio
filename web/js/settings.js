@@ -240,7 +240,7 @@ const S_TABS = {
       ["idle.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
     ["🧠 Learning from your numbers", [
-      ["learn.on", "Lean towards what works", "bool", {}, "Auto-made videos (idle and the weekly plan) pick kinds of video and hook styles that do better on your account more often. See 📊 Stats → What works."],
+      ["learn.on", "Lean towards what works", "bool", {}, "Auto-made videos (idle and the weekly plan) pick kinds of video and hook styles that do better on your account more often. A length that clearly does worse gives way too, also the weekly plan's Length, and the writer may see your own best scripts as examples. See 📊 Stats → What works."],
       ["learn.explore", "  ↳ Still try anything, in %", "range", { min: 0, max: 100, step: 5 }, "This often the pick ignores the numbers, so new kinds and hooks keep getting tried (and a bad week doesn't lock anything out)."],
       ["learn.min_videos", "  ↳ Start after this many videos have numbers", "range", { min: 2, max: 30, step: 1 }],
     ]],
@@ -249,7 +249,7 @@ const S_TABS = {
       ["plan.day", "Day", "select", { options: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], labels: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" } }],
       ["plan.hour", "Hour (24 h)", "range", { min: 0, max: 23, step: 1 }, "The PC and the studio must be on then - it runs the first time it's on after that hour that day."],
       ["plan.count", "Videos", "range", { min: 1, max: 10, step: 1 }],
-      ["plan.length", "Length", "select", { options: ["short", "medium", "long"] }],
+      ["plan.length", "Length", "select", { options: ["short", "medium", "long"] }, "Also for idle videos. With 🧠 Learning on, another length is used only when your numbers clearly show this one does worse or another does better."],
       ["plan.drafts", "Make Postiz drafts", "bool", {}, "Drafts only - you post them yourself."],
       ["plan.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video is made in brain rot mode (words and pacing: the Brain rot mode tab). 0 = never."],
       ["plan.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters is in a weekly video with her. 0 = never."],
@@ -447,7 +447,7 @@ const S_INFO = {
   tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar, or post one directly after you approved it.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, update or restart the app, test the connections, reset settings.",
-  examples: "Scripts the AI writer imitates: for each new video it's shown the two closest ones (same kind first). Polish your best past scripts here - voice, rhythm and line length matter more than rules.",
+  examples: "Scripts the AI writer imitates: for each new video it's shown the two closest ones (same kind first). Polish your best past scripts here - voice, rhythm and line length matter more than rules. With 🧠 Learning on, videos made without you may see your best-scoring scripts too; yours of the same kind come first.",
 };
 let S_TAB = ({ stats: "youtube" })[localStorage.getItem("lp_stab")] || localStorage.getItem("lp_stab") || "look";   // the old 📊 Stats accounts tab is ▶ YouTube now
 let S_Q = "";                 // the "Find a setting" box

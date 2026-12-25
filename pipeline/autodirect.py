@@ -107,6 +107,7 @@ PLAIN_MARKS = ("center", "front", "left", "right", "back", "far")   # places, no
 GREETING = re.compile(r"\b(hi|hello|hey|bye|bye-bye|goodbye|see ya|see you|wave|waving)\b", re.I)
 HAPPY_ANIMS = ["nod", "laugh", "clap", "idle", "celebrate", "nod", "laugh", "idle"]   # happy lines that aren't greetings
 SHOW_ANIMS = ("wave", "blow_kiss", "clap", "celebrate", "point")   # gestures that need the front and her hands
+SHOW_NEVER = direct_story.CLOSE_CAMS + ("side", "back", "silhouette", "face_off")   # the views they can't be read in
 
 
 def _xy(sets, set_id, name):
@@ -149,7 +150,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
            beat_sets=None, walk_every=0, wipe_every=0, move_every=0, opening="hook", title="", story_fx=True,
            camera=None, weather=None, light=None, line_voice=None, loop_end=False, calm=False, topic=True,
            stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False, cams=None,
-           extras=None, teaser=False, deadpan=False, simple=False, party=False):
+           extras=None, teaser=False, deadpan=False, simple=False, party=False, cams_first=False):
     """weather / light / line_voice / loop_end / calm: a template's mood ("Deep theory": rain, night, a slower calm
     voice on every line, the last line back in the opening's place and framing, no gasps or comic face close-ups).
     walk_every: every Nth beat she walks, with the camera following her (0 = never), never within WALK_GAP shots
@@ -158,6 +159,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     wipe_every: a blurred foreground wipe at every Nth cut (0 = never)."""
     """teaser / deadpan (on for the kinds of video, templates.pacing): the absurd moment first + "Okay. Let me
     explain.", and a silent deadpan look after the biggest line.
+    cams_first (the method): the cycle in cams wins over the camera a line's mood would pick; a gesture that needs the
+    front takes the cycle's next front view.
     extras: the on-screen extras this kind of video may use (templates.EXTRAS) - None = all of them (old videos).
     places: [[place, light], ...] - a new place for every script line, each with its own mood light (Fake lore:
     a lamp-lit study, a backstage, a ruin with sun shafts...); the first is where it starts. fisheye: her comic face
@@ -364,9 +367,10 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                                               and x.get("beat_group") == line_groups[i]), None) not in LINE_LONG):
                 # (a "Bye!" keeps its wave; "I sit down on my chair | and stare at the wall." stays seated)
                 action, cam, move = "nod", "wide", "orbit"
-            if cam is None or cam == prev_cam:
+            if cams_first or cam is None or cam == prev_cam:
                 cyc = [c for c in (cams or ()) if c in catalog.CAMERAS] or CAM_CYCLE     # a template's own cycle
-                cam = next(c for c in cyc[i % len(cyc):] + cyc if c != prev_cam)
+                never = SHOW_NEVER if cams_first and d.get("action", action) in SHOW_ANIMS else ()
+                cam = next((c for c in cyc[i % len(cyc):] + cyc if c != prev_cam and c not in never), "medium")
             shot.update(action=action, camera=cam, move=move, expression=expr)
             walked = any(s.get("action") in catalog.MOVE_ANIMS for s in shots[-WALK_GAP:])
             if walk_every and i % walk_every == walk_every - 1 and action in ("idle", "wave", "nod") \
@@ -430,7 +434,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         if shot.get("action") in catalog.MOVE_ANIMS and shot.get("camera") in CLOSE_CAMS and "camera" not in d:
             shot.update(camera="medium", move="follow")      # a walk gets a tracking shot, not an eye close-up
         if shot.get("action") in SHOW_ANIMS and "camera" not in d \
-                and shot.get("camera") in CLOSE_CAMS + ("side", "back", "silhouette"):
+                and shot.get("camera") in SHOW_NEVER:
             shot["camera"] = "medium"     # a wave seen from the front with her hands in frame (closeups cut them off)
         if i and cur_set != prev_set and "camera" not in d:
             shot.update(camera="wide", move="static")        # a new place opens on a wide shot of it

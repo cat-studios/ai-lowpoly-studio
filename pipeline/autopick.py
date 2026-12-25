@@ -149,6 +149,42 @@ def pick_kind(kinds, recent, rng=random, dim="kind"):
         return next_kind(kinds, recent, rng)
 
 
+# The length of a video made without you. Seconds = pace x (7 + 3.5 a line), measured on 322 auto-made ones (2026-12-25)
+AIMS = (28, 42, 54)                                      # the middle of 20-35 s, of 35-50 s, and just over 50 s
+LONG_LINES = {"top_five", "myth_or_fact", "deep_theory"}  # kinds with longer lines: pace 1.25
+
+
+def learned_lines(kind, lines, company=False, rng=random):
+    """(lines to ask for instead of `lines`, why) when the numbers prove a reason (learn: `sure`): that length does worse ->
+    the nearest one this kind can carry that doesn't; another does better -> that one. None = the length stays: nothing
+    proven, exploring, learning off. company: a co-star is in it."""
+    import learn
+    import stats
+    import templates
+    m = learn.model()
+    if not m[2] or rng.random() * 100 < learn.cfg()["explore"]:
+        return None
+    lo, hi = templates.get(kind)["lines"]
+    low = lo if kind in templates.LIST_KINDS | {"method"} else max(5, lo - 2)       # (a list needs a line an entry)
+    pace = (1.25 if kind in LONG_LINES else 1) * (0.85 if company else 1)
+    secs, lift = pace * (7 + 3.5 * lines), lambda s: learn._lean(m[0], "length", stats.length_bucket(s))
+    can = {s: n for s in AIMS if low <= (n := round((s / pace - 7) / 3.5)) <= max(hi, 13)}      # (13 = batch.LENGTHS' long)
+    top = max(can, key=lift, default=None)
+    if top and lift(top) > max(1, lift(secs)):
+        to, why = top, f"{_spoken(top)} do better"
+    elif lift(secs) < 1 and (ok := [s for s in can if lift(s) >= 1]):
+        to, why = min(ok, key=lambda s: abs(s - secs)), f"{_spoken(secs)} do worse"
+    else:
+        return None
+    return None if can[to] == lines else (can[to], f"{'shorter' if can[to] < lines else 'longer'} than planned: your videos {why}")
+
+
+def _spoken(secs):
+    import stats
+    name = stats.length_bucket(secs)
+    return f"over {name[:-2]}" if name.endswith(" +") else name if name.startswith("under") else f"of {name}"
+
+
 def recent_stagings(folder=None):
     """The stagings of the newest method videos made without you, newest first."""
     return [st for k, st in recent_videos(folder=folder, auto=True, what=lambda ep: (ep.get("template"), ep.get("staging")))

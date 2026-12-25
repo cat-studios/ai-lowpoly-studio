@@ -4,6 +4,7 @@ import difflib
 import re
 
 import catalog
+import direct_lines
 import grounded
 import llm
 import llm_lines as LL
@@ -25,7 +26,7 @@ def _known_words(lines, character):
         got, _ = LL.tidy_writer_lines([f"[{p}] Okay, go."], character)
         m = re.match(r"\[([^\]]*)\]", got[0]) if got else None
         new = m.group(1) if m else ""
-        if not new and re.fullmatch(r"[A-Za-z][\w ]*", p):     # [juggle] = [do:juggle] to the director
+        if not new and re.fullmatch(r"[A-Za-z][\w -]*", p):    # [juggle] = [do:juggle] to the director
             new = swap[p] = "do:" + p.lower().replace(" ", "_")
         if new and new.lower() not in have:
             back[new.lower()] = p
@@ -143,10 +144,10 @@ def keep_brackets(old, new, note="", her=()):
     return out
 
 
-def _directions(url, model, lines, character, log):
+def _directions(url, model, lines, character, log, words=LW.STORY_WORDS):
     """One direction for each line without any, asked as {line number: word}; only the story writer's own words count."""
     bare = [i for i, ln in enumerate(lines) if "[" not in ln]
-    system = ("You direct a short video. For each numbered line pick ONE word that fits what is said, from: " + LW.STORY_WORDS
+    system = ("You direct a short video. For each numbered line pick ONE word that fits what is said, from: " + words
               + '. Vary them. An empty string where none fits. Reply with JSON only, the line numbers as keys: {"1": "word", "2": "word"}')
     try:
         got = llm.chat_json(url, model, system, "\n".join(f"{n}. {lines[i]}" for n, i in enumerate(bare, 1)), 0.4, max_tokens=400)
@@ -156,17 +157,43 @@ def _directions(url, model, lines, character, log):
     out = list(lines)
     for n, i in enumerate(bare, 1):
         w = str(got.get(str(n)) or "").strip(" []").lower()
-        if w in re.findall(r"\w+", LW.STORY_WORDS) and any(w in x for x in (catalog.ANIMS, catalog.EXPRESSIONS, catalog.CAMERAS)):
+        if w in re.findall(r"\w+", words) and any(w in x for x in (catalog.ANIMS, catalog.EXPRESSIONS, catalog.CAMERAS)):
             out[i] = f"[{w}] {out[i]}"
     return out
 
 
+def _your_views(old, new):
+    """The straight-on views the rewrite added go (a method video's staging picks those), as many of each as the script had
+    stay, on the lines most like the ones that had them."""
+    def view(part):
+        if re.search(r"^[+@]|:", part):
+            return ""
+        cam = direct_lines.parse_directions(f"[{part}] x", {})[0].get("camera")
+        cam = direct_lines.CAM_WORDS.get(cam, cam)              # (the cleanup turns waist into medium)
+        return cam if cam in method.STRAIGHT else ""
+
+    def read(lines):
+        """[(how far into the script, its spoken words, its straight-on views)]"""
+        split = [_split(ln, set()) for ln in lines]
+        return [(i / len(lines), said.lower().split(), {view(p) for p in parts} - {""}) for i, (parts, _, said) in enumerate(split)]
+    was, now = read(old), read(new)
+    like = sorted(((difflib.SequenceMatcher(None, a[1], b[1]).ratio() - abs(a[0] - b[0]), i, j, v)
+                   for i, a in enumerate(was) for j, b in enumerate(now) for v in a[2] & b[2]), reverse=True)
+    used, stay = set(), set()
+    for _, i, j, v in like:
+        if (i, v) not in used and (j, v) not in stay:
+            used.add((i, v))
+            stay.add((j, v))
+    return method._parts(new, lambda j, p: not view(p) or (j, view(p)) in stay)
+
+
 def improve(url, model, title, lines, note, character, others=None, tone="", log=print, chain=True, temperature=0.7,
-            source="", bare=(), rules=""):
+            source="", bare=(), rules="", kind=""):
     """The whole script rewritten with the note. chain=False: a list kind, its entries don't follow from each other.
     source: the text the script was written from; the new one says only what is in it (grounded.fix).
     bare: more bare bracket words it may keep (a method fake-out's "walk_off"). rules: more writer rules (a Case File
-    mystery's method.CASE_RULES: still told as a story, its open ending counts)."""
+    mystery's method.CASE_RULES: still told as a story, its open ending counts).
+    kind "method": the AI adds no straight-on camera words of its own, unless the note is about the camera."""
     lines, others = [ln.strip() for ln in lines if ln.strip()], others or []
     keyword = [lines.pop()] if lines and KEYWORD_LINE.match(lines[-1]) else []
     if not lines:
@@ -180,13 +207,15 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     asked, had = KEEP.sub("keep", note), any("[" in ln for ln in lines)
     asks = ASKS.search(asked) and not re.search(rf"(?i){TAKE}{NEAR}(?:brackets?\b|{KINDS})", asked)
     name = character.get("name") or "the main character"
+    own_views = kind == "method" and not re.search(r"(?i)\b(?:cameras?|views?|shots?|zoom|close[- ]?ups?|closer|medium|waist)\b", asked)
+    words = LW.METHOD_WORDS if own_views else LW.STORY_WORDS
     system = (f"You fix the script of a short vertical video starring {name}, who talks to the camera. You get the script "
               "and what's wrong with it. Rewrite the WHOLE script so that is fixed:\n"
               "- Every line that already works comes back word for word. Change only what the notes need.\n"
               "- [Brackets] at the start of a line are directions: keep the ones that still fit exactly as written, and "
               "take out the ones about something you removed. "
               + (f"{'Add' if asks else 'You may add'} directions where they fit what is said, one or two words in [brackets] at the "
-                 f"START of a line and nothing else in them: {LW.STORY_WORDS}.\n" if asks or not had
+                 f"START of a line and nothing else in them: {words}.\n" if asks or not had
                  else "No new kinds of brackets.\n") +
               f"- A line starting with \"Name:\" is said by that person: keep the label. Lines without one are {name}'s: "
               "first person (I / my), never 'she' about herself.\n"
@@ -208,12 +237,14 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     if not BARS.search(note):              # an HP bar or risk dial the script never had: the model's own idea
         out = LL.drop_flat_bars(LL.drop_off_overlays(out, {"hp", "gauge"} - LL.overlay_kinds(lines)), lines)
     if asks and not any("[" in ln for ln in out):
-        out = _directions(url, model, out, character, log)
+        out = _directions(url, model, out, character, log, words)
         if not any("[" in ln for ln in out):
             other = " ".join(c for c in re.split(r"[.,;!?]|\b(?:and|but)\b", note) if not ASKS.search(c)).lower().split()
             if not set(other) - PRAISE or out == lines:
                 raise ValueError("The AI didn't add any [directions] - your script is unchanged. Try again, or type them "
                                  "yourself at the start of a line, like [happy]")
+    if own_views:
+        out = _your_views(lines, out)
     out = [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out, name), character)]
     if source:
         who = " ".join(_split(ln, {name.lower()})[1] for ln in lines)               # who talks in the script already

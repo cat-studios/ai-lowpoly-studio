@@ -327,6 +327,116 @@ class Choose(unittest.TestCase):
         self.assertEqual(list(self.choose(shots, self.offer(20))), [13])
 
 
+class AboutTheSentence(unittest.TestCase):
+    """What the AI drew for ten test videos (2026-12-25): water for watermarks, an arrow for a push, a heart for soft."""
+    def pick(self, line, subject, word, title="Why it works", auto=True, **more):
+        with mock.patch.object(visuals.llm, "chat_json", return_value={"2": {"kind": "icon", "subject": subject, "word": word, **more}}):
+            return visuals.choose([{"line": "Hello."}, {"line": line}], title, AI, log=lambda *a: None, auto=auto).get(1)
+
+    def test_only_what_the_sentence_talks_about(self):
+        for line, subject, word in (
+                ("Like watermarks, magnetic ink, holograms - seriously!", "water", "watermarks"),
+                ("Tidal forces push them away, or spiral them into the planet.", "an arrow", "push"),
+                ("It is hard on the outside, soft on the inside.", "a heart", "soft"),
+                ("What I know is, it looks exactly like a laptop engine.", "an engine", "looks"),
+                ("My breasts look different now.", "breasts", "breasts")):
+            self.assertIsNone(self.pick(line, subject, word), line)
+        self.assertEqual(self.pick("Tidal forces push them into the planet.", "a big planet", "planet")["subject"], "a big planet")
+
+    def test_a_right_drawing_passes(self):
+        for line, subject, word in (
+                ("I drink coffee every morning.", "a cup of coffee", "coffee"), ("Bees make honey.", "a jar of honey", "honey"),
+                ("We ate pizza.", "a slice of pizza", "pizza"), ("I like pizza.", "a slice of pizza", "pizza"),
+                ("I lost my keys.", "a set of keys", "keys"), ("They built pyramids.", "a pyramid in the desert", "pyramids"),
+                ("Volcanoes blow ash.", "a volcano erupting", "Volcanoes"), ("The mice ran.", "a mouse", "mice"),
+                ("Snakes smell with their tongue.", "a snake sticking its tongue out", "tongue"),
+                ("Leaves turn red.", "a red leaf", "Leaves"), ("The glass broke.", "a glass", "glass"),
+                ("I drink water.", "a glass of water", "water"), ("I drink coffee.", "a coffee mug", "coffee")):
+            self.assertEqual((self.pick(line, subject, word) or {}).get("word"), word, (line, subject))
+        got = self.pick("They hunt at night.", "a cat hunting", "hunt", "Why do cats purr?")
+        self.assertEqual((got["subject"], got["word"]), ("a cat hunting", "hunt"))
+
+    def test_another_thing_is_refused(self):
+        for line, subject, word, title in (
+                ("It was a loud locomotive.", "a brick", "loud", "How did the first train run?"),
+                ("They hunt at night.", "an owl at night", "hunt", "Why do cats purr?"),
+                ("Dogs bark.", "a cat", "bark", "Why do cats purr?"),
+                ("It hums like a cat.", "a cat", "cat", "Why do cats purr?"),
+                ("I love it.", "a symbol of love", "love", "Why it works"),
+                ("The mouse is slow.", "a mouse", "mouse", "Why your computer lags")):
+            self.assertIsNone(self.pick(line, subject, word, title), (line, subject))
+
+    def test_what_a_person_asked_for_is_only_checked_for_private_and_wrong_senses(self):
+        self.assertEqual(self.pick("It is soft on the inside.", "a pillow", "soft", auto=False)["subject"], "a pillow")
+        self.assertIsNone(self.pick("They look different now.", "breasts", "look", auto=False))
+        self.assertIsNone(self.pick("The mouse is slow.", "a mouse", "mouse", "Why your computer lags", auto=False))
+
+    def test_the_cue_is_the_thing_s_own_word(self):
+        self.assertEqual(self.pick("It was a loud locomotive - completely unsuccessful!", "a locomotive", "completely")["word"], "locomotive")
+        self.assertEqual(self.pick("They are packed with secrets.", "", "They", kind="words", text="packed")["word"], "packed")
+
+    def test_a_part_drawn_with_the_title_s_thing(self):
+        got = self.pick("Everyone says these new chips are strong.", "a phone with a chip", "strong", "Why is your phone so powerful?")
+        self.assertEqual((got["subject"], got["word"]), ("a phone with a chip", "chips"))
+
+
+class Topic(unittest.TestCase):
+    """The thing the title is about is seen, early, on a sentence that names it."""
+    def topic(self, title, thing, picture, kind, lines, skip=(), **more):
+        shots = [{"line": x} if isinstance(x, str) else x for x in lines]
+        answer = {"side_effect": thing} if isinstance(thing, Exception) else {"return_value": {"thing": thing, "picture": picture, "kind": kind}}
+        with mock.patch.object(visuals.llm, "chat_json", **answer):
+            return visuals.topic(shots, title, AI, lambda *a: None, skip)
+
+    TRAIN = ("How did the first underground train run?", "underground train", "a long metal train going through a dark tunnel", "vehicle")
+    SAID = ["I am curious!", "How did the first train run?", "It was steam.", "They had two trains."]
+
+    def test_the_first_sentence_that_names_it(self):
+        want = {"kind": "picture", "word": "train", "where": "auto", "subject": self.TRAIN[2]}
+        self.assertEqual(self.topic(*self.TRAIN, self.SAID), {1: want})
+        self.assertEqual(list(self.topic(*self.TRAIN, self.SAID, skip=[1])), [3])
+        shots = [self.SAID[0], {"line": self.SAID[1], "phone": "call"}, {"line": "The train."}]
+        self.assertEqual(self.topic(*self.TRAIN, shots), {})                 # (a phone screen carries on)
+        self.assertEqual(self.topic(*self.TRAIN, ["Hi.", {"line": "The train.", "visual": {"word": "train"}}]), {})      # yours stays
+
+    def test_a_number_s_sentence_keeps_its_number(self):
+        said = ["Hello.", "The train went 40 miles.", "It was a loud train."]
+        self.assertEqual(list(self.topic(*self.TRAIN, said)), [2])
+        for own in ("The train went 40 miles.", "A train is heavier than a car.", "A train is as loud as a plane.", "80% of trains are late.",
+                    "The train goes around the world."):
+            self.assertEqual(self.topic(*self.TRAIN, ["Hello.", own]), {}, own)          # nothing rather than instead of it
+            self.assertEqual(list(self.topic(*self.TRAIN, ["What a train!", own])), [0], own)
+
+    def test_the_opening_when_nothing_else_names_it_early(self):
+        got = self.topic(*self.TRAIN, ["What a train!", "So loud.", "So old.", "So dark.", "I love trains."])
+        self.assertEqual({k: v["where"] for k, v in got.items()}, {0: "float", 4: "auto"})        # (beside her: the hook's close-up stays)
+        self.assertEqual(list(self.topic(*self.TRAIN, ["What a train!", "This train is loud."])), [1])
+
+    def test_never_twice(self):
+        for busy in ({"cutaway": "old train"}, {"events": [{"who": "steam_train", "do": "appear"}]}, {"show": {"who": "train"}}):
+            self.assertEqual(self.topic(*self.TRAIN, [*self.SAID, {"line": "So.", **busy}]), {}, busy)
+
+    def test_nothing_rather_than_something_wrong(self):
+        for title, thing, picture, kind, line in (
+                ("What is a Tsundere?", "Tsundere", "a person with a stern face", "person", "A tsundere is cold."),
+                ("Can a room be too quiet?", "room", "a square room", "building", "This room is quiet."),
+                ("Why do breasts change shape?", "breasts", "two round shapes", "body part", "My breasts changed."),
+                ("Why do breasts change shape?", "breasts", "two round breasts", "object", "My breasts changed."),
+                ("Is my iPhone listening?", "iPhone", "a phone", "object", "My iphone listens."),
+                ("Why is Reddit down?", "Reddit", "a reddit screen", "object", "It is reddit again."),
+                ("Why is the sky blue?", "sky", "a blue sky", "object", "Look at the sky."),
+                ("Why do cats purr?", "dog", "a dog", "animal", "My dog purrs."),
+                ("Why do cats purr?", "cats", "a fluffy cat", "animal", "It hums like a cat."),
+                ("Why do cats purr?", "", "", "idea", "My cat purrs."), ("Why do cats purr?", None, 3, ["x"], "My cat purrs.")):
+            self.assertEqual(self.topic(title, thing, picture, kind, ["Hi.", line]), {}, (title, thing))
+        self.assertEqual(self.topic("Why do cats purr?", OSError("off"), "", "", ["Hi.", "My cat purrs."]), {})
+
+    def test_drawn_under_its_name(self):
+        for picture in ("a long tube with lenses", "a telescope beside a man", "a telescope with 7 mirrors"):
+            got = self.topic("Why is a telescope round?", "telescope", picture, "object", ["Hi.", "Telescopes are for science."])
+            self.assertEqual(got, {1: {"kind": "icon", "word": "Telescopes", "where": "auto", "subject": "a telescope"}}, picture)
+
+
 class CountingOutLoud(unittest.TestCase):
     def number(self, value, word, line):
         return clean({"kind": "number", "word": word, "value": value, "count": True}, line)

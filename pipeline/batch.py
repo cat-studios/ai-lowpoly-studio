@@ -263,16 +263,27 @@ def main(spec_path):
         if regs and not co and tpl_id == "conversation":
             extra += f" The other character in the conversation is the regular +{regs[0]}."
         step(0.1, "writing the script")
+        lines = random.randint(lo, hi)
+        if best and not mystery:                     # made without you: another length only for a proven reason
+            try:
+                lines, why = autopick.learned_lines(tpl_id, lines, bool(co)) or (lines, "")
+            except Exception as exc:
+                why = f"the length stays as planned: your numbers couldn't be used ({exc.__class__.__name__}: {exc})"
+            if why:
+                print(f"[learn] {why}")
         r = call(base, "POST", "/api/ai/script", {
             "title": title, "set": set0, "scene_policy": policy,
             "character": spec.get("character") or "",
-            "model": model, "lines": random.randint(lo, hi), "tone": rnd["tone"] if rnd else "", "co_stars": co,
+            "model": model, "lines": lines, "tone": rnd["tone"] if rnd else "", "co_stars": co,
             "template": tpl_id, "regulars": regs, "extra": extra.strip(),
             "source": given,
             "source_idea": bool(given and (given.get("idea") or given.get("how") == "found")),     # (a method story: not from it)
             "idea": case_file.idea_text(idea), "idea_where": idea.get("where") or "",     # (a mystery: case_file.kind_of)
             "brainrot": br_on,                       # the server picks the words from the bank
+            **({"learn": True} if best else {}),     # your best scripts among its examples (examples.best)
             "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
+        if r.get("examples"):
+            print("[learn] examples: " + ", ".join(r["examples"]))
         src = r.get("source")                        # what it was really written from; another one than given = found by the writer
         if src:
             same = given and (given.get("url") or "") == src["url"]
@@ -343,7 +354,8 @@ def main(spec_path):
               "template": tpl_id, "idea": idea.get("id"),
               "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
               "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas), "topic": idea.get("topic"),
-                        **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
+                        **({"auto": True} if best else {}),
+                        **({"examples": r["examples"]} if r.get("examples") else {})}}      # the Videos page's 🎬 Batch pill
         if src:
             ep["source"] = src
         ep.update({k: d[k] for k in ("shape", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file") if k in d})     # a method video's

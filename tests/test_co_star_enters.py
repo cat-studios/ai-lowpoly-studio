@@ -115,6 +115,8 @@ class Resolved(unittest.TestCase):
 
 class Vec(V3):
     __radd__ = lambda s, o: s                     # sum([...], Vector())
+    __add__ = lambda a, b: Vec(p + q for p, q in zip(a, b))
+    __truediv__ = lambda s, k: Vec(p / k for p in s)
     dot = lambda a, b: sum(p * q for p, q in zip(a, b))
 
 
@@ -122,7 +124,7 @@ def blender(shot, seats=None, obst=()):
     """blender_build's way in, without Blender: an empty place (or with these round props) and one shot."""
     src = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
     names = {"CAMS", "ENTER_CAMS", "ENTER_WALK, ENTER_TURN, ENTER_MIN", "_clear_of", "_blocked", "_route", "lerp", "entrance", "turn_z",
-             "walk_time", "stands_in", "frame_all", "arrival_view", "in_frame", "enter_way", "enter_spot", "way_len", "way_at"}
+             "walk_time", "stands_in", "frame_all", "arrival_view", "in_frame", "cut_off", "whole_too", "keeps_still", "enter_way", "enter_spot", "way_len", "way_at"}
     ns = {"math": math, "Vector": lambda v=(0, 0, 0): Vec(v), "EP": {}, "WALK_MARGIN": 0.55, "SHOTS": [shot], "SEATS": seats or {},
           "STANDS": {}, "CAM_SCALE": 1.0, "PRIMARY": "main", "OBST": list(obst), "speaker_of": lambda s: s.get("speaker") or "main",
           "seat_fwd": lambda st: 0.2}

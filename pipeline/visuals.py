@@ -19,8 +19,10 @@ from pathlib import Path
 
 import awake
 import blender_visuals
+import catalog
 import comfy
 import ideas
+import imported
 import llm
 import llm_lines as LL
 import model3d
@@ -176,9 +178,13 @@ def _parts(text):
     return [re.sub(r"'s$", "", w) for w in re.findall(r"\d+(?:\.\d+)+|[^\W_]+(?:'[^\W_]+)*", text)]
 
 
+IRREGULAR = {"mice": "mouse", "feet": "foot", "teeth": "tooth", "geese": "goose", "men": "man", "women": "woman", "children": "child"}
+
+
 def _forms(w):
-    """A word and what it may be the plural of (singular() leaves "potatoe")."""
-    return {w, PW.singular(w)} | ({w[:-2]} if len(w) > 4 and w.endswith("es") else set())
+    """A word and what it may be the plural of (singular() leaves "potatoe" and "leave")."""
+    return {w, PW.singular(w), IRREGULAR.get(w, w)} | ({w[:-2]} if len(w) > 4 and w.endswith("es") else set()) \
+        | ({imported._single(PW.singular(w))} if w.endswith("ves") else set())
 
 
 def _said(text, line):
@@ -341,6 +347,9 @@ The kinds:
 - "words": the sentence's own strongest words. "text" = at most 3 words copied from it.
 Every pick also has "kind" and "word": ONE word copied from the sentence, the moment it appears. "cross": true puts a red X over
 it, only when the sentence says it is wrong or not so.
+A subject is the real thing the sentence talks about, under the sentence's own word for it, and "word" is that same word. Think of
+what it is in this video: a word that only describes another thing, half of a longer word or what something is just compared with
+isn't it. Never a symbol for an idea (no arrows, hearts, signs). Is it a part of the title's thing? Then draw that thing with the part.
 Rules: write subjects in lower case, a few plain words, something anyone can draw. No real people, brands, characters from games or
 films, no letters or numbers in a subject. Never a number the sentence doesn't say. Labels use only words of the sentence.
 Reply with JSON only: the sentence numbers as keys, each with its pick as an object. Leave out every sentence that needs nothing.
@@ -373,18 +382,151 @@ def _by_code(line):
     return {"kind": "words", "text": strong[-1].upper(), "word": strong[-1]} if strong else None
 
 
-def choose(shots, title="", ollama=None, log=print, captions=None):
+JOINS = set("""of in on at with from to into onto under over above below behind beside near by through across around against inside
+outside between up down out off away and""".split())
+CUT = re.compile(r"\b(?:like|for|about|that|which|who|while|is|are)\b")          # what follows isn't what is drawn
+HOLDERS = {"cup", "mug", "glass", "jar", "bottle", "bowl", "slice", "pot"}      # "a coffee cup" shows coffee
+PRONOUN = re.compile(r"\b(?:they|them|their|theirs|it|its|he|him|his|she|her|hers)\b", re.I)
+LIKES = re.compile(r"\b(I|you|we|they|to|don['’]t) (?:really )?like\b", re.I)     # "I like pizza" compares nothing
+
+
+def _things(subject):
+    """What a drawing shows, its main thing first: "a cup of coffee" -> cup, coffee; "a cat hunting" -> cat, hunting."""
+    ws, out = PW.words(CUT.split(subject.lower(), maxsplit=1)[0]), []
+    for w, then in zip(ws, [*ws[1:], "of"]):
+        if w in JOINS or then not in JOINS and not ((then.endswith("ing") or then in HOLDERS) and w not in PW.DESCRIBING):
+            continue
+        if not out or w in PW.MATERIALS or w not in PW.DESCRIBING and not PW.not_a_thing(PW.singular(w)):     # ("at night")
+            out.append(w)
+    return out
+
+
+def _compared(line, name):
+    """The line, which says `name`, only compares something with it."""
+    import visual_plan
+    return visual_plan.is_metaphor(LIKES.sub(r"\1 love", line), _cue(name, line))
+
+
+def _about(visual, line, title, auto):
+    """A picked drawing, with the word that names it as its cue; None when it can't be shown. auto: nobody chose this line, so also
+    None when the sentence isn't about it: nothing drawn is said there, or only as a comparison, and it isn't the title's thing
+    with "they" or "it" in the sentence."""
+    if visual["kind"] == "words" and not _said(visual["word"], visual["text"]):       # (they came on another word)
+        visual["word"] = _cue(_parts(visual["text"])[0], line)
+    if visual["kind"] not in ("icon", "picture"):
+        return visual
+    import visual_plan
+    subject = visual["subject"]
+    if PRIVATE.search(subject) or visual_plan.wrong_sense(subject, f"{title} {line}"):
+        return None
+    things = _things(subject)
+    said = [w for w in things if _said(w, line)]
+    shown = [w for w in said if not _compared(line, w)]
+    if auto and not shown and (said or not PRONOUN.search(line) or not any(_said(w, title) for w in things)):
+        return None
+    if shown and not any(_said(visual["word"], w) for w in shown):
+        visual["word"] = _cue(shown[0], line)
+    return visual
+
+
+def _cue(name, line):
+    """The word of the line that says `name`, as it's written there."""
+    return next(p for w in line.split() for p in re.findall(r"[^\W_]+(?:['’][^\W_]+)*", w) if _said(name, p))
+
+
+TOPIC = """You read the title of a short video. Name the ONE thing in it that a picture book could show, so that people know what the
+video is about with the sound off. Reply with JSON only:
+{"thing": the title's own words for it, all of them ("dog hair", not "hair"), "picture": how it is drawn, 2 to 8 plain lower-case
+words, "kind": what the thing is: "object", "animal", "plant", "food", "vehicle", "building", "planet", "person", "body part",
+"clothing", "room", "weather", "feeling" or "idea"}
+"picture" shows that one thing alone and uses its name, so that nobody takes it for something else: "violins" is drawn as "a wooden
+violin with its bow". A thing without a clear shape of its own is drawn with what it comes from: "dog hair" as "a fluffy dog losing
+its hair". No people, no brands, no letters or numbers in it.
+"thing" is "" when the title names nothing you could touch or see from afar."""
+TOPIC_KINDS = ("object", "animal", "plant", "food", "vehicle", "building", "planet")
+PRIVATE = re.compile(r"\b(?:breasts?|boobs?|bosoms?|busts?|cleavage|nipples?|bras?|panties|underwear|lingerie|thongs?|butts?|buttocks|bums?|"
+                     r"crotch|groin|testicles?|genital\w*)\b", re.I)          # talked about, never drawn
+EARLY = 3                    # sentences: the title's thing is seen by then
+
+
+def topic_of(title, ollama):
+    """(the title's word for the one thing it's about, how that is drawn), or None: no such thing, or none we may show."""
+    got = llm.chat_json(ollama["url"], ollama["model"], TOPIC, f"Title: {title}", 0.1, max_tokens=100)
+    thing, picture = (str(got.get(k) or "").strip() for k in ("thing", "picture"))
+    core = [w for w in PW.core_words(thing) if w not in SMALL and not w[0].isdigit()]
+    if got.get("kind") not in TOPIC_KINDS or not core or not _said(" ".join(core), title) or PW.not_a_thing(" ".join(core)) \
+            or core[-1] in ("room", "place", "world"):
+        return None
+    words = title.split()
+    line = title if any(w[:1].islower() and len(w) > 3 for w in words) else title.lower()      # (Every Word Has A Capital: no names in it)
+    plain = f"{'an' if re.match(r"[aeiou](?!u|ni|se)", core[0]) else 'a'} {' '.join(core)}"
+    people = lambda s: set(_parts(s)) & catalog.PERSON_WORDS                 # noqa: E731
+    fine = lambda s: _subject_ok(s, line) and not PRIVATE.search(s)          # noqa: E731
+    if not fine(plain) or any(re.search(r"\w[A-Z]", w) for w in words if _said(core[-1], w)):       # iPhone
+        return None
+    good = len(picture.split()) <= 10 and any(_said(w, picture) for w in core) and not people(picture) and not spoken_numbers(picture)
+    return core[-1], picture.lower() if good and fine(picture.lower()) else plain
+
+
+def _has_own(line, before):
+    """The line has a number, a comparison or an amount a prop shows (act.py; before = the line before it): that is what's to see."""
+    import act
+    return bool((_by_code(line) or {}).get("kind") in ("number", "bars") or act.says_other("balance_scale", "", line)
+                or act._gauge(line, before) or act._thermometer(line) or act._globe(line))
+
+
+def topic(shots, title="", ollama=None, log=print, skip=()):
+    """{first shot: picture} of the thing the title is about, on the first sentence after the opening that names it: with the sound off
+    you see what the video is about. Named there too late or not at all, the opening one has it as well: beside her, seen as far as
+    the title card leaves time. Shown already (a cutaway...), nothing to draw, the AI off: {}. Never on a line with something of its
+    own to see (_has_own). skip: shots that show something else."""
+    if not title or not shots:
+        return {}
+    import direct_story
+    try:
+        found = topic_of(title, ollama or S.load_settings()["ollama"])
+    except Exception as exc:
+        log(f"  [pictures] the title's thing wasn't looked for ({exc.__class__.__name__})")
+        return {}
+    if not found:
+        log("  [pictures] the title names no thing to show")
+        return {}
+    name, subject = found
+    seen = [x for s in shots for x in (s.get("cutaway"), (s.get("show") or {}).get("who"), *(e.get("who") for e in s.get("events") or []))]
+    if any(x and direct_story.named_in(name, str(x).replace("_", " ")) for x in seen):
+        return {}
+    screen, at, said = phone.screen_of(shots), [], lines(shots)
+    for n, (a, b, text) in enumerate(said):
+        if _said(name, text) and not (any(screen[a:b]) or any(map(_busy, shots[a:b])) or shots[a].get("visual") or a in skip) \
+                and not _compared(text, name) and _subject_ok(subject, text) and not _has_own(text, said[n - 1][2] if n else ""):
+            at.append((n, a, text))
+    later = [x for x in at if x[0]][:1]
+    if not later or later[0][0] >= EARLY:
+        later = at[:1] + later if at and not at[0][0] else later
+    out = {a: {"kind": "picture" if len(subject.split()) > 4 else "icon", "word": _cue(name, text),
+               "where": "auto" if n else "float", "subject": subject} for n, a, text in later}      # (the opening keeps its close-up)
+    log(f"  [pictures] the video is about {subject}: " + (f"seen in shot {', '.join(str(a + 1) for a in out)}" if out else "no free sentence names it"))
+    return out
+
+
+def choose(shots, title="", ollama=None, log=print, captions=None, auto=False):
     """{first shot: visual} the AI picks for the sentences without one; when it's off what code can tell (_by_code), and the log
     says so. captions = the video's own: only with Big sentence text may the first sentence have one, the title sits there
-    otherwise."""
+    otherwise. auto = the studio shows them by itself, no person asked for them: _about looks closer."""
     said = lines(shots)
     if not said:
         return {}
-    off = ""
+    off, first = "", shots[said[0][0]].get("visual") or {}
+    more = f"""
+
+The video is about {first["subject"]}, and only the first sentence names it. In sentence 2, 3 or 4, whichever tells the most about it,
+draw it again with the part or the detail that sentence names: "kind": "picture", "subject": "{first["subject"]} with ...", "word": that
+part or detail, a word of the sentence. None of them names one: leave it out.""" if first.get("subject") and not any(
+        s.get("visual") for s in shots[said[0][1]:]) else ""
     try:
         o = ollama or S.load_settings()["ollama"]
         got = llm.chat_json(o["url"], o["model"], SYSTEM, f"Video title: {title}\n\n"
-                            + "\n".join(f"{n}. {text}" for n, (_, _, text) in enumerate(said, 1)), 0.4)
+                            + "\n".join(f"{n}. {text}" for n, (_, _, text) in enumerate(said, 1)) + more, 0.4)
     except Exception as exc:
         off = exc.__class__.__name__
         got = {str(n): _by_code(text) for n, (_, _, text) in enumerate(said, 1)}
@@ -398,6 +540,7 @@ def choose(shots, title="", ollama=None, log=print, captions=None):
                 or any(two <= have for two in ({n - 2, n - 1}, {n - 1, n + 1}, {n + 1, n + 2})) or any(screen[a:b]) or any(map(_busy, shots[a:b])):
             continue
         visual = clean(got.get(str(n + 1)), text)
+        visual = visual and _about(visual, text, title, auto)
         if visual:
             visual.pop("file", None)                  # never a path the model made up
             out[a] = visual

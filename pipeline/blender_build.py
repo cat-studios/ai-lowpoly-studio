@@ -5066,6 +5066,33 @@ def in_frame(q, mid, off, lens):
     return abs(v.dot(Vector((back.y, -back.x, 0.0)))) - 0.4 < max(0.0, v.dot(back)) * 10.125 / lens
 
 
+def cut_off(q, mid, off, lens, turns=(0.0,)):
+    """Is someone at q cut in two by the frame's side, seen from mid + off (turned round by any of `turns`, an orbit)?"""
+    for da in turns:
+        o = turn_z(off, da)
+        back = Vector((-o.x, -o.y, 0.0)).normalized()
+        v = q - mid - Vector((o.x, o.y, 0.0))
+        if abs(abs(v.dot(Vector((back.y, -back.x, 0.0)))) - max(0.0, v.dot(back)) * 10.125 / lens) < 0.35:
+            return True
+    return False
+
+
+def whole_too(pts, near, view, lens, turns=(0.0,)):
+    """`pts` and whoever of `near` the frame's side would cut in two; view(points) = (middle, offset) of the camera on them."""
+    for _ in near:                             # (framed with one, the next may be cut)
+        new = [q for q in near if all((q - p).length > 0.1 for p in pts) and cut_off(q, *view(pts), lens, turns)]
+        if not new:
+            break
+        pts = pts + new
+    return pts
+
+
+def keeps_still(loc_of, f0, f1):
+    """On one spot of the floor from f0 to f1: no walk, no float, no jump (a camera aimed at a fixed point would lose them)."""
+    at = Vector((loc_of[f1].x, loc_of[f1].y, 0.0))
+    return all((loc_of[fr] - at).length < 0.3 for fr in range(f0, f1 + 1))
+
+
 def enter_way(spot, her_at, si, who):
     """The best way in to `spot`, [(x, y), ...] from just outside the frame, round the furniture and never through her;
     None = no room for one."""
@@ -6039,8 +6066,10 @@ for si, shot, f0, n in cam_spans():
         aim_obj = empty(f"home{si}", None, (center.x, center.y, 0.9))
     on_stage = [t_ for t_ in TRACKS.values() if t_["loc"][f0].z > -10]      # (a co-star who comes on later isn't)
     came = [p for (w, k), p in ENTER_SPOT.items() if k == si]
-    arrives = bool(came) and name in ENTER_CAMS
-    both = (bool(shot.get("both")) or name == "face_off") and len(on_stage) > 1 and not arrives
+    guest = SP not in TRACKS.values() and SP["loc"][f1].z > -10        # a guest speaks...
+    guest_in = guest and si in blender_cast.FOCUS and (blender_cast.FOCUS[si] - SP["loc"][f1]).length < 0.3     # ... as they come on
+    arrives = (bool(came) or guest_in) and name in ENTER_CAMS
+    both = (bool(shot.get("both")) or name == "face_off") and (len(on_stage) > 1 or guest) and not arrives
     if shot.get("stroll") and len(on_stage) > 1 and not both and name not in ("closeup", "macro", "dramatic"):
         # walking side by side: frame the pair (aimed at her, the one beside her was cut off by the frame's edge)
         loc_of = {fr: sum((t_["loc"][fr] for t_ in on_stage), Vector()) / len(on_stage)
@@ -6105,9 +6134,14 @@ for si, shot, f0, n in cam_spans():
             aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.32 - low))
     focus = blender_cast.FOCUS.get(si) if EP.get("cast") else None
     flat = lambda q: Vector((q.x, q.y, 0.0))  # noqa: E731
+    # a guest who talks and she are whole in each other's shots too, or not in them (Mom was half a body at the edge)
+    talk = [t_ for w_, t_ in CAST_TRACKS.items() if any(speaker_of(x) == w_ for x in SHOTS)] if EP.get("cast") else []
+    near = [flat(t_["loc"][f1]) for t_ in ([TRACKS[PRIMARY]] if guest else []) + talk if t_ is not SP and t_["loc"][f1].z > -10]
     if arrives:                               # her, whoever walks in, and who speaks or what is shown meanwhile
         pts = [flat(TRACKS[PRIMARY]["loc"][f1]), *map(flat, came)] + ([flat(focus)] if focus is not None else [])
         pts += [q for q in [flat(SP["loc"][f1])] if SP["loc"][f1].z > -10 and all((q - p).length > 0.1 for p in pts)]
+        if not came:                          # (a co-star's walk starts just outside the frame: not a wider one)
+            pts = whole_too(pts, near, lambda ps: arrival_view(si, ps)[:2], arrival_view(si, pts)[2])
         center, off, lens = arrival_view(si, pts)
         off.z = max(off.z, seat_z)
         way_off = off
@@ -6118,8 +6152,14 @@ for si, shot, f0, n in cam_spans():
         # frame her and whoever just arrived
         if shot.get("act") and focus.x < center.x:     # a prop that acts on her other side: from that side, as on her right
             off.x = -off.x                             # (from the wrong one the row's first block hid the rest)
-        center, off = frame_all(off, lens, [flat(center), flat(focus)])
+        center, off = frame_all(off, lens, whole_too([flat(center), flat(focus)], near, lambda ps: frame_all(off, lens, ps), lens))
         aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
+    elif near and not both and name in ENTER_CAMS and shot.get("move") != "follow" and keeps_still(loc_of, f0, f1):
+        pts = whole_too([flat(center)], near, lambda ps: frame_all(off, lens, ps) if len(ps) > 1 else (ps[0], off), lens,
+                        (0.0, 0.3, -0.3) if shot.get("move") == "orbit" else (0.0,))
+        if len(pts) > 1:
+            center, off = frame_all(off, lens, pts)
+            aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
     cut = blender_cast.CUT.get(si) if EP.get("cast") else None
     if cut:                    # cutaway: frame the subject, three-quarter and a little low; follow it if it moves
         # a 9:16 frame at ~32 mm sees about 0.63 x distance across and 1.12 x distance up
@@ -6129,6 +6169,8 @@ for si, shot, f0, n in cam_spans():
             dist = max(dist * 1.3, 3.0)      # the camera follows it across (TRACK_TO), so it can stay close
         elif cut["moving"]:
             dist *= 1.2
+        else:                    # a big thing's front is well in front of its middle: a house was filmed as a door and half a wall
+            dist += 1.6 * max(0.0, cut["r"] - 0.6)
         center = cut["center"].copy()
         center.z = float(cut.get("z", 0.0))         # a part of an explainer object can be up off the ground
         off = Vector((0.3 * dist, -dist, max(0.22, 0.55 * h)))      # small things: a low, macro-ish angle

@@ -12,6 +12,7 @@ import actors
 import catalog
 import direct_lines
 import llm
+import propwords
 import source
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
@@ -56,8 +57,8 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
     if not words:
         return None, ""
-    # v4: the whole article (2026-12-17), v6: the model picks from a list (made-up kinds keep the old rule)
-    key = hashlib.sha1((("v4 " if brief else "v6 ") + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]
+    # v4: the whole article (2026-12-17), v6: the model picks from a list, v7: it names the title's subject (made-up kinds keep the old rule)
+    key = hashlib.sha1((("v4 " if brief else "v7 ") + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]
     cache = RESEARCH_DIR / f"{key}.json"
 
     def answer(src):
@@ -89,20 +90,27 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
         url_, text, most = None, "", 1500
         # made-up kinds: its name is in the title, or its intro shares two words: "Airport Mystery - A surreal encounter with
         # a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
-        if not brief:
-            names, said = _best_article(url, model, title, names)
-            sure = sure and said
-        for name in names:
-            u, t = _article_text(name)
-            first = t.split("\n", 1)[0][:300]
-            if u and (not brief or _a_subject(name, title, first)
-                      and (about_title(name, title) or len(_stems4(title) & _stems4(first)) >= 2)):
-                url_, text = u, t
+        listed, out, thing = names, set(), ""
+        while True:
+            if not brief:
+                names, said, what = _best_article(url, model, title, listed, out)
+                sure, thing = sure and said, what or thing
+            for name in names:
+                u, t = _article_text(name)
+                first = t.split("\n", 1)[0][:300]
+                if u and (not brief or _a_subject(name, title, first)
+                          and (about_title(name, title) or len(_stems4(title) & _stems4(first)) >= 2)):
+                    url_, text = u, t
+                    break
+            if brief or not url_ or _covers(text, url_, thing, title):
                 break
+            log(f"  [writer] the page {names[0]} hardly mentions '{thing}' - trying the next")
+            listed, url_, text = [thing, *listed], None, ""
+            out.add(names[0])
         if not url_:
             u, t = factcheck.article(" ".join(words), str(title), whole=True)
             page = re.sub(r"[_()]", " ", str(u).rsplit("/", 1)[-1])
-            if u and about_title(page, title) and not is_explicit(page) \
+            if u and about_title(page, title) and not is_explicit(page) and (brief or _covers(t, u, thing, title)) \
                     and (named_in_title(page, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300])):
                 url_, text, most = u, t, factcheck.TEXT_LIMIT
         url = url_
@@ -125,13 +133,14 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     return answer(src)
 
 
-def _best_article(url, model, title, names):
-    """([the one of these Wikipedia articles the title is about] or [], did the model say which). The model gets all their first sentences in one
+def _best_article(url, model, title, names, out=()):
+    """([the one of these Wikipedia articles the title is about] or [], did the model say which, the title's subject in the
+    model's words or ""). out: the ones that turned out not to cover it. The model gets all their first sentences in one
     question: asked about one article at a time it took Steam locomotive for the first underground train. Measured with
     gemma3:12b, 2026-12-17: 61 of 72 lists right instead of 41; on 20 ordinary titles 17, as before."""
     import factcheck
     if not names:
-        return [], True
+        return [], True, ""
     q = factcheck._wiki({"prop": "extracts", "explaintext": 1, "exintro": 1, "exlimit": "max", "redirects": 1,
                          "titles": "|".join(n.replace("|", " ") for n in names)}).get("query", {})
     moved = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in q.get(k) or []}
@@ -139,28 +148,44 @@ def _best_article(url, model, title, names):
     for n in names:
         n = moved.get(n, n)
         n = moved.get(n, n)                        # "sun" -> "Sun" -> where that leads
-        if n in intro and _a_subject(n, title, intro[n][:300]):
+        if n in intro and n not in out and _a_subject(n, title, intro[n][:300]):
             found[n] = intro[n]
     if not found:
-        return [], True
-    listed = list(found)
+        return [], True, ""
+    listed, thing = list(found), ""
     try:
         got = llm.chat_json(url, model, "You get a video title and a numbered list of Wikipedia articles. Which ONE is about the thing "
                             "the title asks about - the thing itself, not a wider idea behind it, nor a thing the title only compares "
                             "with or mentions on the way? 0 when none is. Reply with JSON only: {\"asks\": \"<what the title really "
-                            "asks about, a few words>\", \"number\": 2}",
+                            "asks about, a few words>\", \"number\": 2, \"thing\": \"<the one thing or being it asks that about, in the title's own words>\"}",
                             f"Title: {title}\nArticles:\n" + "\n".join(
                                 f"{i}. {n}: " + (re.match(r".{40,260}?[.!?](?=\s|$)", t) or re.match(r".{0,260}", t))[0]
-                                for i, (n, t) in enumerate(found.items(), 1)), 0.1, max_tokens=120).get("number")
+                                for i, (n, t) in enumerate(found.items(), 1)), 0.1, max_tokens=120)
+        thing, got = got.get("thing"), got.get("number")
+        thing = thing.strip() if isinstance(thing, str) else ""
         got = str(got[0] if isinstance(got, list) and len(got) == 1 else got).strip()             # 2, 2.0, "2.", [2] or its name
         same = [i for i, n in enumerate(listed, 1) if n.lower() == got.lower()]
         pick = same[0] if same else int(float(got)) if re.fullmatch(r"\d+(?:\.0*)?", got) and float(got) <= len(listed) else None
     except Exception:
         pick = None
     if pick:
-        return [listed[pick - 1]], True
+        return [listed[pick - 1]], True, thing
     return [n for n in listed if about_title(n, title)
-            or pick is None and len(_stems4(title) & _stems4(found[n][:300])) >= 2][:1], pick is not None         # no answer: the old rule
+            or pick is None and len(_stems4(title) & _stems4(found[n][:300])) >= 2][:1], pick is not None, thing         # no answer: the old rule
+
+
+def _covers(text, page, thing, title):
+    """Does the page (its text and address) cover the title's subject? In its first paragraph, three times or more, or as another
+    name of it. The one Wikipedia page of a video about bird droppings was Ammonia, with birds twice in 57,000 characters
+    (2026-12-25). thing: the subject as the model took it out of the title; none of it there = can't tell, so yes."""
+    def ones(s):                                   # birds ~ bird
+        return [propwords.singular(w) for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in Q_STOP]
+    asked = {w[:4] for w in ones(title)}
+    words = {w[:5] for w in ones(str(thing)) if w[:4] in asked}
+    first, whole = ones(text.split("\n", 1)[0]), ones(text)
+    has = lambda t, w: t.startswith(w) if len(w) > 4 else t == w      # noqa: E731  (cat isn't in "category")
+    return not words or any(any(has(t, w) for t in first) or sum(has(t, w) for t in whole) >= 3 for w in words) \
+        or _article_text(thing)[0] == page
 
 
 def _a_subject(name, title, first):
@@ -807,6 +832,7 @@ def silent(lines, others):
 STORY_WORDS = ("her mood (happy, sad, surprised, scared, angry, think, smug), maybe one action (wave, point, sit, lie_down, "
                "kneel, jump, dance, celebrate, facepalm, shrug, hug, think, " + MOVES_NOTE + ") and maybe one camera (wide, "
                "medium, closeup, low, high)")        # script_fix offers the same words
+METHOD_WORDS = STORY_WORDS.replace("medium, closeup, ", "")      # a method video's: 17 of 40 straight-on shots were the AI's own (2026-12-25)
 STORY_RULES = (
     "Write ONE small story told by her in the first person (I / my), as it happens to her: it starts in the middle "
     "of a moment, gets stranger or bigger line by line, has one turn, and ends on a payoff that lands (quiet, sweet "
@@ -864,24 +890,29 @@ def best_draft(url, model, title, drafts, lines, log=print):
 
 
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind=""):
+                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind="", shape="", own=()):
     """Story mode's script: the story planned round one problem and one object (story_editor.plan), a few drafts, the
     best one read by the script editor (rewritten when it doesn't hold together), then the cleanup every script gets.
     tools: the kind's own bracket words (Party chaos: big-text facts, a search bar, things flung across the room) -
     allowed on top of the story's. report (a dict): gets "weak" + "why" when the editor still isn't happy.
     check: the source's whole text, for grounded.fix (None = not checked).
-    example_kind: whose example scripts it is shown (a method video: its shape), else the kind's."""
+    example_kind: whose example scripts it is shown (a method video: its shape), else the kind's.
+    shape: a method video's, "" for the old kinds. own: your best scripts, shown before the starters (examples.best)."""
     import grounded
     import method
     import story_editor as SE
     import templates
     chain = bool(templates.wants_game(kind)) if kind else True       # a Top 5's entries don't follow from each other
-    spine = SE.plan(url, model, title, extra, facts, with_object=kind in SE.ONE_OBJECT, log=log) if chain else None
+    answer = SE.answer(url, model, title, facts, log) if chain and isinstance(facts, grounded.Picked) and kind not in templates.MADE_UP \
+        and SE.OPEN_END not in extra and SE.QUESTION.match(title) else ""
+    spine = SE.plan(url, model, title, extra, facts, with_object=kind in SE.ONE_OBJECT, log=log, answer=answer) if chain else None
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
         f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
     if grounded.GUESS in extra:
         rules = rules.replace("A real question in the title gets a true answer inside the story. ", "")
+    if shape:                              # a method video: its staging picks the straight-on views
+        rules = rules.replace(STORY_WORDS, METHOD_WORDS)
     system = (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
               f", a low-poly 3D character who talks to the camera. " + rules + AUDIENCE_RULE + "\n"
               + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
@@ -895,7 +926,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
             + grounded.note(facts, "True facts you can use (say them simply)", 1000)
-            + examples_note(example_kind or kind, title, others) + SE.note(spine)
+            + examples_note(example_kind or kind, title, others, own) + SE.note(spine) + SE.tell(answer)
             + "Write the script now.")
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
@@ -924,16 +955,16 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
         return [] if set(silent(new, others)) - set(silent(now, others)) or claim and method.asks(now) and not method.asks(new) \
             else new                           # it lost a co-star's lines or a claim's question
 
-    out, verdict = SE.edit(url, model, title, out, rewrite, chain, log,
+    out, verdict = SE.edit(url, model, title, out, rewrite, chain, log, **({"answer": answer} if answer else {}),
                            **({"open_end": True} if SE.OPEN_END in extra else {}))      # (a mystery's: part 6)
     if report is not None and verdict and verdict["weak"]:
         report.update(weak=True, why=SE.notes(verdict))
     out = limit_nya(fix_self_names(first_person(out, character.get("name") or ""), character))
-    out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim)), off)
+    out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim, own)), off)
     if scenes != "move":
         out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
     if check is not None:
-        out = drop_repeats(grounded.fix(url, model, out, check, log, title, _people(character, others, extra))[0], claim)
+        out = drop_repeats(grounded.fix(url, model, out, check, log, title, _people(character, others, extra))[0], claim, own)
     return SE.stage(out, spine["object"], title, log) if spine and spine["object"] else out
 
 
@@ -942,11 +973,11 @@ def _people(character, others, extra):
     return " ".join([*(str(c.get("name") or "") for c in (character, *(others or ()))), extra])
 
 
-def examples_note(kind, title, others):
+def examples_note(kind, title, others, own=()):
     """The 2 example scripts closest to this video (examples.py) - "" when there are none or it fails."""
     try:
         import examples
-        return examples.note(kind or "", title, (others[0]["name"] if others else ""))
+        return examples.note(kind or "", title, (others[0]["name"] if others else ""), **({"own": own} if own else {}))
     except Exception:
         return ""
 
@@ -955,7 +986,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
                     kind="", drafts=4, log=print, report=None, source=None, sentences=False,
-                    source_idea=False, idea="", idea_where=""):
+                    source_idea=False, idea="", idea_where="", learned=False):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
@@ -975,7 +1006,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     chat or fake-out isn't written from it (as a made-up kind: batch.page_of).
     idea, idea_where: the idea it came from ("topic - angle") and its subreddit: a method story they make a mystery
     (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra; a claim ends on
-    method.CLAIM_RULE's question."""
+    method.CLAIM_RULE's question.
+    learned: a video made without you - your best scripts may be among its examples (report["examples"] = their titles)."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -1011,6 +1043,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         if case_file.kind_of(title, idea, shape, "on_location", idea_where) == "mystery":    # part 6: told as a story
             for part in sorted({idea, *str(idea or "").split(" - ")} - {""}, key=len, reverse=True):
                 extra = extra.replace(part, case_file.strip_names(part))          # the idea's own names never reach it
+            learned = False                # (quiet and eerie: none of the others sounds like it)
             rules = method.CASE_RULES
             if "Regulars of the show" in extra:      # (actors.writer_note: a guest who was picked comes on and talks)
                 rules = rules.replace(method.SOLO, "")
@@ -1046,12 +1079,21 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             check, extra = " " if guess else "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
     if report is not None:
         report["source"] = src or None
+    own = []
+    if learned:
+        try:
+            import examples
+            own = examples.best(shape_examples or kind, title, [o["name"] for o in others], idea, off, url, model)
+        except Exception as exc:
+            log(f"  [learn] your best scripts couldn't be used ({exc.__class__.__name__}: {exc})")
+        if own and report is not None:
+            report["examples"] = [e["title"] for e in own]
     if story:                              # Story mode: one call, the script's own words only
         import templates
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
                                     tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
-                                    example_kind=shape_examples), shape, alone, claim)
+                                    example_kind=shape_examples, shape=shape, own=own), shape, alone, claim)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     bare = ("walk_off",) if shape == "fakeout" else ()
     plan = None
@@ -1075,7 +1117,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     user = (
         f"Video title: {title}\n"
         f"Character: {character.get('name', 'the character')}. {character.get('about', '')} {bits_note(character)}\n"
-        + name_rule(character) + "\n" + examples_note(shape_examples or kind, title, others)
+        + name_rule(character) + "\n" + examples_note(shape_examples or kind, title, others, own)
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
            "colon, even if the description calls them something else:\n"
@@ -1169,7 +1211,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
-    out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim)), off)
+    out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim, own)), off)
     return _shaped(stay_put(out) if scenes == "stay" else out, shape, alone, claim)
 
 
@@ -1217,13 +1259,15 @@ def told_alone(lines, character):
 
 def _shaped(lines, shape, alone=None, claim=False):
     """The finished script without bars that never change, in its method shape (shape "" = an old kind: as it is):
-    two place changes at most, one status tag a line, an explainer's model only when the studio has one.
+    two place changes at most, one status tag a line, no straight-on view (its staging picks those, a small model copies them
+    from the examples), an explainer's model only when the studio has one.
     alone: the character who tells a mystery by herself (told_alone). claim: its question gets the last line for itself."""
     lines = drop_flat_bars(out_of_ten(lines))
     if not shape:
         return lines
     import method
     lines = method.one_status(method.cap_places(told_alone(lines, alone) if alone else lines, 2))
+    lines = method._parts(lines, lambda i, p: p.lower() not in method.STRAIGHT)
     if claim:
         lines = method.own_question(lines)
     if shape == "explainer":
@@ -1245,17 +1289,21 @@ def stay_put(lines):
     return out
 
 
-def drop_repeats(lines, claim=False):
+def drop_repeats(lines, claim=False, own=()):
     """A line saying what an earlier one said goes (the check's new line repeated its neighbour - "He taps his paw..."
     x2; a rituals video ended on four lines of "Pip, which tiny ritual would you try?", 2026-12-10): 60 % of its words
-    already in one earlier line. The last line may echo the first (the loop ending), a claim's question (claim) any of them."""
+    already in one earlier line. The last line may echo the first (the loop ending), a claim's question (claim) any of them.
+    own: the examples it was shown (examples.best) - a line copied from one goes too, never the last line."""
     import method
-    kept, sets = [], []
-    for i, ln in enumerate(lines):
+
+    def words(ln):
         m = _LINE_HEAD.match(ln)
-        ws = set(re.findall(r"[a-z']{3,}", (m.group(2) if m else ln).lower())) - {"nya", "and", "the", "you", "that"}
+        return set(re.findall(r"[a-z']{3,}", (m.group(2) if m else ln).lower())) - {"nya", "and", "the", "you", "that"}
+    kept, sets, shown = [], [], [words(ln) for e in own for ln in e["script"].splitlines()]
+    for i, ln in enumerate(lines):
+        ws = words(ln)
         last = i == len(lines) - 1
-        if ws and not (claim and last and method.YES_NO.search(ln)) and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets)):
+        if ws and not (claim and last and method.YES_NO.search(ln)) and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets + shown)):
             continue
         kept.append(ln)
         sets.append(ws)

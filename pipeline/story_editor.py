@@ -3,6 +3,7 @@ ones - Claude keeps one problem and one thing on screen, and reads the script be
 
 plan():   before the drafts - the problem, the turn, how the SAME problem ends, and ONE object from the prop library.
 stage():  after them - that object is brought on / held where the lines name it, other made-up holds go.
+answer(): what the source says to the title's question: the script must say it, read() looks for the line that does.
 edit():   the script read cold, line by line; a broken one is rewritten with the editor's notes, the best one kept.
 """
 import re
@@ -40,6 +41,16 @@ EDITOR = ("You are a strict script editor. You read the script of a short video 
           "impossible things are fine when they follow. Reply with JSON only: {\"about\": \"...\", \"problem\": "
           "\"...\", \"ending\": \"...\", \"lines\": [1, 1, 0 - one number per line, in order], \"why\": {\"3\": \"a few words, only for lines with 0\"}}")
 
+# a real question ("What if ...?" is a game)
+QUESTION = re.compile(r"(?is)^\s*(?!what if\b)(?:why|how|what|who|whose|which|where|when|is|are|was|were|do|does|did|can|could|should|will|has|have)\b.*\?\W*$")
+ANSWER = ("You read a text and the title of a video. Find what answers the title's question: the cause for a why, the way for a how, "
+          "the thing itself for a what or who. Reply with JSON only: {\"quote\": \"the one sentence of the text that says it, copied "
+          "word for word; an empty string when the text never says it\", \"answer\": \"the answer in one plain spoken sentence of at "
+          "most 20 words, only from that sentence; when the title has it wrong, how it really is\"}")
+ANSWERED = ("\nFirst of all, before the rest: does a line tell the viewer the answer you are given, in any words? Add its number to the JSON "
+            "as the first key, \"answered\": 4, or 0 when no line says it: a line that only talks around it is not the answer. "
+            "A line that sets the title or an earlier wrong belief right follows, it is no contradiction.")
+
 
 def _text(v, most=160):
     return re.sub(r"\s+", " ", str(v or "")).strip()[:most]
@@ -60,10 +71,39 @@ def in_library(name):
     return slug if card.get("source") in ("stock", "imported", "builtin") or propgen.shapes_chosen(slug) else ""
 
 
-def plan(url, model, title, extra="", facts="", with_object=True, log=print):
+def answer(url, model, title, facts, log=print):
+    """What the source says to the title's question, one sentence, or "" when it says nothing (the sentence the model leans on
+    must be in it). Four of ten videos never answered their title: nobody had looked for the answer, and the editor, who
+    reads the script alone, can't miss what it doesn't know (2026-12-25)."""
+    import grounded
+    try:
+        r = llm.chat_json(url, model, ANSWER, f"{grounded.note(facts, '')}Title: {title}", 0.1, max_tokens=250)
+        said, quote = _text(r.get("answer"), 200), _flat(r.get("quote"))
+    except Exception as exc:
+        log(f"  [writer] no answer looked up ({exc.__class__.__name__})")
+        return ""
+    if not said or len(quote) < 12 or quote not in _flat(facts) or grounded.problems([said], facts, title):
+        log("  [writer] the source doesn't answer the title")
+        return ""
+    log(f"  [writer] the answer: {said}")
+    return said
+
+
+def _flat(text):
+    return " ".join(re.findall(r"\w+", str(text or "").lower()))
+
+
+def tell(answer):
+    """The answer as the writer reads it."""
+    return (f"The true answer to the title: {answer}\nOne of her lines says it plainly, in her own simple words, never this sentence, names and all. When the "
+            "title has it wrong, she says so and tells how it really is. Never make up another cause or reason.\n") if answer else ""
+
+
+def plan(url, model, title, extra="", facts="", with_object=True, log=print, answer=""):
     """{"object", "problem", "worse", "turn", "ending"} or None when the model can't say."""
     import grounded
-    user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700)
+    user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700) \
+        + (f"The true answer: {answer}\n" if answer else "")
     try:
         rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra else PLAN
         rule += f" {OPEN_END}" if OPEN_END in extra else ""
@@ -116,15 +156,15 @@ def stage(lines, name, title="", log=print):
     return VP.apply(out, out, seen, log=log, title=title)
 
 
-def read(url, model, title, lines, chain=True, open_end=False):
+def read(url, model, title, lines, chain=True, open_end=False, answer=""):
     """The editor's verdict {about, problem, ending, broken: [(line no, why)], weak} or None when it can't say.
     chain=False (list kinds: a Top 5's entries don't follow from each other): only nonsense and a lost topic count.
-    open_end (a mystery): an open ending is one."""
+    open_end (a mystery): an open ending is one. answer: what one of the lines has to say; weak when the editor finds it in none."""
     user = (f"Title: {title}\n" + ("" if chain else "This is a list video: entries don't follow from each other - a line is "
                                    "ok when it fits the title and makes sense.\n") + (f"{OPEN_END}\n" if open_end else "")
-            + "\n".join(f"{i}. {ln}" for i, ln in enumerate(lines, 1)))
+            + (f"The answer: {answer}\n" if answer else "") + "\n".join(f"{i}. {ln}" for i, ln in enumerate(lines, 1)))
     try:
-        r = llm.chat_json(url, model, EDITOR, user, 0.1, max_tokens=700)
+        r = llm.chat_json(url, model, EDITOR + (ANSWERED if answer else ""), user, 0.1, max_tokens=700)
     except Exception:
         return None
     marks = r.get("lines") if isinstance(r.get("lines"), list) else []
@@ -133,31 +173,43 @@ def read(url, model, title, lines, chain=True, open_end=False):
     v = {k: _text(r.get(k)) for k in ("about", "problem", "ending")}
     lost = [k for k in (("problem",) if open_end else ("problem", "ending")) if chain and NONE.search(v[k])]
     v.update(broken=broken, lost=lost, share=round(len(broken) / max(1, len(lines)), 2))
-    v["weak"] = v["share"] > WEAK
+    v["unanswered"] = answer if answer and _never_said(r.get("answered")) else ""
+    v["weak"] = v["share"] > WEAK or bool(v["unanswered"])
     return v
+
+
+def _never_said(n):
+    """The editor says no line gives the answer: 0 or "none". Missing or unreadable = can't tell, so no; a line number is trusted
+    (she tells it in her own words: looking for the answer's words in that line called good scripts weak)."""
+    if n is None or n is True:
+        return False
+    m = re.search(r"\d+", str(n))                     # 4, "4.", "line 4", [4]
+    return int(m[0]) == 0 if m else bool(re.match(r"(?i)\W*(?:no|none|nothing|false)\b", str(n)))
 
 
 def notes(v):
     """What the editor found, for the rewrite."""
     out = [f"- line {n}: {why or 'does not follow'}" for n, why in v["broken"]]
     out += [f"- a viewer can't tell what the {k} is" for k in v["lost"]]
+    out += [f"- no line gives the answer to the title. Say it plainly in one line, in her own words, not this sentence: {v['unanswered']}"] if v.get("unanswered") else []
     return "\n".join(out)
 
 
-def edit(url, model, title, lines, rewrite, chain=True, log=print, open_end=False):
+def edit(url, model, title, lines, rewrite, chain=True, log=print, open_end=False, answer=""):
     """(the best version, its verdict): rewrite(lines, notes) -> new lines, until the editor is happy or ROUNDS ran."""
-    v = read(url, model, title, lines, chain, open_end)
+    v = read(url, model, title, lines, chain, open_end, answer)
     for _ in range(ROUNDS):
         if not v or not v["weak"]:
             break
-        log(f"  [editor] {len(v['broken'])} of {len(lines)} lines don't follow - rewriting it")
+        log(f"  [editor] {len(v['broken'])} of {len(lines)} lines don't follow" + (", the title isn't answered" if v.get("unanswered") else "") + " - rewriting it")
         try:
             new = rewrite(lines, notes(v))
         except Exception as exc:
             log(f"  [editor] the rewrite failed ({exc.__class__.__name__})")
             break
-        nv = read(url, model, title, new, chain, open_end) if len(new) >= max(3, len(lines) * 0.6) else None
-        if nv and nv["share"] < v["share"]:
+        nv = read(url, model, title, new, chain, open_end, answer) if len(new) >= max(3, len(lines) * 0.6) else None
+        if nv and nv["share"] <= max(WEAK, v["share"]) \
+                and (bool(nv.get("unanswered")), nv["share"]) < (bool(v.get("unanswered")), v["share"]):
             lines, v = new, nv
     LAST.read = bool(v)
     if v:

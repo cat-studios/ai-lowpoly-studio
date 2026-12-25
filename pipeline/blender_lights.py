@@ -41,6 +41,17 @@ def current_lights(shots, keys):
     return out
 
 
+def clear_of(off, energy, cut):
+    """(offset from its middle, energy) of a mood light in a cutaway. The thing stands on her spot: one big enough closed over
+    the desk lamp beside her (a house: a black picture), so the light goes in front of it, as much brighter as it's further."""
+    x, y, z = off
+    near = math.hypot(x, y)
+    if near > cut["r"] + 0.2 or z > cut["h"] + 0.2:
+        return None
+    d = cut["r"] + 0.8
+    return (math.copysign(0.6 * d, x), -0.8 * d, max(z, 0.9 * cut["h"])), energy * (d / near) ** 2
+
+
 def _shaft_material(bpy, hexcol):
     m = bpy.data.materials.new("sun_shaft")
     try:
@@ -77,7 +88,10 @@ def build(B):
     if not used:
         return
     track = sorted(B.char_loc.items())
+    import blender_cast
+    cuts = {si: c for si, c in blender_cast.CUT.items() if not c["moving"]}
     objs = []                                           # (object, light data or None, key, offset)
+    moved = {}                                          # (light, shot) -> where it stands in a big thing's cutaway
     for key in used:
         for n, (kind, col, energy, off, cone, *soft) in enumerate(lights[key]):
             ld = bpy.data.lights.new(f"{key}_light{n}", kind)
@@ -93,8 +107,11 @@ def build(B):
                 tc = o.constraints.new("TRACK_TO")
                 tc.target, tc.track_axis, tc.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
             for si, inf in enumerate(info):
+                out = clear_of(off, energy, cuts[si]) if si in cuts and cur[si] == key else None
+                if out:
+                    moved[o.name, si] = cuts[si]["center"] + Vector(out[0])
                 for f in (inf["f0"], inf["f0"] + inf["n"] - 1):
-                    ld.energy = energy if cur[si] == key else 0.0
+                    ld.energy = (out[1] if out else energy) if cur[si] == key else 0.0
                     ld.keyframe_insert("energy", frame=f)
             objs.append((o, key, Vector(off)))
     if "rays" in used:
@@ -121,7 +138,11 @@ def build(B):
         for o, _key, off in objs:
             o.location = (p.x + off.x, p.y + off.y, max(0.0, p.z * 0.85) + off.z)
             o.keyframe_insert("location", frame=f)
-    print(f"[build] mood lights: {', '.join(used)}")
+    for (name, si), at in moved.items():
+        for f in range(info[si]["f0"], info[si]["f0"] + info[si]["n"]):
+            bpy.data.objects[name].location = at
+            bpy.data.objects[name].keyframe_insert("location", frame=f)
+    print(f"[build] mood lights: {', '.join(used)}" + (f", {len(moved)} moved out of a cutaway's thing" if moved else ""))
 
 
 # --------------------------------------------------------------------------- a place's own light setup

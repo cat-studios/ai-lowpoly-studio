@@ -72,8 +72,7 @@ developer map: what is true **today**, by topic.
 - Commands as PowerShell. Use sub agents, a second one checks.
 
 Reference videos (the style target): fast cuts, short captions, title card, eye close-ups, one street with changing daylight.
-The last big plan, `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style), is built: all 7 parts,
-their plans in `docs/superpowers/done/`.
+The last big plan, `docs/superpowers/specs/2026-12-15-one-method-design.md`, is built; its plans: `docs/superpowers/done/`.
 
 ## Run it
 
@@ -188,7 +187,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - Kinds = `templates.TEMPLATES` (21): writer rules, director `pacing`, `EXTRAS` (two on-screen extras a kind), `LIST_KINDS` (no plan), `MADE_UP` (no Wikipedia). A kind is content and pace, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. The Script panel writes with the method, the old kinds are under Advanced.
 - **The method** (`method.py`, template `method`, `templates.INTERNAL`): shapes; a `job` a line, one `staging` a video
-  (`pick_staging`; Desk = `desk.py`), own cameras + `drift`; `apply` spares `_special_cam` shots. An idea's page only for explainer /
+  (`pick_staging`; Desk = `desk.py`), own cameras (`cams_first`: they beat the mood's, no medium / closeup from the AI) + `drift`; `apply` spares `_special_cam` shots. An idea's page only for explainer /
   list. Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark` (also after a blackout), `show_object`,
   `clear_face`, `scare_end` (a scare ends close on her scared face). Claim: `CLAIM_RULE` = her verdict, then a yes-or-no question alone on the last
   line (`own_question`; not for "A or B?" titles).
@@ -253,7 +252,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
   `EXTRAS` allow (`hud_always` overrides). Switched-off ones are kept out of scripts (`off_overlays`).
 - **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): picked in the editor or by the method; no switch, no bracket.
-  At most 8, only words and numbers she says (`clean`); by hand anything; no known names. Z-Image draws, `_check` looks
+  At most 8, only words and numbers she says (`clean`), an explainer's topic once (`topic`); by hand anything; no known names. Z-Image draws, `_check` looks
   blind, two tries; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
   cutaway, no big word or card beside it; Desk: a cut from her at its word. Board or screen in the set: camera `screen`, she points. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
 - Phone (`phone.py`, lock screens: `hyperphone.py`), desktop (`desktop.py`): made-up apps, no real logos. The watermark moves on call screens.
@@ -363,7 +362,8 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - Auto-reply (`igreply.run_once`, loop in `autoreply_web`): one reply per comment ever (saved before each send), records pruned after `KEEP_DAYS` 90,
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
-- Stats: `stats.py`, straight from each platform, never Postiz; `learn.py` nudges auto-made choices, never hand-made ones.
+- Stats: `stats.py`, straight from each platform, never Postiz. `learn.py`: one score over all platforms, posts from 3 days old; only a `sure` value (8+ videos, `PROOF`) is a finding on
+  the page or steers auto-made choices, never hand-made ones.
 - TikTok: uploads <= 64 MB are ONE chunk, drafts take no caption (copied on the TikTok page), 5 pending a day. Direct posts: `tiktok.direct` (off) asks for
   `video.publish`; `ttpost.direct_problem` wants choices, consent, account and the exact file, `creator_problem` asks TikTok again at post time, one
   waiting per video (`schedule.no_second_direct`). Never pre-tick or pre-choose anything in that box (TikTok's rules).
@@ -470,7 +470,6 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
   tested in dev only), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next**: those in production, when the user asks. Open from parts 4-6: the ten spec topics with the real writer (and the desk's
-  straight-on share, 0.553 in its trial, goal under 0.5), a claim Case File from a pasted source.
+- **Next**: those in production, when the user asks. Open from parts 4-6: a claim Case File from a pasted source.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails
   ("token repeat limit").

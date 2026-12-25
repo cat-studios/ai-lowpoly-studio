@@ -232,7 +232,9 @@ def parse_directions(line, marks):
         tail = []
         while len(ws) > 1 and ws[-1].lower() in vocab:
             tail.insert(0, ws.pop())
-        d["scene"] = " ".join(ws).strip()
+        d["scene"] = place_named(" ".join(ws))
+        if not d["scene"]:                             # "[@ place, phone: call]": the prompt's word, we stay where we are
+            d.pop("scene")
         inner = inner[:sc.start()] + (", " + ", ".join(tail) + "," if tail else "") + inner[sc.end():]
     tokens = [t.replace("-", "_") for t in re.split(r"[,\s]+", inner.strip().lower()) if t]
     tokens = _take_cast(tokens, marks, d)
@@ -342,6 +344,22 @@ ROLE_PEOPLE = set("""worker builder teacher farmer pilot captain sailor pirate k
 waiter waitress cashier clerk nurse doctor dentist firefighter fireman policeman policewoman officer guard soldier
 mailman postman plumber mechanic artist singer dancer coach referee scientist astronaut neighbour neighbor
 grandma grandpa auntie uncle cousin dr mr mrs ms prof""".split())
+
+
+PLACE_LABEL = re.compile(r"^\s*(?:(?:new\s+)?place|location|setting|scene|set)\s*:\s*", re.I)      # "[@ place: NASA HQ]"
+# the prompt's own words, filler and the stage's marks: alone they name no place
+NO_PLACE = set("""place places location setting scene set somewhere anywhere nowhere elsewhere here there same other another different
+new a an the some of in at on to center centre front left right back""".split())
+
+
+def place_named(text):
+    """The place a "[@ ...]" names, without a "place:" label; "" when it names none (prompt words, a mark, a person - but
+    "the dentist" is where they work: a ready place lists them)."""
+    name = PLACE_LABEL.sub("", str(text or "")).strip()
+    left = set(re.findall(r"\w+", name.lower())) - NO_PLACE
+    if left <= catalog.PERSON_WORDS | ROLE_PEOPLE:
+        left &= {w for s in catalog.all_sets().values() if s.get("kind") == "ready" for w in str(s.get("words")).split()}
+    return name if left else ""
 
 
 def _known_word(t, marks):

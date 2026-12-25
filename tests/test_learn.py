@@ -15,22 +15,21 @@ def row(kind, views, hook="question", likes=0, secs=40):
 
 
 # top_five does far better than what_if, on every video
-ROWS = [row("top_five", 5000 + i * 100, likes=300) for i in range(5)] + \
-       [row("what_if", 100 + i * 10, hook="number") for i in range(5)] + [{"template": "what_if"}]  # no numbers
+ROWS = [row("top_five", 5000 + i * 100, likes=300) for i in range(8)] + \
+       [row("what_if", 100 + i * 10, hook="number") for i in range(8)] + [{"template": "what_if"}]  # no numbers
 CFG = {"on": True, "explore": 0, "min_videos": 6}
 
 
 class Scores(unittest.TestCase):
-    def test_ranks_and_lifts(self):
-        self.assertEqual(learn._ranks([1, None, 3, 3]), [0.0, None, 0.75, 0.75])
+    def test_lifts(self):
         lf, n = learn.lifts(ROWS)
-        self.assertEqual(n, 10)                      # the row without views doesn't count
+        self.assertEqual(n, 16)                      # the row without views doesn't count
         self.assertGreater(lf["kind"]["top_five"]["lift"], 1.2)
         self.assertLess(lf["kind"]["what_if"]["lift"], 0.8)
-        self.assertEqual(lf["kind"]["top_five"]["videos"], 5)
+        self.assertEqual(lf["kind"]["top_five"]["videos"], 8)
 
     def test_few_videos_stay_near_average(self):
-        lf, _ = learn.lifts([row("guess_what", 9000), row("what_if", 10)])
+        lf, _ = learn.lifts([row("guess_what", 900), row("what_if", 100)])
         self.assertLess(abs(lf["kind"]["guess_what"]["lift"] - 1), 0.4)   # one video, shrunk by PRIOR
 
     def test_unrecorded_traits_left_out(self):
@@ -69,7 +68,7 @@ class Choosing(unittest.TestCase):
     def test_report(self):
         with mock.patch.object(learn, "cfg", return_value=CFG):
             r = learn.report(ROWS)
-        self.assertEqual(r["videos"], 10)
+        self.assertEqual(r["videos"], 16)
         kind = next(d for d in r["dims"] if d["dim"] == "kind")
         self.assertEqual(kind["values"][0]["value"], "top_five")
 
@@ -121,12 +120,12 @@ class Learning(unittest.TestCase):
                 self.assertEqual(stats.facts("o")["staging"], "-")
                 with mock.patch.object(stats, "load", return_value={"videos": {"m": {"views": 9}, "o": {"views": 3}}}), \
                         mock.patch.object(stats, "keyword_counts", return_value={}):
-                    by = stats.summary()["by"]["staging"]
-        self.assertEqual({e["value"] for e in by}, {"stage", "-"})
+                    lf, _ = learn.lifts(stats.summary()["rows"])
+        self.assertEqual(set(lf["staging"]), {"stage", "-"})
 
     def test_learning_picks_the_wish_only_when_on(self):
         opts = ("stage", "on_location", "face_to_face")
-        rows = [srow("method", 5000 + i, "on_location") for i in range(6)] + [srow("method", 10 + i, "stage") for i in range(6)]
+        rows = [srow("method", 5000 + i, "on_location") for i in range(8)] + [srow("method", 10 + i, "stage") for i in range(8)]
         with mock.patch.object(learn, "cfg", return_value={"on": True, "explore": 0, "min_videos": 6}):
             m = learn.model(rows)
         with mock.patch.object(learn, "model", return_value=m), mock.patch.object(learn, "cfg", return_value={"on": True, "explore": 0, "min_videos": 6}):

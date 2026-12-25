@@ -116,6 +116,34 @@ class Directed(unittest.TestCase):
         shown = {s["job"]: s["visual"]["kind"] for s in res["shots"] if s.get("visual")}
         self.assertEqual(shown, {"number": "number", "thing": "icon"})     # (the question: nothing)
 
+    def test_the_title_s_thing_is_shown_on_a_line_of_hers(self):
+        def ai(url, model, system, user, *a, **k):
+            if system == visuals.TOPIC:
+                return {"thing": "keyboard", "picture": "a grey keyboard", "kind": "object"}
+            return fake_ai(jobs=("her",) * 3, picks={})(url, model, system, user)
+        script = "Hello you.\nMy keyboard is warm.\nI like it.\nGood night."
+        res, _ = run(script, staging="stage", title="Why cats love a keyboard", ai=ai)
+        self.assertEqual([(s["job"], (s.get("visual") or {}).get("subject")) for s in res["shots"][:3]],
+                         [("her", None), ("thing", "a grey keyboard"), ("her", None)])
+
+    def test_the_title_s_thing_leaves_a_comparison_and_a_number_alone(self):
+        def direct(script, jobs, picks):
+            def ai(url, model, system, user, *a, **k):
+                if system == visuals.TOPIC:
+                    return {"thing": "cats", "picture": "a fluffy cat", "kind": "animal"}
+                return fake_ai(jobs=jobs, picks=picks)(url, model, system, user)
+            return run(script, staging="stage", title="Why do cats purr?", ai=ai)[0]
+        bars = {"2": {"kind": "bars", "word": "heavier", "relation": "more", "bars": [{"label": "cat"}, {"label": "mouse"}]}}
+        for job in ("comparison", "her"):            # (also when the AI didn't see the comparison)
+            res = direct("Hello there.\nA cat is heavier than a mouse.\nMy cat naps.", ("her", job, "her"), bars)
+            two, three = res["shots"][1:3]
+            self.assertEqual((two["act"]["state"], two["act"]["visual"]["kind"]), ("left", "bars"), job)
+            self.assertEqual(res["cast"]["act_balance_scale"]["names"], ["cat", "mouse"])
+            self.assertEqual((three["job"], three["visual"]["subject"]), ("thing", "a fluffy cat"))
+        number = {"2": {"kind": "number", "word": "16", "value": 16, "unit": "hours"}}
+        res = direct("Hello there.\nMy cat sleeps 16 hours.\nSo lazy.", ("her", "her"), number)
+        self.assertEqual([(s.get("visual") or {}).get("kind") for s in res["shots"]], [None, "number", None])
+
     def test_directed_again_no_new_pictures(self):
         res, _ = run(staging="stage")
         first = [s.get("visual") for s in res["shots"]]
@@ -182,6 +210,30 @@ class Directed(unittest.TestCase):
         script = "I lost my keys again.\nI looked everywhere.\n[@ park] Then I checked the park.\nThe squirrels had them."
         res, _ = run(script, staging="on_location", ai=fake_ai(jobs=("her",) * 4))
         self.assertEqual(res["set"], "park")
+
+    def test_the_staging_s_cameras_win_over_a_line_s_mood(self):
+        script = "I like my room.\nWhat a great happy day!\nI am so scared of spiders!\nThis makes me so angry!\nI am so sad and alone.\nI read a lot."
+        moods = [autodirect.mood_of(ln) for ln in script.splitlines()]
+        self.assertGreaterEqual(len(set(moods)), 4, moods)
+        for st in ("stage", "on_location"):
+            kw = method.direct_kwargs(st, "x")
+            with mock.patch("llm.chat_json", side_effect=OSError("no AI")), mock.patch.object(autodirect, "eye_contact"):   # (its cap on side views stays)
+                shots = autodirect.direct(script, "r_theatre_stage", None, {}, "reuse", title="x", **kw)["shots"]
+                old = autodirect.direct(script, "r_theatre_stage", None, {}, "reuse", title="x", **{**kw, "cams_first": False})["shots"]
+            cams = [s["camera"] for s in shots[1:]]
+            self.assertEqual([c for c in cams if c not in kw["cams"]], [], (st, cams))
+            self.assertNotEqual(cams, [s["camera"] for s in old[1:]])        # (a kind with cams of its own, Cosy explainer: as before)
+
+    def test_a_wave_or_a_point_is_seen_from_the_front(self):
+        for st in method.READY:
+            for n in range(5):                  # wherever it falls in the cameras' turn
+                script = "\n".join(["I like tea."] * (n + 1) + ["[point] Look at this one.", "[wave] Hello out there."])
+                kw = method.direct_kwargs(st, "x")
+                with mock.patch("llm.chat_json", side_effect=OSError("no AI")):
+                    shots = autodirect.direct(script, "r_theatre_stage", None, {}, "reuse", title="x", **kw)["shots"]
+                for s in shots[-2:]:
+                    self.assertIn(s["action"], ("point", "wave"))
+                    self.assertNotIn(s["camera"], autodirect.SHOW_NEVER, (st, n, s))
 
     def test_mostly_not_straight_on(self):
         duo = "[+mom enter] Mom: Your cat sleeps all day.\nShe sleeps 16 hours a day.\nMom: That is lazy.\nShe has a tiny red ball.\nBut then she sat on my keyboard.\nIs she smarter than me?"

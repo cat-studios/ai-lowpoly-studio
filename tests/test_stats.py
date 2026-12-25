@@ -18,7 +18,7 @@ class Stats(unittest.TestCase):
         self.assertEqual(stats.match(post, titles), "goldfish")
         self.assertIsNone(stats.match({"caption": "a cat video"}, titles))
 
-    def test_typed_views_and_averages(self):
+    def test_typed_views(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = Path(tmp) / "stats.json"
             facts = {"a": {"title": "A", "template": "top_five", "seconds": 30, "set": "park", "hook": "", "shots": 9,
@@ -30,9 +30,7 @@ class Stats(unittest.TestCase):
                 stats.update("b", {"views": 200})
                 s = stats.summary()
         self.assertEqual([r["key"] for r in s["rows"]], ["a", "b"])
-        self.assertEqual(s["by"]["kind"][0], {"value": "top_five", "videos": 2, "avg": 600})
-        self.assertEqual(s["by"]["cover"][0]["value"], "B")
-        self.assertEqual({e["value"] for e in s["by"]["length"]}, {"20-35 s", "50 s +"})
+        self.assertEqual([r["posted_cover"] if "posted_cover" in r else None for r in s["rows"]], ["b", None])
 
 
 class YouTube(unittest.TestCase):
@@ -43,7 +41,7 @@ class YouTube(unittest.TestCase):
         if path == "playlistItems":
             return {"items": [{"contentDetails": {"videoId": "v1"}}, {"contentDetails": {"videoId": "v2"}}]}
         return {"items": [
-            {"id": "v1", "snippet": {"title": "Do goldfish really forget everything?"},
+            {"id": "v1", "snippet": {"title": "Do goldfish really forget everything?", "publishedAt": "2026-12-01T10:00:00Z"},
              "statistics": {"viewCount": "900", "likeCount": "40", "commentCount": "5"}},
             {"id": "v2", "snippet": {"title": "A cat video nobody made"}, "statistics": {"viewCount": "7"}}]}
 
@@ -64,6 +62,7 @@ class YouTube(unittest.TestCase):
         n, db = self.run_fetch({"channel_id": "UC1"}, {})
         self.assertEqual(n, 1)
         self.assertEqual(db["videos"]["goldfish"]["yt"]["views"], 900)
+        self.assertEqual(db["videos"]["goldfish"]["yt"]["published"], "2026-12-01T10:00:00Z")
         self.assertNotIn("cat", db["videos"])
         self.assertEqual(db["youtube"]["subscribers"], 1234)
         self.assertEqual(db["youtube"]["history"][-1][1], 1234)
@@ -104,7 +103,7 @@ class YouTube(unittest.TestCase):
 
 
 class HookStyles(unittest.TestCase):
-    def test_averages_by_hook_style_and_brain_rot(self):
+    def test_youtube_by_hook_style(self):
         facts = {"a": {"title": "A", "template": "what_if", "seconds": 30, "set": "park", "hook": "", "shots": 9,
                        "language": "en", "hook_style": "question", "brainrot": True},
                  "b": {"title": "B", "template": "what_if", "seconds": 30, "set": "park", "hook": "", "shots": 9,
@@ -115,8 +114,6 @@ class HookStyles(unittest.TestCase):
                                                     "b": {"views": 100}}}))
             with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k, scripts=None: facts[k]):
                 s = stats.summary()
-        self.assertEqual(s["by"]["hook"][0], {"value": "question", "videos": 1, "avg": 900})
-        self.assertEqual(s["by"]["brainrot"][0]["value"], "on")
         self.assertEqual(s["yt_by_hook"][0]["value"], "question")
         self.assertEqual(s["yt_by_hook"][0]["avg_view_pct"], 70.0)
 

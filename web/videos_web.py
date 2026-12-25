@@ -386,6 +386,7 @@ def handle(h, method, parts):
                 import learn
                 res["learned"] = learn.report(res["rows"])
             except Exception as exc:
+                print(f"[stats] couldn't compare the videos: {exc!r}", flush=True)
                 res["learned"] = {"error": str(exc)}
             return h.send_json(res)
         if method == "POST" and arg == "fetch":

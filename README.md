@@ -170,7 +170,9 @@ while less than 15 GB of disk is free or no AI can write, and goes on by itself.
 each left as a Postiz draft. The PC and the studio must be on. **▶ Run it now** starts it at once.
 
 **🧠 Learning:** once 6 videos have numbers, videos made without you lean towards the kinds, hook styles, lengths and guests that did better on
-your account. 30 % of the picks still try anything. Your own videos are never changed. Stats → **What works on your account** shows it.
+your account. 30 % of the picks still try anything. The planned length
+(Settings → Weekly plan → Length) gives way only when your numbers clearly show it does worse or another does better. The writer may also see up to
+two of your own best scripts as examples, once four of that kind fit. Your own videos are never changed. Stats → **What works best** shows it.
 
 ### Sets
 
@@ -258,8 +260,13 @@ The studio must be running at that time. A post up to 12 hours late still goes o
 
 ### Stats
 
-**🔄 Get the numbers** reads views, likes and comments straight from Instagram, Facebook and YouTube (Facebook views need the permissions **read_insights** and **pages_manage_engagement**). You can also type a video's views yourself. It shows averages by kind,
-length, cover and set, and how many people got a keyword message.
+**🔄 Get the numbers** reads views, likes and comments straight from Instagram, Facebook and YouTube (Facebook views need the permissions **read_insights** and **pages_manage_engagement**).
+
+- On top: the views of all platforms together, then YouTube, Facebook and Instagram.
+- **What works best** compares kinds, first lines, lengths, places and more with your usual video: right of the middle line is better, left is
+  worse. One sentence says what stands out. A pale bar (**early hint** = fewer than 8 videos, or **not proven yet**) can still be luck. Behind a click: how much people watch on YouTube, and the keyword comments per video.
+- **Your videos**: the ones with numbers. Click one for its likes, comments and links, to type its views yourself or to link its Instagram post.
+  **Show videos without numbers** lists the rest.
 
 ### Characters
 
