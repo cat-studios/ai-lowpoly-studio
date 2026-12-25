@@ -105,20 +105,6 @@ class SlowWork(unittest.TestCase):
         v = stats.load()["videos"]
         self.assertEqual((v["other"]["views"], v["v"]["fb"]["likes"]), (7, 3))
 
-    def test_postiz_numbers(self):
-        import postiz
-        stats.save({"videos": {"v": {"pz": {"facebook": {"post": "p1"}}}}, "posts": []})
-
-        def req(method, path, **k):
-            if path.startswith("/posts"):
-                return {"posts": [{"id": "p1", "state": "PUBLISHED", "releaseURL": "u"}]}
-            stats.update("other", {"views": 7})
-            return [{"label": "Likes", "total": 4}]
-        with mock.patch.object(postiz, "_req", side_effect=req), mock.patch.object(stats, "_video_titles", return_value={}):
-            self.assertEqual(stats.fetch_postiz(log=lambda *a: None), 1)
-        v = stats.load()["videos"]
-        self.assertEqual((v["other"]["views"], v["v"]["fb"]["likes"], v["v"]["pz"]["facebook"]["state"]), (7, 4, "PUBLISHED"))
-
     def ask(self, parts, body, **kw):
         import ideas_web
         h = mock.Mock(body_json=lambda: body, send_json=lambda d, s=200: d)

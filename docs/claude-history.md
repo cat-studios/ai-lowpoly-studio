@@ -5233,3 +5233,11 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
   lies across her tummy (picked from 5 variants): at most 1.7 % in one frame, 0 % from below.
 - Left: giggle, yawn, facepalm, peekaboo touch the face on purpose; the made animation `curls` crosses its wrists under her chin; "kneel" doesn't
   read clearly as hands together; "think" brushes its forearms in 1 of 36 frames on the way in.
+
+## Stats without Postiz (2026-12-25)
+- The user: "remove postiz from the stats, let's try and pull directly from the apis". Postiz answered at most 20 posts a fetch (its hourly limit); 71 were waiting.
+- Instagram reads its newest 200 posts now (was 50). Facebook asks for the studio's own Reels and those whose link is stored. YouTube videos known only by a link are found by the id in it.
+- The Page's `video_reels` list was tried and dropped: Meta's guide and its reference contradict each other on whether it can be read.
+- A title match only fills a video without a known post: an older post with the same title used to take over the numbers, more so with 200 posts.
+- Facebook views need `read_insights` (and, says Meta's Video Insights page, `pages_manage_engagement`): the live token had neither view nor reach, only likes and comments.
+- `postiz.draft` still notes what was sent (`remember_postiz`); its state isn't refreshed any more.

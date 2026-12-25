@@ -142,7 +142,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `postiz.py` | CLI `postiz.py channels \| captions <video> \| draft <video> [--posts f] [--mp4] [--date ISO]` prints `POSTIZ_RESULT=`. Importable: `draft`, `captions`, `next_slot`, `cover_for` [postiz.py:draft] |
 | `zipline.py` | CLI `zipline.py check \| upload <file> [--fresh]` prints `ZIPLINE_URL=`. Importable: `upload`, `check`, `folder_id`; `CutOff` [zipline.py:upload] |
 | `schedule.py` | `PLATFORMS` (instagram, facebook, youtube, tiktok), `add`, `move`, `update`, `cancel`, `delete`, `next_slot`, `tick`, `month`; `STATUSES` [schedule.py:PLATFORMS,tick] |
-| `stats.py` | CLI `stats.py fetch` (with no argument it prints the summary). Importable: `fetch_all`, `fetch_youtube`, `fetch_facebook`, `fetch_postiz`, `update`, `summary`, `match` [stats.py:fetch_all] |
+| `stats.py` | CLI `stats.py fetch` (with no argument it prints the summary). Importable: `fetch_all`, `fetch_youtube`, `fetch_facebook`, `update`, `summary`, `match` [stats.py:fetch_all] |
 
 ## Invariants
 

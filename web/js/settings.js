@@ -369,7 +369,7 @@ const S_TABS = {
   ]],
   facebook: ["📘 Facebook", [
     ["Your Page", [
-      ["facebook.token_note", "", "note", {}, "Facebook uses the Facebook-login token (it starts with EAA) from 📸 Instagram → Your account. Add these permissions to your Meta app and make a new token once: pages_show_list, pages_manage_posts, pages_read_engagement. The studio renews it like before."],
+      ["facebook.token_note", "", "note", {}, "Facebook uses the Facebook-login token (it starts with EAA) from 📸 Instagram → Your account. Add these permissions to your Meta app and make a new token once: pages_show_list, pages_manage_posts, pages_read_engagement, and read_insights + pages_manage_engagement for the views on the Stats page. The studio renews it like before."],
       ["facebook.page_id", "Post to the Page", "fbpage", {}, "Picked from the Pages your token can reach. Once a Page is picked here, Facebook leaves the Postiz drafts box - the 📘 Facebook button posts it."],
     ]],
     ["📘 Posting (the Videos page's 📘 Facebook button)", [

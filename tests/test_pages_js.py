@@ -69,7 +69,7 @@ class Cards(unittest.TestCase):
                 with self.subTest(where=where, maybe=maybe):
                     chip = [x for x in got[0].split("check-chip")[1:]][0].split(">")[1]
                     self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
-                    self.assertEqual(got[1], ["maybe" if maybe else where])
+                    self.assertEqual(got[1], ["maybe"] if maybe else [where] if where == "tiktok" else ["posted", where])
 
     def test_a_direct_tiktok_post_is_not_a_draft(self):
         for link, tag in (("https://t/1", "<a"), ("", "<span")):

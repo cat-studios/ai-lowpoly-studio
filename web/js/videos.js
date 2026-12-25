@@ -158,8 +158,8 @@ const TT_WHO = { PUBLIC_TO_EVERYONE: "Everyone", FOLLOWER_OF_CREATOR: "Followers
 const VID_FILTERS = [
   ["all", "All", () => true],
   ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
-  ["posted", "✅ Posted", (v) => !!v.postiz && Object.values(v.postiz).includes("PUBLISHED")],
-  ["unsent", "📭 Not sent yet", (v) => !v.postiz],
+  ["posted", "✅ Posted", (v) => [v.instagram, v.facebook, v.youtube].some(isOn) || (v.tiktok?.direct && isOn(v.tiktok)) || Object.values(v.postiz || {}).includes("PUBLISHED")],
+  ["unsent", "📭 Not sent yet", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
   ["instagram", "📸 On Instagram", (v) => isOn(v.instagram)],
   ["facebook", "📘 On Facebook", (v) => isOn(v.facebook)],
   ["youtube", "▶ On YouTube", (v) => isOn(v.youtube)],
@@ -190,7 +190,7 @@ function drawVideos() {
       <button id="vid-none" ${picked.size ? "" : "disabled"}>Clear</button>
       <button class="danger" id="vid-del" ${picked.size ? "" : "disabled"}>🗑 Delete ${picked.size || ""} picked</button>
       <span class="muted small">Tap videos to pick them.</span>` : ""}</div>` : "";
-  const pzState = (v) => { const s = Object.values(v.postiz || {}); return s.includes("PUBLISHED") ? "posted" : s.includes("QUEUE") ? "scheduled" : "draft"; };
+  const pzState = (v) => { const s = Object.values(v.postiz || {}); return s.includes("PUBLISHED") ? "posted" : s.includes("QUEUE") ? "scheduled" : "sent to Postiz"; };
   const filterRow = all.length ? `<div class="chips vid-filters">${VID_FILTERS.map(([id, label, f]) => { const n = all.filter(f).length;
     return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
   app.innerHTML = `<h2>Videos</h2>${filterRow}${tools}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map((v) => `

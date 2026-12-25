@@ -258,7 +258,7 @@ The studio must be running at that time. A post up to 12 hours late still goes o
 
 ### Stats
 
-**🔄 Get the numbers** reads views, likes and comments from Instagram, YouTube, Facebook and Postiz. You can also type a video's views yourself. It shows averages by kind,
+**🔄 Get the numbers** reads views, likes and comments straight from Instagram, Facebook and YouTube (Facebook views need the permissions **read_insights** and **pages_manage_engagement**). You can also type a video's views yourself. It shows averages by kind,
 length, cover and set, and how many people got a keyword message.
 
 ### Characters
@@ -556,7 +556,7 @@ removes one person at once. For Meta's app review see `docs/meta-app-review.md`.
 
 ### Facebook
 
-It uses the "EAA…" token from the Instagram tab. Add the permissions **pages_show_list**, **pages_manage_posts** and **pages_read_engagement** in your Meta app, make a new
+It uses the "EAA…" token from the Instagram tab. Add the permissions **pages_show_list**, **pages_manage_posts**, **pages_read_engagement** and, for the views in Stats, **read_insights** and **pages_manage_engagement** in your Meta app, make a new
 token and paste it in. Then pick your Page in Settings → 📘 Facebook. Post it as a video or as a Reel (3-90 seconds).
 
 ### YouTube

@@ -390,7 +390,7 @@ def handle(h, method, parts):
             return h.send_json(res)
         if method == "POST" and arg == "fetch":
             cmd = [sys.executable, "-u", str(SV.PIPE / "stats.py"), "fetch"]
-            return h.send_json(SV.submit(SV.Job("stats", "Numbers from Postiz / Instagram / YouTube", cmd)).to_dict())
+            return h.send_json(SV.submit(SV.Job("stats", "Numbers from Instagram / Facebook / YouTube", cmd)).to_dict())
         if method == "PUT" and arg:
             if not SV.ID_RE.fullmatch(arg):
                 raise ValueError("bad video")
