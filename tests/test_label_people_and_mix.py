@@ -49,7 +49,7 @@ class Mix(unittest.TestCase):
            "[silencedetect @ 0] silence_end: 51.032993 | silence_duration: 46.56\n")
 
     def test_dead_air(self):
-        with mock.patch.object(R.subprocess, "run", return_value=mock.Mock(stderr=self.ERR)):
+        with mock.patch.object(R.awake, "run", return_value=mock.Mock(stderr=self.ERR)):
             self.assertEqual(R.dead_air("x.mp4", 42.5), (4.468231, 51.032993))
             self.assertIsNone(R.dead_air("x.mp4", 4.0))       # quiet only after the last line: the outro
 

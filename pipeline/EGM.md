@@ -78,6 +78,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `desk.py` | Part 5 Desk: `backed` / `cards` (numbers said that the source has: the Desk's score), `plan` (mood, fact cards on shot `fact`, ticker and label in `desk_news`; one AI call, calm when it fails), `card_of` (checked again at render), `bands` / `ass_lines` (label, cards, ticker as ASS at render size), `translated`; the editor's `serious`, `retune` (the mood's acting again), `typed_ticker` [desk.py:plan,card_of,ass_lines,retune] |
 | `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] Bars: `drop_flat_bars`, `out_of_ten`, `overlay_kinds`; too long: `shorten`. |
 | `llm_sets.py` | `design_set` (from text or a picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title` [llm_sets.py:design_set] |
+| `awake.py` | `clock`, `run`: time limits that stand still while a job is paused |
 | `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
 | `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make]. `blocky_model.py` runs in Blender: the painted mesh becomes a few hundred flat faces in 8 colours |
 | `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS` (kinds, stagings...), `PRIOR` 3 [learn.py:rank] |

@@ -34,13 +34,30 @@ class Disk(unittest.TestCase):
     def test_sizes(self):
         r = W.report(self.root)
         self.assertEqual({g["key"]: (g["bytes"], g["files"]) for g in r["groups"]},
-                         {"frames": (122, 4), "previous": (20, 1), "posting": (0, 0), "trash": (38, 2), "generated": (12, 3), "tts": (40, 1), "videos": (50, 1)})
+                         {"frames": (122, 4), "old": (0, 0), "leftover": (122, 4), "logs": (0, 0), "previous": (20, 1), "posting": (0, 0), "trash": (38, 2), "generated": (12, 3), "tts": (40, 1), "videos": (50, 1)})
         self.assertEqual(r["total"], 282)
         self.assertEqual(W.group(self.root, "trash")["parts"], [{"path": "output/.trash", "bytes": 30, "files": 1},
                                                                  {"path": "sets/.trash", "bytes": 8, "files": 1}])
         self.assertEqual(self.left(), set(FILES))                    # looking removes nothing
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(W.report(empty)["total"], 0)
+
+    def test_only_old_or_removed_videos_and_old_logs(self):
+        for name in ("build/b/frames/1.png", "build/a_nokw/frames/1.png", "episodes/a.json", "logs/trace/jobs/old.jsonl",
+                     "logs/trace/jobs/new.jsonl", "logs/server-2026-01-01.log", "logs/trace/keep.txt"):
+            p = self.root / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"x" * 11)
+        for name in ("build/a/frames", "build/a/scene1/frames", "build/a/scene.blend", "logs/trace/jobs/old.jsonl", "logs/server-2026-01-01.log"):
+            os.utime(self.root / name, (5, 5))
+        before = self.left()
+        self.assertEqual(W.clean(self.root, "leftover")["freed"], 11)
+        self.assertEqual(before - self.left(), {"build/b/frames/1.png"})         # a_nokw is a copy of a, which is there
+        self.assertEqual(W.clean(self.root, "logs")["freed"], 22)
+        self.assertEqual(W.clean(self.root, "old")["freed"], 122)
+        self.assertEqual(before - self.left(), {"build/b/frames/1.png", "logs/trace/jobs/old.jsonl", "logs/server-2026-01-01.log",
+                                                "build/a/frames/0001.png", "build/a/frames/sub/0002.png",
+                                                "build/a/scene1/frames/0001.png", "build/a/scene.blend"})
 
     def test_the_copies_made_for_posting(self):
         d = self.root / "build/igpost"

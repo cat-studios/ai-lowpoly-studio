@@ -528,10 +528,11 @@ def _ts(s):
         return 0.0
 
 
-def run_once(log=print, dry=False, now=None):
+def run_once(log=print, dry=False, now=None, ai=True):
     """Read the comments of recent posts and answer the keyword ones. Returns a summary dict (also stored). Every DM and
     every public reply is written down BEFORE it's sent: a lost answer or a killed run counts as "maybe sent" and is
-    never sent again by itself (🔁 Retry failed DMs does, without a second public reply). No names in logs or errors."""
+    never sent again by itself (🔁 Retry failed DMs does, without a second public reply). No names in logs or errors.
+    ai=False (you're playing): a comment whose secret isn't written yet waits for a later run."""
     c = cfg()
     token, uid = creds(c)
     summary = {"at": time.time(), "posts": 0, "comments": 0, "replied": 0, "errors": [], "unseen": 0}
@@ -549,7 +550,7 @@ def run_once(log=print, dry=False, now=None):
     linked = {v.get("ig_id"): k for k, v in stats.load().get("videos", {}).items() if v.get("ig_id")}
     me = str(c.get("username") or "").lower()
     public_on = c.get("public_reply", True)
-    sent, wrote = 0, 0.0
+    sent, wrote = 0, 0.0 if ai else SECRET_TIME
     try:
         posts = _call("GET", f"{uid}/media", token, fields="id,caption,timestamp,permalink,username,comments_count",
                       limit=40)
@@ -597,7 +598,7 @@ def run_once(log=print, dry=False, now=None):
             if sent >= MAX_PER_RUN:
                 break
             if cta["gift"] == "text" and not cta["message"] and wrote >= SECRET_TIME:
-                log(f"[reply] {key}: its secret is written in the next run")       # (a slow AI: nobody else waits for it)
+                log(f"[reply] {key}: its secret is written in a later run")       # (a slow AI: nobody else waits for it)
                 break
             t0 = time.monotonic()
             msg = gift_text(key, ep, cta, log, dry)

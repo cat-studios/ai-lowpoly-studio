@@ -23,6 +23,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+import awake
 import comfy
 
 FILES = {"unet": "trellis_2_int8_convrot.safetensors", "clip_vision": "dino_v3_L_naf_fp32.safetensors",
@@ -221,8 +222,8 @@ def run(url, png_bytes, out_glb, seed=None, faces=PAINTED, log=print, timeout=TI
     name = _upload(url, png_bytes, f"lowpoly_{uuid.uuid4().hex[:8]}.png")
     pid = comfy._json(url, "/prompt", {"prompt": graph(name, seed, f"3d/lowpoly_studio/{Path(out_glb).stem}", faces),
                                        "client_id": uuid.uuid4().hex}, timeout=30)["prompt_id"]
-    t0 = time.time()
-    while time.time() - t0 < timeout:
+    t0 = awake.clock()
+    while awake.clock() - t0 < timeout:
         hist = comfy._json(url, f"/history/{pid}", timeout=30)
         if pid in hist:
             st = hist[pid].get("status", {})
@@ -236,7 +237,7 @@ def run(url, png_bytes, out_glb, seed=None, faces=PAINTED, log=print, timeout=TI
                                             "type": f.get("type", "output")})
                 Path(out_glb).parent.mkdir(parents=True, exist_ok=True)
                 Path(out_glb).write_bytes(comfy._get(url, f"/view?{q}", timeout=120))
-                log(f"[3d] made a 3D model in {time.time() - t0:.0f}s -> {Path(out_glb).name}")
+                log(f"[3d] made a 3D model in {awake.clock() - t0:.0f}s -> {Path(out_glb).name}")
                 return out_glb
             if st.get("completed"):
                 raise RuntimeError("ComfyUI finished but saved no GLB")
@@ -320,9 +321,9 @@ def draw(url, name, looks, cfg, seed=None, view=VIEW):
 
 def _blender(script, *args):
     import imported
-    r = subprocess.run([imported.BLENDER, "-b", "--factory-startup", "--python",
+    r = awake.run([imported.BLENDER, "-b", "--factory-startup", "--python",
                         str(Path(__file__).resolve().parent / script), "--", *map(str, args)],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+                      text=True, encoding="utf-8", errors="replace", timeout=300)
     return r.stdout or ""
 
 
@@ -421,7 +422,7 @@ def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, oll
     if not url:
         log(f"[3d] no local 3D model for '{kind}': {why}")
         return None
-    moves, t0 = motion(kind, looks), time.time()
+    moves, t0 = motion(kind, looks), awake.clock()
     if moves == "flyer" and not flying:          # standing birds keep their wings folded
         moves = ""
     seed = seed if seed is not None else int(time.time()) % 100000
@@ -445,7 +446,7 @@ def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, oll
             ok, show = judge(out_glb, f"flying {kind}" if flying else kind, ollama or {}, log)
             if ok is not False:
                 return {"motion": can or "", "checked": ok, **({"plain": True} if can is None else {})}
-            if time.time() - t0 > PATIENCE:
+            if awake.clock() - t0 > PATIENCE:
                 break
             if attempt == 1:                     # said as what to show: a picture model ignores "not"
                 seed += 7919

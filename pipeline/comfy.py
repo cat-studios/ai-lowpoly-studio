@@ -12,6 +12,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+import awake
 import wall_pictures
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -175,8 +176,8 @@ def txt2img(url, prompt, model, width=512, height=512, steps=20, cfg=6.5, seed=N
     seed = seed if seed is not None else int(time.time() * 1000) % 2**31
     graph = _graph(model, prompt, width, height, steps, cfg, seed, words)
     pid = _json(url, "/prompt", {"prompt": graph, "client_id": uuid.uuid4().hex})["prompt_id"]
-    t0 = time.time()
-    while (left := timeout - (time.time() - t0)) > 0:
+    t0 = awake.clock()
+    while (left := timeout - (awake.clock() - t0)) > 0:
         try:
             hist = _json(url, f"/history/{pid}", timeout=max(1, min(30, left)))
         except OSError as exc:                    # while it loads a model it answers nobody: only busy, the job goes on

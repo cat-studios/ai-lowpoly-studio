@@ -17,6 +17,7 @@ import time
 import uuid
 from pathlib import Path
 
+import awake
 import blender_visuals
 import comfy
 import ideas
@@ -858,11 +859,11 @@ def draw(visual, line, shape, style, log=print, again=False):
         return no("nothing new is drawn in this pass")
     if cfg["comfy"].get("mode") == "off" or MAKING["off"]:
         return no(MAKING["off"] or "ComfyUI is switched off")
-    cutting, problem, tries, t0 = cutting and comfy.VENV_PY.exists(), "", 0, time.time()
+    cutting, problem, tries, t0 = cutting and comfy.VENV_PY.exists(), "", 0, awake.clock()
     try:
         with tempfile.TemporaryDirectory() as tmp:
             while tries < 2:
-                left = MAX_SECONDS - MAKING["secs"] - (time.time() - t0)
+                left = MAX_SECONDS - MAKING["secs"] - (awake.clock() - t0)
                 if left <= 0:
                     MAKING["off"] = "enough time spent on pictures for one video"
                     return no(MAKING["off"])
@@ -922,7 +923,7 @@ def draw(visual, line, shape, style, log=print, again=False):
         _keep(key, line_key, {"refused": problem}, log)
         return None
     finally:
-        MAKING["secs"] += time.time() - t0
+        MAKING["secs"] += awake.clock() - t0
 
 
 def prepare(ep, log=print, on={}):

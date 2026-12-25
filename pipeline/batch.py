@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import autopick  # noqa: E402
+import awake  # noqa: E402
 import case_file  # noqa: E402
 import factcheck as FC  # noqa: E402
 import grounded  # noqa: E402
@@ -34,9 +35,9 @@ ROOT = Path(__file__).resolve().parent.parent
 LENGTHS = {"short": (4, 5), "long": (10, 13)}       # "medium" = the template's own
 
 
-def call(base, method, path, body=None, timeout=1800):
+def call(base, method, path, body=None, timeout=12 * 3600):     # (an answer waits while you play: gaming mode)
     req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
-                                 method=method, headers={"Content-Type": "application/json"})
+                                 method=method, headers={"Content-Type": "application/json", "X-Studio-Batch": "1"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 
@@ -49,8 +50,8 @@ PAIR_KINDS = {"couch_date", "duo_vibe"}      # need a co-star (a main character)
 
 def wait_job(base, jid, limit=40 * 60):
     """A studio job (the scene) through the API: its finished job, or an error."""
-    t0 = time.time()
-    while time.time() - t0 < limit:
+    t0 = awake.clock()
+    while awake.clock() - t0 < limit:
         j = call(base, "GET", f"/api/jobs/{jid}?from=0")
         if j["status"] == "done":
             return j
@@ -420,8 +421,8 @@ def drafts(base, renders, wait=4 * 3600):
     """The weekly plan: as each render finishes, a Postiz draft for it (captions written by the studio, as on the
     Videos page). Drafts only - nothing is scheduled or published."""
     print(f"\nWaiting for {len(renders)} render(s) to make the Postiz drafts...")
-    left, t0 = dict(renders), time.time()
-    while left and time.time() - t0 < wait:
+    left, t0 = dict(renders), awake.clock()
+    while left and awake.clock() - t0 < wait:
         for eid, jid in list(left.items()):
             try:
                 st = call(base, "GET", f"/api/jobs/{jid}?from=0")["status"]

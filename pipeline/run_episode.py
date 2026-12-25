@@ -25,6 +25,7 @@ import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import awake  # noqa: E402
 import settings as S  # noqa: E402
 from progress import FrameWatcher, report, quiet  # noqa: E402
 import sfx as sfxlib  # noqa: E402
@@ -804,8 +805,8 @@ def keyword_copy(episode, ep, name, log=print):
         return None
     report(0.996, "Making the copy without the comment keyword")
     try:
-        r = subprocess.run([sys.executable, str(Path(__file__).resolve()), str(episode), "--no-keyword"],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+        r = awake.run([sys.executable, str(Path(__file__).resolve()), str(episode), "--no-keyword"],
+                      text=True, encoding="utf-8", errors="replace", timeout=1800)
         last = [x for x in (r.stdout + r.stderr).splitlines() if x.strip() and not x.startswith("PROGRESS")]
         if r.returncode == 0 and out.exists():
             log(f"Copy without the comment keyword -> {out}")
@@ -2902,8 +2903,7 @@ def measure_lufs(cmd, audio_chains, mix, ffmpeg, cwd):
                             "-f", "null", "-"]
         args = [ffmpeg if i == 0 else a for i, a in enumerate(args)]
         args = [a for a in args if a not in ("-loglevel", "error")] if "-loglevel" in args else args
-        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=300)
+        r = awake.run(args, cwd=cwd, text=True, encoding="utf-8", errors="replace", timeout=300)
         m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
         return float(m[-1]) if m and float(m[-1]) > -70 else None
     except Exception as exc:
@@ -2914,9 +2914,9 @@ def measure_lufs(cmd, audio_chains, mix, ffmpeg, cwd):
 def silences(path, ffmpeg="ffmpeg", min_len=3.0, floor=-50):
     """[(start, end)] stretches of near silence (below `floor` dB for min_len seconds or more) in a file's sound."""
     try:
-        r = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af",
-                            f"silencedetect=n={floor}dB:d={min_len}", "-f", "null", "-"],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        r = awake.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af",
+                       f"silencedetect=n={floor}dB:d={min_len}", "-f", "null", "-"],
+                      text=True, encoding="utf-8", errors="replace", timeout=300)
     except Exception:
         return []
     starts = [float(x) for x in re.findall(r"silence_start:\s*(-?[\d.]+)", r.stderr)]
@@ -2943,8 +2943,7 @@ def render_mix(cmd, audio_chains, final, ffmpeg, cwd, out, last_voice):
              "-ar", "44100", str(out)]
     for attempt in (1, 2):
         try:
-            r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=600)
+            r = awake.run(args, cwd=cwd, text=True, encoding="utf-8", errors="replace", timeout=600)
         except Exception as exc:
             print(f"  (sound mix pass failed: {exc})")
             return None

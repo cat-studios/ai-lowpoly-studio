@@ -162,6 +162,7 @@ DEFAULTS = {
     "idle": {"on": False, "count": 1, "random_chance": 50, "brainrot_chance": 0,   # no daily limit
              "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
              "calendar": "", "calendar_skip_warn": True},   # "instagram" = finished videos go on the post calendar
+    "gaming": {"auto": True, "ignore": ""},     # freeze everything while a game runs (web/gaming.py); ignore = programs that aren't games
     "plan": {"on": False, "day": "mon", "hour": 3, "count": 5, "length": "medium", "drafts": True,
              "brainrot_chance": 0, "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
              "calendar": "", "calendar_skip_warn": True},

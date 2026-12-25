@@ -166,8 +166,10 @@ function jobEta(j) {
 }
 function jobPct(j) { return j.progress == null ? null : Math.round(j.progress * 100); }
 function jobLine(j) {
+  if (j.held) return "Waiting: gaming mode is on";
   if (j.status === "queued") return j.place ? `Waiting in line · ${j.place === 1 ? "next" : "#" + j.place}` : "Waiting in line…";
   if (j.stopped) return "Stopped";
+  if (j.paused && j.paused_by === "game") return "⏸ Paused while you play · carries on by itself";
   if (j.paused) return `⏸ Paused${jobPct(j) != null ? ` at ${jobPct(j)}%` : ""} · press ▶ to carry on`;
   if (j.status === "done") return `Done${j.ended && j.started ? ` in ${fmtDur(j.ended - j.started)}` : ""}`;
   if (j.status === "failed") return "Failed - open the log";

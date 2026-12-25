@@ -61,6 +61,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 | `GET /api/meta` | Catalog, characters, settings, defaults, presets and network info. |
 | `GET /api/plan`, `POST /api/plan/run` | The weekly plan. |
 | `GET\|PUT /api/idle` | Auto-make. `PUT` changes only `idle.on`. |
+| `GET\|PUT /api/gaming {on}` | Gaming mode's switch. `GET /api/idle` carries its state too. |
 | `POST /api/server/restart {force}` | Restart the server. |
 | `GET\|POST /api/server/update` | What an update would bring; pull it and restart. |
 | `POST /api/client-error` | Log a browser error. |
@@ -86,7 +87,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 | `autoreply_web.py` | autoreply | `GET /api/autoreply[/check]`, `POST /api/autoreply/renew\|forget\|retry\|run`; `run`, `loop`, `state` [autoreply_web.py:handle] |
 | `cloud_web.py` | cloud | `GET /api/cloud/models[?fresh]`, `GET /api/cloud/check` [cloud_web.py:handle] |
 | `status_web.py` | status | `GET /api/status` → `{level, checks[]}` [status_web.py:handle,checks] |
-| `storage_web.py` | storage | `GET /api/storage` (the groups), `GET /api/storage/<group>` (one group's size), `POST /api/storage/clean {what: frames\|previous\|posting\|trash\|generated}` [storage_web.py:handle,clean] |
+| `storage_web.py` | storage | `GET /api/storage` (the groups), `GET /api/storage/<group>` (one group's size), `POST /api/storage/clean {what: frames\|old\|leftover\|logs\|previous\|posting\|trash\|generated}` [storage_web.py:handle,clean] |
 | `trace_web.py` | trace | `GET /api/trace`, `GET /api/trace/job/<id>?after=N`, `GET /api/trace/app/<day>?after=N` (read-only) [trace_web.py:handle] |
 | `method_web.py` | method | `GET /api/method[/<id>]` (approvals, stagings, jobs), `POST /api/method/job` (a clip's job), `POST /api/method/desk {shots, title, source, desk_news, mood\|ticker}` (a Desk video's mood or ticker; nothing asked = is the topic serious), `POST /api/method/case` (a Case File on / off, number, a line's chapter, sign words; nothing asked = may it be one), `POST /api/method/approve`; job, desk and case write nothing [method_web.py:handle,desk_edit,case_edit] |
 | `visuals_web.py` | visuals | `POST /api/visuals/choose {title, shots, captions}`, `POST /api/visuals/draw {visual, line, set, title, set_variant}` (job), `POST /api/visuals/upload` (raw body) [visuals_web.py:handle] |
@@ -96,7 +97,8 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 
 - `episode_edit.apply(path, body)`: the video editor's save. `mend(ep)`: takes out a prop that acts or a room thing the render can't show; the answer's `mended` says which. Never a refusal. [episode_edit.py:apply,mend]
 - `jobsave.py`: `save`, `recover`, `interrupted`, `take`, `alive`, `kill_old`. [jobsave.py]
-- `proctree.py`: `tree`, `suspend`, `resume`, `kill`. [proctree.py]
+- `gaming.py`: `loop`, `look`, `switch`, `apply`, `info`, `LIGHT` (jobs that run on while you play). [gaming.py]
+- `proctree.py`: `programs`, `tree`, `suspend`, `resume`, `kill`. [proctree.py]
 - `logs.py`: `setup`, `request`, `event`, `job_*`, `summary`. [logs.py]
 - `update_web.py`: `check`, `update`: only `git fetch` and `pull --ff-only`. [update_web.py:check,update]
 - `watchdog.py`: `start(port)`, `dump`, `no_quick_edit`. [watchdog.py]
@@ -130,14 +132,14 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 - **Deletes are never permanent:**
   - Episodes go to `episodes/.trash`, videos to `output/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
   - Built-in and ready sets are only hidden.
-  - The exception is `POST /api/storage/clean` with `frames`, `posting` (copies older than an hour) or `trash`, which deletes files for good. [videos_web.py:delete_video; sets_web.py:handle; storage_web.py:clean]
+  - The exception is `POST /api/storage/clean` with `frames`, `old`, `leftover`, `logs`, `posting` (copies older than an hour) or `trash`, which deletes files for good. [videos_web.py:delete_video; sets_web.py:handle; storage_web.py:clean]
 - **Source:**
   - `POST /api/ai/source {given}` answers `source.read`'s `{url, title, text}` (`cut` when pasted text was too long), or `{error}` with a sentence meant for the user.
   - `POST /api/ai/script` takes `source` (re-tidied by `given_source`, nothing from the browser is trusted) and answers with the source the script was really written from, or `null`.
   - `POST /api/factcheck {episode}` checks directed shots that aren't saved, in `build/facts_<12 hex>/`, which is removed when the job ends; at most 500,000 characters. [make_web.py:given_source,check_shape,check_folder,handle]
 - **Refused while jobs are busy:** storage clean, `trash_made`, and `restart` without `force`. [storage_web.py:handle; sets_web.py:trash_made; server.py:Handler.api]
 - **Idle auto-make** runs only when all of these hold:
-  - it is switched on;
+  - it is switched on, and gaming mode is off;
   - nothing is queued or running;
   - at least 15 GB of disk is free. [server.py:idle_state]
 - **Post everywhere** covers Instagram, Facebook and YouTube (`POST_ALL`); TikTok only when it is ticked in the 📤 Post popup (`POST_TO`), and only as a draft: a waiting direct post isn't moved from there. [schedule_web.py:POST_ALL,POST_TO]

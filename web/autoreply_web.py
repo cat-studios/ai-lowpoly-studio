@@ -6,6 +6,7 @@ API: GET /api/autoreply (state), GET /api/autoreply/check (is the token good?), 
 import threading
 import time
 
+import gaming
 import igreply
 import logs
 import settings as S
@@ -20,7 +21,7 @@ def run(why="loop"):
     try:
         lines = []
         try:
-            r = igreply.run_once(log=lines.append)
+            r = igreply.run_once(log=lines.append, ai=not gaming.active())
         except (SystemExit, Exception) as exc:        # never let one bad answer stop the loop
             r = {"at": time.time(), "replied": 0, "errors": [f"{exc.__class__.__name__}: {str(exc)[:200]}"]}
         STATE["last"] = r

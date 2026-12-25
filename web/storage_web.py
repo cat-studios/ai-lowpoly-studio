@@ -3,11 +3,14 @@ Settings -> Free up disk space (mounted by web/server.py under /api/storage).
 
     GET  /api/storage                 -> {"groups": [...], "total": bytes}
     GET  /api/storage/<group>         -> that group alone (the page asks for each, so the quick ones show at once)
-    POST /api/storage/clean {what}    -> what = "frames" | "previous" | "trash" | "generated" | "posting"
+    POST /api/storage/clean {what}    -> what = "frames" | "previous" | "old" | "leftover" | "logs" | "previous" | "trash" | "generated" | "posting"
 
 What can be cleaned, and what it costs:
   frames   - render work files in build/<episode>/ (PNG frames, Blender scenes). Deleted for good. Renders make them
              again; until then "Re-apply look only" doesn't work for those videos. Voices, timing and logs stay.
+  old      - the same work files, only of videos whose last render is more than OLD_DAYS ago.
+  leftover - the same, only of videos that aren't in the studio any more (episodes/).
+  logs     - logs older than LOG_DAYS: the 🔎 Logs page's prompts and pictures, job and server logs. Deleted for good.
   previous - earlier versions of videos (output/previous/) -> moved to output/.trash (nothing freed until emptied).
   posting  - the copies igpost.reels_copy makes for Instagram / Facebook (build/igpost/*.mp4). Deleted for good. Every post
              makes its copy again first, so nothing reads an old one.
@@ -16,6 +19,7 @@ The voice cache (build/tts_cache) is shown but never cleaned here: re-rendering 
 Refused while a job is queued or running.
 """
 import os
+import re
 import shutil
 import stat
 import time
@@ -24,7 +28,10 @@ from pathlib import Path
 
 TRASH_DIRS = [".trash", "output/.trash", "episodes/.trash", "sets/.trash", "assets/props/.trash",
               "assets/music/.trash", "assets/sfx/custom/.trash", "assets/actors/.trash",
-              "assets/imported/packs/.trash", "assets/characters/.trash"]
+              "assets/imported/packs/.trash", "assets/characters/.trash", "output/gifs/.trash", "assets/anims/.trash",
+              "assets/ideas/.trash"]
+OLD_DAYS, LOG_DAYS = 3, 7
+LOG_GLOBS = ["logs/trace/app-*.jsonl", "logs/trace/jobs/*.jsonl", "logs/trace/img/*.*", "logs/jobs/*.log", "logs/server-*.log"]
 FRAME_GLOBS = ["build/*/frames", "build/*/scene*/frames", "build/*/scene.blend", "build/*/scene*/scene.blend",
                "build/*/scene.blend1", "build/*/scene*/scene.blend1"]
 
@@ -91,6 +98,49 @@ def _frame_paths(root):
     return [p for g in FRAME_GLOBS for p in root.glob(g) if "tts_cache" not in p.parts]
 
 
+def _by_video(root):
+    """{work folder of a video: its render work files}"""
+    out = {}
+    for p in _frame_paths(root):
+        out.setdefault(p.relative_to(root).parts[1], []).append(p)
+    return out
+
+
+def _old_paths(root):
+    cut = time.time() - OLD_DAYS * 86400
+    return [p for ps in _by_video(root).values() if max(p.stat().st_mtime for p in ps) < cut for p in ps]
+
+
+def _leftover_paths(root):
+    there = {re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_") for p in (root / "episodes").glob("*.json")}
+    return [p for name, ps in _by_video(root).items()
+            if re.sub(r"[^a-z0-9]+", "_", name.removesuffix("_nokw").lower()).strip("_") not in there for p in ps]
+
+
+def _log_paths(root):
+    cut = time.time() - LOG_DAYS * 86400
+    return [p for g in LOG_GLOBS for p in root.glob(g) if p.is_file() and p.stat().st_mtime < cut]
+
+
+def _old(root):
+    b, f = _sizes(_old_paths(root))
+    return {"label": f"↳ only videos rendered more than {OLD_DAYS} days ago", "bytes": b, "files": f, "action": "delete", "part": True,
+            "note": "Part of the work files above. Your newest videos keep theirs, so their looks can still be changed quickly."}
+
+
+def _leftover(root):
+    b, f = _sizes(_leftover_paths(root))
+    return {"label": "↳ only videos you removed", "bytes": b, "files": f, "action": "delete", "part": True,
+            "note": "Part of the work files above: their video isn't in the studio any more."}
+
+
+def _logs(root):
+    b, f = _sizes(_log_paths(root))
+    return {"label": f"Logs older than {LOG_DAYS} days", "bytes": b, "files": f, "action": "delete",
+            "note": "What the 🔎 Logs page shows about older videos: prompts, answers and the pictures the AI looked at. Deleted "
+                    "for good. The studio deletes most of them by itself after 30 days."}
+
+
 def _frames(root):
     b, f = _sizes(_frame_paths(root))
     return {"label": "Render work files (frames, Blender scenes)", "bytes": b, "files": f, "action": "delete",
@@ -147,7 +197,7 @@ def _videos(root):
             "note": "Remove single videos on the Videos page (they go to the trash)."}
 
 
-GROUPS = {"frames": _frames, "previous": _previous, "posting": _posting, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
+GROUPS = {"frames": _frames, "old": _old, "leftover": _leftover, "logs": _logs, "previous": _previous, "posting": _posting, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
 
 
 def group(root, key):
@@ -156,7 +206,7 @@ def group(root, key):
 
 def report(root):
     groups = [group(root, k) for k in GROUPS]
-    return {"groups": groups, "total": sum(g["bytes"] for g in groups)}
+    return {"groups": groups, "total": sum(g["bytes"] for g in groups if not g.get("part"))}
 
 
 def _rm(p):
@@ -180,9 +230,9 @@ def _rm(p):
 
 def clean(root, what):
     root = Path(root)
-    before = group(root, what)["bytes"] if what in ("frames", "trash", "posting") else 0      # (a move to the trash frees nothing)
-    if what == "frames":
-        for p in _frame_paths(root):
+    before = group(root, what)["bytes"] if what in ("frames", "old", "leftover", "logs", "trash", "posting") else 0      # (a move to the trash frees nothing)
+    if what in ("frames", "old", "leftover"):
+        for p in {"frames": _frame_paths, "old": _old_paths, "leftover": _leftover_paths}[what](root):
             _rm(p)
     elif what == "previous":
         src = root / "output" / "previous"
@@ -198,8 +248,8 @@ def clean(root, what):
             dst = p.parent / ".trash" / f"cleared-{stamp}"
             dst.mkdir(parents=True, exist_ok=True)
             p.replace(dst / p.name)
-    elif what == "posting":
-        for p in _copies(root):
+    elif what in ("posting", "logs"):
+        for p in (_copies if what == "posting" else _log_paths)(root):
             try:
                 _rm(p)
             except OSError:                         # in use: it stays

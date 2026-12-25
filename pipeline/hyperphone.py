@@ -13,6 +13,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import awake
 import phone
 
 VERSION = "0.10.44"            # pinned: a new HyperFrames release can't change old videos' look
@@ -100,9 +101,9 @@ def render(page_html, folder, fps, log=print):
     (proj / "index.html").write_text(page_html, encoding="utf-8")
     env = dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1", DO_NOT_TRACK="1")
     try:
-        r = subprocess.run([npx, "-y", f"hyperframes@{VERSION}", "render", "--format", "png-sequence",
+        r = awake.run([npx, "-y", f"hyperframes@{VERSION}", "render", "--format", "png-sequence",
                             "--fps", str(fps), "--quiet", "--output", "frames/"], cwd=proj, env=env,
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT,
+                           stdin=subprocess.DEVNULL, text=True, timeout=TIMEOUT,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as e:
         log(f"[phone] HyperFrames didn't finish ({e}) - the lock screen is drawn the old way")

@@ -13,6 +13,8 @@ import sys
 import time
 from pathlib import Path
 
+import awake
+
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "assets" / "props"
 SHAPES = {"box": "box", "cube": "box", "block": "box", "cuboid": "box",
@@ -811,7 +813,7 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
     import imported
     import model3d
     import settings as S
-    name, t0, rec = f"flying_{kind}" if flying else kind, time.time(), None
+    name, t0, rec = f"flying_{kind}" if flying else kind, awake.clock(), None
     if MAKING.get("hangs") or not keep_unchecked and (MAKING["off"] or name in refused()):
         log(f"[3d] no model of '{name}': "
             + (MAKING["off"] or "nobody recognised it before (Assets -> Props: try it again)"))
@@ -845,7 +847,7 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
     except (Exception, SystemExit) as exc:       # imported._probe: "Blender couldn't measure" is a SystemExit
         log(f"[3d] couldn't make the model of '{name}' ({exc.__class__.__name__}: {str(exc)[:160]})")
     if not rec:
-        MAKING["secs"] += time.time() - t0
+        MAKING["secs"] += awake.clock() - t0
         if MAKING["refused"] >= MAX_REFUSED or MAKING["secs"] > MAX_WASTED:
             MAKING["off"] = MAKING["off"] or "enough failed models for one video"
     return rec

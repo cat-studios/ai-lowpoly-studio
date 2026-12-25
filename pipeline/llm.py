@@ -147,6 +147,7 @@ import contextlib
 import contextvars
 
 _JOB = contextvars.ContextVar("ai_job", default="text")
+HOLD = contextvars.ContextVar("ai_hold", default=None)       # called before this PC's Ollama is asked: gaming mode waits here (web/gaming.py)
 _LIMIT = contextvars.ContextVar("ai_limit", default=300)      # seconds this PC's Ollama may take (llm.limit)
 JOBS = ("text", "vision", "design")      # writing / picture checks / 3D prop design (Settings -> AI tools)
 
@@ -441,6 +442,8 @@ def _chat_routed(url, payload, has_images=False):
                   f"using {url} for the next {(REMOTE_SLOW_SKIP if slow else REMOTE_RETRY) // 60} min")
             fell = f"big server failed: {exc.__class__.__name__}: {str(exc)[:120]}"
     here = _this_pc(url)
+    if here and HOLD.get():
+        HOLD.get()()
     _note_route("this PC's Ollama" if here else url, payload.get("model"), fell)
     if here:
         payload = {**payload, "options": {**(payload.get("options") or {}), "num_ctx": NUM_CTX}}

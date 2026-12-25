@@ -216,6 +216,15 @@ const S_TABS = {
       ["facts.contact", "Fact check: contact for Wikipedia (optional)", "text", { placeholder: "e.g. an email or website - empty = none" }, "Wikipedia asks tools to say who to contact and is more patient with those that do. Only sent to Wikipedia, and only if you fill it in."],
     ]],
   ]],
+  gaming: ["🎮 Gaming mode", [
+    ["Gaming mode", [
+      ["gaming.live", "", "gamelive"],
+      ["gaming.now", "Gaming mode", "gameswitch", {}, "Works at once, no Save needed. On: everything stops until you switch it off. Switched off during a game: the studio works on until you close that game."],
+      ["gaming.auto", "Turn on by itself when a game is running", "bool", {}, "It knows the games Windows knows, and everything from Steam, Epic, GOG, Xbox, Riot, EA and Ubisoft folders. A minute after you close the game, the studio carries on."],
+      ["gaming.ignore", "These are not games", "text", { placeholder: "e.g. BongoCat, SomeTool" }, "If a program turns gaming mode on by mistake, write its name here, with commas between."],
+      ["gaming.note", "", "note", {}, "While it's on: videos and everything else being made freeze where they are and carry on later, waiting ones don't start, and the AI programs on this PC give the graphics card's memory back. A picture ComfyUI is already drawing is finished first. Posts from your calendar still go out."],
+    ]],
+  ]],
   auto: ["🌙 Auto-make", [
     ["🌙 Auto-make (the studio keeps making videos while it is on)", [
       ["idle.live", "", "idlelive"],
@@ -411,7 +420,7 @@ const S_TABS = {
 // the left-hand menu: tabs in groups
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
-  ["Making videos", ["examples", "sets", "ideas", "auto"]],
+  ["Making videos", ["examples", "sets", "ideas", "auto", "gaming"]],
   ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "youtube", "tiktok"]],
   ["This app", ["phone", "maintenance"]],
 ];
@@ -427,6 +436,7 @@ const S_INFO = {
   sets: "How new places and props are made, and what happens in her room.",
   ideas: "Where the Ideas page finds trending topics, and the fact check for fact videos.",
   auto: "Let the studio make videos by itself: whenever the switch is on and nothing else is running, or once a week.",
+  gaming: "Pause the whole studio while you play, so games get the full PC.",
   ai: "Which AI writes and checks things, and the Ollama servers it uses.",
   cloud: "Online AI models through OpenRouter - usually smarter, paid per use.",
   comfy: "ComfyUI draws textures, props and pictures, makes music and real 3D models.",
@@ -630,7 +640,7 @@ function bindMaintenance(st) {
 const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
 const DISK_ACTION = { delete: ["🗑 Delete", "Delete these for good?"], trash: ["Move to trash", "Move these to the trash?"],
   empty: ["🗑 Empty the trash", "Empty every trash folder for good?"] };
-const DISK_GROUPS = { frames: "Render work files", previous: "Earlier versions of videos", posting: "Copies made for posting", trash: "Trash folders",
+const DISK_GROUPS = { frames: "Render work files", old: "↳ only older videos", leftover: "↳ only videos you removed", logs: "Old logs", previous: "Earlier versions of videos", posting: "Copies made for posting", trash: "Trash folders",
   generated: "Everything the AI made", tts: "Voice cache", videos: "Finished videos" };      // storage_web.GROUPS
 async function drawDisk() {
   const box = $("#s-disk");
@@ -641,7 +651,7 @@ async function drawDisk() {
   const total = $("[data-disktotal]", box);
   // each group by itself: the render frames can be millions of files, the others are there at once
   const sizes = await Promise.all($$("[data-disk]", box).map(async (row) => {
-    try { const g = await api("GET", `/api/storage/${row.dataset.disk}`); diskRow(row, g); return g.bytes; }
+    try { const g = await api("GET", `/api/storage/${row.dataset.disk}`); diskRow(row, g); return g.part ? 0 : g.bytes; }
     catch (e) { row.innerHTML = `<b>${DISK_GROUPS[row.dataset.disk]}</b> <span class="err">${esc(e.message)}</span>`; return null; }
   }));
   total.textContent = sizes.includes(null) ? "Total: not everything could be counted" : `Total: ${fmtBytes(sizes.reduce((a, b) => a + b, 0))}`;
@@ -714,6 +724,8 @@ function drawSettingsTab(st) {
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "petpreview") return `<div class="pet-prev"><svg id="pet-svg" viewBox="-0.3 -0.56 0.6 0.6" width="180" height="180"></svg><p class="muted small" style="margin:0">Her cat from the front - the colours change as you pick them. Save to use it in the next video.</p></div>`;
     else if (type === "methodgate") return `<div id="method-gate" class="muted small"></div>`;
+    else if (type === "gamelive") return `<div id="game-live" class="idle-live small">${gameText(IDLE)}</div>`;
+    else if (type === "gameswitch") input = `<label class="switch"><input type="checkbox" id="game-switch" ${IDLE?.gaming?.on ? "checked" : ""}><span class="sw"></span><b class="sw-word">${IDLE?.gaming?.on ? "ON" : "OFF"}</b></label>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
     else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
     else if (type === "text") input = `<input type="text" data-key="${key}" value="${esc(v)}" placeholder="${esc(o.placeholder || "")}">`;
@@ -777,6 +789,8 @@ function drawSettingsTab(st) {
     st.looks_random = c.checked ? [...keep, c.dataset.lrand] : keep;
     settingsDirty();
   });
+  const gsw = $("#game-switch", body);
+  if (gsw) gsw.onchange = () => setGaming(gsw.checked);
   $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; settingsDirty(); drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
   $$("[data-key]", body).forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
     const key = el.dataset.key;
@@ -1069,8 +1083,9 @@ function aiSummary(st) {
 let IDLE = null;
 function idleText(i) {
   if (!i) return "";
-  if (i.making) return (i.on ? "🟢 <b>On</b>" : "🟢 <b>Making videos</b> (the switch is off: this round finishes)") + " - making a video now (see the jobs at the top right).";
+  if (i.making && !i.gaming?.on) return (i.on ? "🟢 <b>On</b>" : "🟢 <b>Making videos</b> (the switch is off: this round finishes)") + " - making a video now (see the jobs at the top right).";
   if (!i.on) return "⚪ <b>Off</b> - nothing is made by itself.";
+  if (i.why === "gaming") return "🟡 <b>On but paused</b> - gaming mode is on. It goes on by itself afterwards.";
   if (i.why === "busy") return "🟢 <b>On</b> - waiting for the job that's running or queued, then it starts the next round.";
   if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on Settings → 🛠 Maintenance.`;
   if (i.why === "no AI") return "🟡 <b>On but paused</b> - no AI can write scripts right now. Start Ollama on this PC, or check the writing model on Settings → 🧠 AI models: it goes on by itself.";
@@ -1081,14 +1096,34 @@ function drawIdle() {
   if (pill) {
     pill.hidden = !(IDLE && IDLE.on);
     if (IDLE && IDLE.on) {
-      const paused = IDLE.why === "low disk" || IDLE.why === "no AI";
-      pill.className = "idle-pill " + (IDLE.making || IDLE.why === "" ? "making" : paused ? "paused" : "waiting");
+      const paused = ["low disk", "no AI", "gaming"].includes(IDLE.why);
+      pill.className = "idle-pill " + (IDLE.why === "gaming" ? "paused" : IDLE.making || IDLE.why === "" ? "making" : paused ? "paused" : "waiting");
       pill.title = "Auto-make is ON - " + idleText(IDLE).replace(/<[^>]+>/g, "").replace(/^\S+\s+On( but paused)? - /, "") + " (click for the switch)";
-      pill.querySelector("span").textContent = IDLE.making ? "making" : paused ? "paused" : "auto";
+      pill.querySelector("span").textContent = IDLE.why === "gaming" ? "paused" : IDLE.making ? "making" : paused ? "paused" : "auto";
     }
   }
   const live = document.getElementById("idle-live");
   if (live) live.innerHTML = idleText(IDLE);
+  drawGaming();
+}
+/* ---- 🎮 gaming mode (web/gaming.py): the top bar's pill while it's on, the Settings switch */
+function gameText(i) {
+  const g = i?.gaming;
+  if (!g) return "";
+  if (g.on) return `🟡 <b>On</b> - ${g.game && !g.by_hand ? `${esc(g.game)} is running. ` : ""}Everything is paused.`;
+  return g.game ? `⚪ <b>Off</b> until you close ${esc(g.game)}.` : "⚪ <b>Off</b> - the studio works as usual.";
+}
+function drawGaming() {
+  const on = !!IDLE?.gaming?.on, pill = document.getElementById("game-pill"), sw = document.getElementById("game-switch");
+  if (pill) { pill.hidden = !on; pill.title = gameText(IDLE).replace(/<[^>]+>/g, "").replace(/^\S+\s+/, "Gaming mode: ") + " (click for the switch)"; }
+  if (sw) { sw.checked = on; sw.closest(".switch").querySelector(".sw-word").textContent = on ? "ON" : "OFF"; }
+  const live = document.getElementById("game-live");
+  if (live) live.innerHTML = gameText(IDLE);
+}
+async function setGaming(on) {
+  try { await api("PUT", "/api/gaming", { on }); await refreshIdle(); }
+  catch (e) { drawGaming(); return toast("Couldn't switch gaming mode: " + e.message, true); }
+  toast(on ? "Gaming mode is ON: everything is paused" : "Gaming mode is OFF: the studio carries on");
 }
 async function refreshIdle() {
   try { IDLE = await api("GET", "/api/idle"); } catch { return; }
@@ -1103,7 +1138,7 @@ async function setIdle(on, el) {
   drawIdle();
   toast(IDLE.on ? "Auto-make is ON: it keeps making videos until you switch it off" : "Auto-make is OFF");
 }
-document.getElementById("idle-pill")?.addEventListener("click", () => { const tab = pageOpen("settings") && $('[data-stab="auto"]'); if (tab) return tab.click(); S_TAB = "auto"; S_Q = ""; location.hash = "#settings"; });
+for (const [id, tab_] of [["idle-pill", "auto"], ["game-pill", "gaming"]]) document.getElementById(id)?.addEventListener("click", () => { const tab = pageOpen("settings") && $(`[data-stab="${tab_}"]`); if (tab) return tab.click(); S_TAB = tab_; S_Q = ""; location.hash = "#settings"; });
 refreshIdle();
 setInterval(refreshIdle, 30000);
 

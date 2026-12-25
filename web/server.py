@@ -39,6 +39,8 @@ mimetypes.add_type("font/woff2", ".woff2")
 PIPE = ROOT / "pipeline"
 sys.path.insert(0, str(PIPE))
 import catalog  # noqa: E402
+import gaming  # noqa: E402
+import llm  # noqa: E402
 import logs  # noqa: E402
 import watchdog  # noqa: E402
 import settings as S  # noqa: E402
@@ -81,6 +83,7 @@ class Job:
         self.proc = None                              # the running process (stop / pause act on its whole tree)
         self.stopped = False                          # stopped by you (it ends as "failed" so anything waiting moves on)
         self.paused_at, self.paused_total = None, 0.0 # paused right now since / paused before (seconds, for the ETA)
+        self.paused_by = None                         # "game" = gaming mode, which also carries it on (web/gaming.py)
         logs.job_created(self)
 
     def to_dict(self, log_from=0):
@@ -88,7 +91,8 @@ class Job:
                 "created": self.created, "started": self.started, "ended": self.ended,
                 "progress": self.progress, "stage": self.stage,
                 "lane": lane_of(self), "place": queue_place(self), "stopped": self.stopped,
-                "paused": self.paused_at is not None,
+                "paused": self.paused_at is not None, "paused_by": self.paused_by,
+                "held": self.status == "queued" and gaming.active() and self.kind not in gaming.LIGHT,
                 "paused_for": self.paused_total + (time.time() - self.paused_at if self.paused_at else 0),
                 "last": self.log[-1] if self.log else "",
                 "result": self.result, "log": self.log[log_from:], "log_len": len(self.log)}
@@ -147,12 +151,19 @@ def revive(e):
                list(e.get("cmd") or []), on_done, res)
 
 
+def next_job(lane):
+    """The first job of this lane that may start now (while you play only posting ones), out of the line; or None."""
+    for job in LANES[lane]:
+        if job.kind in gaming.LIGHT or not gaming.active():
+            LANES[lane].remove(job)
+            return job
+
+
 def worker(lane):
     while True:
         with LANE_LOCK:
-            while not LANES[lane]:
+            while (job := next_job(lane)) is None:
                 LANE_LOCK.wait()
-            job = LANES[lane].pop(0)
         if job.status == "queued":                  # a job taken out of the line is already "failed" (stopped)
             run_job(job)
 
@@ -198,20 +209,28 @@ def stop_job(job):
         proctree.kill(job.proc)
 
 
-def pause_job(job, on):
+PAUSE_LOCK = threading.Lock()                    # Windows counts: paused twice needs two resumes
+
+
+def pause_job(job, on, by=None):
     """Pause / resume a running job: every process of it stops where it is (Blender keeps its memory)."""
+    with PAUSE_LOCK:
+        _pause_job(job, on, by)
+
+
+def _pause_job(job, on, by):
     import proctree
     if job.status != "running" or job.proc is None:
         raise ValueError("only a running job can be paused")
     if on and job.paused_at is None:
         proctree.suspend(job.proc.pid)
-        job.paused_at = time.time()
-        job.log.append("⏸ Paused.")
+        job.paused_at, job.paused_by = time.time(), by
+        job.log.append("⏸ Paused while you play." if by == "game" else "⏸ Paused.")
         logs.event(f"JOB PAUSED {job.title}")
     elif not on and job.paused_at is not None:
         proctree.resume(job.proc.pid)
         job.paused_total += time.time() - job.paused_at
-        job.paused_at = None
+        job.paused_at = job.paused_by = None
         job.log.append("▶ Carrying on.")
         logs.event(f"JOB RESUMED {job.title}")
 
@@ -272,7 +291,7 @@ def run_job(job):
         job.log.extend(traceback.format_exc().splitlines())
         job.status = "failed"
     within.close()
-    job.proc, job.paused_at = None, None
+    job.proc = job.paused_at = job.paused_by = None
     job.ended = time.time()
     save_jobs()
     logs.job_finished(job)
@@ -359,10 +378,12 @@ def idle_ready(cfg, jobs, free_gb, ai=True):
 
 def idle_state(cfg, jobs, free_gb, ai=True):
     """What auto-make is doing, for the loop, the Settings switch and the top bar's 🌙:
-    {on, why ("" = make one now / off / busy / low disk / no AI), free_gb}. ai: does an AI that writes answer?"""
+    {on, why ("" = make one now / off / gaming / busy / low disk / no AI), free_gb}. ai: does an AI that writes answer?"""
     out = {"on": bool(cfg.get("on")), "why": "", "free_gb": round(free_gb, 1)}
     if not cfg.get("on"):
         out["why"] = "off"
+    elif gaming.active():
+        out["why"] = "gaming"
     elif any(j.status in ("queued", "running") for j in jobs):
         out["why"] = "busy"
     elif free_gb < IDLE_MIN_FREE_GB:              # with no daily limit: never fill the disk
@@ -381,6 +402,7 @@ def idle_info():
     mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make")]
     st["making"] = any(j.status in ("queued", "running") for j in mine)
     st["last"] = max([j.started or 0 for j in mine] + [0]) or None
+    st["gaming"] = gaming.info()
     return st
 
 
@@ -919,6 +941,7 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         self._t0, self._logbody, self._raw_body = time.time(), "", None
         logs.set_request(self.client_address[0], method, path)
+        llm.HOLD.set(gaming.FREE.wait if self.headers.get("X-Studio-Batch") else None)    # auto-make's scripts wait while you play
         no = self.refused(method, path)
         if no:
             self.rfile.read(max(0, min(1 << 16, int(self.headers.get("Content-Length") or 0))))    # (else the answer gets lost)
@@ -1110,6 +1133,10 @@ class Handler(BaseHTTPRequestHandler):
                 S.save_settings(cfg)
                 logs.event(f"IDLE AUTO-MAKE switched {'on' if cfg['idle']['on'] else 'off'}")
             return self.send_json(idle_info())
+        if head == "gaming":                          # 🎮 gaming mode's switch (web/gaming.py)
+            if method == "PUT":
+                gaming.switch(bool((self.body_json() or {}).get("on")))
+            return self.send_json(gaming.info())
 
 
 
@@ -1341,6 +1368,7 @@ def main():
     import videos_web
     threading.Thread(target=videos_web.warm_up, daemon=True).start()   # the first look at the Videos page
     threading.Thread(target=trace_loop, daemon=True).start()     # logs/trace, older than 30 days
+    threading.Thread(target=gaming.loop, daemon=True).start()    # 🎮 Settings -> Gaming mode
     threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
     import autoreply_web
     threading.Thread(target=autoreply_web.loop, daemon=True).start()   # Instagram keyword DMs (Settings -> 📸 Instagram)

@@ -144,6 +144,13 @@ What's trending, turned into video ideas by your AI, plus your own ideas.
 - **☑ Pick several** (up to 10) → **🎬 Make the videos**: each idea becomes its own video. One that fails doesn't stop the others.
 - **🗑 Clear all** empties the list (a copy is kept).
 
+### Gaming mode
+
+Settings → **🎮 Gaming mode** gives your games the whole PC. It turns on by itself when a game starts, and off a minute after you close it.
+- Everything being made freezes where it is and carries on later. Waiting jobs don't start.
+- Ollama and ComfyUI on this PC give back the graphics card's memory. Posts from the calendar still go out.
+- The switch works by hand too. A program taken for a game by mistake goes into *These are not games*.
+
 ### Auto-make
 
 Settings → **🌙 Auto-make** makes videos by itself while the PC has nothing else to do. It is a plain on / off switch. It waits
@@ -285,13 +292,13 @@ The server's own log files are in `logs/` (90 days).
 
 One tab at a time, with *Find a setting* on top. Press **💾 Save settings**; only what you changed is saved.
 - **Your videos:** 🎨 Look · 💬 Captions & title · 🎮 On-screen extras · 🔊 Sound & timing · 🗣 Default voice · 📼 Video file & branding · 🧠 Brain rot mode
-- **Making videos:** ✍ Example scripts (scripts the AI writer copies its voice from) · 🏠 Sets, props & her room · 💡 Ideas & fact check · 🌙 Auto-make
+- **Making videos:** ✍ Example scripts (scripts the AI writer copies its voice from) · 🏠 Sets, props & her room · 💡 Ideas & fact check · 🌙 Auto-make · 🎮 Gaming mode
 - **AI & services:** 🧠 AI models · ☁️ Cloud AI · 🖼 ComfyUI · 📤 Postiz & Zipline · 📸 Instagram · 📘 Facebook · ▶ YouTube · 🎵 TikTok
 - **This app:** 📱 Phone & PIN · 🛠 Maintenance
 
 *Try it on a video* re-applies your look, captions and branding to a finished video without a 3D render.
 
-**Free up disk space** (🛠 Maintenance) deletes render frames and the copies made for posting for good, moves earlier versions to the trash, and empties the trash. **Everything the
+**Free up disk space** (🛠 Maintenance) deletes render frames (all, only of older videos, or only of removed ones), logs older than 7 days and the copies made for posting for good, moves earlier versions to the trash, and empties the trash. **Everything the
 AI made** moves generated sets and props to the trash. Finished videos and the voice cache are never touched. **↩ Reset** puts every
 setting back, except your active character, logins, keys, AI addresses and PIN; a copy of the old settings is kept.
 
