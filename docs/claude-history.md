@@ -5206,3 +5206,22 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Left as it is, because every kind uses it: the "scared" pose itself, and her talking hands lifting an arm that "think" and "kneel" already hold up.
 - Review: a shot's `zoom` goes when its camera is changed (editor, Method box, the check's redo); `only_full_screen` also knows mills, manors, chapels...
   (`MORE_BUILDINGS`) and takes a building's `[show:]` off the shots.
+
+## Buildings, T-shirts, counting (2026-12-25, `test_buildings.py`, `test_act.py`, `test_visuals.py`, `test_case_file.py`)
+- The user's yes: no toy-sized buildings in any kind. `only_full_screen` and `is_building` moved from method.py to `direct_story.py` and run for every
+  video (after `limit_things`, and in `add_cast_plan`); `[show: barn]` = `[cutaway: barn]`. One added by hand in the editor stays. Saved episodes keep
+  their small buildings until they're directed again.
+- Laundromat shirts: further apart (`SHIRT_GAP`), 1.5 m to her side, filmed wide. 3 shirts are bigger than before, 4 and 5 smaller, so that all fit.
+- "One... two... three" while she counts out loud is no number picture (`visuals._counted`).
+- Horrified, terrified and doppelgaenger count as horror sources (`WEAK_RX`), "terrific" doesn't.
+- Open: the same building said in many lines gets a cutaway each time (one real script: 5 in 22 shots).
+
+## TikTok: post directly (2026-12-25, `test_ttdirect.py`; TikTok faked, never run live)
+- TikTok approved the app for drafts only (`user.info.basic`, `video.upload`); the user hands in a revision for `video.publish`. The box follows TikTok's
+  content sharing guidelines item by item: account asked fresh, nothing pre-chosen, consent sentence, exact file, status polled.
+- Consent belongs to one account and one file: a new render, another account or the switch turned off = refused, never changed to make it fit.
+- Review: a double click on Schedule made two public posts (now one waiting per video); a job stopped while it waited for the link was shown as failed
+  though posted (`schedule.tick`, `postEnded`: a clear record made after the post's time counts, for every platform).
+- Before TikTok's audit: private account, "Only me". Their guidelines turn down tools for one's own accounts, so the audit may say no.
+- Known: a draft and a direct post of one video can both wait; an old failed direct item switched on again isn't stopped; a keyword video without its
+  `_nokw` copy goes out with its end card, no warning.

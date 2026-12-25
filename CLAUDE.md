@@ -32,7 +32,8 @@ developer map: what is true **today**, by topic.
 - Stopping processes, restarting the live app, deleting anything: only with an explicit go-ahead.
 - **Never hard-delete their things**: `.trash/` folders, `sets/.hidden.json` for code-built sets, timestamped backups for
   replaced models / voices. Never delete the active character. (Settings -> Free up disk space is their own button.)
-- **Never post, schedule or send anything live.** Postiz = drafts only; TikTok = inbox drafts only, never part of Post everywhere.
+- **Never post, schedule or send anything live.** Postiz = drafts only; TikTok = inbox drafts,
+  or a direct post of one video the user approves by hand in its TikTok box; never automatic, never part of Post everywhere.
 - Never change the user's settings behind their back: files on disk are theirs (they use the app, often on the phone, while you
   work). Never install Ollama models or use extra ones on the big server without a yes; never pull or load models there.
 - Nothing about the user goes into requests to outside services (generic User-Agent).
@@ -280,7 +281,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   phrase wins, a phrase belongs to one prop, hyphenated phrases never match; check a place's variant names.
   Round open things (hoops, wheels) are made of boxes: a cylinder is always a filled disc.
 - **Props that act** (`act.py` = which, when, where; `stock_act.py` = the models): a method video on Stage / On location gets at most one, chosen
-  by code from the lines: numbered row (list of 3-5; T-shirts in the Laundromat, `ROW_LOOK`) > scale > gauge > thermometer > globe. Never in a
+  by code from the lines: numbered row (list of 3-5; T-shirts in the Laundromat, `ROW_LOOK`, smaller the more there are: `SHIRT_SCALE`) > scale > gauge > thermometer > globe. Never in a
   mystery, fake-out, at the Desk, Face to face or Together. Better none: denials, myths, sarcasm, questions, changes ("20 % more") don't count.
   It rides the explainer path (`move_frames`: only on its word, in its own clip), beside her, never in front; its lines are filmed
   `wide`, nearer; she turns and points to it (`blender_cast.act_spot`), and it goes before a line with another amount (`says_other`). The big words keep off it (timing.json `act_box`); `act` false there = its word never came (`review.act_issues`).
@@ -361,8 +362,10 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
 - Stats: `stats.py`; `learn.py` nudges auto-made choices, never hand-made ones.
-- TikTok: uploads <= 64 MB are ONE chunk, drafts take no caption, 5 pending a day, sandbox only until approved. YouTube: upload quota
-  per Pacific day (`quota`), a cover needs a verified channel.
+- TikTok: uploads <= 64 MB are ONE chunk, drafts take no caption, 5 pending a day. Direct posts: `tiktok.direct` (off) asks for
+  `video.publish`; `ttpost.direct_problem` wants choices, consent, account and the exact file, `creator_problem` asks TikTok again at post time, one
+  waiting per video (`schedule.no_second_direct`). Never pre-tick or pre-choose anything in that box (TikTok's rules).
+- YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
 - Postiz (`postiz.draft`): Discord drafts get a Zipline link (`discord_link`). Wikipedia and Meta limit bursts: keep the gaps (`GAP`).
 - **No spoilers** in titles and post texts: the AI sees only the opening (`split_ending`; titles: the rest as SECRET), `no_spoilers` drops what tells it.
 
@@ -461,7 +464,7 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 
 ## Status and open items
 - Posting to Instagram, Facebook, YouTube and TikTok has run live in production; learning (`learn.on`) is switched off there.
-- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM (all built and
+- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a TikTok direct post (all built and
   tested in dev only), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
