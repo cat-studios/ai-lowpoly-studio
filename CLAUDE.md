@@ -326,6 +326,8 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - A new gesture must read in silhouette from the front, be picked from rendered variants at 540×960 and pass `clipcheck.py` (put
   `idle` first: a run starts from the T-pose). Motion towards the lens doesn't show; two hands at chest / face read as crossed.
 - Her rig HAS finger bones (`HAND_SHAPES`; older notes saying no are wrong). The elbow only bends forward.
+- Her hands stay off her eyes and glasses: `scared` = fists under the chin, `think` = hand on the chin (`hand_to_chin`), other forearm across her
+  tummy, no talking hand in `think` / `kneel`, seated too (`test_eyes_free.py`).
 - `idle` = `a_stand`: everyone bounces, she sways on her happy lines, smaller in close-ups and calm kinds. Plain `a_idle`: seated,
   in the air, sad / scared / angry, macro / selfie, `SERIOUS`, big events.
 - Lip sync: size from loudness (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`).

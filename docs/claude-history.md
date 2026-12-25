@@ -5225,3 +5225,11 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Before TikTok's audit: private account, "Only me". Their guidelines turn down tools for one's own accounts, so the audit may say no.
 - Known: a draft and a direct post of one video can both wait; an old failed direct item switched on again isn't stopped; a keyword video without its
   `_nokw` copy goes out with its end card, no warning.
+
+## Hands off her eyes (2026-12-25, `test_eyes_free.py`; seen in 540x960 stills, not in a moving video)
+- "scared" hid her eyes in most frames of close views: now fists under the chin. "think": hand on the chin, no talking hand on top; "kneel" too.
+  Imported people get it lower (`blender_cast`).
+- Review: the other arm in `a_think` had no turn, so its forearm pointed at the lens: in a selfie it hid a third of her eyes in every frame. Now it
+  lies across her tummy (picked from 5 variants): at most 1.7 % in one frame, 0 % from below.
+- Left: giggle, yawn, facepalm, peekaboo touch the face on purpose; the made animation `curls` crosses its wrists under her chin; "kneel" doesn't
+  read clearly as hands together; "think" brushes its forearms in 1 of 36 frames on the way in.
