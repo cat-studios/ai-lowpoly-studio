@@ -268,6 +268,21 @@ class Drafts(Base):
         got = ttpost.drafts()[1]
         self.assertEqual((got["caption"], got["done"], ttpost.noted("v", ttpost.posted("v"))["caption"]), ("again", False, "again"))
 
+    def test_write_one_never_brings_back_an_emptied_caption(self):
+        S.write_json(ttpost.STORE, {"v": self.db["v"][:2]})
+        for mine, want in ((None, "hi"), ("mine", "mine"), ("", "AI"), ("  ", "AI")):
+            if mine is not None:
+                ttpost.edit_draft("v", 2.5, {"caption": mine})
+            with mock.patch.object(ttpost, "caption", return_value={"caption": "AI", "title": ""}):
+                self.assertEqual(self.prepared()["caption"], want)
+
+    def prepared(self):
+        h = mock.Mock()
+        h.body_json.return_value = {"video": "v"}
+        with mock.patch.object(videos_web, "igpost_probe", return_value={"seconds": 30.0, "width": 1080, "height": 1920}):
+            videos_web.handle(h, "POST", ["tiktok", "prepare"])
+        return h.send_json.call_args[0][0]
+
     def test_two_changes_at_once_both_stay(self):
         import threading
         for i in range(20):

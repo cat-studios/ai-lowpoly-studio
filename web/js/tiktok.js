@@ -4,9 +4,11 @@ async function pageTiktok() {
   drawTiktok((await api("GET", "/api/tiktok/drafts")).drafts);
 }
 PAGES.tiktok = pageTiktok;
+let TD_ALL = null;             // the list last drawn
 let TD_MOVED = 0;              // when the rows last moved up: a double tap must not tick the next draft
 
 function drawTiktok(all) {
+  TD_ALL = all;
   const waiting = all.filter((d) => !d.done), done = all.filter((d) => d.done);
   const row = (d) => `<div class="panel td-row" data-td="${esc(d.video)}">
     ${d.thumb ? `<img src="${esc(d.thumb)}" alt="" loading="lazy">` : ""}
@@ -36,7 +38,7 @@ function drawTiktok(all) {
     $("[data-tdwrite]", el).onclick = guard((e) => busy(e.currentTarget, "Writing…", async () => {
       const r = await api("POST", "/api/tiktok/prepare", { video: d.video });
       if (!r.caption) throw new Error(r.caption_error || "Couldn't write a caption");
-      if (d.caption.trim()) return;                        // (typed meanwhile: yours stays)
+      if (all !== TD_ALL || d.caption.trim()) return;      // (typed meanwhile, or the page opened anew: yours stays)
       await save({ caption: r.caption });
       if (text.isConnected) text.value = r.caption; else if (pageOpen("tiktok")) redraw();
     }));
