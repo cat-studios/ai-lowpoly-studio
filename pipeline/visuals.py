@@ -152,6 +152,23 @@ def spoken_numbers(text):
     return {n for n, _, _ in _numbers(str(text or "").lower())}
 
 
+def _counted(text):
+    """The numbers of somebody counting out loud ("One... two... three", "3, 2, 1"): three or more in a row, one apart."""
+    text = str(text or "").lower()
+    out, run, step, end = set(), [], 0, 0
+    for n, a, b in _numbers(text):
+        near = bool(run) and not re.search(r"[^\W_]", text[end:a])
+        by = n - run[-1] if near else 0
+        if near and abs(by) == 1 and step in (0, by):
+            run, step = run + [n], by
+        else:
+            run, step = ([run[-1], n], by) if near and abs(by) == 1 else ([n], 0)
+        end = b
+        if len(run) > 2:
+            out |= set(run)
+    return out
+
+
 def _parts(text):
     """The words in a text, lower case, without punctuation: "Heart-shaped" -> heart, shaped; "4,003" -> 4003."""
     text = re.sub(r"(?<=\d),(?=\d{3})", "", str(text or "").lower().replace("’", "'"))
@@ -287,7 +304,7 @@ def clean(visual, line):
         out["text"] = " ".join(text.split())
     elif kind == "number":
         out["value"] = _number(visual.get("value"), spoken_numbers(line))
-        if out["value"] is None:
+        if out["value"] is None or out["value"] in _counted(line):    # "One... two... three... tap": a big "1" says nothing
             return None
         import act                                    # "Number 2: ... Always one": only the entry's own number, never the 1
         entry = act.ENTRY_RX.match(line)
