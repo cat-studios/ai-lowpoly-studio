@@ -537,6 +537,12 @@ class Staged(unittest.TestCase):
         s = staged(TOP5, "stage", "Top 5 fastest animals", "list", again={"set": "r_laundromat"})["shots"]
         self.assertEqual({x["camera"] for x in s if x.get("act")}, {"wide"})
 
+    def test_the_shirts_go_with_their_last_line(self):    # (a view of her alone cut the third one off)
+        for set_id, want in (("r_laundromat", (1, 0.01)), ("r_kitchen", (2, None))):
+            s = staged(TOP5 + "\nI know.\nI heard.\nBye now.", "on_location", "Top 5 fastest animals", "list", again={"set": set_id})["shots"]
+            last = max(k for k, x in enumerate(s) if x.get("act"))
+            self.assertEqual([(k - last, e.get("duration")) for k, x in enumerate(s) for e in x.get("events") or [] if e["do"] == "vanish"], [want], set_id)
+
     def test_it_goes_two_lines_later(self):
         res = staged("Hm.\n80% of people snore.\nI know.\nI heard.\nBye now.", "stage")
         self.assertEqual([(k, e["do"]) for k, x in enumerate(res["shots"]) for e in x.get("events") or []], [(1, "appear"), (3, "vanish")])

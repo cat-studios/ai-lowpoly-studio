@@ -523,10 +523,15 @@ def stand(ep, who):
     """At render, for a prop whose lines moved in the editor: a place beside her (its coming has no "to" then), the row's
     look of the place it is in now, and gone before another amount (the page sets its going by the clips alone)."""
     info, shots = ep["cast"][who], ep["shots"]
+    if info["act"] == "number_row":
+        look = ROW_LOOK.get(next((s.get("set") for s in ep["shots"] if s.get("act")), None) or ep.get("set"))
+        info.pop("row", None)
+        if look:
+            info["row"] = look
     last = max((k for k, s in enumerate(shots) if s.get("act")), default=len(shots))
     for k in range(last + 1, len(shots)):
         if (shots[k].get("set") or ep.get("set")) == (shots[last].get("set") or ep.get("set")) \
-                and _other(shots, info["act"], shots[last]["act"]["state"], k):
+                and (info.get("row") or _other(shots, info["act"], shots[last]["act"]["state"], k)):      # (row: see put_on)
             for s in shots[k:]:
                 if s.get("events"):
                     s["events"] = [e for e in s["events"] if e.get("who") != who]
@@ -534,11 +539,6 @@ def stand(ep, who):
             break
         if any(e.get("who") == who and e.get("do") == "vanish" for e in shots[k].get("events") or []):
             break
-    if info["act"] == "number_row":
-        look = ROW_LOOK.get(next((s.get("set") for s in ep["shots"] if s.get("act")), None) or ep.get("set"))
-        info.pop("row", None)
-        if look:
-            info["row"] = look
     for k, s in enumerate(ep["shots"]):
         for e in s.get("events") or []:
             if e.get("who") == who and e.get("do") == "appear" and not e.get("to"):
@@ -610,7 +610,8 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     to = beside(shots, first, set_id, start, prop, found.get("count"), found.get("row"))
     shots[first].setdefault("events", []).append({"who": who, "do": "appear", "to": to})
     place = lambda s: s.get("set") or set_id         # noqa: E731
-    other = lambda k: _other(shots, prop, states[-1][1], k)      # noqa: E731
+    # shirts go with their last line: they hang so far to the side that a view of her alone cuts them off
+    other = lambda k: found.get("row") or _other(shots, prop, states[-1][1], k)      # noqa: E731
     off = next((k for k in range(last + 1, len(shots)) if k > last + GONE_AFTER - 1 or place(shots[k]) != place(shots[last]) or other(k)
                 or shots[k].get("visual") or _busy(shots[k:k + 1], cast)[0][1]), len(shots))
     if off < len(shots) and place(shots[off]) == place(shots[last]):      # (another place: it isn't there anyway)
