@@ -71,6 +71,23 @@ def remember_postiz(key, created, platforms):
     save(db)
 
 
+def _yt_id(e):
+    """A stored YouTube entry's video id: its own, else the one in its link (known from Postiz)."""
+    m = re.search(r"(?:v=|shorts/|youtu\.be/)([\w-]{11})", str((e or {}).get("url") or ""))
+    return str((e or {}).get("id") or (m.group(1) if m else ""))
+
+
+def _fb_id(e):
+    """The same for Facebook."""
+    m = re.search(r"/(?:reel|videos)/(\d+)", str((e or {}).get("url") or ""))
+    return str((e or {}).get("id") or (m.group(1) if m else ""))
+
+
+def _same(old, id_of, new):
+    """The stored entry for post `new`: posted again = the old post's numbers go."""
+    return {**((old or {}) if id_of(old) in ("", new) else {}), "id": new}
+
+
 def update(key, data):
     """The Stats page / Cover popup: posted cover, a link to an Instagram post, or numbers typed in by hand."""
     db = load()
@@ -85,9 +102,9 @@ def update(key, data):
         if post:
             v.update({k: post.get(k) for k in NUMBERS if post.get(k) is not None}, permalink=post.get("permalink"))
     if data.get("yt_id"):                    # uploaded to YouTube from the studio (ytpost.py): fetch_youtube links it
-        v["yt"] = {**(v.get("yt") or {}), "id": str(data["yt_id"]), "via": "studio"}
+        v["yt"] = {**_same(v.get("yt"), _yt_id, str(data["yt_id"])), "via": "studio"}
     if data.get("fb_id"):                    # posted to the Facebook Page from the studio (fbpost.py)
-        v["fb"] = {**(v.get("fb") or {}), "id": str(data["fb_id"]), "via": "studio"}
+        v["fb"] = {**_same(v.get("fb"), _fb_id, str(data["fb_id"])), "via": "studio"}
     for k in NUMBERS:
         if k in data and str(data[k]).strip() != "":
             v[k] = int(float(data[k]))
@@ -139,7 +156,7 @@ def fetch(log=print):
         body = exc.read().decode("utf-8", "replace")[:300].replace(token, "***")
         raise SystemExit(f"Instagram said no ({exc.code}): {body}")
     listed = media.get("data") or []
-    seen = set()
+    seen, broke = set(), False
     while len(listed) < IG_MAX and (media.get("paging") or {}).get("next"):
         after = (media["paging"].get("cursors") or {}).get("after")
         if not after or after in seen:
@@ -149,6 +166,7 @@ def fetch(log=print):
             media = _get(f"{uid}/media", token, limit=50, fields=fields, after=after)
         except Exception as exc:                     # the newest ones still get their numbers
             log(f"  Instagram: couldn't list the older posts ({_why(exc, token)})")
+            broke = True
             break
         listed += media.get("data") or []
     posts, no_insights = [], ""
@@ -187,6 +205,8 @@ def fetch(log=print):
     by_link = {v["permalink"]: k for k, v in db["videos"].items() if v.get("permalink") and not v.get("ig_id")}    # (known from Postiz)
     known = lambda p: linked.get(p["id"]) or by_link.get(p.get("permalink"))      # noqa: E731
     taken, n = {known(p) for p in posts}, 0
+    if broke:                                        # a known post may be among those not listed
+        taken |= set(linked.values()) | set(by_link.values())
     for p in posts:                                  # newest first: an older post with the same title takes nothing over
         key = known(p) or match(p, titles)
         if not key or not known(p) and key in taken:
@@ -306,12 +326,7 @@ def fetch_youtube(log=print):
     now = time.time()
     titles = _video_titles()
     db = load()
-    linked = {}
-    for k, v in db["videos"].items():
-        yt = v.get("yt") or {}
-        m = re.search(r"(?:v=|shorts/|youtu\.be/)([\w-]{11})", str(yt.get("url") or ""))      # (known from Postiz: only its link)
-        if yt.get("id") or m:
-            linked[yt.get("id") or m.group(1)] = k
+    linked = {_yt_id(v.get("yt")): k for k, v in db["videos"].items() if _yt_id(v.get("yt"))}
     taken, n = {linked.get(v["id"]) for v in videos}, 0
     for v in videos:                                 # newest first (as Instagram)
         key = linked.get(v["id"]) or match({"caption": v["title"]}, titles)
@@ -367,12 +382,6 @@ def fb_numbers(insights, fields):
     return {k: v for k, v in out.items() if v is not None}
 
 
-def _fb_id(e):
-    """A stored Facebook entry's video id: its own, else the one in its link (known from Postiz)."""
-    m = re.search(r"/(?:reel|videos)/(\d+)", str((e or {}).get("url") or ""))
-    return str((e or {}).get("id") or (m.group(1) if m else ""))
-
-
 def _fb_configured():
     try:
         import fbpost
@@ -406,7 +415,7 @@ def fetch_facebook(log=print):
             if not no_insights:
                 ins = fbpost.call("GET", f"{vid}/video_insights", pt).get("data") or []
         except fbpost.FbError as exc:
-            if "permission" in str(exc).lower():     # the same for every Reel: say it once, in plain words
+            if "permission" in str(exc).lower() and "does not support" not in str(exc):     # (that one is about one Reel) the same for every Reel: say it once, in plain words
                 no_insights = True
                 log("  Facebook won't give views / reach: the token lacks read_insights (or pages_manage_engagement). "
                     "Make a new token with both ticked (Settings -> 📘 Facebook) - likes and comments still come.")
@@ -420,7 +429,7 @@ def fetch_facebook(log=print):
     db = load()                                      # asking took a while: on top of what's there now
     for key, new in got.items():
         v = db["videos"].setdefault(key, {})
-        v["fb"] = {**((v.get("fb") or {}) if _fb_id(v.get("fb")) in ("", new["id"]) else {}), **new}      # (another post: its own numbers)
+        v["fb"] = {**_same(v.get("fb"), _fb_id, new["id"]), **new}
     db["fb_fetched"] = time.time()
     save(db)
     log(f"Facebook: numbers for {len(got)} Reel(s) on {name}")

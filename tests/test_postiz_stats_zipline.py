@@ -74,7 +74,9 @@ class Direct(unittest.TestCase):
         return ST.load()["videos"], said
 
     def test_facebook_reels_known_by_their_link(self):
-        ST.save({"videos": {"cat": {"fb": {"url": "https://www.facebook.com/reel/123", "views": 7}}, "cloud": {"fb": {"id": "OLD", "views": 5000}}}, "posts": []})
+        ST.save({"videos": {"cat": {"fb": {"url": "https://www.facebook.com/reel/123", "views": 7}}, "cloud": {"fb": {"url": "https://www.facebook.com/reel/111", "views": 5000}, "yt": {"id": "oldoldold_1", "avg_view_pct": 70}}}, "posts": []})
+        ST.update("cloud", {"fb_id": "S", "yt_id": "newnewnew_1"})       # as fbpost / ytpost after posting
+        self.assertNotIn("avg_view_pct", ST.load()["videos"]["cloud"]["yt"])
         v, _ = self.facebook(lambda method, path, token, **k: {"data": [{"name": "blue_reels_play_count", "values": [{"value": 40}]}]} if path == "123/video_insights" else {})
         self.assertEqual((v["cat"]["fb"]["views"], v["cat"]["fb"]["id"]), (40, "123"))
         self.assertEqual((v["cloud"]["fb"]["id"], v["cloud"]["fb"].get("views")), ("S", None))      # posted again: not the old post's views
@@ -110,6 +112,31 @@ class Direct(unittest.TestCase):
         ST.update("cloud", {"ig_id": ""})
         with mock.patch.object(ST, "_get", side_effect=lambda path, *a, **k: {"data": [{"id": "x", "caption": "other", "permalink": "p"}]} if "media" in path else {"data": []}):
             self.assertEqual(ST.fetch(log=lambda *a: None), 0)
+
+    def test_one_odd_reel_does_not_stop_the_others(self):
+        ST.save({"videos": {"cat": {"fb": {"url": "https://www.facebook.com/reel/123"}}}, "posts": []})
+
+        def call(method, path, token, **k):
+            if path == "S/video_insights":
+                raise fbpost.FbError("cannot be loaded due to missing permissions, or does not support this operation")
+            return {"data": [{"name": "blue_reels_play_count", "values": [{"value": 70}]}]} if path.endswith("insights") else {}
+        v, _ = self.facebook(call)
+        self.assertEqual(v["cat"]["fb"]["views"], 70)
+
+    def test_a_broken_listing_takes_no_known_link_over(self):
+        for link in ({"ig_id": "L"}, {"permalink": "l"}):
+            ST.save({"videos": {"cloud": {**link, "views": 900}}, "posts": []})
+
+            def get(path, *a, **k):
+                if path.endswith("/insights"):
+                    return {"data": []}
+                if k.get("after"):
+                    raise OSError("timed out")
+                return {"data": [{"id": "N", "caption": "How heavy is a cloud?", "permalink": "n"}], "paging": {"next": "u", "cursors": {"after": "x"}}}
+            with mock.patch.object(ST, "_get", side_effect=get):
+                ST.fetch(log=lambda *a: None)
+            v = ST.load()["videos"]["cloud"]
+            self.assertEqual((v["views"], v.get("ig_id")), (900, link.get("ig_id")))
 
     def test_paging_always_ends(self):
         for paging in ({"next": "u"}, {"next": "u", "cursors": {"after": "same"}}):
