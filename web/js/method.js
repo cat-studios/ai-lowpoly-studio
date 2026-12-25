@@ -286,6 +286,7 @@ function methodPanel(o) {
       const got = r.shots[0];
       o.undoPoint();
       if (s.act) { delete s.act; delete s.show; }
+      if ("camera" in got && got.camera !== s.camera) delete s.zoom;       // (as videos.js shotChange)
       for (const k of ["job", "job_mine", "job_cam", "camera"]) if (k in got) s[k] = got[k]; else if (k !== "camera") delete s[k];
       if (!got.visual) delete s.visual;
       else if (!s.visual) s.visual = got.visual;     // (one you have stays as it is, a drawing on its way too)

@@ -5191,3 +5191,5 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - `scare_end` had worked, but "closeup" and "dramatic" (after a close-up) both show her from the waist up. Now closeup at `SCARE_ZOOM`, standing still
   (shiver's hand came into the picture). `blender_build.zoomed`: a head camera keeps its height when it comes nearer.
 - Left as it is, because every kind uses it: the "scared" pose itself, and her talking hands lifting an arm that "think" and "kneel" already hold up.
+- Review: a shot's `zoom` goes when its camera is changed (editor, Method box, the check's redo); `only_full_screen` also knows mills, manors, chapels...
+  (`MORE_BUILDINGS`) and takes a building's `[show:]` off the shots.

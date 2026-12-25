@@ -1307,6 +1307,20 @@ class QuietAndDark(unittest.TestCase):
         method.only_full_screen(shots, cast, lambda *a: None)
         self.assertEqual([e["who"] for e in shots[0]["events"]], ["doll_house", "house_key", "box"])
         self.assertNotIn("old_house", cast)                                     # (it would stand there from the first frame)
+        names = ("mill", "old_manor", "chapel", "house_of_cards", "sand_castle", "coffee_mill")
+        shots = [{"line": "Hi.", "events": [{"who": w, **on} for w in names]}]
+        method.only_full_screen(shots, {w: {"type": "thing"} for w in names}, lambda *a: None)
+        self.assertEqual([e["who"] for e in shots[0]["events"]], list(names[3:]))
+        res, _ = direct("They say it hums.\n[show: barn] This is the barn, they say.\nIt was empty.", "The haunted barn", "on_location")
+        self.assertNotIn("barn", res["cast"])
+        self.assertFalse(any(s.get("show") for s in res["shots"]))              # (its shots waited for a thing that never came)
+        self.assertEqual(res["shots"][-1]["camera"], "closeup")                 # (nor could the scare come close)
+
+    def test_a_zoom_goes_with_its_camera(self):
+        root = Path(__file__).resolve().parent.parent
+        for file, after in (("web/js/videos.js", 'if (k === "camera") delete s.zoom'), ("web/js/method.js", "got.camera !== s.camera) delete s.zoom"),
+                            ("pipeline/run_episode.py", 'ep["shots"][k].pop("zoom", None)')):
+            self.assertIn(after, (root / file).read_text(encoding="utf-8"), file)
 
     def test_only_a_mystery(self):
         res, _ = direct("\n".join(self.NOTE), "My lazy cat", "on_location")

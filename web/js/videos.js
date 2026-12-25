@@ -925,6 +925,7 @@ async function editorPage(id, root, preset) {
     else if (k === "line") { if (v) s.line = v; else delete s.line; }
     else if (v === "") delete s[k];
     else s[k] = v;
+    if (k === "camera") delete s.zoom;               // (it belonged to the camera before: a wide view at a scare's zoom isn't wide)
     if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
     if (k === "set") walkFix(s);
   };
