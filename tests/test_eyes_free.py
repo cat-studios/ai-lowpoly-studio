@@ -1,0 +1,47 @@
+"""Her hands never cover her eyes and glasses (2026-12-25): scared, and no talking hand while she thinks or kneels.
+python -m unittest discover tests"""
+import math
+import random
+import unittest
+
+from test_desk_seat import V, animlib, blender
+
+NS = blender({"a_think", "a_kneel", "a_scared", "a_idle", "secondary", "seated", "_arm_to", "default_pose", "bend", "wob",
+              "mouth_at", "beat_at", "stress_beats", "STRESS_SKIP", "_STRESS", "KNEEL_TURN", "KNEEL_DROP", "SEAT_ARMS",
+              "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE"},
+             lerp=lambda a, b, u: a + (b - a) * u, smooth=lambda u: u, random=random, blinking=lambda tg: 0.0, FPS=30,
+             env=lambda *a: 1.0, hip_height=lambda: 0.8, Vector=lambda xyz=(0, 0, 0): V(xyz))
+ARMS = [c + s for c in ("arm", "raise", "rot", "elbow") for s in "LR"]
+
+
+def arms(anim, talk_t, sit=False):
+    """Her arms 1 s into the animation, talk_t s into her line (None = silent)."""
+    seg = {"anim": anim, "a": {"_seat": 0.53}, "p0": V((0, 0, 0)), "f0": 1}
+    p = NS["default_pose"]()
+    NS["a_" + anim](p, 1.0, 3.0, seg)
+    if sit:
+        NS["seated"](p, 1.0, 3.0, seg, 0.8)
+    NS["secondary"](p, 3.0, talk_t)
+    return [round(p[c], 6) for c in ARMS]
+
+
+class EyesFree(unittest.TestCase):
+    def test_no_talking_hand_comes_up(self):
+        for anim, sit in (("think", False), ("think", True), ("kneel", False), ("scared", False), ("scared", True)):
+            for t in (0.2, 0.9, 1.7, 2.6):
+                self.assertEqual(arms(anim, t, sit), arms(anim, None, sit), (anim, sit, t))
+
+    def test_the_hands_stay_under_her_eyes(self):
+        # her wrist over her shoulder, upper arm and forearm 0.24 m each: 6 cm at most now, 13-14 cm in the poses that hid her eyes
+        for anim in ("think", "scared", "kneel"):
+            a = dict(zip(ARMS, arms(anim, 0.9)))
+            for s in "LR":
+                up, el = -a["arm" + s], a["elbow" + s] + 0.25
+                self.assertLess(-0.24 * math.cos(up) - 0.24 * math.cos(up + el), 0.1, (anim, s))
+
+    def test_standing_calmly_she_still_talks_with_her_hands(self):
+        self.assertNotEqual(arms("idle", 0.9), arms("idle", None))
+
+
+if __name__ == "__main__":
+    unittest.main()

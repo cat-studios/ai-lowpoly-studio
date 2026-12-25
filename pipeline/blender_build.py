@@ -487,7 +487,7 @@ HAND_SHAPES = {
     # a capital L: the thumb straight and swung out square to the index ("Spread": its first bone, in the palm's plane)
     "ell":   {"Thumb": 0.0, "Index": 0.0, "Middle": 1.4, "Ring": 1.4, "Little": 1.4, "Spread": 0.85},
 }
-FIST_ANIMS = {"angry", "fist_pump", "tantrum", "boxing", "shake_fist", "superhero", "karate_chop"}
+FIST_ANIMS = {"angry", "scared", "fist_pump", "tantrum", "boxing", "shake_fist", "superhero", "karate_chop"}
 GRIP_ANIMS = {"air_drums", "golf", "kayak", "climb", "tug", "hammer", "fishing", "drive", "ride_horse",
               "lift_weights", "dig", "tennis", "pom_poms", "jump_rope", "lasso", "brush_teeth", "stir", "sweep",
               "air_violin", "air_guitar", "bow_arrow", "throw", "wipe", "surf"}
@@ -1579,9 +1579,10 @@ def a_angry(p, t, T, seg):
 
 def a_think(p, t, T, seg):
     e = env(t, T, seg, 0.3)
-    p["armR"] = -1.15 * e
-    p["elbowR"] = 2.1 * bend(e)          # hand to chin
-    p["raiseR"] = lerp(0.16, 0.22, e)
+    arm_, raise_, rot, elbow = animlib.ARM["hand_to_chin"]
+    p["armR"], p["rotR"] = arm_ * e, rot * e
+    p["elbowR"] = elbow * bend(e)
+    p["raiseR"] = lerp(0.16, raise_, e)
     p["armL"] = -0.55 * e          # other arm across the body, holding the elbow
     p["elbowL"] = 1.2 * bend(e)
     p["raiseL"] = lerp(0.16, 0.05, e)
@@ -1590,8 +1591,7 @@ def a_think(p, t, T, seg):
     p["turn"] += 0.2 * e
     p["shift"] += 0.02 * e
     p["earR"] = -0.2 * e
-    p["eye"] = [1.0, 0.85]
-    p["calm"] = True
+    p["eye"] = [1.0, 0.85]             # (not calm: her talking hand would come up past the other one, over her eyes)
 
 
 def a_laugh(p, t, T, seg):
@@ -1858,8 +1858,7 @@ def a_kneel(p, t, T, seg):
     p["armL"] = p["armR"] = -0.55 * e
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.1, e)
     p["elbowL"] = p["elbowR"] = 1.1 * e
-    p["tail_lift"] = -0.7 * e
-    p["calm"] = True
+    p["tail_lift"] = -0.7 * e              # (not calm: a talking hand would come up before her bowed face)
 
 
 KNEEL_TURN = 0.6
@@ -1946,7 +1945,7 @@ def seated(p, t, T, seg, hip):
         p["turn"] += look * smooth(min(1.0, t / 0.35))
         p["twist"] += 0.25 * look * smooth(min(1.0, t / 0.35))
     p["tail_lift"] = -0.6
-    p["calm"] = True
+    p["calm"] = seg["anim"] not in ("think", "scared")    # (a talking hand would come up over her eyes)
 
 
 # her arm seen from the side (measured on her model at Desk Corner, 2026-12-19): shoulder to elbow to wrist ARM_LEN each,
@@ -2154,12 +2153,13 @@ def a_scared(p, t, T, seg):
     p["shift"] += 0.012 * math.sin(t * 55) * e                       # trembling
     p["earL"] = p["earR"] = 1.0 * e
     p["tail_lift"] = -0.6 * e
-    p["raiseL"] = p["raiseR"] = lerp(0.16, 0.3, e)
-    p["armL"] = p["armR"] = -1.2 * e
-    p["elbowL"] = p["elbowR"] = 1.4 * bend(e)     # hands up to face
+    # both fists tucked under her chin, side by side: before her face they hid her eyes and glasses
+    p["raiseL"] = p["raiseR"] = lerp(0.16, 0.35, e)
+    p["armL"] = p["armR"] = -0.75 * e
+    p["rotL"] = p["rotR"] = -0.25 * e
+    p["elbowL"] = p["elbowR"] = 2.0 * bend(e)
     p["bob"] -= 0.1 * e
-    p["lean"] += 0.1 * e
-    p["nod"] += 0.1 * e
+    p["lean"] += 0.12 * e
 
 
 def a_blow_kiss(p, t, T, seg):
