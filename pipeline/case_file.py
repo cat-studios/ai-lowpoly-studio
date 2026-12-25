@@ -167,7 +167,8 @@ def next_no(path=None, folder=None):
 MYSTERY_RX = re.compile(r"(?i)\b(?:haunt(?:ed|ing|s)?|ghosts?|creepy|creeps|horror|scary|spooky|cursed?|eerie|chilling|"
                         r"unsettling|paranormal|supernatural|unexplained|strange (?:noises?|sounds?|knocks?|knocking)|"
                         r"who keeps|something under|under (?:the |my )?bed)\b")
-WEAK_RX = re.compile(r"(?i)\b(?:vanish(?:ed|es|ing)?|disappear(?:ed|ing|s|ance)?|myster\w*)\b")
+WEAK_RX = re.compile(r"(?i)\b(?:vanish(?:ed|es|ing)?|disappear(?:ed|ing|s|ance)?|myster\w*|"
+                     r"horrif\w*|terrif(?!ic)\w*|doppelg[aä]nger\w*)\b")      # ("terrific" is praise)
 # (not a question to the viewer: "Did you know ...?", "Can we talk about ...?", "Can someone explain ...?")
 CLAIM_RX = re.compile(r"(?i)^\s*(?!(?:do|did) you (?:even |really |still )?(?:know|want|remember|notice)\b|can we talk\b|"
                       r"can (?:you|some(?:one|body)|any(?:one|body)) (?:please )?(?:guess|explain|keep a secret)\b)"

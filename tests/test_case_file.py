@@ -567,6 +567,13 @@ class Choosing(unittest.TestCase):
         self.assertEqual(case_file.kind_of("The vanishing hiker", "", "story", "on_location", "r/nosleep"), "mystery")
         self.assertEqual(case_file.kind_of("The vanishing hiker", "", "story", "on_location", was="mystery"), "mystery")
 
+    def test_horrified_terrified_and_doubles_only_from_a_horror_subreddit(self):
+        for t in ("What I saw horrified me", "A horrific smell", "The terrifying neighbour", "It terrified my cat", "My doppelganger waved", "Two Doppelgängers"):
+            self.assertIsNone(case_file.kind_of(t, "", "story", "on_location"), t)
+            self.assertEqual(case_file.kind_of(t, "", "story", "on_location", "r/nosleep"), "mystery", t)
+        for t in ("A terrific day", "It went terrifically"):
+            self.assertIsNone(case_file.kind_of(t, "", "story", "on_location", "r/nosleep"), t)
+
     def test_title_case_titles_are_no_names(self):
         for t in ("The Haunting of the Old Mill", "The Ghost in the Attic Window", "Who Keeps Knocking at the Door?",
                   "Something Under the Bed Moves"):
