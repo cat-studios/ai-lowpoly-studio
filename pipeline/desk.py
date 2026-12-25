@@ -95,15 +95,19 @@ def _caps(text):
     return mid, caps, low
 
 
+def full_name(line):
+    """Two capitalised words in a row, not just a sentence's first word before a name-like one ("The Moon")."""
+    return any(not (m.start() == 0 and m[1].lower() in STARTERS) for m in PAIR.finditer(_said(line)))
+
+
 def names_person(line, title="", text="", script=""):
     """Does a line name a person? Two capitalised words in a row (not just a sentence's first word before a name-like
     one: "The Moon"), a word of the source's title when that title is a name ("Ada Lovelace"), a capitalised word inside a
     sentence (not after "the"), or a sentence's first word (after "So", "And"...) that the source or the script has inside
     a sentence, or the source only capitalised ("Beyonce dumped him"). A false hit only makes that line calm."""
     said = _said(line)
-    for m in PAIR.finditer(said):
-        if not (m.start() == 0 and m[1].lower() in STARTERS):
-            return True
+    if full_name(line):
+        return True
     name = [w for w, _ in PAIR.findall(str(title or ""))] + [w for _, w in PAIR.findall(str(title or ""))]
     if name and PAIR.fullmatch(" ".join(str(title).split()[:2])) and any(re.search(rf"\b{re.escape(w)}\b", said) for w in name):
         return True

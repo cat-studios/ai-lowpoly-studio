@@ -1293,7 +1293,8 @@ def drop_repeats(lines, claim=False, own=()):
     """A line saying what an earlier one said goes (the check's new line repeated its neighbour - "He taps his paw..."
     x2; a rituals video ended on four lines of "Pip, which tiny ritual would you try?", 2026-12-10): 60 % of its words
     already in one earlier line. The last line may echo the first (the loop ending), a claim's question (claim) any of them.
-    own: the examples it was shown (examples.best) - a line copied from one goes too, never the last line."""
+    own: the examples it was shown (examples.best) - a line of 4+ words copied from one goes too, never the first (a kind's
+    set opening) or the last."""
     import method
 
     def words(ln):
@@ -1303,7 +1304,7 @@ def drop_repeats(lines, claim=False, own=()):
     for i, ln in enumerate(lines):
         ws = words(ln)
         last = i == len(lines) - 1
-        if ws and not (claim and last and method.YES_NO.search(ln)) and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets + shown)):
+        if ws and not (claim and last and method.YES_NO.search(ln)) and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets + (shown if i and len(ws) > 3 else []))):
             continue
         kept.append(ln)
         sets.append(ws)

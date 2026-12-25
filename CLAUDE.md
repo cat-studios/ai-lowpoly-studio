@@ -71,7 +71,7 @@ developer map: what is true **today**, by topic.
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
 - Commands as PowerShell. Use sub agents, a second one checks.
 
-Reference videos (the style target): fast cuts, short captions, title card, eye close-ups, one street with changing daylight.
+Reference videos (the style target): fast cuts, short captions, title card, eye close-ups.
 The last big plan, `docs/superpowers/specs/2026-12-15-one-method-design.md`, is built; its plans: `docs/superpowers/done/`.
 
 ## Run it
@@ -88,7 +88,7 @@ python -m unittest discover tests                 # before every push
 - **Restart the server after editing any `.py`** (it imports pipeline modules once; script writing runs inside it. Job processes
   get new code at once). Web files are re-read: reload with `?v=N`. A 404 on a new route = not restarted.
 - Blender code without rendering: an episode copy in the scratchpad with `"_no_render": true` builds every scene, writes `timing.json` + `scene.blend`, no frames.
-- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`: at 216×384 facing is misread.
+- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`.
 
 ## Environment (Windows 11, PowerShell)
 - **Python 3.15** runs the pipeline and server: stdlib only, no pip deps (except `edge-tts`).
@@ -247,7 +247,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - **`build` = Big sentence text** (Text panel, half the auto-made; `sentence_text.py` + `transitions.py`): one switch for captions,
   sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays, wipes give
   way (`HUD_OK`). Other styles stay byte for byte the same.
-  Its words never cover a face: `blender_faces.py` measures every face into `timing.json`, `run_episode.text_boxes` adds what else
+  Its words never cover a face: `blender_faces.py` measures faces into `timing.json`, `run_episode.text_boxes` adds what else
   has its place (a new overlay too), `_place` finds the spot nearest the middle.
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
   `EXTRAS` allow (`hud_always` overrides). Switched-off ones are kept out of scripts (`off_overlays`).
@@ -363,7 +363,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
 - Stats: `stats.py`, straight from each platform, never Postiz. `learn.py`: one score over all platforms, posts from 3 days old; only a `sure` value (8+ videos, `PROOF`) is a finding on
-  the page or steers auto-made choices, never hand-made ones.
+  the page or steers idle / weekly videos (kind, hook, length: `autopick.learned_lines`; best scripts: `examples.best`), never hand-made ones.
 - TikTok: uploads <= 64 MB are ONE chunk, drafts take no caption (copied on the TikTok page), 5 pending a day. Direct posts: `tiktok.direct` (off) asks for
   `video.publish`; `ttpost.direct_problem` wants choices, consent, account and the exact file, `creator_problem` asks TikTok again at post time, one
   waiting per video (`schedule.no_second_direct`). Never pre-tick or pre-choose anything in that box (TikTok's rules).
@@ -466,8 +466,7 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 
 ## Status and open items
 - Posting to Instagram, Facebook, YouTube and TikTok has run live in production; learning (`learn.on`) is switched off there.
-- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a TikTok direct post (all built and
-  tested in dev only), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
+- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
 - **Next**: those in production, when the user asks. Open from parts 4-6: a claim Case File from a pasted source.

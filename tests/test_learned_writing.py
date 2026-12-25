@@ -208,11 +208,21 @@ class Examples(unittest.TestCase):
         self.add("made", "What if cups danced?", batch={"auto": True, "examples": ["Another"]})
         self.add("star", "What if Zorbo Blim ate soup?")
         self.add("star2", "What if soup was sad?", lines=GOOD + ["Even Zorbo Blim cried about it."])
-        self.add("weak", "What if socks voted?")
+        self.add("weak", "What if socks voted?", lines=["Socks vote now."] + GOOD)
         self.weak = {"What if socks voted?"}
         self.scored.append(({"key": "gone", "language": "en"}, 0.9))
         for seed in range(20):
             self.assertEqual(self.one(seed=seed), ["What if my frog had a bank?"])
+
+    def test_a_day_or_a_place_is_nobody(self):
+        self.add("a", "What if my frog had a bank?", lines=GOOD + ["It has been closed since Tuesday in Britain."])
+        self.assertEqual(self.one(), ["What if my frog had a bank?"])
+
+    def test_remixes_of_one_video_count_once(self):
+        for i in range(4):
+            self.add(f"r{i}", "What if my frog had a bank?")
+        self.add("same", "What if a toad had a bank?")                        # another title, the same script
+        self.assertEqual((self.best(), len(self.one())), ([], 1))
 
     def test_never_the_same_topic(self):
         self.add("a", "What if my frog had a bank?")
@@ -290,6 +300,8 @@ class Examples(unittest.TestCase):
         own, new = [{"script": "\n".join(GOOD)}], ["Clouds fell on my roof.", "He only takes flies as money.", "[sad] The roof gave up.", GOOD[4]]
         self.assertEqual(W.drop_repeats(new, own=own), [new[0], new[2], new[3]])
         self.assertEqual(W.drop_repeats(new), new)
+        for keep in ([GOOD[1], "The sky is next."], ["Hello clouds.", "He takes flies.", "The sky is next."]):      # a set opening, a short line
+            self.assertEqual(W.drop_repeats(keep, own=own), keep)
 
     def test_off_reads_nothing(self):
         with mock.patch.object(learn, "model", return_value=OFF), mock.patch.object(stats, "summary", side_effect=AssertionError("read")):

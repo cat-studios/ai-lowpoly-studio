@@ -103,7 +103,8 @@ def best(kind, title, co_names=(), idea="", off=(), url="", model="", rng=random
             got = _fitting(json.loads(files[r["key"]].read_text(encoding="utf-8-sig")), r["key"], kind, title, co_names, idea, off)
         except (SystemExit, Exception):   # its file or its co-star is gone or broken
             continue
-        fit += [got] if got else []
+        if got and not any(got[k].lower() == e[k].lower() for e in fit for k in ("title", "script")):      # (a remix counts once)
+            fit.append(got)
     for e in fit if len(fit) >= ENOUGH else []:
         key = e["title"], e["script"]
         if key not in _READ:
@@ -142,7 +143,7 @@ def _fitting(ep, key, kind, title, co_names, idea, off):
     lines = [ln for ln in script.splitlines() if ln.strip() and not KEYWORD.search(ln)
              and not llm_lines.is_hate(ln) and not llm_lines.is_explicit(ln)]
     ours = re.compile("|".join(rf"\b{re.escape(x)}\b" for x in names) or r"(?!)")          # (your co-star's name is fine)
-    if sorted(names) != sorted(co_names) or llm_writer.names_someone(ep["title"]) or any(desk.names_person(ours.sub("friend", ln)) for ln in lines):
+    if sorted(names) != sorted(co_names) or llm_writer.names_someone(ep["title"]) or any(desk.full_name(ours.sub("friend", ln)) for ln in lines):
         return None
     lines = llm_lines.limit_nya(llm_lines.tidy_writer_lines(lines, people=co_names, bare=("walk_off",))[0])
     lines = llm_lines.drop_off_overlays(llm_lines.limit_cutaways(llm_writer.drop_repeats(lines)), off)
