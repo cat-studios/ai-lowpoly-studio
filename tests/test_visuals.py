@@ -327,5 +327,20 @@ class Choose(unittest.TestCase):
         self.assertEqual(list(self.choose(shots, self.offer(20))), [13])
 
 
+class CountingOutLoud(unittest.TestCase):
+    def number(self, value, word, line):
+        return clean({"kind": "number", "word": word, "value": value, "count": True}, line)
+
+    def test_no_number_picture_for_counting(self):
+        self.assertIsNone(self.number(1, "one", "One\u2026 two\u2026 three\u2026 tap, tap, tap, nya!"))
+        self.assertIsNone(self.number(3, "3", "3, 2, 1, go!"))
+
+    def test_other_numbers_stay(self):
+        for value, word, line in ((4, "four", "But the house answered with four taps."), (2, "2", "It takes 2 or 3 days."),
+                                  (3, "three", "Three cats, two dogs and one bird live here."),
+                                  (12, "12", "One, two, three, and then 12 cats came in.")):
+            self.assertEqual(self.number(value, word, line)["value"], value, line)
+
+
 if __name__ == "__main__":
     unittest.main()
