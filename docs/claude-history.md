@@ -5182,3 +5182,12 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - `review.caption_issues`: ordinary captions over a face for 0.5 s or more = a warning, never redone by itself.
 - `LICENSE`: MIT for the code; the characters, pictures and videos stay the user's. Default writer `gemma3:12b`. `[magnify: x]` works in Story mode.
 - The repo is public: no private addresses, names or paths in tracked files.
+
+## Case 4 looked at: hands, a toy house, the ending (2026-12-25, `test_case_file.py`; seen in CPU stills only, not in a full render)
+- `clear_face` only knew the last line and held things: the opening ("scared", both hands on her eyes in 95 % of the frames) went through. Now also
+  the first line and every near view, looked at again after `apply` (a feeling's close-up comes from there); a near kneel too.
+- A house stood beside her at 0.9 m (`blender_cast.DEMO_H`, as any thing brought on). `only_full_screen`: a mystery's building is a cutaway or
+  nothing. All other kinds still show the small model.
+- `scare_end` had worked, but "closeup" and "dramatic" (after a close-up) both show her from the waist up. Now closeup at `SCARE_ZOOM`, standing still
+  (shiver's hand came into the picture). `blender_build.zoomed`: a head camera keeps its height when it comes nearer.
+- Left as it is, because every kind uses it: the "scared" pose itself, and her talking hands lifting an arm that "think" and "kneel" already hold up.
