@@ -110,6 +110,12 @@ class Clean(unittest.TestCase):
         for value in (None, True, "nan", [46], float("inf"), 10 ** 400):
             self.assertIsNone(clean({"kind": "number", "value": value, "word": "nose"}, NOSE))
 
+    def test_an_entrys_number_is_its_own(self):       # "Number 2" had a big 1 beside it
+        ok = lambda value, line: bool(clean({"kind": "number", "value": value, "word": line.split()[-1]}, line))  # noqa: E731
+        sock = "Number 2: A rogue sock. Always one, always lost."
+        self.assertEqual([ok(1, sock), ok(2, sock), ok(1, "Rule two: one sock."), ok(2, "Rule two: one sock."), ok(80, "3. 80 socks."), ok(1, "Always one.")],
+                         [False, True, False, True, False, True])
+
     def test_unit_belongs_to_its_number(self):
         for line, value, unit, want in (
                 ("5 sacks", 5, "k", None), ("1 man", 1, "m", None), ("5 men and 10 percent", 5, "%", None),

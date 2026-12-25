@@ -4517,7 +4517,7 @@ def line_hands(p, seg):
     """Which hand talks on this line, how big and on what rhythm - one choice per script line (it used to swap
     hands at every beat's cut, and every line moved the same way)."""
     v = vary(seg)
-    p.setdefault("gesture_side", "R" if v[0] < 0.5 else "L")
+    p.setdefault("gesture_side", seg.get("_hand") or ("R" if v[0] < 0.5 else "L"))
     p.setdefault("gesture_scale", 0.75 + 0.45 * v[1])
     p["gesture_ph"] = math.tau * v[2]
 
@@ -5119,6 +5119,8 @@ def way_at(way, u):
     return way[-1]
 
 
+# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
+BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
 WALK_OFF = {}         # a fake-out's walk off (blender_void.walk_acts): "home" = where she stood, "ok" = she could go
 
 
@@ -5196,6 +5198,10 @@ def build_track(who, start_pos):
         ns[-1] = max(1, ns[-1] + (round(want * FPS) - sum(ns)))    # every track gets the same frame count
         f0 = frame
         turned = False
+        prop = None                              # a prop that acts (act.py): on its lines she turns and points to it
+        if speaks and shot.get("act"):
+            import blender_cast
+            prop = blender_cast.act_to(SHOTS, si)
         for a, n in zip(acts, ns):
             anim = a.get("anim", "idle")
             if anim not in ANIMS:
@@ -5212,13 +5218,17 @@ def build_track(who, start_pos):
                 alt = 0.0
             expr = (a.get("expression") or (shot.get("expression") if speaks else None)
                     or ANIM_EXPR.get(anim, "neutral"))
-            at_xy = point_target(a.get("at"), p1) if anim == "point" and speaks else None
+            at = a.get("at") or prop
+            at_xy = point_target(at, p1) if anim == "point" and speaks else None
+            prop_xy = blender_cast.act_spot(prop, p1, blender_cast.act_r(EP["cast"][shot["show"]["who"]]), OBST, BOARD) if prop else None
+            if at_xy is not None and at is prop:
+                at_xy = prop_xy
             at_z = None
-            if at_xy is not None and isinstance(a["at"], (list, tuple)) and len(a["at"]) > 2:
-                at_z = a["at"][2]                # a place's board or screen (visuals.film)
-            elif at_xy is not None and isinstance(a["at"], (list, tuple)) and EP.get("cast"):
+            if at_xy is not None and isinstance(at, (list, tuple)) and len(at) > 2:
+                at_z = at[2]                     # a place's board or screen (visuals.film)
+            elif at_xy is not None and isinstance(at, (list, tuple)) and EP.get("cast"):
                 import blender_cast
-                at_z = blender_cast.mid_height(SHOTS, EP["cast"], si, a["at"])
+                at_z = blender_cast.mid_height(SHOTS, EP["cast"], si, at)
             on = None
             if anim == "lie_down" and speaks and a.get("on") and LIE_ON.get(a["on"], 0.45) > 0:
                 st = seat_place(a["on"], p1, only=[a["on"]])     # the set's nearest bed / sofa (stock / imported too)
@@ -5266,7 +5276,7 @@ def build_track(who, start_pos):
             for pn, q0, q1, w0, w1 in _pieces(anim, n, p0, p1, yaw, y1):
                 segs.append(dict(f0=frame, n=pn, who=who, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
                                  alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _at_z=at_z, _on=on,
-                                 _board=at_xy is not None and isinstance(a["at"], (list, tuple)) and len(a["at"]) > 2))
+                                 _prop=prop_xy, _board=at_xy is not None and isinstance(at, (list, tuple)) and len(at) > 2))
                 frame += pn
             pos, yaw = p1, y1
         if turned:
@@ -5311,6 +5321,7 @@ def carry_on(segs):
     close()
 
 
+PROP_TURN = 0.32     # she turns this much of the way to a prop that acts, as far as a_point does
 TALK_TURN = 0.65     # a speaker in a conversation turns this much of the way to who they talk to (face still seen)
 
 
@@ -5357,6 +5368,10 @@ def fix_faces(segs, who=None):
             if tgt is not None and (tgt - s["p0"]).length > 1e-3:
                 full = yaw_for((tgt.x, tgt.y), s["p0"], s["y0"])
                 s["y1"] = lerp_angle(s["y1"], full, TALK_TURN)
+        elif not s["listener"] and s.get("_prop") is not None and s["anim"] not in MOVE_ANIMS and s["anim"] != "point":
+            full = yaw_for(tuple(s["_prop"]), s["p0"], s["y1"])      # (a point turns her by itself)
+            s["_hand"] = "L" if math.sin(full - s["y1"]) > 0 else "R"      # she explains with the hand on its side
+            s["y1"] = lerp_angle(s["y1"], full, PROP_TURN)
         if s["anim"] in ("hug", "kiss") or ("_yaw" in s["a"] and s["anim"] in MOVE_ANIMS):
             s["y1"] = s["a"].get("_yaw", s["y1"]) if s["anim"] in ("hug", "kiss") else s["y1"]
         elif s["listener"] and s["anim"] in MOVE_ANIMS:
@@ -5573,8 +5588,6 @@ def holding_pose(p, t, seg):
         p[ch] = lerp(p.get(ch, 0.0), v, w)
 print(f"[build] {len(SHOTS)} shots, {len(TRACKS)} character(s), {TOTAL} frames @ {FPS}fps")
 
-# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
-BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
 if BOARD:
     import blender_visuals
     for s in TRACKS[PRIMARY]["segs"]:        # no pointing across a co-star's face (guests: blender_cast.spot keeps them out)

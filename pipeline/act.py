@@ -217,6 +217,8 @@ NOT_SHARE_AFTER = re.compile(r"(?i)^\s*(?:more|less|fewer|higher|lower|faster|sl
 RATIO_RX = re.compile(r"(?i)\s(?:in|out of)\s(?:every\s|about\s)?\s*$")
 NTH_RX = re.compile(r"(?i)\b(?:version|level|season|episode|part|chapter|day|week|step|page|round|room|question|slide|lesson|stage|phase|"
                     r"attempt|number)\s*$")               # "day 3 out of 30" is no share
+FRACTIONS = {"half": 2, "third": 3, "quarter": 4, "fifth": 5, "tenth": 10}
+FRACTION_RX = re.compile(rf"\b({'|'.join(FRACTIONS)})s?\s+(?:of|the|as)\b")        # "a third of", never "third, ..."
 TIME_UNIT = re.compile(r"(?i)^\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|inch(?:es)?|degrees?|°)")
 
 QUANTITY = (r"(?:prices?|sales|rents?|costs?|numbers?|rates?|scores?|energy|power|battery|speed|heart ?rates?|pulse|interest|trust|"
@@ -306,6 +308,34 @@ def _gauge(line, before=""):
         if m and (not m.group(1) or QUANTITY_RX.search(before)):
             return share, _verb(m.group(2))
     return None
+
+
+def _near(was, now, line):
+    """The needle or column shows both alike: hardly apart, or "it drops" at the bottom without a figure."""
+    return abs(now - was) < 0.05 or not visuals.spoken_numbers(line) and (max(was, now) <= 0.15 or min(was, now) >= 0.85)
+
+
+def says_other(prop, state, line, before=""):
+    """Does the line say another amount than the prop shows (state)? Wider than what moves it: a question, a denial or a change
+    beside the old value is wrong too. A row shows all its numbers and a globe has none: never."""
+    low = line.lower()
+    if prop == "balance_scale":
+        words = [re.sub(r"^\W+|\W+$", "", w) for w in low.split()]
+        ases = [i for i, w in enumerate(words) if w == "as"]
+        return any(w == "than" and {*words[max(0, i - 4):i]} & (MORE | LESS) for i, w in enumerate(words)) \
+            or any(2 <= b - a <= 4 for a, b in zip(ases, ases[1:])) or state != "level" and bool(SAME_RX.search(line))
+    if prop not in ("needle_gauge", "thermometer"):
+        return False
+    was, nums = float(state), visuals._numbers(low)
+    if prop == "thermometer":
+        got = _thermometer(line)
+        return not _near(was, got[0], line) if got else any(DEGREES_RX.match(low[b:]) for _, _, b in nums)
+    said = [n / 100 for n, _, b in nums if re.match(r"\s*(?:%|per\s?cent\b)", low[b:])]
+    said += [n / m for (n, a, b), (m, c, d) in zip(nums, nums[1:]) if RATIO_RX.fullmatch(low[b:c]) and 0 < n < m
+             and not NTH_RX.search(low[:a]) and not TIME_UNIT.match(low[d:]) and not re.match(r"\s*%", low[d:])]
+    said += [min((k / d for k in range(1, d)), key=lambda x: abs(x - was)) for m in FRACTION_RX.finditer(low) for d in [FRACTIONS[m.group(1)]]]
+    got = None if said else _gauge(line, before)
+    return any(abs(x - was) >= 0.05 for x in said) or bool(got) and not _near(was, got[0], line)
 
 
 def _thermometer(line):
@@ -517,11 +547,10 @@ def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
         """The first state and those that follow it closely, in the same place."""
         out = []
         for k, state, word in found:
-            if out and prop in ("needle_gauge", "thermometer"):      # "it drops" at the bottom: nothing left to show
-                was, now = float(out[-1][1]), float(state)
-                if abs(now - was) < 0.05 or max(was, now) <= 0.15 or min(was, now) >= 0.85:
-                    continue
-            if out and (k - out[-1][0] > MAX_GAP or not together(out[-1][0], k)):
+            if out and prop in ("needle_gauge", "thermometer") and _near(float(out[-1][1]), float(state), lines[k]):
+                continue                             # nothing left to show
+            if out and (k - out[-1][0] > MAX_GAP or not together(out[-1][0], k)
+                        or any(says_other(prop, out[-1][1], lines[i], lines[i - 1]) for i in range(out[-1][0] + 1, k))):
                 break
             out.append((k, state, word))
         return {"prop": prop, "states": out, **more} if out else None
@@ -558,10 +587,13 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     to = beside(shots, first, set_id, start, prop, found.get("count"))
     shots[first].setdefault("events", []).append({"who": who, "do": "appear", "to": to})
     place = lambda s: s.get("set") or set_id         # noqa: E731
-    off = next((k for k in range(last + 1, len(shots)) if k > last + GONE_AFTER - 1 or place(shots[k]) != place(shots[last])
+    line = lambda k: str(shots[k].get("line") or "")      # noqa: E731
+    other = lambda k: says_other(prop, states[-1][1], line(k), line(k - 1))      # noqa: E731
+    off = next((k for k in range(last + 1, len(shots)) if k > last + GONE_AFTER - 1 or place(shots[k]) != place(shots[last]) or other(k)
                 or shots[k].get("visual") or _busy(shots[k:k + 1], cast)[0][1]), len(shots))
     if off < len(shots) and place(shots[off]) == place(shots[last]):      # (another place: it isn't there anyway)
-        shots[off].setdefault("events", []).insert(0, {"who": who, "do": "vanish"})
+        # (before another amount: gone at the cut, not shrinking through its words)
+        shots[off].setdefault("events", []).insert(0, {"who": who, "do": "vanish", **({"duration": 0.01} if other(off) else {})})
     for k, state, word in states:
         s = shots[k]
         s["act"], s["show"] = {"state": state, "word": word}, {"who": who}

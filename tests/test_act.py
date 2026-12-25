@@ -513,6 +513,26 @@ class Staged(unittest.TestCase):
         res = staged("Hm.\n80% of people snore.\nI know.\nI heard.\nBye now.", "stage")
         self.assertEqual([(k, e["do"]) for k, x in enumerate(res["shots"]) for e in x.get("events") or []], [(1, "appear"), (3, "vanish")])
 
+    def test_it_goes_before_another_amount(self):         # the needle stood on 71 while she said 3
+        for line, gone in (("[medium] Only about 3 percent is fresh.", 2), ("[medium] Did half of them know?", 2), ("[medium] Yes, 71 percent.", 3),
+                           ("[medium] That is a lot.", 3)):
+            s = staged(f"Hm.\n71 percent of Earth is water.\n{line}\nI know.\nBye now.", "stage")["shots"]
+            self.assertEqual([(k, e.get("duration")) for k, x in enumerate(s) for e in x.get("events") or [] if e["do"] == "vanish"],
+                             [(gone, 0.01 if gone == 2 else None)], line)
+        # between two states too: the second one doesn't bring it through the line in the middle
+        self.assertEqual(told("80% of cats snore.", {"line": "Only 20% of dogs?"}, "30% of birds sing."), ("needle_gauge", [(1, "0.8", "80")]))
+        self.assertEqual(told("85% of cats snore.", "100% of dogs do."), ("needle_gauge", [(1, "0.85", "85"), (2, "1.0", "100")]))
+        self.assertEqual(told("3% of cats snore.", "14% of dogs do."), ("needle_gauge", [(1, "0.03", "3"), (2, "0.14", "14")]))
+        for prop, state, line, other in (
+                ("thermometer", "0.9", "It is 5 degrees Celsius outside.", True), ("thermometer", "0.9", "Is it 72 degrees outside?", True),
+                ("thermometer", "0.9", "The lake freezes.", True), ("thermometer", "0.9", "The oven heats up.", False), ("thermometer", "0.9", "I sweat.", False),
+                ("balance_scale", "left", "It is even heavier than me.", True), ("balance_scale", "left", "They weigh the same.", True),
+                ("balance_scale", "level", "They weigh the same.", False), ("balance_scale", "left", "I need a bigger cat.", False),
+                ("needle_gauge", "0.8", "Then prices drop.", True), ("needle_gauge", "0.8", "8 out of 10, really.", False), ("needle_gauge", "0.8", "3 in 10 don't.", True),
+                ("needle_gauge", "0.33", "A third of them.", False), ("needle_gauge", "0.8", "Third, the cat.", False),
+                ("number_row", "3", "Only 2 of them matter.", False), ("act_globe", "spin", "80% of it is water.", False)):
+            self.assertEqual(act.says_other(prop, state, line), other, (prop, line))
+
     def test_nowhere_else(self):
         for staging, shape, again in (("desk", "explainer", {}), ("face_to_face", "story", {}), ("stage", "fakeout", {}),
                                       ("on_location", "story", {"case_file": {"kind": "mystery"}})):
@@ -561,6 +581,45 @@ class Staged(unittest.TestCase):
                             u = max(0, min(1, (q - lens_at).dot(V() - lens_at) / lens_at.length ** 2))
                             away = (lens_at + V(-x * u for x in lens_at) - q).length - max(p["size"][0], p["size"][1]) / 2
                             self.assertGreater(away, .3, (name, side, turn, sid, v, p["shape"], p["pos"], p["size"]))
+
+
+class Pointed(unittest.TestCase):
+    """She turns and points to the prop on its lines (the first real videos: her arm went the other way)."""
+    def test_her_arm_and_body_go_to_it(self):
+        from test_pigeon_1216 import Vec, blender_cast
+        cast = blender_cast()
+        want = {"clamp", "smooth", "lerp", "lerp_angle", "a_point", "SHOULDER_Z", "build_track", "fix_faces", "line_hands", "point_target", "resolve_pos",
+                "yaw_for", "_pieces", "PROP_TURN", "TALK_TURN", "speaker_of", "PRIMARY"}
+        tree = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
+        body = [n for n in tree.body if getattr(n, "name", None) in want
+                or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
+        still = lambda *a: None      # noqa: E731
+        # (9: a mirrored place turned her mark round; 0: a counter stands where it was asked, so it goes to her other side)
+        for spot, x, anim in itertools.product((1.4, -1.4, 9, 0), (0.0, 5.0), ("point", "shrug")):
+            start, side = Vec((x, 0, 0)), (-1 if x > .3 else 1) if spot == 9 else 1 if spot > 0 else -1
+            obst, spot = [(x + 1.6, 0.6, 1.0)] if spot == 0 else [], spot or 1.4
+            on = shot("0.7", "70", action=anim, duration=1, show={"who": "act_x"},
+                      events=[{"who": "act_x", "do": "appear", "to": [x + spot, 0.4]}])
+            ns = {"math": math, "Vector": Vec, "env": lambda *a: 1.0, "vary": lambda s: (.2 if side > 0 else .8,) * 5, "SHOTS": [on, shot(duration=1)], "BOARD": None,
+                  "EP": {"set": "x", "cast": {"act_x": {"def": {"height": 1.1}, "demo": True}}}, "FPS": 24, "MOVE_ANIMS": set(), "OBST": obst, "MARKS": {},
+                  "ANIMS": {"point": 0, "shrug": 0, "idle": 0}, "ANIM_EXPR": {}, "SEATS": {}, "SPEAKER_POS": {}, "WALK_OFF": {}, "BUILTIN_THINGS": {},
+                  "shot_info": [], "entrance": still, "carry_on": still}
+            exec(compile(ast.Module(body, []), "blender_build", "exec"), ns)
+            with mock.patch.dict(sys.modules, {"blender_cast": cast}):
+                segs = ns["build_track"]("main", start)
+            ns["fix_faces"](segs)
+            got, after = segs
+            if anim == "point":
+                p = dict.fromkeys(("yaw", "turn", "twist", "lean", "shift", "nod", "tilt", "sway"), 0.0) | {"loc": start}
+                ns["a_point"](p, 0.0, 2.0, got)
+                yaw, near, far = p["yaw"], *(("raiseL", "raiseR") if side > 0 else ("raiseR", "raiseL"))
+                self.assertGreater(p[near], p[far] + .3, (spot, x))
+            else:
+                yaw, p = got["y1"], {}
+                ns["line_hands"](p, got)
+                self.assertEqual(p["gesture_side"], "L" if side > 0 else "R", (spot, x))
+            self.assertTrue(.3 < yaw * side < 1, (spot, x, anim, yaw))       # towards it (> 0 = her left), still open to the camera
+            self.assertAlmostEqual(after["y1"], 0)                           # and back on the next line
 
 
 class Checked(unittest.TestCase):

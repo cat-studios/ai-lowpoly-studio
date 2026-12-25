@@ -295,6 +295,46 @@ def _clash(c, r, f0, f1, people, mine):
     return ""
 
 
+def act_to(shots, si):
+    """Where the prop that acts in shot si (its "act") was put as it came on ("to"), or None."""
+    who = (shots[si].get("show") or {}).get("who") if shots[si].get("act") else None
+    return next((e["to"] for s in shots[si::-1] for e in s.get("events") or []
+                 if who and e.get("who") == who and e.get("do") == "appear" and e.get("to")), None)
+
+
+def _beside_her(asked, h, r):
+    """The spots beside her (at h) for a thing of radius r, those on the side of `asked` first, most of it in a medium shot."""
+    s = 1.0 if asked.x >= h.x else -1.0
+    a = 0.3 + r + room_for(r)
+    cands = [(s * a, 0.3), (s * a, 1.0), (-s * a, 0.3), (-s * a, 1.0), (s * (a + 0.6), 0.6),
+             (-s * (a + 0.6), 0.6), (s * a * 0.8, 1.8), (-s * a * 0.8, 1.8), (s * (a + 1.2), 1.2),
+             (-s * (a + 1.2), 1.2), (0.0, 1.7 + r)]
+    return [h + Vector((dx, dy, 0.0)) for dx, dy in cands if abs(dx) - r * 0.8 <= 0.34 * (dy + 4)]
+
+
+def act_r(info):
+    """The room a prop that acts takes, known before it's built."""
+    return min(ACT_R, float((info.get("def") or {}).get("radius", ACT_R)) * float(info.get("scale") or 1))
+
+
+def act_spot(to, h, r, obst, board=None):
+    """Where a prop that acts really stands: at `to`, else beside her (at h), clear of furniture and of a board with a
+    picture. Known before anybody is animated, so she turns to the right side (blender_build.build_track); demo_spot starts
+    from it. shortcut: a cast member in its way still moves it later, and she points to the old spot."""
+    c = Vector((float(to[0]), float(to[1]), 0.0))
+    if (c - h).length > 2.2:                         # a mirrored place turned her mark round: beside where she really is
+        c = h + Vector((-1.5 if h.x > 0.3 else 1.5, 0.4, 0.0))
+
+    def free(q):
+        return (q - h).length >= r + room_for(r) and all(math.hypot(q.x - ox, q.y - oy) >= r + orad + 0.1 for ox, oy, orad in obst) \
+            and not blender_visuals.in_front(board, q.x, q.y, r, (h.x, h.y))
+
+    def room(q):                                     # (none is free: the roomiest, as demo_spot takes)
+        return min([(q - h).length - r - room_for(r)] + [math.hypot(q.x - ox, q.y - oy) - r - orad for ox, oy, orad in obst])
+    spots = _beside_her(c, h, r)
+    return c if free(c) else next(filter(free, spots), None) or max(spots, key=room)
+
+
 def demo_spot(who, e, f0, f1, r, act=False):
     """Where a demo thing stands (show_topic / place_objects chose a spot beside her, `to`): that spot when it's
     free for as long as the thing is on stage, else the nearest free one beside her, in the shot. Production
@@ -306,8 +346,8 @@ def demo_spot(who, e, f0, f1, r, act=False):
     if act:
         r = min(r, ACT_R)
     h = her(f0)
-    if act and (asked - h).length > 2.2:             # a mirrored place turned her mark round: beside where she really is
-        asked = h + Vector((-1.5 if h.x > 0.3 else 1.5, 0.4, 0.0))
+    if act:
+        asked = act_spot(to, h, r, B.OBST, B.BOARD)
     people = _people(f0, f1)
     mine = [(p, r2) for p, r2, a, b in LIVE]
 
@@ -317,16 +357,8 @@ def demo_spot(who, e, f0, f1, r, act=False):
     why = clash(asked)
     best = asked
     if why:
-        s = 1.0 if asked.x >= h.x else -1.0
-        a = 0.3 + r + room_for(r)
-        cands = [(s * a, 0.3), (s * a, 1.0), (-s * a, 0.3), (-s * a, 1.0), (s * (a + 0.6), 0.6),
-                 (-s * (a + 0.6), 0.6), (s * a * 0.8, 1.8), (-s * a * 0.8, 1.8), (s * (a + 1.2), 1.2),
-                 (-s * (a + 1.2), 1.2), (0.0, 1.7 + r)]
         best, room, fallback = None, -1e9, asked
-        for dx, dy in cands:
-            if abs(dx) - r * 0.8 > 0.34 * (dy + 4):          # most of it in a medium shot
-                continue
-            c = h + Vector((dx, dy, 0.0))
+        for c in _beside_her(asked, h, r):
             if not clash(c):
                 best = c
                 break
@@ -1102,7 +1134,7 @@ def animate_thing(who, info, side):
             # a spot the director chose is checked for everything, not only demo things: an actor's dragon (not a
             # demo) took its spot 1.15 m beside her unchecked, with a 2.2 m radius
             f_end = next((f2 for f2, e2 in evs if f2 > f and e2.get("do") in ("vanish", "exit", "hold", "fly_by")), B.TOTAL)
-            tgt = demo_spot(who, e, f, f_end, r, bool(info.get("act")))
+            tgt = demo_spot(who, e, f, f_end, act_r(info) if info.get("act") else r, bool(info.get("act")))
         else:
             tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
         at, yaw0, scales, _s = STOOD.get(e.get("takes_off")) or ({}, {}, {}, 0)

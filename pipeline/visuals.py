@@ -289,6 +289,10 @@ def clean(visual, line):
         out["value"] = _number(visual.get("value"), spoken_numbers(line))
         if out["value"] is None:
             return None
+        import act                                    # "Number 2: ... Always one": only the entry's own number, never the 1
+        entry = act.ENTRY_RX.match(line)
+        if entry and out["value"] not in spoken_numbers(entry.group(1) or entry.group(2)):
+            return None
         unit = str(visual.get("unit") or "").strip()
         if unit and _unit_ok(unit, out["value"], line):             # a wrong unit is a wrong fact
             out["unit"] = unit

@@ -283,7 +283,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   by code from the lines: numbered row (list of 3-5; T-shirts in the Laundromat, `ROW_LOOK`) > scale > gauge > thermometer > globe. Never in a
   mystery, fake-out, at the Desk, Face to face or Together. Better none: denials, myths, sarcasm, questions, changes ("20 % more") don't count.
   It rides the explainer path (`move_frames`: only on its word, in its own clip), beside her, never in front; its lines are filmed
-  `wide`, nearer. The big words keep off it (timing.json `act_box`); `act` false there = its word never came (`review.act_issues`).
+  `wide`, nearer; she turns and points to it (`blender_cast.act_spot`), and it goes before a line with another amount (`says_other`). The big words keep off it (timing.json `act_box`); `act` false there = its word never came (`review.act_issues`).
 - **Imported** (`imported.py`, index `assets/imported/index.json`): categories = the fixed `CATEGORIES`; new models
   are **Unknown** and, like Building parts, never picked (`NOT_PICKED`) until sorted. `match`: the main noun decides
   (`_main_noun`: a toaster isn't a toaster oven), then what the thing is (`KIND_WORDS`), then where. Real heights: `TYPICAL_HEIGHT` or asked once.

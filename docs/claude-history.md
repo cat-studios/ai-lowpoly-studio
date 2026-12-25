@@ -5182,3 +5182,11 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - `review.caption_issues`: ordinary captions over a face for 0.5 s or more = a warning, never redone by itself.
 - `LICENSE`: MIT for the code; the characters, pictures and videos stay the user's. Default writer `gemma3:12b`. `[magnify: x]` works in Story mode.
 - The repo is public: no private addresses, names or paths in tracked files.
+
+## Props that act: the first real videos (2026-12-25, `test_act.py`, `test_visuals.py`)
+- She pointed and explained away from the prop: only pictures on a board ever gave a point its target, else it is always her right arm. Now on a prop's
+  lines a point aims at it, any other gesture turns her a third of the way (`PROP_TURN`) and uses the hand on its side. Where it really stands is
+  worked out before anybody is animated (`blender_cast.act_spot`): beside a counter it goes to her other side (464 cases in the ready places: both agree).
+- The needle stood on 71 while she said 3 (the script had asked for that line's camera, so it had no state). `act.says_other`: the prop is gone at the
+  cut before a line with another amount or comparison, also between two states. A figure at the needle's end now moves it (85 % -> 100 %).
+- "Number 2: ... Always one" got a big 1: an entry's number picture is its own number or none (`visuals.clean`).
