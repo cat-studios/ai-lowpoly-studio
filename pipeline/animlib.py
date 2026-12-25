@@ -40,7 +40,7 @@ celebratory""".split())
 ARM = {
     "rest":            (-0.06, 0.16, 0.0, 0.12),    # hanging relaxed (default pose)
     "slump":           (-0.2, 0.08, 0.0, 0.45),     # hanging, a little bent (tired, defeated)
-    "hand_to_chin":    (-1.15, 0.22, 0.0, 2.1),     # think
+    "hand_to_chin":    (-0.62, 0.3, -0.55, 2.2),    # think (was at her temple, beside her eye)
     "hand_at_mouth":   (-2.3, 0.0, -0.5, 2.3),      # hand at the mouth (oops, giggle, gasp, blow kiss) - clipcheck clean (was 7 cm in)
     "hand_over_eyes":  (-0.3, 1.0, 0.6, 2.4),       # palm on the forehead, elbow out (facepalm, "oh no", crying) - clipcheck: contact only (the forearm-across-the-face pose was 6 cm in)
     "hand_to_forehead": (-0.3, 1.15, 0.6, 2.4),    # fingertips at the brow, elbow out (salute, "phew", shading the eyes) - clipcheck clean (was 3.5 cm in)

@@ -761,6 +761,9 @@ def animate_person(who, info, side, model=None):
             if model and s["anim"] == "hug":      # these people are taller than her: round her shoulders, not her face
                 for c in ("raiseL", "raiseR", "rotL", "rotR", "elbowL", "elbowR"):
                     p[c] *= 0.5
+            if model and s["anim"] == "think":    # ... and their heads smaller: her chin's height is their eyes'
+                p["armR"] *= 0.56
+                p["elbowR"] *= 0.9
             if s.get("fling"):                    # a high arc, spinning and rolling, flailing (a_fall's arms)
                 u = min(1.0, t / max(T, 1e-3))
                 p["loc"] = s["p0"].lerp(s["p1"], u) + Vector((0, 0, 1.3 * math.sin(u * math.pi)))
