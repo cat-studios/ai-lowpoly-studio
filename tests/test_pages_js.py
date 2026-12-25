@@ -87,6 +87,14 @@ class Cards(unittest.TestCase):
             with self.subTest(gone=gone, maybe=maybe):
                 self.assertIn(said, got)
 
+    def test_a_post_stopped_after_it_was_there_is_posted(self):
+        got = js("""globalThis.fetch = async () => ({ ok: true, json: async () => [{ key: "a", tiktok: { at: 200 } }] });
+          location.hash = "#stats"; const said = [];
+          for (const created of [100, 300]) { await postEnded({ status: "failed", created }, "a", "tiktok", "TikTok", "Posted"); said.push($("#toast").textContent); }
+          return said;""", "videos.js")
+        self.assertEqual(got[0], "Posted")
+        self.assertIn("failed", got[1])
+
     def test_the_calendar(self):
         got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),
           calStatus({ status: "failed", error: "no" }), calStatus({ status: "posted" })];""", "calendar.js")

@@ -145,7 +145,9 @@ const postedBefore = (prev, name, sure) => !prev ? "" : `<p class="small" style=
 async function postEnded(j, video, where, name, ok) {
   if (j.status === "done") { toast(ok); return videosChanged(); }
   await videosChanged().catch(() => {});
-  toast(j.gone || VID_ALL.find((v) => v.key === video)?.[where]?.maybe
+  const rec = VID_ALL.find((v) => v.key === video)?.[where];
+  if (isOn(rec) && rec.at > j.created) return toast(ok);        // it was there already when the job was stopped
+  toast(j.gone || rec?.maybe
     ? `No clear answer from ${name}: the video may already be there. Look before you post it again.` : `Posting to ${name} failed - see the log`, true);
 }
 const postWatch = (video, ...how) => [(j) => postEnded(j, video, ...how), () => postEnded({ gone: true }, video, ...how)];      // watchJob's onDone, onGone
@@ -681,14 +683,14 @@ async function ttDirect(el, box, video, r) {
     sent = true; draw();
     watchJob(job, $("[data-tdjob]", el), ...postWatch(video, "tiktok", "TikTok", "Posted to TikTok ✓"));
   });
-  $("[data-tdsched]", el).onclick = guard(async () => {
+  $("[data-tdsched]", el).onclick = guard(async (e) => busy(e.currentTarget, "📅 Scheduling…", async () => {
     const v = $("[data-tdwhen]", el).value;
     if (!v) throw new Error("Pick a day and time first");
     const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: spec() });
     toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
     box.innerHTML = "";
     videosChanged();
-  });
+  }));
 }
 
 const videosChanged = () => api("GET", "/api/videos").then((v) => { VID_ALL = v; if (pageOpen("videos")) drawVideos(); });

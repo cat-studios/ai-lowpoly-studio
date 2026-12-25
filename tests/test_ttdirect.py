@@ -178,6 +178,28 @@ class Automatic(Base):
         with self.assertRaisesRegex(ValueError, "direct post is waiting"):
             W._post_all("v", None, False, ["tiktok"])
 
+    def test_one_direct_post_of_a_video_at_a_time(self):
+        it = schedule.add("v", "tiktok", time.time() + 99, self.spec())
+        with self.assertRaisesRegex(ValueError, "already on the"):            # a double click on Schedule
+            schedule.add("v", "tiktok", time.time() + 99, self.spec())
+        schedule.add("v", "tiktok", time.time() + 99, {"caption": "a draft"})
+        schedule.delete(it["id"])
+        schedule.add("v", "tiktok", time.time() + 99, self.spec())
+
+    def test_stopped_while_it_waits_for_the_link_is_posted(self):
+        it = schedule.add("v", "tiktok", time.time(), self.spec())
+        schedule.tick(lambda i: "J", lambda j: None, log=quiet)
+        rec = {"publish_id": "P", "direct": True, "at": it["at"] + 5}
+        for state in ("failed", "gone"):
+            for r, status in ((rec, "posted"), ({**rec, "maybe": True}, "failed"), ({**rec, "at": it["at"] - 50}, "failed")):
+                with self.subTest((state, r)):
+                    ttpost.STORE.write_text(json.dumps({"v": [r]}), encoding="utf-8")
+                    db = schedule.load()
+                    db["items"][0].update(status="posting", job="J")
+                    schedule.save(db)
+                    schedule.tick(None, lambda j: state, log=quiet)
+                    self.assertEqual(schedule.items()[0]["status"], status)
+
     def test_a_restart_asks_first(self):
         self.assertIn("tiktok", jobsave.ASK_FIRST)
 
@@ -204,6 +226,14 @@ class Route(Base):
         with mock.patch.dict(W.SV.JOBS, {"j": mock.Mock(kind="tiktok", status="running", cmd=jobs[0].cmd)}), \
                 self.assertRaisesRegex(ValueError, "already on its way"):
             self.call("post", {"video": "v", **self.spec()})
+        schedule.add("v", "tiktok", time.time() + 99, self.spec())
+        with self.assertRaisesRegex(ValueError, "already on the"):            # posted now and again at its time
+            self.call("post", {"video": "v", **self.spec()})
+
+    def test_text_in_the_picture_comes_from_the_settings_too(self):
+        (self.root / "episodes" / "v.json").write_text(json.dumps({"branding": {"end_text": "BYE"}}), encoding="utf-8")
+        with mock.patch.object(S, "load_settings", return_value={"branding": {"watermark": "@me", "end_text": ""}}):
+            self.assertEqual(videos_web.brand_text("v"), ["@me", "BYE"])
 
     def test_creator(self):
         (self.root / "episodes" / "v.json").write_text(json.dumps({"branding": {"watermark": "@me"}}), encoding="utf-8")

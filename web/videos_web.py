@@ -682,10 +682,12 @@ def handle(h, method, parts):
                 raise ValueError("no such video")
             spec, name = {"caption": str(b.get("caption") or "")}, "ttpost"
             if b.get("direct"):                         # refused without the user's choices and consent
+                import schedule
                 import schedule_web
                 spec, name = ttpost.approved(key, b), "ttdirect"       # its own file: a draft still in line keeps its own
                 if schedule_web._job_for(key, "tiktok"):
                     raise ValueError("this video is already on its way to TikTok - wait until that is done")
+                schedule.no_second_direct(key)
             tmp = SV.ROOT / "build" / f"{name}_{key}.json"
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps(spec), encoding="utf-8")
@@ -785,7 +787,7 @@ def igreply_file(key):
 def brand_text(key):
     """The watermark and end text a video was rendered with (TikTok's rules for direct posts don't allow them)."""
     ep = next((p for p in SV.EPISODES.glob("*.json") if SV.slug(p.stem) == key), None)
-    b = (S.read_json(ep, {}) if ep else {}).get("branding") or S.load_settings().get("branding") or {}
+    b = S.deep_merge(S.load_settings()["branding"], (S.read_json(ep, {}) if ep else {}).get("branding") or {})   # as run_episode
     return [str(b[k]) for k in ("watermark", "end_text") if b.get(k)]
 
 
