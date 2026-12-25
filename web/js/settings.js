@@ -372,11 +372,12 @@ const S_TABS = {
   ]],
   tiktok: ["🎵 TikTok", [
     ["Your TikTok app", [
-      ["tiktok.client_key", "Client key", "text", {}, "developers.tiktok.com → Manage apps → your app → Credentials. The app needs the products Login Kit (platform Desktop) and Content Posting API, and the scopes user.info.basic and video.upload."],
+      ["tiktok.client_key", "Client key", "text", {}, "developers.tiktok.com → Manage apps → your app → Credentials. The app needs the products Login Kit (platform Desktop) and Content Posting API, and the scopes user.info.basic and video.upload (posting directly also needs video.publish)."],
       ["tiktok.client_secret", "Client secret", "password", {}, "Stored only on this PC, never shown again."],
       ["tiktok.connect", "", "ttconnect"],
     ]],
     ["How it posts", [
+      ["tiktok.direct", "Post straight to TikTok", "bool", {}, "Adds \"Post directly\" beside the draft in a video's TikTok box. Turn it on only when your TikTok app has Direct Post and the scope video.publish (in Sandbox or approved), else TikTok refuses the whole sign-in. Then save and press 🔑 Connect TikTok again. Until TikTok has audited your app, it only takes direct posts from a private account, as \"Only me\". Auto-made videos and Post everywhere still make drafts."],
       ["tiktok.post_note", "", "note", {}, "🎵 TikTok on a video sends it to your TikTok inbox as a draft: TikTok shows a notification in the app, and there you add the caption (the studio gives you one to copy), pick a sound and post it. TikTok lets 5 drafts wait in the inbox per day. Until TikTok approves your app it runs in Sandbox mode: only the accounts added as target users in the sandbox can connect - the drafts still arrive in your real app. Once connected, TikTok leaves the Postiz drafts box."],
     ]],
   ]],
@@ -433,7 +434,7 @@ const S_INFO = {
   instagram: "Your Instagram account straight from its API: numbers for Stats, and DMs for people who comment your video's keyword.",
   facebook: "Post finished videos to your Facebook Page (video posts or Reels), now or on the 📅 Calendar.",
   youtube: "Upload finished videos to your YouTube channel as Shorts, now or on the 📅 Calendar - and its numbers for 📊 Stats.",
-  tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar - you post them in the TikTok app.",
+  tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar, or post one directly after you approved it.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, update or restart the app, test the connections, reset settings.",
   examples: "Scripts the AI writer imitates: for each new video it's shown the two closest ones (same kind first). Polish your best past scripts here - voice, rhythm and line length matter more than rules.",
@@ -908,7 +909,7 @@ function drawSettingsTab(st) {
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/tiktok/check").catch((e) => ({ ok: false, error: e.message }));
     if (r.redirect && $("#tt-redirect", body)) $("#tt-redirect", body).textContent = r.redirect;
-    box.innerHTML = r.ok ? `<span class="ok">✓ Connected to ${esc(r.name)}</span><span class="muted"> · ${r.today || 0} draft(s) sent in the last 24 hours (5 can wait in the inbox)</span>`
+    box.innerHTML = r.ok ? `<span class="ok">✓ Connected to ${esc(r.name)}</span><span class="muted"> · ${r.today || 0} draft(s) sent in the last 24 hours (5 can wait in the inbox)</span>${r.direct ? `<div class="${r.direct_off ? "err" : "ok"}">${r.direct_off ? `✗ Direct posts: ${esc(r.direct_off)}` : "✓ Direct posts allowed"}</div>` : ""}`
       : `<span class="err">✗ ${esc(r.error)}</span>`;
   };
   if ($("#tt-check", body)) {

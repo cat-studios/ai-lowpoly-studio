@@ -90,11 +90,12 @@ async function calItem(it, title, plat) {
   const open = ["waiting", "missed", "failed", "cancelled"].includes(it.status) && !it.direct;
   const songs = it.platform === "instagram" && it.spec ? (await api("GET", "/api/instagram/songs").catch(() => ({}))).songs : [];
   const body = `<p><b>${esc(title)}</b></p>
-    <p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""} · ${esc(calStatus(it))}${it.direct ? " (posted straight away)" : ""}</p>
+    <p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""}${it.platform === "tiktok" ? (it.spec?.direct ? " · a direct post" : " · a draft for your inbox") : ""} · ${esc(calStatus(it))}${it.direct ? " (posted straight away)" : ""}</p>
     ${it.error ? `<p class="small err">${esc(it.error)}</p>` : ""}
     ${it.permalink ? `<p class="small"><a href="${esc(it.permalink)}" target="_blank" rel="noopener">Open the post</a></p>` : ""}
     ${it.spec ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="${it.platform === "facebook" ? 5000 : 2200}">${esc(it.spec.caption || "")}</textarea>` : ""}
     ${it.spec ? calOptions(it, open, songs) : ""}
+    ${open && it.platform === "tiktok" && it.spec?.direct ? `<p class="muted small">Goes to @${esc(it.spec.account)}, who can see it: ${esc(TT_WHO[it.spec.privacy] || "")}. To change that, delete this post and make it again in the TikTok box.</p>` : ""}
     ${open ? `<label class="muted small">When</label><input type="datetime-local" data-calwhen value="${calLocal(it.at)}">`
       : `<p class="small">${esc(new Date(it.at * 1000).toLocaleString())}</p>`}`;
   const buttons = [{ label: "Close", value: null }];

@@ -112,6 +112,9 @@ def add(video, platform, at, spec):
         raise ValueError(f"the studio can't post to {platform}")
     if not (ROOT / "output" / f"{video}.mp4").exists() or "/" in video or "\\" in video:
         raise ValueError("no such video")
+    if platform == "tiktok":
+        import ttpost
+        spec = ttpost.approved(video, spec or {})           # a direct post only with the user's choices and consent
     with _LOCK:
         db = load()
         at = float(at) if at else next_slot(platform, db=db)
@@ -144,6 +147,9 @@ def update(iid, spec):
         i = _find(db, iid)
         if i["status"] == "posting":
             raise ValueError("it is being posted right now")
+        if i["platform"] == "tiktok" and spec:
+            import ttpost
+            spec = ttpost.edited(i["spec"], spec)
         i["spec"].update({k: v for k, v in (spec or {}).items()})
         save(db)
     return i
@@ -284,5 +290,5 @@ def month(year, mon):
                     out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,
                                 "status": status, "permalink": r.get("permalink"), "direct": True,
                                 **({"error": maybe(plat)} if r.get("maybe") else {}),
-                                "spec": {"trial": r.get("trial")}})
+                                "spec": {"trial": r.get("trial"), **({"direct": True} if r.get("direct") else {})}})
     return sorted(out, key=lambda i: i["at"])

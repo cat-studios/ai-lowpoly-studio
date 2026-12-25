@@ -140,7 +140,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
   - it is switched on;
   - nothing is queued or running;
   - at least 15 GB of disk is free. [server.py:idle_state]
-- **Post everywhere** covers Instagram, Facebook and YouTube (`POST_ALL`); TikTok only when it is ticked in the 📤 Post popup (`POST_TO`). [schedule_web.py:POST_ALL,POST_TO]
+- **Post everywhere** covers Instagram, Facebook and YouTube (`POST_ALL`); TikTok only when it is ticked in the 📤 Post popup (`POST_TO`), and only as a draft: a waiting direct post isn't moved from there. [schedule_web.py:POST_ALL,POST_TO]
 - **Saved jobs:** `jobsave` saves nothing before `recover()` has run. [jobsave.py:save,recover]
 
 ## Side Effects

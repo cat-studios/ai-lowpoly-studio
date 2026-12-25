@@ -71,6 +71,14 @@ class Cards(unittest.TestCase):
                     self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
                     self.assertEqual(got[1], ["maybe" if maybe else where])
 
+    def test_a_direct_tiktok_post_is_not_a_draft(self):
+        for link, tag in (("https://t/1", "<a"), ("", "<span")):
+            got = js(f"""VID_ALL = [{{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW,
+              tiktok: {{ at: NOW, direct: true, privacy: "SELF_ONLY", permalink: "{link}" }} }}]; drawVideos(); return app.innerHTML;""", "videos.js")
+            self.assertIn("🎵 posted</", got)
+            self.assertNotIn("in inbox", got)
+            self.assertIn(f'{tag} {"href" if link else "class"}=', got.split("🎵 posted")[0][-260:])
+
     def test_a_post_with_a_lost_answer_is_never_called_failed(self):
         for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "failed")):
             got = js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [{{ key: "a", facebook: {{ at: NOW, maybe: {str(maybe).lower()} }} }}] }});

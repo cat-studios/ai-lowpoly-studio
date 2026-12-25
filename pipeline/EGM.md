@@ -137,7 +137,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `igreply.py` | Comment keywords and DM replies. CLI `igreply.py [run [--dry] \| check \| words \| forget <user>]`. Importable:<br>• `run_once`, `retry_failed`, `forget`<br>• `pick_word`, `cta_of`, `keyword_shots`, `file_for`<br>• `renew_token`, `token_state`<br>[igreply.py:run_once] The secret: `secret_message`, `save_message`, `EP_LOCK` (one writer of an episode file at a time). |
 | `fbpost.py` | CLI `fbpost.py <video> [--spec json] [--check]`. Importable: `post`, `pages`, `problems`; `KINDS` `video\|reel` [fbpost.py:post] |
 | `ytpost.py` | CLI `ytpost.py <video> [--spec json] [--check] [--discord-test]`. Importable:<br>• `post`, `auth_url`, `finish_connect`, `access_token`<br>• `quota`, `spend`<br>• `tell_discord`<br>[ytpost.py:post,quota] |
-| `ttpost.py` | CLI `ttpost.py [video] [--spec JSON-file] [--check]`. Importable: `post` (inbox drafts), `auth_url`, `finish_connect`, `disconnect`, `chunks`, `redirect_for` [ttpost.py:post] |
+| `ttpost.py` | CLI `ttpost.py [video] [--spec JSON-file] [--check]`. Importable: `post` (inbox drafts; with a complete `direct` spec a direct post), `approved`, `edited`, `creator`, `auth_url`, `finish_connect`, `disconnect`, `chunks`, `redirect_for` [ttpost.py:post] |
 | `postiz.py` | CLI `postiz.py channels \| captions <video> \| draft <video> [--posts f] [--mp4] [--date ISO]` prints `POSTIZ_RESULT=`. Importable: `draft`, `captions`, `next_slot`, `cover_for` [postiz.py:draft] |
 | `zipline.py` | CLI `zipline.py check \| upload <file> [--fresh]` prints `ZIPLINE_URL=`. Importable: `upload`, `check`, `folder_id`; `CutOff` [zipline.py:upload] |
 | `schedule.py` | `PLATFORMS` (instagram, facebook, youtube, tiktok), `add`, `move`, `update`, `cancel`, `delete`, `next_slot`, `tick`, `month`; `STATUSES` [schedule.py:PLATFORMS,tick] |
@@ -212,7 +212,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 - Postiz posts are always drafts [postiz.py:draft].
 - Post texts and auto-made titles don't tell the ending: the AI gets the opening (titles: the rest too, marked secret), its answer is checked against the rest [llm_writer.py:split_ending, no_spoilers].
-- TikTok only gets inbox drafts [ttpost.py:post].
+- TikTok gets inbox drafts. A direct post needs `tiktok.direct`, the scope `video.publish` and a spec with the user's choices and the consent sentence for that very file; automatic posts are always drafts. TikTok is asked again at post time and a choice that no longer fits stops the post [ttpost.py:direct_problem,creator_problem,post; schedule.py:add,update].
 - A private YouTube video is never announced on Discord, and Discord mentions are off [ytpost.py:tell_discord].
 - YouTube uploads stop when the quota (Pacific day) runs out [ytpost.py:post].
 - The secret in a DM: the user's own message always wins; only the title and script go to the AI, never anything about the commenter; it is saved in the episode under `EP_LOCK` [igreply.py:secret_message,save_message].

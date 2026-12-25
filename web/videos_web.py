@@ -598,7 +598,7 @@ def handle(h, method, parts):
             return h.send_json(SV.submit(SV.Job("youtube", f"YouTube upload: {video_title(key)}", cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
-    if head == "tiktok":                     # 🎵 sending a video to the TikTok inbox as a draft (pipeline/ttpost.py)
+    if head == "tiktok":                     # 🎵 a video to the TikTok inbox as a draft, or posted directly (pipeline/ttpost.py)
         import ttpost
         if arg == "connect" and method == "GET":        # 🔑 Connect TikTok: TikTok's consent page (on this PC)
             redirect = ttpost.redirect_for(SV.SERVER_INFO.get("port"))
@@ -615,12 +615,17 @@ def handle(h, method, parts):
             ok, msg = False, ""
             if q.get("error"):
                 msg = f"TikTok said: {q.get('error_description') or q['error']}"
+                if ttpost.cfg().get("direct"):
+                    msg += (". If your TikTok app doesn't have Direct Post yet, switch off \"Post straight to TikTok\" in "
+                            "Settings and connect again.")
             elif not TT_CONNECT or q.get("state") != TT_CONNECT.get("state") or time.time() - TT_CONNECT["at"] > 900:
                 msg = "This sign-in is out of date - press 🔑 Connect TikTok in the studio again."
             else:
                 try:
                     got = ttpost.finish_connect(q.get("code", ""), TT_CONNECT["redirect"], TT_CONNECT["verifier"])
                     ok, msg = True, f"Connected to {got.get('name') or 'your TikTok account'}."
+                    if got.get("note"):
+                        msg += f" Only for drafts: {got['note']}."
                 except ttpost.TtError as exc:
                     msg = str(exc)
                 TT_CONNECT.clear()
@@ -641,7 +646,7 @@ def handle(h, method, parts):
                 raise ValueError("no such video")
             out = {"ok": True, "posted": ttpost.posted(key), "ready": ttpost.configured(),
                    "account": ttpost.cfg().get("connected_as") or "", "today": ttpost.sent_today(),
-                   "pending_max": ttpost.PENDING_MAX}
+                   "pending_max": ttpost.PENDING_MAX, "direct": bool(ttpost.cfg().get("direct"))}
             try:
                 info = igpost_probe(mp4)
                 out["problems"] = ttpost.problems(info, mp4.stat().st_size)
@@ -655,16 +660,38 @@ def handle(h, method, parts):
             if (out.get("posted") or {}).get("caption"):     # a draft sent before: the caption that went with it
                 out["caption"] = out["posted"]["caption"]
             return h.send_json(out)
+        if arg == "creator" and method == "POST":       # Post directly: what the account allows now, and the texts to show
+            key = str(h.body_json().get("video") or "")
+            if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
+                raise ValueError("no such video")
+            try:
+                off = ttpost.direct_off()
+                if off:
+                    raise ttpost.TtError(off)
+                who = ttpost.creator(ttpost.access_token())
+            except ttpost.TtError as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
+            mp4 = igreply_file(key)
+            return h.send_json({"ok": True, "creator": who, "film": ttpost.film(key), "brand_text": brand_text(key),
+                                "url": f"/media/{mp4.name}?v={int(mp4.stat().st_mtime)}", "privacy": ttpost.PRIVACY,
+                                "consent": ttpost.CONSENT, "consent_branded": ttpost.CONSENT_BRANDED})
         if arg == "post" and method == "POST":
             b = h.body_json()
             key = str(b.get("video") or "")
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
                 raise ValueError("no such video")
-            tmp = SV.ROOT / "build" / f"ttpost_{key}.json"
+            spec, name = {"caption": str(b.get("caption") or "")}, "ttpost"
+            if b.get("direct"):                         # refused without the user's choices and consent
+                import schedule_web
+                spec, name = ttpost.approved(key, b), "ttdirect"       # its own file: a draft still in line keeps its own
+                if schedule_web._job_for(key, "tiktok"):
+                    raise ValueError("this video is already on its way to TikTok - wait until that is done")
+            tmp = SV.ROOT / "build" / f"{name}_{key}.json"
             tmp.parent.mkdir(exist_ok=True)
-            tmp.write_text(json.dumps({"caption": str(b.get("caption") or "")}), encoding="utf-8")
+            tmp.write_text(json.dumps(spec), encoding="utf-8")
             cmd = [sys.executable, "-u", str(SV.PIPE / "ttpost.py"), key, "--spec", str(tmp)]
-            return h.send_json(SV.submit(SV.Job("tiktok", f"TikTok draft: {video_title(key)}", cmd)).to_dict())
+            title = f"TikTok {'direct post' if spec.get('direct') else 'draft'}: {video_title(key)}"
+            return h.send_json(SV.submit(SV.Job("tiktok", title, cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "facebook":                   # 📘 posting a video to the Facebook Page as a Reel (pipeline/fbpost.py)
@@ -748,6 +775,18 @@ def handle(h, method, parts):
             except Exception as exc:
                 return h.send_json({"ok": False, "error": str(exc)})
     return h.fail("unknown API call", 404)
+
+
+def igreply_file(key):
+    import igreply
+    return igreply.file_for(key, "tiktok", SV.OUTPUT)
+
+
+def brand_text(key):
+    """The watermark and end text a video was rendered with (TikTok's rules for direct posts don't allow them)."""
+    ep = next((p for p in SV.EPISODES.glob("*.json") if SV.slug(p.stem) == key), None)
+    b = (S.read_json(ep, {}) if ep else {}).get("branding") or S.load_settings().get("branding") or {}
+    return [str(b[k]) for k in ("watermark", "end_text") if b.get(k)]
 
 
 def igpost_probe(mp4):

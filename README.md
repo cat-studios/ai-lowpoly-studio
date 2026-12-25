@@ -563,7 +563,7 @@ token and paste it in. Then pick your Page in Settings → 📘 Facebook. Post i
 You choose the title, text, tags, who can see it, made for kids and the category. Vertical videos up to 3 minutes become Shorts. About **6 uploads a day** are free. **💬 Post the link on
 Discord**: paste a channel's webhook URL in the same tab (Discord: Server settings → Integrations → Webhooks). It never pings everyone, and private videos aren't announced.
 
-### TikTok (drafts)
+### TikTok
 
 The video lands in your **TikTok inbox as a draft**. You paste the caption (📋 copies it), pick a sound and post it there.
 1. developers.tiktok.com → create an app with **Login Kit** (Desktop) and **Content Posting API**, scopes **user.info.basic** and **video.upload**.
@@ -572,6 +572,11 @@ The video lands in your **TikTok inbox as a draft**. You paste the caption (📋
 4. Settings → 🎵 TikTok: paste the client key and secret, save, then **🔑 Connect TikTok** on this PC. **🔌 Disconnect** forgets the login.
 
 At most 5 drafts can wait a day.
+
+**Post directly** (off by default): when your TikTok app has **Direct Post** and the scope **video.publish** (Sandbox or approved), switch on Settings → 🎵 TikTok → **Post straight to TikTok**,
+save and connect again. A video's TikTok box then has **Post directly** beside the draft: you see the account and the video, choose who can see it and what's allowed, and post it now or
+schedule it. Only a video you approve there is posted; auto-made videos and 📤 Post still make drafts. Until TikTok has audited your app, your account must be private and posts are "Only me".
+TikTok doesn't want watermarks or promotion in the picture of direct posts: leave the watermark and end text empty for those videos.
 
 ### Postiz and Zipline
 

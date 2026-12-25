@@ -168,6 +168,8 @@ def post_all_plan(key, platforms=POST_ALL):
             why = "being posted right now"
         elif not why and (rec := _posted(key, p)):
             why = schedule.maybe(p) if rec.get("maybe") else "already posted"
+        elif not why and waiting and waiting[0]["spec"].get("direct"):      # yours for its own time: never moved from here
+            why = "a direct post is waiting on the 📅 Calendar"
         out[p] = {"go": not why, "why": why,
                   "item": waiting[0]["id"] if waiting and not posting else None}
     return out
