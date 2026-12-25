@@ -107,12 +107,23 @@ def _find(db, iid):
     raise ValueError("no such scheduled post")
 
 
+def no_second_direct(video):
+    """One direct TikTok post of a video at a time: a double click, or one forgotten here, would post it publicly twice."""
+    if any(i["spec"].get("direct") for i in items("tiktok", video, active_only=True)):
+        raise ValueError("a direct post of this video is already on the 📅 Calendar - delete it there first")
+
+
 def add(video, platform, at, spec):
     if platform not in PLATFORMS:
         raise ValueError(f"the studio can't post to {platform}")
     if not (ROOT / "output" / f"{video}.mp4").exists() or "/" in video or "\\" in video:
         raise ValueError("no such video")
+    if platform == "tiktok":
+        import ttpost
+        spec = ttpost.approved(video, spec or {})           # a direct post only with the user's choices and consent
     with _LOCK:
+        if platform == "tiktok" and spec.get("direct"):
+            no_second_direct(video)
         db = load()
         at = float(at) if at else next_slot(platform, db=db)
         if at < time.time() - 60:
@@ -144,6 +155,9 @@ def update(iid, spec):
         i = _find(db, iid)
         if i["status"] == "posting":
             raise ValueError("it is being posted right now")
+        if i["platform"] == "tiktok" and spec:
+            import ttpost
+            spec = ttpost.edited(i["spec"], spec)
         i["spec"].update({k: v for k, v in (spec or {}).items()})
         save(db)
     return i
@@ -199,6 +213,11 @@ def _lost(item, rec):
     return bool(rec.get("maybe")) and (rec.get("at") or 0) > (item.get("asked") or item.get("made") or 0)
 
 
+def _there(item, rec):
+    """A clear yes on record since this post's time: it's posted, however its job ended (stopped while it waited for the link)."""
+    return bool(rec) and not rec.get("maybe") and (rec.get("at") or 0) >= item["at"]
+
+
 def tick(start_job, job_state, now=None, log=print):
     """One round of the calendar: posts whose time came start a job (`start_job(item) -> job id`); posting ones
     take their job's outcome (`job_state(job id) -> "done" | "failed" | None` (still running) | "gone"). "Posting" is
@@ -213,13 +232,13 @@ def tick(start_job, job_state, now=None, log=print):
                 state = job_state(i.get("job"))
                 if state is None:
                     continue
-                if state == "done":
+                rec = _posted_record(i)
+                if state == "done" or _there(i, rec):
                     i.update(status="posted", posted_at=now)
-                    rec = _posted_record(i)
                     if rec.get("permalink"):
                         i["permalink"] = rec["permalink"]
                 else:
-                    i.update(status="failed", error=maybe(i["platform"]) if _lost(i, _posted_record(i)) else
+                    i.update(status="failed", error=maybe(i["platform"]) if _lost(i, rec) else
                              "the posting job failed - its log is in the job panel" if state == "failed" else f"the studio restarted while it was posting - check "
                                                        f"{PLATFORMS.get(i['platform'], {}).get('label', 'it')} "
                                                        "before posting it again")
@@ -284,5 +303,5 @@ def month(year, mon):
                     out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,
                                 "status": status, "permalink": r.get("permalink"), "direct": True,
                                 **({"error": maybe(plat)} if r.get("maybe") else {}),
-                                "spec": {"trial": r.get("trial")}})
+                                "spec": {"trial": r.get("trial"), **({"direct": True} if r.get("direct") else {})}})
     return sorted(out, key=lambda i: i["at"])

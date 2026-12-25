@@ -255,6 +255,18 @@ button, .btn, select, input { touch-action: manipulation; }
 .pz-chan img { width: 20px; height: 20px; border-radius: 50%; vertical-align: middle; }
 .pz-cap { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .pz-cap textarea, .pz-cap input { width: 100%; }
+/* 🎵 TikTok: post directly */
+.tt-how, .tt-ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.tt-how { margin-bottom: 12px; }
+.pz-cap .check input, .tt-how input { width: auto; flex: none; }
+.tt-off { opacity: .5; }
+.tt-who { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.tt-who img { border-radius: 50%; flex: none; }
+.tt-form { display: flex; flex-wrap: wrap; gap: 12px; }
+.tt-form video { width: 180px; aspect-ratio: 9 / 16; background: #000; border-radius: 8px; margin: 0 auto; }
+.tt-form > div { flex: 1 1 260px; min-width: 0; }
+.tt-form select { width: 100%; }
+[data-tdads] p { margin: 0 0 8px 24px; }
 
 /* ------------------------------------------------------------------ dialogs */
 body.modal-open { overflow: hidden; }

@@ -138,8 +138,9 @@ DEFAULTS = {
                 # 💬 after each upload: the link + a short message in a Discord channel (its webhook URL)
                 "discord": True, "discord_webhook": ""},
     # 🎵 TikTok drafts (ttpost.py): the user's own TikTok developer app; 🔑 Connect TikTok writes refresh_token,
-    # connected_as and open_id
-    "tiktok": {"client_key": "", "client_secret": "", "refresh_token": "", "connected_as": "", "open_id": ""},
+    # connected_as, open_id and scopes (what TikTok allowed). direct = "Post directly" beside the draft: asks for one more scope
+    "tiktok": {"client_key": "", "client_secret": "", "refresh_token": "", "connected_as": "", "open_id": "", "scopes": "",
+               "direct": False},
     "facts": {"check": True,             # Quick facts / Myth or fact: claims checked on Wikipedia before the render
               "contact": ""},            # optional contact in the Wikipedia User-Agent (higher limits); empty = none
     # the weekly plan (pipeline/weekly.py): on that day + hour, fresh ideas -> a batch of videos -> Postiz drafts
@@ -391,7 +392,8 @@ SECRETS = [("postiz", "api_key"), ("ideas", "youtube_key"), ("ideas", "nasa_key"
 # Written by the studio itself (🔑 Connect YouTube), never by the Settings page: a page opened before connecting
 # still holds "" and its 💾 Save wiped the new login (production, 2026-12-06).
 SERVER_OWNED = [("youtube", "refresh_token"), ("youtube", "connected_as"),
-                ("tiktok", "refresh_token"), ("tiktok", "connected_as"), ("tiktok", "open_id")]
+                ("tiktok", "refresh_token"), ("tiktok", "connected_as"), ("tiktok", "open_id"),
+                ("tiktok", "scopes")]
 
 
 def save_settings(data):
@@ -441,7 +443,8 @@ def patch_settings(patch):
 
 
 # Settings -> Maintenance -> Reset keeps these: every login, key and account, and who the star is
-RESET_KEEPS = {"postiz": None, "zipline": None, "server": None, "tiktok": None,               # None = the whole group
+RESET_KEEPS = {"postiz": None, "zipline": None, "server": None,                               # None = the whole group
+               "tiktok": ("client_key", "client_secret", "refresh_token", "connected_as", "open_id", "scopes"),
                "instagram": ("token", "user_id", "app_id", "app_secret"), "facebook": ("page_id", "page_name"),
                "youtube": ("channel_id", "client_id", "client_secret", "refresh_token", "connected_as", "discord_webhook"),
                "openrouter": ("key",), "ollama": ("url", "design_url"), "ideas": ("youtube_key", "nasa_key", "redlib_url"), "facts": ("contact",)}

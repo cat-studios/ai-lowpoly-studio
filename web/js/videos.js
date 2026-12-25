@@ -145,10 +145,14 @@ const postedBefore = (prev, name, sure) => !prev ? "" : `<p class="small" style=
 async function postEnded(j, video, where, name, ok) {
   if (j.status === "done") { toast(ok); return videosChanged(); }
   await videosChanged().catch(() => {});
-  toast(j.gone || VID_ALL.find((v) => v.key === video)?.[where]?.maybe
+  const rec = VID_ALL.find((v) => v.key === video)?.[where];
+  if (isOn(rec) && rec.at > j.created) return toast(ok);        // it was there already when the job was stopped
+  toast(j.gone || rec?.maybe
     ? `No clear answer from ${name}: the video may already be there. Look before you post it again.` : `Posting to ${name} failed - see the log`, true);
 }
 const postWatch = (video, ...how) => [(j) => postEnded(j, video, ...how), () => postEnded({ gone: true }, video, ...how)];      // watchJob's onDone, onGone
+
+const TT_WHO = { PUBLIC_TO_EVERYONE: "Everyone", FOLLOWER_OF_CREATOR: "Followers", MUTUAL_FOLLOW_FRIENDS: "Friends", SELF_ONLY: "Only me" };
 
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
 const VID_FILTERS = [
@@ -201,7 +205,7 @@ function drawVideos() {
         ${v.instagram?.maybe ? maybeChip("📸", "Instagram", v.instagram) : v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
         ${v.facebook?.maybe ? maybeChip("📘", "Facebook", v.facebook) : v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
         ${v.youtube?.maybe ? maybeChip("▶", "YouTube", v.youtube) : v.youtube ? `<a class="check-chip ok" href="${esc(v.youtube.url || "#")}" target="_blank" rel="noopener" title="Uploaded to YouTube ${esc(new Date(v.youtube.at * 1000).toLocaleString())} (${esc(v.youtube.privacy || "")})">▶ ${v.youtube.privacy === "public" ? (v.youtube.short ? "short" : "posted") : esc(v.youtube.privacy || "posted")}</a>` : ""}
-        ${v.tiktok?.maybe ? maybeChip("🎵", "TikTok", v.tiktok) : v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
+        ${v.tiktok?.maybe ? maybeChip("🎵", "TikTok", v.tiktok) : v.tiktok?.direct ? `<${v.tiktok.permalink ? `a href="${esc(v.tiktok.permalink)}" target="_blank" rel="noopener"` : "span"} class="check-chip ok" title="Posted to TikTok ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} (${esc(TT_WHO[v.tiktok.privacy] || "")})">🎵 posted</${v.tiktok.permalink ? "a" : "span"}>` : v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
         ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${{ facebook: "📘", youtube: "▶", tiktok: "🎵" }[it.platform] || "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
       <div class="btns">${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
@@ -291,7 +295,7 @@ function bindVideoActs(root) {
       return `<div class="post-row ${x.go ? "" : "off"}">
         <label class="check"><input type="checkbox" data-pp="${p}" ${x.go && p !== "tiktok" ? "checked" : ""} ${x.go ? "" : "disabled"}> ${names[p] || esc(p)}</label>
         <span class="muted small">${x.go ? (x.item ? "waiting on the calendar - moves to this time" : p === "tiktok" ? "a draft in your TikTok inbox" : "ready") : esc(x.why)}</span>
-        ${x.go || /^(already|maybe) posted/.test(x.why) ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
+        ${x.go || /^(already|maybe|a direct) post/.test(x.why) ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
     }).join("");
     const extra = [META.settings.postiz?.url ? `<button data-pz="${esc(video)}">📤 Postiz drafts</button>` : "",
       META.settings.zipline?.url ? `<button data-zip="${esc(video)}">🔗 Copy a Zipline link</button>` : ""].join("");
@@ -524,17 +528,25 @@ function bindVideoActs(root) {
     if (!r.ready) warn.push('Connect TikTok first: <a href="#settings" data-ttset>Settings → 🎵 TikTok → 🔑 Connect TikTok</a>.');
     for (const p of r.problems || []) warn.push(`TikTok won't take it: ${esc(p)}.`);
     const prev = r.posted;
-    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">🎵 Send to TikTok as a draft${r.account ? ` <span class="muted small">— ${esc(r.account)}</span>` : ""}${r.seconds ? ` <span class="muted small">— ${r.seconds} s</span>` : ""}</h4>
+    box.innerHTML = `<div class="panel" style="margin-top:8px">${r.direct ? `<div class="tt-how" role="radiogroup" aria-label="How to send it">
+        <label class="check"><input type="radio" name="tthow" value="draft" checked> Draft in my TikTok inbox</label>
+        <label class="check"><input type="radio" name="tthow" value="direct"> Post directly</label></div>` : ""}
+      <div data-ttdirect hidden></div><div data-ttdraft><h4 style="margin:0 0 6px">🎵 Send to TikTok as a draft${r.account ? ` <span class="muted small">— ${esc(r.account)}</span>` : ""}${r.seconds ? ` <span class="muted small">— ${r.seconds} s</span>` : ""}</h4>
       ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
       ${r.ready && r.today >= r.pending_max ? `<p class="small err" style="margin:0 0 6px">⚠ ${r.today} drafts sent in the last 24 hours. TikTok lets ${r.pending_max} wait in your inbox - post or delete some in the app first.</p>` : ""}
-      ${postedBefore(prev, "TikTok", prev && `Already sent ${esc(new Date(prev.at * 1000).toLocaleString())}. Sending again makes a second draft.`)}
+      ${postedBefore(prev, "TikTok", prev && `Already ${prev.direct ? "posted" : "sent"} ${esc(new Date(prev.at * 1000).toLocaleString())}. ${prev.direct ? "Sending it now makes a draft of the same video." : "Sending again makes a second draft."}`)}
       <p class="small muted" style="margin:0 0 6px">The video lands in your TikTok inbox (a notification in the app). There you add the caption, pick a sound and post it - TikTok doesn't let apps fill in a draft's caption, so copy it from here.</p>
       ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
       <div class="pz-cap"><b>Caption to paste in TikTok</b><textarea rows="4" data-ttcap maxlength="2200">${esc(r.caption || "")}</textarea>
         <div class="btns" style="margin:4px 0 0"><button type="button" class="small" data-ttcopy>📋 Copy the caption</button></div></div>
       <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-ttwhen style="max-width:240px"> <span class="muted small" data-ttwhy>finding the next free time slot…</span></div>
       <div class="btns"><button class="primary" data-ttgo ${r.ready && !(r.problems || []).length ? "" : "disabled"}>🎵 Send now</button><button data-ttsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ttx>Cancel</button></div><div class="inline-job" data-ttjob></div>
-      <p class="muted small" style="margin:4px 0 0">📅 Schedule sends it to your inbox at that time (the studio has to be running then); the caption stays on the <a href="#calendar">calendar</a> to copy.</p></div>`;
+      <p class="muted small" style="margin:4px 0 0">📅 Schedule sends it to your inbox at that time (the studio has to be running then); the caption stays on the <a href="#calendar">calendar</a> to copy.</p></div></div>`;
+    $$('[name="tthow"]', box).forEach((x) => x.onchange = guard(async () => {
+      const direct = x.value === "direct";
+      $("[data-ttdraft]", box).hidden = direct; $("[data-ttdirect]", box).hidden = !direct;
+      if (direct) await ttDirect($("[data-ttdirect]", box), box, video, r);
+    }));
     if ($("[data-ttset]", box)) $("[data-ttset]", box).onclick = () => { localStorage.setItem("lp_stab", "tiktok"); };
     $("[data-ttcopy]", box).onclick = guard(async () => { await copyText($("[data-ttcap]", box).value); toast("Caption copied ✓"); });
     api("GET", "/api/schedule/slot?platform=tiktok").then((s) => {
@@ -597,6 +609,88 @@ function bindVideoActs(root) {
       });
     });
   })));
+}
+
+/* 🎵 TikTok, posted directly. TikTok's rules for this form (developers.tiktok.com/doc/content-sharing-guidelines): the account
+   asked for fresh, who can see it never pre-chosen, every tick off, the ad labels, the consent sentence above the button.
+   The server checks all of it again (ttpost.direct_problem). */
+async function ttDirect(el, box, video, r) {
+  el.innerHTML = '<p class="muted">Asking TikTok about your account…</p>';
+  const d = await api("POST", "/api/tiktok/creator", { video }).catch((e) => ({ ok: false, error: e.message }));
+  if (!d.ok) {
+    el.innerHTML = `<p class="small err">⚠ This account can't post straight to TikTok right now, so nothing was sent. Try again later.</p>
+      <p class="small">${esc(d.error)}</p><div class="btns"><button data-tdagain>🔄 Try again</button></div>`;
+    $("[data-tdagain]", el).onclick = guard(() => ttDirect(el, box, video, r));
+    return;
+  }
+  const c = d.creator, prev = r.posted, tooLong = c.max_s && r.seconds > c.max_s;
+  const bad = [...(r.problems || []), ...(tooLong ? [`it is ${r.seconds} seconds long and this account may post ${c.max_s} at most`] : [])];
+  const links = (s) => esc(s).replace("Music Usage Confirmation", '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">$&</a>')
+    .replace("Branded Content Policy", '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">$&</a>');
+  const tick = (k, label, extra = "") => `<label class="check"><input type="checkbox" data-td="${k}" ${extra}> ${label}</label>`;
+  const allow = (k, label) => { const off = c.off.includes(k);
+    return `<span class="${off ? "tt-off" : ""}" ${off ? 'title="Switched off in your TikTok settings"' : ""}>${tick(k, label + (off ? " (off in your TikTok settings)" : ""), off ? "disabled" : "")}</span>`; };
+  el.innerHTML = `<h4 class="tt-who">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer" width="36" height="36">` : ""}<span>Post to TikTok as ${esc(c.nickname || c.username)} <span class="muted small">@${esc(c.username)}</span></span></h4>
+    ${bad.map((p) => `<p class="small err">⚠ TikTok won't take it: ${esc(p)}.</p>`).join("")}
+    ${postedBefore(prev, "TikTok", prev && (prev.direct ? `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`
+      : `Already sent to your inbox as a draft ${esc(new Date(prev.at * 1000).toLocaleString())}. If you posted that draft, this makes a second post.`))}
+    ${d.brand_text.length ? `<p class="small err">⚠ This video has your own text in the picture (${esc(d.brand_text.join(", "))}). TikTok doesn't allow added names, logos or promotion in direct posts and may take it down. Remove it under Text in the editor and render again.</p>` : ""}
+    <div class="tt-form"><video src="${esc(d.url)}" controls playsinline preload="metadata" aria-label="Preview of the video that will be posted"></video><div>
+      <div class="pz-cap"><label><b>Caption</b> <span class="muted small" data-tdcount></span><textarea rows="5" data-tdcap maxlength="2200">${esc($("[data-ttcap]", box).value)}</textarea></label></div>
+      <div class="pz-cap"><label><b>Who can see this video</b><select data-tdwho><option value="" selected disabled>Choose…</option>${c.privacy.map((p) => `<option value="${esc(p)}">${esc(d.privacy[p] || p)}</option>`).join("")}</select></label>
+        <p class="muted small" data-tdwhonote hidden>Branded content visibility cannot be set to private.</p></div>
+      <div class="pz-cap"><b>Allow users to</b><div class="tt-ticks">${allow("comment", "Comment")}${allow("duet", "Duet")}${allow("stitch", "Stitch")}</div></div></div></div>
+    <div class="pz-cap"><b>Content Disclosure Setting</b>${tick("disclose", "This video promotes a brand, product or service")}
+      <div data-tdads hidden>${tick("brand", "Your brand")}<p class="muted small">You are promoting yourself or your own business.</p>
+        ${tick("branded", "Branded content")}<p class="muted small">You are promoting another brand or a third party.</p>
+        <p class="small" data-tdlabel></p></div></div>
+    <div class="pz-cap"><b>AI-generated content</b>${tick("ai", "This video is AI-generated")}
+      <p class="muted small">TikTok asks you to tick this when AI made realistic pictures, voices or video. The post then shows "Creator labeled as AI-generated".</p></div>
+    <div class="pz-cap"><label><b>📅 When</b> <span class="muted small">(only for Schedule)</span><input type="datetime-local" data-tdwhen value="${esc($("[data-ttwhen]", box).value)}"></label></div>
+    <p class="small" data-tdconsent></p>
+    <div class="btns"><button class="primary" data-tdgo>🎵 Post to TikTok</button><button data-tdsched>📅 Schedule</button><button data-tdx>Cancel</button></div>
+    <p class="small" data-tdwhy role="status"></p><div class="inline-job" data-tdjob></div>
+    <p class="muted small">After you post, TikTok can take a few minutes to process the video before it shows on your profile. The job line here shows how far it is. A scheduled post goes out at its time with exactly these choices (the studio has to be running then).</p>
+    <p class="muted small">Until TikTok has audited your app, it only takes direct posts from a private account, as "Only me".</p>`;
+  const on = (k) => $(`[data-td="${k}"]`, el), who = $("[data-tdwho]", el), cap = $("[data-tdcap]", el);
+  const spec = () => ({ direct: true, caption: cap.value, privacy: who.value, account: c.username, film: d.film,
+    consent: on("branded").checked ? d.consent_branded : d.consent,
+    ...Object.fromEntries($$("[data-td]", el).map((x) => [x.dataset.td, x.checked])) });
+  let sent = false;
+  const draw = () => {
+    if (!on("disclose").checked) on("brand").checked = on("branded").checked = false;
+    const s = spec(), onlyMe = [...who.options].find((o) => o.value === "SELF_ONLY");
+    $("[data-tdads]", el).hidden = !s.disclose;
+    if (onlyMe) { onlyMe.disabled = s.branded; onlyMe.title = s.branded ? "Branded content visibility cannot be set to private." : ""; }
+    on("branded").disabled = s.privacy === "SELF_ONLY";
+    on("branded").parentElement.title = s.privacy === "SELF_ONLY" ? "Branded content visibility cannot be set to private." : "";
+    $("[data-tdwhonote]", el).hidden = !(s.branded || (s.disclose && s.privacy === "SELF_ONLY"));
+    $("[data-tdlabel]", el).textContent = s.branded ? "Your photo/video will be labeled as 'Paid partnership'" : s.brand ? "Your photo/video will be labeled as 'Promotional content'" : "";
+    $("[data-tdcount]", el).textContent = `${cap.value.length} / 2200`;
+    $("[data-tdconsent]", el).innerHTML = links(s.consent);
+    const why = sent ? "" : bad.length ? "This video can't be posted from this account." : !s.privacy ? "Choose who can see this video first."
+      : s.disclose && !s.brand && !s.branded ? "You need to indicate if your content promotes yourself, a third party, or both." : "";
+    $("[data-tdwhy]", el).textContent = why;
+    for (const b of [$("[data-tdgo]", el), $("[data-tdsched]", el)]) { b.disabled = sent || !!why; b.title = why; }
+  };
+  el.oninput = el.onchange = draw;
+  draw();
+  $("[data-tdx]", el).onclick = () => { box.innerHTML = ""; };
+  $("[data-tdgo]", el).onclick = guard(async () => {
+    const s = spec();
+    if (!await uiConfirm(`Post this video to TikTok now as ${c.nickname || c.username}? Who can see it: ${d.privacy[s.privacy]}.`, { title: "Post to TikTok", ok: "🎵 Post now" })) return;
+    const job = await api("POST", "/api/tiktok/post", { video, ...s });
+    sent = true; draw();
+    watchJob(job, $("[data-tdjob]", el), ...postWatch(video, "tiktok", "TikTok", "Posted to TikTok ✓"));
+  });
+  $("[data-tdsched]", el).onclick = guard(async (e) => busy(e.currentTarget, "📅 Scheduling…", async () => {
+    const v = $("[data-tdwhen]", el).value;
+    if (!v) throw new Error("Pick a day and time first");
+    const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: spec() });
+    toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
+    box.innerHTML = "";
+    videosChanged();
+  }));
 }
 
 const videosChanged = () => api("GET", "/api/videos").then((v) => { VID_ALL = v; if (pageOpen("videos")) drawVideos(); });

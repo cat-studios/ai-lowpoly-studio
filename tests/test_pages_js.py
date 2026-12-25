@@ -71,6 +71,14 @@ class Cards(unittest.TestCase):
                     self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
                     self.assertEqual(got[1], ["maybe" if maybe else where])
 
+    def test_a_direct_tiktok_post_is_not_a_draft(self):
+        for link, tag in (("https://t/1", "<a"), ("", "<span")):
+            got = js(f"""VID_ALL = [{{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW,
+              tiktok: {{ at: NOW, direct: true, privacy: "SELF_ONLY", permalink: "{link}" }} }}]; drawVideos(); return app.innerHTML;""", "videos.js")
+            self.assertIn("🎵 posted</", got)
+            self.assertNotIn("in inbox", got)
+            self.assertIn(f'{tag} {"href" if link else "class"}=', got.split("🎵 posted")[0][-260:])
+
     def test_a_post_with_a_lost_answer_is_never_called_failed(self):
         for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "failed")):
             got = js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [{{ key: "a", facebook: {{ at: NOW, maybe: {str(maybe).lower()} }} }}] }});
@@ -78,6 +86,14 @@ class Cards(unittest.TestCase):
               await postEnded({{ status: "failed", gone: {str(gone).lower()} }}, "a", "facebook", "Facebook", "Posted"); return $("#toast").textContent;""", "videos.js")
             with self.subTest(gone=gone, maybe=maybe):
                 self.assertIn(said, got)
+
+    def test_a_post_stopped_after_it_was_there_is_posted(self):
+        got = js("""globalThis.fetch = async () => ({ ok: true, json: async () => [{ key: "a", tiktok: { at: 200 } }] });
+          location.hash = "#stats"; const said = [];
+          for (const created of [100, 300]) { await postEnded({ status: "failed", created }, "a", "tiktok", "TikTok", "Posted"); said.push($("#toast").textContent); }
+          return said;""", "videos.js")
+        self.assertEqual(got[0], "Posted")
+        self.assertIn("failed", got[1])
 
     def test_the_calendar(self):
         got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),
