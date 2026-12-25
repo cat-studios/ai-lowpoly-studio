@@ -76,7 +76,7 @@ class Models(unittest.TestCase):
         for n in "345":
             blocks, shirts = (SP.stock_def(sid, variant=n) for sid in ("number_row", "shirt_row"))
             self.assertEqual({p["name"] for p in shirts["parts"]}, {p["name"] for p in blocks["parts"]} | {"body"})
-            plate = lambda d: [(p["text"], *p["pos"][:1]) for p in d["parts"] if p.get("text")]      # noqa: E731
+            plate = lambda d: [p["text"] for p in d["parts"] if p.get("text")]      # noqa: E731
             self.assertEqual(plate(shirts), plate(blocks))
             for k in range(1, int(n) + 1):                 # the light waits inside the shirt and comes out in front of the print
                 glow, = group(shirts, f"glow{k}")
@@ -85,6 +85,30 @@ class Models(unittest.TestCase):
                 self.assertGreater(front(glow), front(pr) + .01)
                 self.assertLess(front(glow) - .03, front(pr))
                 self.assertGreater(front(glow) - .03, front(pr) - .02)      # (the number is 2 cm out: still readable)
+
+    def test_every_shirt_is_in_the_picture_and_apart(self):       # 3, 4 and 5, on both sides of her, in the row's own wide view
+        cams, frame_all, V = views()
+        off, _, lens = cams["wide"]
+        for n, side in itertools.product("345", (1, -1)):
+            d = SP.stock_def("shirt_row", variant=n)
+            size, at = act.scale(d), V((side * act.aside("number_row", n, "shirt_row"), act.BESIDE[1], 0))
+            mid, o = frame_all(V(x * act.NEAR for x in off), lens, [V(), at])
+
+            def across(x, y):                              # 0 to 1 over a 9:16 picture whose height is 36 mm
+                q = V((x, y, 0)) - (mid + o)
+                ahead = V((-o.x, -o.y, 0)).normalized()
+                return .5 + (q.x * ahead.y - q.y * ahead.x) / q.dot(ahead) * lens / 36 * 16 / 9
+            seen = []
+            for k in range(1, int(n) + 1):
+                xs = [across(at.x + side * size * (p["pos"][0] + e * .06 * (abs(p["rot"][1]) == 35) + e * p["size"][0] / 2 * (p["rot"][1] == 0)), at.y + size * p["pos"][1])
+                      for p in group(d, f"item{k}") for e in (-1, 1)]
+                seen.append((min(xs), max(xs)))
+            seen = seen if side > 0 else [(1 - b, 1 - a) for a, b in seen]
+            her = max(across(x, 0) if side > 0 else 1 - across(x, 0) for x in (-.25, .25))
+            self.assertGreater(seen[0][0], her + .1, (n, side))
+            self.assertLess(seen[-1][1], .95, (n, side))         # (a drift moves it a little)
+            for a, b in zip(seen, seen[1:]):
+                self.assertLess(a[1] - b[0], .02, (n, side))     # at most a sleeve's tip over the next
 
     def test_the_row(self):
         for n in "345":
@@ -509,6 +533,10 @@ class Staged(unittest.TestCase):
             self.assertEqual((d["stock"], d["variant"]), (stock, "5"))
             self.assertEqual([m["part"] for m in d["moves"]], [f"{w}{n}" for n in "54321" for w in ("item", "glow")])
 
+    def test_the_shirts_are_always_filmed_wide(self):     # (from low down the last sleeve is cut off)
+        s = staged(TOP5, "stage", "Top 5 fastest animals", "list", again={"set": "r_laundromat"})["shots"]
+        self.assertEqual({x["camera"] for x in s if x.get("act")}, {"wide"})
+
     def test_it_goes_two_lines_later(self):
         res = staged("Hm.\n80% of people snore.\nI know.\nI heard.\nBye now.", "stage")
         self.assertEqual([(k, e["do"]) for k, x in enumerate(res["shots"]) for e in x.get("events") or []], [(1, "appear"), (3, "vanish")])
@@ -571,7 +599,8 @@ class Staged(unittest.TestCase):
         for name in {c for v in act.CAMS.values() for c in v}:
             for side in (1, -1):
                 for (sid, v, d), turn in itertools.product(each(), (-.3, 0, .3)):
-                        at = V((side * act.aside("number_row" if sid == "shirt_row" else sid, v), act.BESIDE[1], 0))
+                        shirts = sid == "shirt_row"
+                        at, size = V((side * act.aside("number_row" if shirts else sid, v, shirts), act.BESIDE[1], 0)), act.scale(d)
                         off, _, lens = cams[name]
                         mid, o = frame_all(V(x * (act.NEAR if name == "wide" else 1) for x in (side * off[0], *off[1:])), lens, [V(), at])
                         c, s = math.cos(turn), math.sin(turn)
@@ -579,9 +608,9 @@ class Staged(unittest.TestCase):
                         for p in d["parts"]:
                             if sid == "shirt_row" and p["rot"][1] == 90:
                                 continue                      # (the rail lies slantwise: its posts are the ends of it)
-                            q = at + V((side * p["pos"][0] if sid in ("number_row", "shirt_row") else p["pos"][0], p["pos"][1], 0))
+                            q = at + V((size * (side * p["pos"][0] if sid in ("number_row", "shirt_row") else p["pos"][0]), size * p["pos"][1], 0))
                             u = max(0, min(1, (q - lens_at).dot(V() - lens_at) / lens_at.length ** 2))
-                            away = (lens_at + V(-x * u for x in lens_at) - q).length - max(p["size"][0], p["size"][1]) / 2
+                            away = (lens_at + V(-x * u for x in lens_at) - q).length - size * max(p["size"][0], p["size"][1]) / 2
                             self.assertGreater(away, .3, (name, side, turn, sid, v, p["shape"], p["pos"], p["size"]))
 
 

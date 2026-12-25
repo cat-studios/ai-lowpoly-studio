@@ -12,7 +12,7 @@ import stock_act
 import stock_props
 import visuals
 
-ACT_H = 1.1                    # metres: how tall one is shown at most (she is about 1.66 m)
+ACT_H = 1.1                    # metres: how tall one is shown at most (she is about 1.66 m; three shirts are 1.4 m)
 TILT = {"level": 0, "left": -16, "right": 16}
 ROW_LOOK = {"r_laundromat": "shirt_row"}       # the row in the place's own look (same part names and moves); by hand only
 NAME_MAX = 6                   # letters: a longer name, or one on two lines, can't be read on a plate at 216x384
@@ -78,6 +78,11 @@ def def_for(prop, shots, info):
         hand = next(p for p in d["parts"] if p["name"] == "needle" and p["shape"] == "box")
         hand.update(pos=[x, hand["pos"][1], z + math.hypot(hand["pos"][0] - x, hand["pos"][2] - z)], rot=[0, 0, 0])
     return dict(d, explainer=True, moves=moves_of(prop, states))
+
+
+def scale(d):
+    """How big def_for's prop is shown."""
+    return stock_act.SHIRT_SCALE[d["variant"]] if d.get("stock") == "shirt_row" else min(1.0, ACT_H / d["height"])
 
 
 def in_place(cast, idxs):
@@ -478,9 +483,10 @@ def _busy(shots, cast):
     return out
 
 
-def aside(prop, count=None):
-    """How far to her side it stands: a longer row a little further, its first block comes towards the camera."""
-    return BESIDE[0] + (0.1 * (int(count) - 3) if prop == "number_row" and count else 0)
+def aside(prop, count=None, row=None):
+    """How far to her side it stands: a longer row a little further, its first block comes towards the camera (a longer row
+    of shirts is smaller instead)."""
+    return 1.5 if row else BESIDE[0] + (0.1 * (int(count) - 3) if prop == "number_row" and count else 0)
 
 
 def _her_spot(shots, k, set_id, start):
@@ -501,10 +507,10 @@ def _her_spot(shots, k, set_id, start):
     return autodirect._xy(sets, sid(shots[k]), at) or autodirect._xy(sets, sid(shots[k]), "center") or (0.0, 0.0)
 
 
-def beside(shots, k, set_id, start, prop, count=None):
+def beside(shots, k, set_id, start, prop, count=None, row=None):
     """[x, y] where the prop that comes on in shot k stands: beside her, towards the middle, behind her shoulders."""
     x, y = _her_spot(shots, k, set_id, start)
-    return [round(x + (-1 if x > 0.3 else 1) * aside(prop, count), 2), round(y + BESIDE[1], 2)]
+    return [round(x + (-1 if x > 0.3 else 1) * aside(prop, count, row), 2), round(y + BESIDE[1], 2)]
 
 
 def _other(shots, prop, state, k):
@@ -536,7 +542,7 @@ def stand(ep, who):
     for k, s in enumerate(ep["shots"]):
         for e in s.get("events") or []:
             if e.get("who") == who and e.get("do") == "appear" and not e.get("to"):
-                e["to"] = beside(ep["shots"], k, ep.get("set") or "cafe", ep.get("start"), info["act"], info.get("count"))
+                e["to"] = beside(ep["shots"], k, ep.get("set") or "cafe", ep.get("start"), info["act"], info.get("count"), info.get("row"))
 
 
 def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
@@ -601,7 +607,7 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     who = prop if prop.startswith("act_") else f"act_{prop}"
     cast[who] = {"type": "thing", "explainer": True, "demo": True, "act": prop, **{k: found[k] for k in ("names", "count", "row") if k in found}}
     first, last = states[0][0], states[-1][0]
-    to = beside(shots, first, set_id, start, prop, found.get("count"))
+    to = beside(shots, first, set_id, start, prop, found.get("count"), found.get("row"))
     shots[first].setdefault("events", []).append({"who": who, "do": "appear", "to": to})
     place = lambda s: s.get("set") or set_id         # noqa: E731
     other = lambda k: _other(shots, prop, states[-1][1], k)      # noqa: E731
@@ -627,8 +633,8 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
         if s.get("cutaway") or s.get("speaker") or place(s) != place(shots[first]):
             continue
         before = shots[k - 1] if k else {}
-        # calm: wide; "low" only where the staging's own turn (the stage's) or the script gave it, never twice running
-        if k in on and k not in asked and (s.get("camera") not in CAMS[staging] or s["camera"] == "low" == before.get("camera")) \
+        # calm: wide; "low" only where the staging's own turn (the stage's) or the script gave it, never twice running; shirts: never (the last sleeve is cut off)
+        if k in on and k not in asked and (s.get("camera") not in CAMS[staging] or s["camera"] == "low" and (found.get("row") or before.get("camera") == "low")) \
                 or s.get("camera") in SIDEWAYS:
             s["camera"] = "wide"
             s.pop("zoom", None)

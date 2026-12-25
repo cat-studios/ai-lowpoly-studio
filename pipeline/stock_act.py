@@ -62,16 +62,20 @@ def b_number_row(v):
     return out
 
 
+SHIRT_GAP = (.42, .2)                       # from one shirt to the next: sideways and back
+SHIRT_SCALE = {"3": 1.25, "4": .95, "5": .8}       # how big the row is shown: as big as leaves her free and the last shirt in the picture
+
+
 def b_shirt_row(v):
-    """The row in the Laundromat's look (act.ROW_LOOK): the same names and places as b_number_row, on one rail. Its posts
-    go up through the first and the last shirt: no nearer to her than the blocks."""
-    n = int(v or 3)
-    along, slant = math.hypot(.3, .35) * (n - 1) / 2, math.degrees(math.atan2(.35, .3))
-    ends = [(s * along * .3 / math.hypot(.3, .35), s * along * .35 / math.hypot(.3, .35)) for s in (-1, 1)]
+    """The row in the Laundromat's look (act.ROW_LOOK): the same names as b_number_row, further apart (shirts are wider than
+    blocks), on one rail. Its posts go up through the first and the last shirt."""
+    n, (dx, dy) = int(v or 3), SHIRT_GAP
+    along, slant = math.hypot(dx, dy) * (n - 1) / 2, math.degrees(math.atan2(dy, dx))
+    ends = [(s * dx * (n - 1) / 2, s * dy * (n - 1) / 2) for s in (-1, 1)]
     out = _named("body", cyl(0, 0, 1.0825, .035, .035, 2 * along + .08, P["metal"], rot=(0, 90, slant)),
                  *(p for x, y in ends for p in (cyl(x, y, .54, .04, .04, 1.08, P["metal"]), box(x, y, .02, .2, .2, .04, P["grey_d"]))))
     for k in range(n):
-        i, x, y = k + 1, (k - (n - 1) / 2) * .3, (k - (n - 1) / 2) * .35
+        i, x, y = k + 1, (k - (n - 1) / 2) * dx, (k - (n - 1) / 2) * dy
         c = (P["red"], P["blue"], P["green"], P["purple"], P["teal"])[k]
         out += _named(f"item{i}", box(x, y, 1.03, .02, .02, .12, P["metal"]), box(x, y, .8, .24, .1, .38, c),
                       *(box(x + s * .14, y, .9, .13, .09, .11, c, rot=(0, s * 35, 0)) for s in (-1, 1)),
