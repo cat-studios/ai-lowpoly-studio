@@ -9,7 +9,7 @@ What can be cleaned, and what it costs:
   frames   - render work files in build/<episode>/ (PNG frames, Blender scenes). Deleted for good. Renders make them
              again; until then "Re-apply look only" doesn't work for those videos. Voices, timing and logs stay.
   old      - the same work files, only of videos whose last render is more than OLD_DAYS ago.
-  leftover - the same, only of videos that aren't in the studio any more (episodes/).
+  leftover - the same, only of videos that aren't in the studio any more (no episode, no finished video).
   logs     - logs older than LOG_DAYS: the 🔎 Logs page's prompts and pictures, job and server logs. Deleted for good.
   previous - earlier versions of videos (output/previous/) -> moved to output/.trash (nothing freed until emptied).
   posting  - the copies igpost.reels_copy makes for Instagram / Facebook (build/igpost/*.mp4). Deleted for good. Every post
@@ -94,8 +94,19 @@ def _generated(root):
     return out
 
 
+def _ours(root, globs):
+    """What these patterns find, never through a link to somewhere else."""
+    seen = {}
+
+    def linked(p):
+        if p not in seen:
+            seen[p] = p != root and (p.is_symlink() or p.is_junction() or linked(p.parent))
+        return seen[p]
+    return [p for g in globs for p in root.glob(g) if not linked(p.parent) and not (p.is_symlink() or p.is_junction())]
+
+
 def _frame_paths(root):
-    return [p for g in FRAME_GLOBS for p in root.glob(g) if "tts_cache" not in p.parts]
+    return [p for p in _ours(root, FRAME_GLOBS) if "tts_cache" not in p.parts]
 
 
 def _by_video(root):
@@ -112,14 +123,15 @@ def _old_paths(root):
 
 
 def _leftover_paths(root):
-    there = {re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_") for p in (root / "episodes").glob("*.json")}
+    there = {re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_") for d, g in (("episodes", "*.json"), ("output", "*.mp4"))
+             for p in (root / d).glob(g)}
     return [p for name, ps in _by_video(root).items()
             if re.sub(r"[^a-z0-9]+", "_", name.removesuffix("_nokw").lower()).strip("_") not in there for p in ps]
 
 
 def _log_paths(root):
     cut = time.time() - LOG_DAYS * 86400
-    return [p for g in LOG_GLOBS for p in root.glob(g) if p.is_file() and p.stat().st_mtime < cut]
+    return [p for p in _ours(root, LOG_GLOBS) if p.is_file() and p.stat().st_mtime < cut]
 
 
 def _old(root):

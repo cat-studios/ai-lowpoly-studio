@@ -23,7 +23,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -31,6 +30,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import awake  # noqa: E402
 import mdl_convert  # noqa: E402
 import fbx_ascii  # noqa: E402
 import progress  # noqa: E402
@@ -435,8 +435,8 @@ def _probe(models, log):
         (tmp / "in.json").write_text(json.dumps([{"path": str(p), "format": f} for p, f in models]), encoding="utf-8")
         cmd = [BLENDER, "-b", "--factory-startup", "--python", str(PROBE), "--", str(tmp / "in.json"),
                str(tmp / "out.json")]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=max(300, 20 * len(models)))     # a hanging Blender; a whole pack takes longer
+        r = awake.run(cmd, text=True, encoding="utf-8", errors="replace",
+                      timeout=max(300, 20 * len(models)))     # a hanging Blender; a whole pack takes longer
         for line in (r.stdout or "").splitlines():
             if line.startswith("[probe]"):
                 log(line)
@@ -464,8 +464,7 @@ def make_previews(models, log=print, only_missing=True):
                                                  for m in todo]), encoding="utf-8")
         cmd = [BLENDER, "-b", "--factory-startup", "--python", str(PIPE_DIR / "imported_preview.py"), "--",
                str(tmp / "in.json"), str(PREVIEWS)]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=max(300, 20 * len(todo)))
+        r = awake.run(cmd, text=True, encoding="utf-8", errors="replace", timeout=max(300, 20 * len(todo)))
         for line in (r.stdout or "").splitlines():
             if line.startswith("[preview]"):
                 log(line)

@@ -99,15 +99,16 @@ class Job:
 
 
 JOBS, JOB_ORDER = {}, []
-# Three lanes, each one job at a time. Videos queue behind each other; a scene build starts at once even while a
+# Four lanes, each one job at a time (posting has its own: a job frozen by gaming mode must not hold up a post). Videos queue behind each other; a scene build starts at once even while a
 # video renders; everything else (music, sounds, props, previews, Postiz...) has its own lane. Each lane is a list of
 # the jobs waiting, in order, so the job panel can move one up / to the front or take it out (LANE_LOCK guards them).
-LANES = {"render": [], "scene": [], "other": []}
+LANES = {"render": [], "scene": [], "other": [], "post": []}
 LANE_LOCK = threading.Condition()
 
 
 def lane_of(job):
-    return "render" if job.kind in ("render", "preview") else "scene" if job.kind == "set" else "other"
+    return "render" if job.kind in ("render", "preview") else "scene" if job.kind == "set" else \
+        "post" if job.kind in gaming.LIGHT else "other"
 
 
 def submit(job):
@@ -152,11 +153,8 @@ def revive(e):
 
 
 def next_job(lane):
-    """The first job of this lane that may start now (while you play only posting ones), out of the line; or None."""
-    for job in LANES[lane]:
-        if job.kind in gaming.LIGHT or not gaming.active():
-            LANES[lane].remove(job)
-            return job
+    """This lane's next job, out of the line; None when there is none or it waits because you play."""
+    return LANES[lane].pop(0) if LANES[lane] and (lane == "post" or not gaming.active()) else None
 
 
 def worker(lane):
@@ -941,7 +939,8 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         self._t0, self._logbody, self._raw_body = time.time(), "", None
         logs.set_request(self.client_address[0], method, path)
-        llm.HOLD.set(gaming.FREE.wait if self.headers.get("X-Studio-Batch") else None)    # auto-make's scripts wait while you play
+        batch = self.headers.get("X-Studio-Batch")
+        llm.HOLD.set((lambda: gaming.hold(batch)) if batch else None)    # auto-make's scripts wait while you play
         no = self.refused(method, path)
         if no:
             self.rfile.read(max(0, min(1 << 16, int(self.headers.get("Content-Length") or 0))))    # (else the answer gets lost)

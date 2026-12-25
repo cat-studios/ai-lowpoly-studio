@@ -34,13 +34,28 @@ class Disk(unittest.TestCase):
     def test_sizes(self):
         r = W.report(self.root)
         self.assertEqual({g["key"]: (g["bytes"], g["files"]) for g in r["groups"]},
-                         {"frames": (122, 4), "old": (0, 0), "leftover": (122, 4), "logs": (0, 0), "previous": (20, 1), "posting": (0, 0), "trash": (38, 2), "generated": (12, 3), "tts": (40, 1), "videos": (50, 1)})
+                         {"frames": (122, 4), "old": (0, 0), "leftover": (0, 0), "logs": (0, 0), "previous": (20, 1), "posting": (0, 0), "trash": (38, 2), "generated": (12, 3), "tts": (40, 1), "videos": (50, 1)})
         self.assertEqual(r["total"], 282)
         self.assertEqual(W.group(self.root, "trash")["parts"], [{"path": "output/.trash", "bytes": 30, "files": 1},
                                                                  {"path": "sets/.trash", "bytes": 8, "files": 1}])
         self.assertEqual(self.left(), set(FILES))                    # looking removes nothing
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(W.report(empty)["total"], 0)
+
+    @unittest.skipUnless(os.name == "nt", "junctions")
+    def test_never_through_a_link(self):
+        with tempfile.TemporaryDirectory() as far:
+            for name in ("frames/1.png", "old.log"):
+                (Path(far) / name).parent.mkdir(exist_ok=True)
+                (Path(far) / name).write_bytes(b"x")
+            os.utime(Path(far) / "old.log", (5, 5))
+            (self.root / "logs").mkdir()
+            for link in ("build/x", "logs/jobs"):
+                subprocess.run(["cmd", "/c", "mklink", "/J", str(self.root / link), far], check=True, capture_output=True)
+            self.addCleanup(lambda: [os.rmdir(self.root / link) for link in ("build/x", "logs/jobs")])
+            for what in ("leftover", "logs", "frames"):
+                W.clean(self.root, what)
+            self.assertTrue((Path(far) / "frames/1.png").exists() and (Path(far) / "old.log").exists())
 
     def test_only_old_or_removed_videos_and_old_logs(self):
         for name in ("build/b/frames/1.png", "build/a_nokw/frames/1.png", "episodes/a.json", "logs/trace/jobs/old.jsonl",

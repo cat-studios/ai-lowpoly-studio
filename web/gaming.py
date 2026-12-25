@@ -26,7 +26,7 @@ NOT_GAMES = ("\\launcher\\", "\\riot client\\", "\\ue_", "\\steamworks shared\\"
              "wallpaper", "bongocat", "robloxstudio", "blender", "aseprite", "vtube studio", "obs64")
 ANYTHING = {"java.exe", "javaw.exe", "python.exe", "pythonw.exe"}      # known by their full path only: they run other programs too
 
-FREE = threading.Event()        # set = not gaming (auto-make's AI calls wait on it)
+FREE = threading.Event()        # set = not gaming (auto-make's AI calls: hold)
 FREE.set()
 LOCK = threading.RLock()
 STATE = {"force": None, "game": "", "seen": 0.0, "held": set()}        # force: your switch (None = goes by the game)
@@ -34,6 +34,13 @@ STATE = {"force": None, "game": "", "seen": 0.0, "held": set()}        # force: 
 
 def active():
     return not FREE.is_set()
+
+
+def hold(job_id):
+    """Wait here while this auto-make job is frozen (one you resumed by hand works on)."""
+    import server as SV
+    while active() and ((job := SV.JOBS.get(job_id)) is None or job.paused_at is not None):
+        FREE.wait(2)
 
 
 def known():

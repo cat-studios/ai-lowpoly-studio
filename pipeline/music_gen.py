@@ -19,6 +19,7 @@ import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import awake  # noqa: E402
 import comfy  # noqa: E402
 import settings as S  # noqa: E402
 
@@ -52,8 +53,8 @@ def ace_generate(url, ckpt, tags, seconds, bpm, key, seed, out_mp3, log=print):
                                                        "quality": "V0"}},
     }
     pid = comfy._json(url, "/prompt", {"prompt": graph, "client_id": "lowpoly"})["prompt_id"]
-    t0 = time.time()
-    while time.time() - t0 < 900:
+    t0 = awake.clock()
+    while awake.clock() - t0 < 900:
         hist = comfy._json(url, f"/history/{pid}")
         if pid in hist:
             st = hist[pid].get("status", {})

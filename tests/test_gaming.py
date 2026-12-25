@@ -115,10 +115,11 @@ class Mode(unittest.TestCase):
 
     def test_what_waits_meanwhile(self):
         a, b = server.Job("render", "a", ["x"]), server.Job("tiktok", "b", ["x"])
-        with mock.patch.object(server, "LANES", {"other": [a, b], "render": [], "scene": []}):
+        with mock.patch.object(server, "LANES", {"other": [a], "post": [b]}):
             gaming.switch(True)
+            self.assertEqual((server.lane_of(a), server.lane_of(b)), ("render", "post"))    # never behind a frozen job
             self.assertTrue(a.to_dict()["held"])
-            self.assertIs(server.next_job("other"), b)
+            self.assertIs(server.next_job("post"), b)
             self.assertIsNone(server.next_job("other"))
             self.assertEqual(server.idle_ready({"on": True}, [], 200.0), "gaming")
             gaming.switch(False)
@@ -134,14 +135,14 @@ class Mode(unittest.TestCase):
             asked.append(hold)
         with mock.patch.object(llm, "_openrouter_for", return_value=None), mock.patch.object(llm, "local_on", return_value=True), \
                 mock.patch.object(llm, "_remote_for", return_value=None), mock.patch.object(llm, "_chat_once", return_value={}):
-            for hold in (gaming.FREE.wait, None):
+            for hold in (lambda: gaming.hold(self.jobs[2].id), None):
                 t = threading.Thread(target=ask, args=(hold,), daemon=True)
                 t.start()
                 t.join(0.5)
                 if hold:
                     batch = t
             self.assertEqual(asked, [None])
-            gaming.switch(False)
+            server.pause_job(self.jobs[2], False)                               # you want this batch now
             batch.join(5)
         self.assertEqual(len(asked), 2)
 
