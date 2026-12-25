@@ -524,10 +524,10 @@ def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
 
 
 # asked for as a toy, or something small that is only called a tower, a mill, a bridge
-TOY_RX = re.compile(r"(?i)\b(?:toy|doll'?s?|model|miniature|bird|bug|insect|bee|dog|cat|pet|gingerbread|cuckoo|sand|lego|jenga|blocks?|books?|coins?|cups?|"
-                    r"cards?|cardboard|paper|pillow|blanket|food|cake|puppet|coffee|pepper|computer|pc|charging|docking|dental|guitar)\b")
-MORE_BUILDINGS = set("""airport apartment asylum bakery bunker cathedral chapel courthouse farmhouse greenhouse home igloo inn jail
-library lodge manor mausoleum mill monastery motel museum prison restaurant stadium supermarket theater theatre treehouse villa
+TOY_RX = re.compile(r"(?i)\b(?:toy|doll'?s?|model|miniature|play|bird|of fish|bug|ant|insect|bee|dog|cat|pet|gingerbread|cuckoo|sand|lego|jenga|blocks?|books?|coins?|cups?|"
+                    r"cards?|cardboard|paper|pillow|blanket|food|cake|cupcake|ice cream|puppet|coffee|pepper|computer|server|pc|charging|docking|dental|guitar)\b")
+MORE_BUILDINGS = set("""airport apartment asylum bakery bunker cathedral chapel cinema clinic courthouse farm farmhouse greenhouse home igloo inn jail
+library lodge manor mausoleum mill monastery mosque motel museum prison pub restaurant shack stadium supermarket theater theatre treehouse villa
 warehouse""".split())      # (imported.KIND_WORDS sorts models: not there)
 
 
@@ -548,21 +548,25 @@ def only_full_screen(shots, cast, log=None):
     import method
     lines = _groups(shots)
     line_of = {k: li for li, idx in enumerate(lines) for k in idx}
-    for who in [w for w, i in cast.items() if isinstance(i, dict) and i.get("type") == "thing" and is_building(w)
+    shown = {(s.get("show") or {}).get("who") for s in shots}      # ("[show: toy house]" is still an explainer: a toy)
+    for who in [w for w, i in cast.items() if isinstance(i, dict) and i.get("type") == "thing" and is_building(w) and w not in shown
                 and not any(i.get(k) for k in KEEP_THINGS if k != "explainer")]:      # (a sign that says HAUNTED HOUSE is a sign)
         name = who.replace("_", " ")
         mine = [(k, e) for k, s in enumerate(shots) for e in s.get("events") or [] if e.get("who") == who]
         if not mine:
             continue
-        spots = [e["to"] for _, e in mine if e.get("to")]
+        # (the last thing put on the spot she points at: the next one often stands where this one stood)
+        last = lambda k, at: next((e.get("who") for s in shots[k::-1] for e in reversed(s.get("events") or []) if e.get("to") == at), None)      # noqa: E731
+        empty = [s for k, s in enumerate(shots) if s.get("action") == "point" and s.get("at")
+                 and (s["at"] in (who, name) or last(k, s["at"]) == who)]
+        for s in empty:
+            s["action"] = "idle"
+            s.pop("at")
         for s in shots:
             if s.get("events"):
                 s["events"] = [e for e in s["events"] if e.get("who") != who]
                 if not s["events"]:
                     s.pop("events")
-            if s.get("action") == "point" and s.get("at") and (s["at"] in (who, name) or s["at"] in spots):      # (empty now)
-                s["action"] = "idle"
-                s.pop("at")
         cuts = {str(s["cutaway"]).lower() for s in shots if s.get("cutaway")}
         came = next((k for k, e in mine if e.get("do") not in OFF_VERBS), None)
         if came is None or any(named_in(name, c) for c in cuts) or len(cuts) >= MAX_CUTAWAYS:
@@ -570,7 +574,7 @@ def only_full_screen(shots, cast, log=None):
         near = [k for k in range(came, len(shots)) if line_of[k] <= line_of[came] + 2 and not shots[k].get("cutaway")
                 and (k == came or named_in(name, shots[k].get("line")))]
         busy = lambda s: bool(s.get("events") or s.get("action") in catalog.MOVE_ANIMS or any(s.get(x) for x in method.NOT_ALONE))      # noqa: E731
-        k = min(near, default=None, key=lambda k: (not named_in(name, shots[k].get("line")), k == 0, busy(shots[k]), k))
+        k = min(near, default=None, key=lambda k: (not named_in(name, shots[k].get("line")), line_of[k] == 0, k == 0, busy(shots[k]), k))
         if k is None:
             continue
         # (cut_close: this very thing on this very line, whatever the render makes of its name; a "follow" would stay with her)
@@ -998,7 +1002,7 @@ ASIDES = ("Okay. Let me explain.", "Wait. Let me back up.", "So. How did we get 
 BIG_ACTS = {"surprised", "scared", "angry", "celebrate", "tantrum", "overwhelmed", "dizzy", "facepalm", "laugh",
             "spin", "dance", "swoon", "sob", "knee_slap", "fist_pump", "jazz_hands", "rawr", "huff", "shake_fist",
             "fall", "duck_down", "dodge", "zombie", "headbang"}    # a shrug / clap / look-around isn't a cold open
-TEASER_KEEP = ("set", "camera", "zoom", "move", "action", "expression", "cutaway", "particles", "weather", "hat",
+TEASER_KEEP = ("set", "camera", "zoom", "move", "action", "expression", "cutaway", "cut_close", "particles", "weather", "hat",
                "face", "times", "turns", "height")
 
 
@@ -2342,7 +2346,9 @@ def grow_shrink(shots, cast):
     of their name, else "it" when only one is on stage). Factor: x1.8 (x3 "fills the room", "giant"), x0.5
     (x0.3 "tiny"). Her own growing ("I grew up") is left alone."""
     on, n, done = [], 0, set()
+    full = False                                     # a building was full screen: "it" may be that one (only_full_screen)
     for s in shots:
+        full = full or bool(s.get("cutaway") and s.get("cut_close"))
         for e in s.get("events") or []:
             if e.get("cutaway"):
                 continue
@@ -2357,7 +2363,7 @@ def grow_shrink(shots, cast):
         low = text.lower()
         named = [w for w in on if any(len(p) >= 3 and re.search(rf"\b{re.escape(p.rstrip('s'))}s?\b", low)
                                       for p in str(w).split("_"))]
-        who = named[0] if named else (on[-1] if len(on) == 1 and re.search(r"\b(it|its|it's)\b", low) else None)
+        who = named[0] if named else (on[-1] if len(on) == 1 and not full and re.search(r"\b(it|its|it's)\b", low) else None)
         g = s.get("beat_group")
         if not who or (g, who) in done or any(e.get("who") == who for e in s.get("events") or []):
             continue

@@ -1324,6 +1324,9 @@ class QuietAndDark(unittest.TestCase):
         self.assertIn("barn", res["cast"])
         self.assertFalse(any(s.get("show") for s in res["shots"]))              # (its shots waited for a thing that never came)
         self.assertEqual(res["shots"][-1]["camera"], "closeup")                 # (nor could the scare come close)
+        for last in ("[+barn appear object] It came from the barn.", "[show: barn] It came from the barn."):      # the scare ends on her
+            res, _ = direct(f"They say it hums.\nIt was cold.\n{last}", "The haunted barn", "on_location")
+            self.assertEqual((res["shots"][-1]["camera"], res["shots"][-1].get("cutaway"), list(res["cast"])), ("closeup", None, []), last)
 
     def test_a_zoom_goes_with_its_camera(self):
         root = Path(__file__).resolve().parent.parent

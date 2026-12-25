@@ -714,7 +714,13 @@ def scare_end(shots, cast, set_id=None, face_asked=False):
     k = next((k for k in range(len(shots) - 1, -1, -1) if _norm(_said(shots[k].get("line")))), None)
     if k is None:
         return
-    s, held = shots[k], set()                        # (held: as direct_story.frame_holds counts it)
+    s = shots[k]
+    if s.get("cut_close") and DS.is_building(s.get("cutaway") or ""):      # (direct_story.only_full_screen): her face wins here
+        name = s.pop("cutaway")
+        s.pop("cut_close")
+        if not any(x.get("cutaway") == name for x in shots):
+            cast.pop(name.replace(" ", "_"), None)
+    held = set()                                     # (held: as direct_story.frame_holds counts it)
     for e in (e for x in shots[:k] for e in x.get("events") or []):
         (held.add if e.get("do") == "hold" else held.discard)(e.get("who"))
     events = s.get("events") or []

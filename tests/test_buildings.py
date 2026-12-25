@@ -24,10 +24,11 @@ class Buildings(unittest.TestCase):
         return res
 
     def test_what_is_a_building(self):
-        for w in ("house", "old_barn", "white_house", "haunted_houses", "water_tower", "skyscraper", "lighthouse", "toy_shop", "pet_hospital", "home"):
+        for w in ("house", "old_barn", "white_house", "haunted_houses", "water_tower", "skyscraper", "lighthouse", "toy_shop", "pet_hospital", "home", "farm_with_barn", "fish_restaurant"):
             self.assertTrue(DS.is_building(w), w)
         for w in ("greenhouse_gas", "doll_house", "dollhouse", "toy_house", "gingerbread_house", "birdhouse", "bird_house", "house_cat", "house_key",
-                  "lighthouse_keeper", "house_plant", "sand_castle", "pillow_fortress", "food_pyramid", "coin_tower", "school_bus", "beehive", "act_globe"):
+                  "lighthouse_keeper", "house_plant", "sand_castle", "pillow_fortress", "food_pyramid", "coin_tower", "school_bus", "beehive", "act_globe",
+                  "server_tower", "ant_farm", "school_of_fish", "ice_cream_tower", "cupcake_house", "play_tent"):
             self.assertFalse(DS.is_building(w), w)
 
     def test_brought_on_by_the_script(self):
@@ -53,6 +54,31 @@ class Buildings(unittest.TestCase):
     def test_not_over_her_opening_line(self):
         res = self.direct("[+barn appear object] I bought a barn.", "The barn is empty.", "Bye now.")
         self.assertEqual(cuts(res), [None, "barn", None])
+        res = self.direct("[+barn appear object] I bought a big and very old barn last week.", "The barn is empty.", "Bye now.", beat_words=4)
+        self.assertEqual([s["line"] for s in res["shots"] if s.get("cutaway")], ["The barn is empty."])      # (nor a later beat of it)
+
+    def test_a_toy_asked_for_stays_beside_her(self):
+        res = autodirect.direct("Hi.\n[show: toy house] My toy house is pink.\nI love it.\nBye.", "park", simple=True)
+        self.assertEqual(cuts(res), [None] * 4)
+        self.assertEqual([(e["who"], e["do"]) for s in res["shots"] for e in s.get("events") or []], [("house", "appear")])
+
+    def test_what_stands_there_next_is_still_pointed_at(self):
+        at = [1.15, 0.3]
+        shots = [{"line": "Hi."}, {"line": "A barn.", "action": "point", "at": at, "events": [{"who": "barn", "do": "appear", "to": at}]},
+                 {"line": "A pumpkin.", "action": "point", "at": at, "events": [{"who": "barn", "do": "vanish"}, {"who": "pumpkin", "do": "appear", "to": at}]}]
+        DS.only_full_screen(shots, {"barn": {"type": "thing"}, "pumpkin": {"type": "thing"}})
+        self.assertEqual([(s.get("action"), s.get("at")) for s in shots], [(None, None), ("idle", None), ("point", at)])
+
+    def test_nobody_grows_in_its_place(self):
+        res = self.direct("Hi.", "[+dan enter] Dan is here.", "[+tower appear] The tower is tall.", "It is still growing.", "Bye.")
+        self.assertNotIn("grow", [e["do"] for s in res["shots"] for e in s.get("events") or []])
+
+    def test_the_cold_open_shows_it_too(self):
+        res = self.direct("Hi you.", "This is me.", "I walk a lot.", "[show: castle] Look at this beauty!", "It is all mine.", "I sleep there.", "Bye now.",
+                          simple=False, teaser=True, title="My home")
+        self.assertTrue(res["shots"][0].get("teaser"))
+        run_episode.resolve_cutaways(res, lambda *a: None)
+        self.assertEqual(res["shots"][0].get("cutaway"), "castle")
 
     def test_every_kind(self):
         for kind in templates.TEMPLATES:

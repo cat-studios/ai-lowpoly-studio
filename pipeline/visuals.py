@@ -153,11 +153,11 @@ def spoken_numbers(text):
 
 
 def _counted(text):
-    """The numbers of somebody counting out loud ("One... two... three", "3, 2, 1"): three or more in a row, one apart."""
+    """The numbers of somebody counting out loud ("One... two... three", "3, 2, 1"): three or more in a row, one apart; years are a list."""
     text = str(text or "").lower()
     out, run, step, end = set(), [], 0, 0
     for n, a, b in _numbers(text):
-        near = bool(run) and not re.search(r"[^\W_]", text[end:a])
+        near = bool(run) and n < 1000 and not re.search(r"[^\W_]", text[end:a])
         by = n - run[-1] if near else 0
         if near and abs(by) == 1 and step in (0, by):
             run, step = run + [n], by

@@ -188,8 +188,8 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   kinds: `randomvid.NEEDS_CO_STAR`. The Script panel writes with the method, the old kinds are under Advanced.
 - **The method** (`method.py`, template `method`, `templates.INTERNAL`): shapes; a `job` a line, one `staging` a video
   (`pick_staging`; Desk = `desk.py`), own cameras + `drift`; `apply` spares `_special_cam` shots. An idea's page only for explainer /
-  list. Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark` (also after a blackout), `show_object`, `only_full_screen` (a building
-  is never small beside her), `clear_face`, `scare_end` (a scare ends close on her scared face). Claim: `CLAIM_RULE` = her verdict, then a yes-or-no question alone on the last
+  list. Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark` (also after a blackout), `show_object`,
+  `clear_face`, `scare_end` (a scare ends close on her scared face). Claim: `CLAIM_RULE` = her verdict, then a yes-or-no question alone on the last
   line (`own_question`; not for "A or B?" titles).
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
@@ -223,7 +223,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   cutaways, `teaser`, `deadpan`, no AI scene / cast steps, sound cues or cat shots. What the script's brackets ask always runs, as do
   `steady_cameras`, `eye_contact`, `gadgets`, `big_events`, `grow_shrink`, `trips` (a fall filmed whole), POV lock.
 - Things: `limit_things` (`MAX_VIDEO_THINGS` 3, `MAX_CUTAWAYS` 5, named in its line: `named_in`; exceptions `KEEP_THINGS`),
-  `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. Junk, wrong senses,
+  `only_full_screen` (a building is one cutaway, never small beside her, in every kind), `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. Junk, wrong senses,
   metaphors and the set's own furniture stay out (`visual_plan`).
 - People: only who the script brings on or labels (`bring_labelled`, `enter_before_talking`). Others speak for themselves.
 - At most `MAX_WALKS` 2 walks. First line = a hook close-up with push-in. Conversations turn to each other (`talk_to`).

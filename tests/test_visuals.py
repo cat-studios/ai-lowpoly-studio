@@ -338,7 +338,8 @@ class CountingOutLoud(unittest.TestCase):
     def test_other_numbers_stay(self):
         for value, word, line in ((4, "four", "But the house answered with four taps."), (2, "2", "It takes 2 or 3 days."),
                                   (3, "three", "Three cats, two dogs and one bird live here."),
-                                  (12, "12", "One, two, three, and then 12 cats came in.")):
+                                  (12, "12", "One, two, three, and then 12 cats came in."),
+                                  (2023, "2023", "2021, 2022, 2023 were the hottest years.")):
             self.assertEqual(self.number(value, word, line)["value"], value, line)
 
 
