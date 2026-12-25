@@ -529,7 +529,9 @@ class Staged(unittest.TestCase):
                 ("balance_scale", "left", "It is even heavier than me.", True), ("balance_scale", "left", "They weigh the same.", True),
                 ("balance_scale", "level", "They weigh the same.", False), ("balance_scale", "left", "I need a bigger cat.", False),
                 ("needle_gauge", "0.8", "Then prices drop.", True), ("needle_gauge", "0.8", "8 out of 10, really.", False), ("needle_gauge", "0.8", "3 in 10 don't.", True),
-                ("needle_gauge", "0.33", "A third of them.", False), ("needle_gauge", "0.8", "Third, the cat.", False),
+                ("needle_gauge", "0.33", "A third of them.", False), ("needle_gauge", "0.71", "Only a quarter of it is clean.", True),
+                ("needle_gauge", "0.8", "One fifth of us do.", True), ("needle_gauge", "0.67", "Two thirds of them.", False), ("needle_gauge", "0.71", "Half my street, then.", True), ("needle_gauge", "0.71", "Only a quarter is clean.", True),
+                ("needle_gauge", "0.8", "Third, the cat.", False),
                 ("number_row", "3", "Only 2 of them matter.", False), ("act_globe", "spin", "80% of it is water.", False)):
             self.assertEqual(act.says_other(prop, state, line), other, (prop, line))
 
@@ -620,6 +622,25 @@ class Pointed(unittest.TestCase):
                 self.assertEqual(p["gesture_side"], "L" if side > 0 else "R", (spot, x))
             self.assertTrue(.3 < yaw * side < 1, (spot, x, anim, yaw))       # towards it (> 0 = her left), still open to the camera
             self.assertAlmostEqual(after["y1"], 0)                           # and back on the next line
+
+    def test_a_co_star_in_its_way(self):                 # it goes to her other side, and she points there, not at the co-star
+        from test_pigeon_1216 import Vec, blender_cast
+        cast = blender_cast()
+        tree = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
+        node = next(n for n in tree.body if isinstance(n, ast.If) and "mates" in ast.unparse(n))
+        her, asked = Vec((0, 0, 0)), Vec((1.4, .4, 0))
+        on = shot("0.7", "70", show={"who": "act_x"}, events=[{"who": "act_x", "do": "appear", "to": [1.4, .4]}])
+        seg = {"shot": 0, "p0": her, "p1": her, "_prop": asked, "_at_xy": asked}
+        mate = {"shot": 0, "p0": Vec((1.3, .4, 0)), "p1": Vec((1.3, .4, 0))}
+        ns = {"TRACKS": {"main": {"segs": [seg]}, "pip": {"segs": [mate, {**mate, "_away": True, "p0": Vec((0, -300, -60))}]}}, "PRIMARY": "main",
+              "SHOTS": [on], "OBST": [], "BOARD": None, "EP": {"cast": {"act_x": {}}}}
+        with mock.patch.dict(sys.modules, {"blender_cast": cast}):
+            exec(compile(ast.Module([node], []), "blender_build", "exec"), ns)
+        self.assertLess(seg["_prop"].x, -1)
+        self.assertIs(seg["_at_xy"], seg["_prop"])
+        cast.B = SimpleNamespace(TOTAL=48, FPS=24, char_loc=[her] * 49, OBST=[], BOARD=None, TRACKS=ns["TRACKS"], PRIMARY="main")
+        with mock.patch.object(cast, "_people", lambda *a: [her, mate["p0"]]):
+            self.assertEqual(cast.demo_spot("act_x", on["events"][0], 1, 48, cast.ACT_R, True), seg["_prop"])
 
 
 class Checked(unittest.TestCase):

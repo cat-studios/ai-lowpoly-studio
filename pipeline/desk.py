@@ -2,6 +2,7 @@
 number she says that the source has gets a fact card. Plain Python, no Blender."""
 import re
 
+import act
 import grounded
 import visuals
 
@@ -188,7 +189,7 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
         if last_card:
             word = next(said[a:b].split()[-1] for n_, a, b in visuals._numbers(said.lower()) if abs(n_) == nums[0])
             v = visuals.clean({"kind": "number", "word": word, "value": nums[0],    # (the word as said: "seventy")
-                               "count": True, "where": "surface", "unit": _unit(s, said, nums[0])}, said)
+                               "count": True, "where": "surface", "unit": _unit(s, said, nums[0])}, act.ENTRY_RX.sub("", said))   # (never "Number 2")
             if v:
                 s["visual"] = v
             last_card = False

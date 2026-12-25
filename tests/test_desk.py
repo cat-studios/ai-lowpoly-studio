@@ -281,6 +281,12 @@ class Plan(unittest.TestCase):
         self.assertNotIn("fact", shots[2])                                   # no two cards in a row: it counts on the monitor
         self.assertEqual(shots[2]["visual"], {"kind": "number", "word": "4.2", "where": "surface", "value": 4.2, "count": True})
 
+    def test_a_list_entry_counts_what_it_says(self):         # never the entry's own number, nor nothing
+        script = NEWS.splitlines()
+        script[2] = "Number 2: " + script[2]
+        _, shots, _ = plan(GOOD, script="\n".join(script))
+        self.assertEqual((shots[2].get("visual") or {}).get("value"), 4.2)
+
     def test_gossip_leans_every_other_line_but_not_everywhere(self):
         _, shots, _ = plan(GOOD)
         leans = [k for k, s in enumerate(shots) if s.get("action") == "gossip_lean"]

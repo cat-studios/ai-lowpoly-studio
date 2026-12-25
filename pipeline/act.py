@@ -218,7 +218,7 @@ RATIO_RX = re.compile(r"(?i)\s(?:in|out of)\s(?:every\s|about\s)?\s*$")
 NTH_RX = re.compile(r"(?i)\b(?:version|level|season|episode|part|chapter|day|week|step|page|round|room|question|slide|lesson|stage|phase|"
                     r"attempt|number)\s*$")               # "day 3 out of 30" is no share
 FRACTIONS = {"half": 2, "third": 3, "quarter": 4, "fifth": 5, "tenth": 10}
-FRACTION_RX = re.compile(rf"\b({'|'.join(FRACTIONS)})s?\s+(?:of|the|as)\b")        # "a third of", never "third, ..."
+FRACTION_RX = re.compile(rf"\b(?:({'|'.join(_N)}|\d)[\s-]+)?({'|'.join(FRACTIONS)})s?\s+(?:of|the|as|your|my|is|are|was|were|do|does)\b")   # "a third of", never "third, ..."
 TIME_UNIT = re.compile(r"(?i)^\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|inch(?:es)?|degrees?|°)")
 
 QUANTITY = (r"(?:prices?|sales|rents?|costs?|numbers?|rates?|scores?|energy|power|battery|speed|heart ?rates?|pulse|interest|trust|"
@@ -333,7 +333,7 @@ def says_other(prop, state, line, before=""):
     said = [n / 100 for n, _, b in nums if re.match(r"\s*(?:%|per\s?cent\b)", low[b:])]
     said += [n / m for (n, a, b), (m, c, d) in zip(nums, nums[1:]) if RATIO_RX.fullmatch(low[b:c]) and 0 < n < m
              and not NTH_RX.search(low[:a]) and not TIME_UNIT.match(low[d:]) and not re.match(r"\s*%", low[d:])]
-    said += [min((k / d for k in range(1, d)), key=lambda x: abs(x - was)) for m in FRACTION_RX.finditer(low) for d in [FRACTIONS[m.group(1)]]]
+    said += [int(_N.get(m.group(1), m.group(1) or 1)) / FRACTIONS[m.group(2)] for m in FRACTION_RX.finditer(low)]
     got = None if said else _gauge(line, before)
     return any(abs(x - was) >= 0.05 for x in said) or bool(got) and not _near(was, got[0], line)
 
@@ -507,10 +507,27 @@ def beside(shots, k, set_id, start, prop, count=None):
     return [round(x + (-1 if x > 0.3 else 1) * aside(prop, count), 2), round(y + BESIDE[1], 2)]
 
 
+def _other(shots, prop, state, k):
+    """Line k says another amount than the prop still shows (says_other)."""
+    said = lambda i: str(shots[i].get("line_src") or shots[i].get("line") or "")      # noqa: E731
+    return says_other(prop, state, said(k), said(k - 1))
+
+
 def stand(ep, who):
-    """At render, for a prop whose lines moved in the editor: a place beside her (its coming has no "to" then) and the row's
-    look of the place it is in now."""
-    info = ep["cast"][who]
+    """At render, for a prop whose lines moved in the editor: a place beside her (its coming has no "to" then), the row's
+    look of the place it is in now, and gone before another amount (the page sets its going by the clips alone)."""
+    info, shots = ep["cast"][who], ep["shots"]
+    last = max((k for k, s in enumerate(shots) if s.get("act")), default=len(shots))
+    for k in range(last + 1, len(shots)):
+        if (shots[k].get("set") or ep.get("set")) == (shots[last].get("set") or ep.get("set")) \
+                and _other(shots, info["act"], shots[last]["act"]["state"], k):
+            for s in shots[k:]:
+                if s.get("events"):
+                    s["events"] = [e for e in s["events"] if e.get("who") != who]
+            shots[k].setdefault("events", []).insert(0, {"who": who, "do": "vanish", "duration": 0.01})
+            break
+        if any(e.get("who") == who and e.get("do") == "vanish" for e in shots[k].get("events") or []):
+            break
     if info["act"] == "number_row":
         look = ROW_LOOK.get(next((s.get("set") for s in ep["shots"] if s.get("act")), None) or ep.get("set"))
         info.pop("row", None)
@@ -587,8 +604,7 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     to = beside(shots, first, set_id, start, prop, found.get("count"))
     shots[first].setdefault("events", []).append({"who": who, "do": "appear", "to": to})
     place = lambda s: s.get("set") or set_id         # noqa: E731
-    line = lambda k: str(shots[k].get("line") or "")      # noqa: E731
-    other = lambda k: says_other(prop, states[-1][1], line(k), line(k - 1))      # noqa: E731
+    other = lambda k: _other(shots, prop, states[-1][1], k)      # noqa: E731
     off = next((k for k in range(last + 1, len(shots)) if k > last + GONE_AFTER - 1 or place(shots[k]) != place(shots[last]) or other(k)
                 or shots[k].get("visual") or _busy(shots[k:k + 1], cast)[0][1]), len(shots))
     if off < len(shots) and place(shots[off]) == place(shots[last]):      # (another place: it isn't there anyway)

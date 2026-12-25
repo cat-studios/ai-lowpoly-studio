@@ -5368,7 +5368,7 @@ def fix_faces(segs, who=None):
             if tgt is not None and (tgt - s["p0"]).length > 1e-3:
                 full = yaw_for((tgt.x, tgt.y), s["p0"], s["y0"])
                 s["y1"] = lerp_angle(s["y1"], full, TALK_TURN)
-        elif not s["listener"] and s.get("_prop") is not None and s["anim"] not in MOVE_ANIMS and s["anim"] != "point":
+        elif not s["listener"] and s.get("_prop") is not None and s["anim"] not in MOVE_ANIMS and s["anim"] != "point" and "_yaw" not in s["a"]:
             full = yaw_for(tuple(s["_prop"]), s["p0"], s["y1"])      # (a point turns her by itself)
             s["_hand"] = "L" if math.sin(full - s["y1"]) > 0 else "R"      # she explains with the hand on its side
             s["y1"] = lerp_angle(s["y1"], full, PROP_TURN)
@@ -5447,6 +5447,15 @@ for k, co in enumerate(CO_STARS):
     TRACKS[co["id"]] = {"segs": segs, "rig": rig, "cam_scale": float(co.get("camera_scale", 1.0))
                         if isinstance(rig, VRoidRig) else 1.0}
     print(f"[build] co-star: {co.get('name', co['id'])} ({'model' if isinstance(rig, VRoidRig) else 'placeholder'})")
+if len(TRACKS) > 1:                      # a co-star where a prop that acts would stand: it goes elsewhere, she points there
+    import blender_cast
+    for s in TRACKS[PRIMARY]["segs"]:
+        if s.get("_prop") is not None:
+            was, s["_prop"] = s["_prop"], blender_cast.act_spot(
+                blender_cast.act_to(SHOTS, s["shot"]), s["p1"], blender_cast.act_r(EP["cast"][SHOTS[s["shot"]]["show"]["who"]]),
+                OBST, BOARD, blender_cast.mates(TRACKS, PRIMARY))
+            if s["_at_xy"] is was:
+                s["_at_xy"] = s["_prop"]
 for who in TRACKS:
     fix_faces(TRACKS[who]["segs"], who)
 segments = TRACKS[PRIMARY]["segs"]

@@ -5190,3 +5190,8 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - The needle stood on 71 while she said 3 (the script had asked for that line's camera, so it had no state). `act.says_other`: the prop is gone at the
   cut before a line with another amount or comparison, also between two states. A figure at the needle's end now moves it (85 % -> 100 %).
 - "Number 2: ... Always one" got a big 1: an entry's number picture is its own number or none (`visuals.clean`).
+- Review: with a co-star or a guest beside her the gauge went to her other side while she pointed at them (seen in two `_no_render` builds): co-stars now
+  count in `act_spot` (`mates`) and the prop is put down before the guests. `says_other` took "a quarter of it" for the nearest quarter (71: "three
+  quarters") and stayed: a fraction is read as said. `act.stand` moves the exit forward at render when a line changed in the editor says another amount
+  (the page knows only its clips; a line changed between two states still isn't caught). Desk counts what a list entry says again ("Number 2: 4.2 light-years").
+  Explainers, a board, two people and the desk: every bone the same as before.

@@ -314,6 +314,17 @@ class Save(unittest.TestCase):
         act.stand(ep, WHO)
         self.assertEqual(ep["shots"][1]["events"][0]["to"], [9, 9])
 
+    def test_it_never_stands_through_another_amount(self):         # the page sets its going two clips after its last, whatever they say
+        lines = ["Hm.", "80% of cats snore.", "Only 20% of dogs do.", "I know.", "Bye."]
+        for gone, line, want in ((3, lines[2], [(2, .01)]), (None, lines[2], [(2, .01)]), (2, lines[2], [(2, .01)]), (3, "I heard.", [(3, None)]), (None, "I heard.", [])):
+            ep = {"set": "r_theatre_stage", "shots": [{"line": x} for x in lines], "cast": {WHO: {"type": "thing", "act": "needle_gauge"}}}
+            ep["shots"][1].update(act={"state": "0.8", "word": "80"}, show={"who": WHO}, events=[{"who": WHO, "do": "appear", "to": [1.4, .4]}])
+            ep["shots"][2]["line"] = line
+            if gone:
+                ep["shots"][gone]["events"] = [{"who": WHO, "do": "vanish"}]
+            act.stand(ep, WHO)
+            self.assertEqual([(k, e.get("duration")) for k, s in enumerate(ep["shots"]) for e in s.get("events") or [] if e["do"] == "vanish"], want, (gone, line))
+
 
 class OverTheWeb(TW.Web):
     """Saving in the editor, both ways it does."""

@@ -317,20 +317,26 @@ def act_r(info):
     return min(ACT_R, float((info.get("def") or {}).get("radius", ACT_R)) * float(info.get("scale") or 1))
 
 
-def act_spot(to, h, r, obst, board=None):
-    """Where a prop that acts really stands: at `to`, else beside her (at h), clear of furniture and of a board with a
-    picture. Known before anybody is animated, so she turns to the right side (blender_build.build_track); demo_spot starts
-    from it. shortcut: a cast member in its way still moves it later, and she points to the old spot."""
+def mates(tracks, primary):
+    """Where the co-stars ever stand or walk, for act_spot."""
+    return [Vector((*s["p0"].lerp(s["p1"], k)[:2], 0.0)) for w, t in tracks.items() if w != primary for s in t["segs"]
+            if not s.get("_away") for k in (0.0, 0.25, 0.5, 0.75, 1.0)]
+
+
+def act_spot(to, h, r, obst, board=None, people=()):
+    """Where a prop that acts really stands: at `to`, else beside her (at h), clear of furniture, of a board with a
+    picture and of the co-stars (people: mates). Known before anybody is animated, so she turns to the right side
+    (blender_build.build_track); demo_spot starts from it, and guests settle after it (build)."""
     c = Vector((float(to[0]), float(to[1]), 0.0))
     if (c - h).length > 2.2:                         # a mirrored place turned her mark round: beside where she really is
         c = h + Vector((-1.5 if h.x > 0.3 else 1.5, 0.4, 0.0))
 
     def free(q):
-        return (q - h).length >= r + room_for(r) and all(math.hypot(q.x - ox, q.y - oy) >= r + orad + 0.1 for ox, oy, orad in obst) \
+        return all((q - p).length >= r + room_for(r) for p in (h, *people)) and all(math.hypot(q.x - ox, q.y - oy) >= r + orad + 0.1 for ox, oy, orad in obst) \
             and not blender_visuals.in_front(board, q.x, q.y, r, (h.x, h.y))
 
     def room(q):                                     # (none is free: the roomiest, as demo_spot takes)
-        return min([(q - h).length - r - room_for(r)] + [math.hypot(q.x - ox, q.y - oy) - r - orad for ox, oy, orad in obst])
+        return min([(q - p).length - r - room_for(r) for p in (h, *people)] + [math.hypot(q.x - ox, q.y - oy) - r - orad for ox, oy, orad in obst])
     spots = _beside_her(c, h, r)
     return c if free(c) else next(filter(free, spots), None) or max(spots, key=room)
 
@@ -347,7 +353,7 @@ def demo_spot(who, e, f0, f1, r, act=False):
         r = min(r, ACT_R)
     h = her(f0)
     if act:
-        asked = act_spot(to, h, r, B.OBST, B.BOARD)
+        asked = act_spot(to, h, r, B.OBST, B.BOARD, mates(B.TRACKS, B.PRIMARY))
     people = _people(f0, f1)
     mine = [(p, r2) for p, r2, a, b in LIVE]
 
@@ -1782,7 +1788,7 @@ def build(ns):
     B = ns
     cast = B.EP.get("cast") or {}
     side = 1
-    for who, info in cast.items():
+    for who, info in sorted(cast.items(), key=lambda c: not c[1].get("act")):      # (a prop that acts first: she points to its spot)
         if not event_frames(who) and not info.get("start"):
             continue                  # never shows up
         info = info if isinstance(info, dict) else {}
