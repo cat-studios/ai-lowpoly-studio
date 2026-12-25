@@ -5195,3 +5195,14 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
   quarters") and stayed: a fraction is read as said. `act.stand` moves the exit forward at render when a line changed in the editor says another amount
   (the page knows only its clips; a line changed between two states still isn't caught). Desk counts what a list entry says again ("Number 2: 4.2 light-years").
   Explainers, a board, two people and the desk: every bone the same as before.
+
+## Case 4 looked at: hands, a toy house, the ending (2026-12-25, `test_case_file.py`; seen in CPU stills only, not in a full render)
+- `clear_face` only knew the last line and held things: the opening ("scared", both hands on her eyes in 95 % of the frames) went through. Now also
+  the first line and every near view, looked at again after `apply` (a feeling's close-up comes from there); a near kneel too.
+- A house stood beside her at 0.9 m (`blender_cast.DEMO_H`, as any thing brought on). `only_full_screen`: a mystery's building is a cutaway or
+  nothing. All other kinds still show the small model.
+- `scare_end` had worked, but "closeup" and "dramatic" (after a close-up) both show her from the waist up. Now closeup at `SCARE_ZOOM`, standing still
+  (shiver's hand came into the picture). `blender_build.zoomed`: a head camera keeps its height when it comes nearer.
+- Left as it is, because every kind uses it: the "scared" pose itself, and her talking hands lifting an arm that "think" and "kneel" already hold up.
+- Review: a shot's `zoom` goes when its camera is changed (editor, Method box, the check's redo); `only_full_screen` also knows mills, manors, chapels...
+  (`MORE_BUILDINGS`) and takes a building's `[show:]` off the shots.

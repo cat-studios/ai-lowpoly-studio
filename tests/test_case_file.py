@@ -1278,9 +1278,49 @@ class QuietAndDark(unittest.TestCase):
                  {"line": "d", "action": "scared", "speaker": "mom"}, {"line": "e", "action": "think", "events": [{"who": "x", "do": "vanish"}]},
                  {"line": "f", "action": "think"}, {"line": "g", "action": "scared", "expression": "scared"}, {"line": ""}]
         method.clear_face(shots)
-        self.assertEqual([s.get("action") for s in shots], ["think", "idle", "idle", "scared", "idle", "think", "shiver", None])
+        self.assertEqual([s.get("action") for s in shots], ["idle", "idle", "idle", "scared", "idle", "think", "shiver", None])
         self.assertEqual(shots[2]["actions"], [{"anim": "nod"}, {"anim": "shiver"}])
         self.assertEqual((shots[1]["expression"], shots[6]["expression"]), ("smug", "scared"))
+
+    def test_her_eyes_are_free_on_the_opening_and_in_every_near_view(self):
+        script = ["[closeup, scared] They say the mill hums.", "[think] I heard it too.", "[wide, think] It came from below.",
+                  "[medium] Then it stopped."]
+        shots = direct("\n".join(script), "The haunted mill", "on_location")[0]["shots"]
+        self.assertEqual((shots[0]["action"], shots[0]["expression"]), ("shiver", "scared"))
+        shots = [{"line": "a"}, {"line": "b", "camera": "waist", "action": "think"}, {"line": "c", "camera": "wide", "action": "think"},
+                 {"line": "d", "camera": "medium", "action": "kneel"}, {"line": "e", "camera": "closeup", "action": "kneel", "expression": "scared"},
+                 {"line": "f"}]
+        method.clear_face(shots)
+        self.assertEqual([s.get("action") for s in shots], [None, "idle", "think", "kneel", "shiver", None])
+
+    def test_a_building_is_full_screen_or_not_there(self):
+        script = ["[medium] The old barn hums.", "[+barn appear object] It comes from the barn, they say.", "[think] What is it?",
+                  "[point] I went to that barn.", "[wide] It was empty."]
+        res, _ = direct("\n".join(script), "The haunted barn", "on_location")
+        self.assertEqual([bool(s.get("cutaway")) for s in res["shots"]], [False, True, False, False, False])
+        self.assertEqual(self.evs(res["shots"]), [[]] * 5)
+        self.assertFalse(any(s.get("at") for s in res["shots"]))
+        self.assertIn("barn", res["cast"])                                      # (its close-up needs it)
+        on = {"do": "appear", "to": [1.15, -2.2]}
+        shots = [{"line": "Hi.", "events": [{"who": w, **on} for w in ("old_house", "doll_house", "house_key", "box")]}]
+        cast = {w: {"type": "thing"} for w in ("old_house", "doll_house", "house_key", "box")}
+        method.only_full_screen(shots, cast, lambda *a: None)
+        self.assertEqual([e["who"] for e in shots[0]["events"]], ["doll_house", "house_key", "box"])
+        self.assertNotIn("old_house", cast)                                     # (it would stand there from the first frame)
+        names = ("mill", "old_manor", "chapel", "house_of_cards", "sand_castle", "coffee_mill")
+        shots = [{"line": "Hi.", "events": [{"who": w, **on} for w in names]}]
+        method.only_full_screen(shots, {w: {"type": "thing"} for w in names}, lambda *a: None)
+        self.assertEqual([e["who"] for e in shots[0]["events"]], list(names[3:]))
+        res, _ = direct("They say it hums.\n[show: barn] This is the barn, they say.\nIt was empty.", "The haunted barn", "on_location")
+        self.assertNotIn("barn", res["cast"])
+        self.assertFalse(any(s.get("show") for s in res["shots"]))              # (its shots waited for a thing that never came)
+        self.assertEqual(res["shots"][-1]["camera"], "closeup")                 # (nor could the scare come close)
+
+    def test_a_zoom_goes_with_its_camera(self):
+        root = Path(__file__).resolve().parent.parent
+        for file, after in (("web/js/videos.js", 'if (k === "camera") delete s.zoom'), ("web/js/method.js", "got.camera !== s.camera) delete s.zoom"),
+                            ("pipeline/run_episode.py", 'ep["shots"][k].pop("zoom", None)')):
+            self.assertIn(after, (root / file).read_text(encoding="utf-8"), file)
 
     def test_only_a_mystery(self):
         res, _ = direct("\n".join(self.NOTE), "My lazy cat", "on_location")
@@ -1304,6 +1344,7 @@ class QuietAndDark(unittest.TestCase):
         last = res["shots"][-1]
         self.assertEqual(res["case_file"]["ending"], "scare")
         self.assertEqual((last["camera"], last["move"], last["expression"]), ("closeup", "push_in", "scared"))   # (asked: wide)
+        self.assertEqual((last["zoom"], last["action"]), (method.SCARE_ZOOM, "idle"))
         self.assertEqual(last["events"], [{"who": "note", "do": "hold"}])
         calm = "\n".join(self.NOTE[:-1] + ["[hold: note] [wide] Another note sits on the table."])
         self.assertEqual(direct(calm, "The haunted clock", "on_location")[0]["shots"][-1]["expression"], "scared")
@@ -1320,10 +1361,11 @@ class QuietAndDark(unittest.TestCase):
     def test_the_scares_face_and_gesture(self):
         self.assertEqual(self.end({"line": "It moved.", "expression": "neutral"})["expression"], "scared")
         self.assertEqual(self.end({"line": "It moved.", "expression": "sad", "zoom": 2}),
-                         {"line": "It moved.", "expression": "sad", "camera": "closeup", "move": "push_in"})
-        self.assertEqual(self.end({"line": "It moved.", "action": "point"})["action"], "shiver")
+                         {"line": "It moved.", "expression": "sad", "camera": "closeup", "zoom": method.SCARE_ZOOM, "move": "push_in"})
+        for gesture in ("point", "shiver"):
+            self.assertEqual(self.end({"line": "It moved.", "action": gesture})["action"], "idle")
         self.assertEqual(self.end({"line": "It moved.", "action": "idle", "actions": [{"anim": "wave"}, {"anim": "nod"}]})["actions"],
-                         [{"anim": "shiver"}, {"anim": "nod"}])
+                         [{"anim": "idle"}, {"anim": "nod"}])
         self.assertNotIn("visual", self.end({"line": "Two notes.", "visual": {"kind": "number"}}))
 
     def test_a_guessed_face_is_scared_an_asked_one_stays(self):
@@ -1331,8 +1373,8 @@ class QuietAndDark(unittest.TestCase):
         self.assertLessEqual(set(method.CHEERFUL), set(catalog.ANIMS))
         for face in ("happy", "smug", "wink", "blush", "eyeroll", None):
             self.assertEqual(self.end({"line": "It moved!", "expression": face, "action": "laugh"})["expression"], "scared", face)
-        self.assertEqual(self.end({"line": "It moved!", "expression": "happy", "action": "laugh"})["action"], "shiver")
-        self.assertEqual(self.end({"line": "It moved.", "action": "doze"})["action"], "shiver")
+        self.assertEqual(self.end({"line": "It moved!", "expression": "happy", "action": "laugh"})["action"], "idle")
+        self.assertEqual(self.end({"line": "It moved.", "action": "doze"})["action"], "idle")
         for face in ("sad", "angry", "surprised"):
             self.assertEqual(self.end({"line": "It moved.", "expression": face})["expression"], face)
         last = lambda ln: direct("\n".join(self.NOTE[:-1] + [ln]), "The haunted clock", "on_location")[0]["shots"][-1]      # noqa: E731
@@ -1356,10 +1398,19 @@ class QuietAndDark(unittest.TestCase):
         shots = [{"line": "Hi.", "camera": "wide"}, {"line": "It was", "camera": "closeup", "beat_group": 1},
                  {"line": "behind me.", "camera": "waist", "beat_group": 1}, {"line": "", "camera": "wide"}]
         method.scare_end(shots, {})
-        self.assertEqual([s["camera"] for s in shots], ["wide", "closeup", "dramatic", "wide"])       # (no jump cut)
+        self.assertEqual([s["camera"] for s in shots], ["wide", "closeup", "closeup", "wide"])
+        self.assertEqual([s.get("zoom") for s in shots], [None, None, method.SCARE_ZOOM, None])      # (nearer: no jump cut)
         shots = [{"line": "The box.", "cutaway": "box", "camera": "closeup"}, {"line": "It moved.", "camera": "wide"}]
         method.scare_end(shots, {})
         self.assertEqual(shots[1]["camera"], "closeup")
+
+    def test_a_nearer_head_camera_keeps_its_height(self):
+        import ast
+        src = (Path(__file__).resolve().parent.parent / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+        ns = {}
+        exec(compile(ast.Module([n for n in ast.parse(src).body if getattr(n, "name", "") == "zoomed"], []), "b", "exec"), ns)
+        self.assertEqual(ns["zoomed"]((0.0, -2.0, 1.5), "head", 0.5), (0.0, -1.0, 1.5))      # (at 0.75 m it filmed her from below)
+        self.assertEqual(ns["zoomed"]((0.0, -6.0, 2.0), "body", 0.5), (0.0, -3.0, 1.0))      # (a prop's wide view: as before)
 
     def test_a_busy_last_shot_keeps_its_own_view(self):
         ev = lambda who, do: {"events": [{"who": who, "do": do}]}                # noqa: E731

@@ -539,6 +539,7 @@ def finish(res, st, title, ollama, log=print, character=None):
         import igreply
         ask = set(igreply.keyword_shots({"cta": st.get("cta"), "shots": shots}))      # (left out of the _nokw copy)
         show_object(shots, res.get("cast") or {}, log, st["lines"], ask)      # (before the pictures: none on its close-up)
+        only_full_screen(shots, res.get("cast") or {}, log)
         clear_face(shots, ask)
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
         for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
@@ -557,6 +558,7 @@ def finish(res, st, title, ollama, log=print, character=None):
         log("  [method] the Void on line " + str(next(k for k, s in enumerate(shots) if s.get("void")) + 1))
     if st.get("case") == "mystery":
         res["captions"] = {"style": "phrase"}        # a mystery is quiet too (Q4)
+        clear_face(shots, ask)                       # (again: the close cameras are known now, a feeling's came with apply)
     walk_off(shots)
     if st["staging"] == "desk":
         import desk
@@ -664,13 +666,49 @@ def show_object(shots, cast, log=print, lines=(), ask=()):
     log(f"  [method] {name}: full screen on line {spoken.index(k) + 1}")
 
 
+TOY_RX = re.compile(r"(?i)\b(?:toy|doll'?s?|model|miniature|bird|dog|cat|gingerbread|cuckoo|sand|lego|cards?|puppet|coffee|pepper)\b")
+MORE_BUILDINGS = set("""apartment asylum bunker cathedral chapel farmhouse greenhouse inn jail library lodge manor mausoleum mill
+monastery motel museum prison theater theatre treehouse villa warehouse""".split())      # (imported.KIND_WORDS sorts models: not there)
+
+
+def only_full_screen(shots, cast, log=print):
+    """A mystery's building is full screen (a cutaway) or not there: beside her blender_cast shows any thing at DEMO_H, so
+    a house stood in the street like a toy. (All other kinds still get the small model beside her.)"""
+    import direct_story as DS
+    import imported
+    import propwords
+    big = MORE_BUILDINGS | set(imported.KIND_WORDS["Buildings"].split()) - {"hive", "hutch", "kennel", "coop", "well"}
+    for who in [w for w, i in cast.items() if i.get("type") == "thing" and propwords.head(w) in big
+                and not TOY_RX.search(w.replace("_", " "))]:
+        name = who.replace("_", " ")
+        left = [e.get("to") for s in shots for e in s.get("events") or [] if e.get("who") != who]
+        for s in shots:
+            if s.get("events"):
+                s["events"] = [e for e in s["events"] if e.get("who") != who]
+                if not s["events"]:
+                    s.pop("events")
+            if (s.get("show") or {}).get("who") == who:      # ([show: x]: an explainer model beside her, small too)
+                s.pop("show")
+            at = s.get("at")                         # (its name, or its spot: empty now)
+            if s.get("action") == "point" and (at in (who, name) or isinstance(at, list) and at not in left):
+                s["action"] = "idle"
+                s.pop("at")
+        if not any(s.get("cutaway") and DS.named_in(name, s["cutaway"]) for s in shots):
+            cast.pop(who)                            # (a thing without events would stand there from the first frame)
+        log(f"  [method] {name}: a building, never small beside her")
+
+
+NEAR_CAMS = (*CLOSE_CAMS, "waist")                   # her face is big enough for a hand to spoil it
+
+
 def clear_face(shots, ask=()):
-    """A mystery: while she holds something, and on the last spoken shot, no animation of hers brings a hand in front of
-    her face (catalog.FACE_HANDS, or one made on demand: nobody measured it). A fright still trembles (shiver), the rest
+    """A mystery: on the first spoken shot (the title card, the cover) and the last, in every near view and while she holds
+    something, no animation of hers brings a hand in front of her face (catalog.FACE_HANDS, a near view's kneel: her talking
+    hand comes up; or one made on demand: nobody measured it). A fright still trembles (shiver), the rest
     just stands; her expression stays. ask = the keyword line's shots: the _nokw copy ends on the line before."""
     import catalog
     spoken = [k for k, s in enumerate(shots) if _norm(_said(s.get("line")))]
-    last = {*spoken[-1:], *[k for k in spoken if k not in ask][-1:]}
+    ends = {*spoken[:1], *spoken[-1:], *[k for k in spoken if k not in ask][-1:]}
     holding = set()                                  # (as direct_story.frame_holds counts it)
     for k, s in enumerate(shots):
         held = set(holding)                          # (a put-away happens during the shot)
@@ -678,11 +716,12 @@ def clear_face(shots, ask=()):
             (holding.add if e.get("do") == "hold" else holding.discard)(e.get("who"))
         if s.get("cutaway"):                         # (its own close-up takes a thing out of her hand)
             holding = {w for w in holding if str(w).replace("_", " ") != s["cutaway"]}
-        if s.get("speaker") or not (held or holding or k in last):
+        near = s.get("camera") in NEAR_CAMS and not s.get("cutaway")
+        if s.get("speaker") or not (held or holding or near or k in ends):
             continue
         s.pop("want", None)
         for a, key in [(s, "action"), *((a, "anim") for a in s.get("actions") or [] if isinstance(a, dict))]:
-            if a.get(key) and (a[key] in catalog.FACE_HANDS or a[key] not in catalog.BUILTIN_ANIMS):
+            if a.get(key) and (a[key] in catalog.FACE_HANDS or a[key] not in catalog.BUILTIN_ANIMS or near and a[key] == "kneel"):
                 a[key] = "shiver" if a[key] == "scared" or s.get("expression") == "scared" else "idle"
 
 
@@ -693,11 +732,15 @@ CHEERFUL = ("laugh", "doze", "fist_pump", "groove", "rub_hands", "shy", "hands_o
             "ride_horse", "hula_hoop", "air_piano", "pat_belly")       # moods no fright has (ROOMY / FACE_HANDS cover the rest)
 
 
+SCARE_ZOOM = 0.45                                    # a plain closeup or dramatic view shows her from the waist up
+
+
 def scare_end(shots, cast, set_id=None, face_asked=False):
     """A mystery that ends on a scare (case_file.plan's ending) ends close on her scared face: its last spoken shot, over
     a camera the script asked for and with something in her hand (that had its own close-up), when it's simply her
-    talking. A gesture a close-up can't show becomes a shiver (clear_face did the hands before her face), and so does a
-    cheerful one when her face was only guessed ("!" = happy). set_id = the video's place, face_asked = the script's own face."""
+    talking. She stands still when her gesture is one a close-up can't show, a shiver (this near its hand comes into the
+    picture) or a cheerful one while her face was only guessed ("!" = happy); clear_face did the hands before her face.
+    set_id = the video's place, face_asked = the script's own face."""
     import autodirect
     import catalog
     import direct_story as DS
@@ -719,14 +762,12 @@ def scare_end(shots, cast, set_id=None, face_asked=False):
         return
     guessed = not face_asked and s.get("expression") not in ("sad", "angry", "surprised", "scared")
     for a, key in moves:
-        if a.get(key) in (*DS.ROOMY, *DS.FRAMED, *(CHEERFUL if guessed else ())):
-            a[key] = "shiver"
-    s.pop("zoom", None)
+        if a.get(key) in ("shiver", *DS.ROOMY, *DS.FRAMED, *(CHEERFUL if guessed else ())):
+            a[key] = "idle"
     for x in shots:                                  # (a picture beside her lasts the whole line: no room for it)
         if x is s or s.get("beat_group") is not None and x.get("beat_group") == s["beat_group"]:
             x.pop("visual", None)
-    s.update(camera="dramatic" if before.get("camera") == "closeup" and not before.get("cutaway") else "closeup",
-             move="push_in")                         # (off-centre after a close-up: no jump cut, as in apply)
+    s.update(camera="closeup", zoom=SCARE_ZOOM, move="push_in")      # (so much nearer is no jump cut after a close-up)
     if guessed:
         s["expression"] = "scared"
 

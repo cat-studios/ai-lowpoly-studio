@@ -4989,6 +4989,11 @@ CAMS = {
 }
 
 
+def zoomed(off, aim, zoom):
+    """A camera's offset at a shot's zoom. A head camera keeps its height: nearer and lower, it filmed her from below."""
+    return off[0] * zoom, off[1] * zoom, off[2] * (1.0 if aim == "head" else zoom)
+
+
 # A co-star who comes on later (shot "entrance", run_episode.resolve_entrances): off stage until then, where guests wait too
 # (blender_cast), then in from just outside the frame on their own side of her.
 AWAY = Vector((0.0, -300.0, -60.0))
@@ -5953,7 +5958,7 @@ for si, shot, f0, n in cam_spans():
             srig = types.SimpleNamespace(aim_head=POV_PAIR[speaker_of(shot)])
         SP = TRACKS[PRIMARY]
     loc_of = SP["loc"]
-    off = Vector(off) * float(shot.get("zoom", 1.0)) * SP["cam_scale"]
+    off = Vector(zoomed(off, aim, float(shot.get("zoom", 1.0)))) * SP["cam_scale"]
     if aim == "head" and SP.get("head_dist", 1.0) != 1.0:      # a bigger head: same framing from further back
         off = Vector((off.x * SP["head_dist"], off.y * SP["head_dist"], off.z))
     f1 = f0 + n - 1

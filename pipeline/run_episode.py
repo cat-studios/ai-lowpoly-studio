@@ -3930,6 +3930,7 @@ def main():
     if redo or kept:
         for k, cam in (redo or kept).items():     # the check's fix pass: a straight-on camera, still
             ep["shots"][k].update(camera=cam, move="static")
+            ep["shots"][k].pop("zoom", None)      # (the old camera's: a waist view at a scare's zoom is a chin)
         pkey = picture_key(ep)
     resolved.write_text(json.dumps(ep, indent=2), encoding="utf-8")
 
