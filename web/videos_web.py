@@ -660,6 +660,14 @@ def handle(h, method, parts):
             if (out.get("posted") or {}).get("caption"):     # a draft sent before: the caption that went with it
                 out["caption"] = out["posted"]["caption"]
             return h.send_json(out)
+        if arg == "drafts" and method == "GET":         # the TikTok page: what waits in the inbox, with its caption
+            vids, labels = {v["key"]: v for v in list_videos()}, load_labels()
+            return h.send_json({"drafts": [{**d, "title": labels.get(d["video"]) or (vids.get(d["video"]) or {}).get("title") or d["video"],
+                                            "thumb": (vids.get(d["video"]) or {}).get("thumb")} for d in ttpost.drafts()]})
+        if arg == "drafts" and method == "POST":
+            b = h.body_json()
+            ttpost.edit_draft(str(b.get("video") or ""), b.get("at"), {k: b[k] for k in ("caption", "done") if k in b})
+            return h.send_json({"ok": True})
         if arg == "creator" and method == "POST":       # Post directly: what the account allows now, and the texts to show
             key = str(h.body_json().get("video") or "")
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():

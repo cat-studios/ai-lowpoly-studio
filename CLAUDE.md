@@ -364,7 +364,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
 - Stats: `stats.py`; `learn.py` nudges auto-made choices, never hand-made ones.
-- TikTok: uploads <= 64 MB are ONE chunk, drafts take no caption, 5 pending a day. Direct posts: `tiktok.direct` (off) asks for
+- TikTok: uploads <= 64 MB are ONE chunk, drafts take no caption (copied on the TikTok page), 5 pending a day. Direct posts: `tiktok.direct` (off) asks for
   `video.publish`; `ttpost.direct_problem` wants choices, consent, account and the exact file, `creator_problem` asks TikTok again at post time, one
   waiting per video (`schedule.no_second_direct`). Never pre-tick or pre-choose anything in that box (TikTok's rules).
 - YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.

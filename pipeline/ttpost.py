@@ -366,6 +366,33 @@ def sent_today(now=None):
                if isinstance(r, dict) and not r.get("direct") and r.get("status") == "SEND_TO_USER_INBOX" and now - r.get("at", 0) < 86400)
 
 
+def drafts():
+    """Each video's last draft in the inbox, newest first (the TikTok page)."""
+    out = []
+    for key, recs in load().items():
+        mine = [r for r in recs if isinstance(r, dict) and not r.get("direct")]
+        if mine:
+            r = mine[-1]
+            out.append({"video": key, "at": r.get("at") or 0, "caption": str(r.get("caption") or ""),
+                        "done": bool(r.get("done")), "maybe": bool(r.get("maybe"))})
+    return sorted(out, key=lambda d: d["at"], reverse=True)
+
+
+def edit_draft(key, at, new):
+    """The TikTok page: a sent draft's caption (only our copy of it) and whether the user posted it."""
+    db = load()
+    rec = next((r for r in db.get(key) or [] if isinstance(r, dict) and r.get("at") == at and not r.get("direct")), None)
+    if not rec:
+        raise ValueError("that draft isn't here any more - open the page again")
+    if utf16(str(new.get("caption") or "")) > CAPTION_MAX:
+        raise ValueError(f"the caption is too long (TikTok takes {CAPTION_MAX} characters)")
+    if "caption" in new:
+        rec["caption"] = str(new["caption"] or "")
+    if "done" in new:
+        rec["done"] = bool(new["done"])
+    S.write_json(STORE, db)              # (in its place: `remember` would put it after a later post)
+
+
 def defaults():
     return {}
 

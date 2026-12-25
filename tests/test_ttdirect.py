@@ -240,6 +240,38 @@ class Route(Base):
         self.assertIn("try again tomorrow", got["error"])
 
 
+class Drafts(Base):
+    """The TikTok page: drafts and their captions."""
+    def setUp(self):
+        super().setUp()
+        self.db = {"v": [{"at": 1.5, "caption": "old"}, {"at": 2.5, "caption": "hi", "status": "SEND_TO_USER_INBOX"},
+                         {"at": 3.5, "caption": "live", "direct": True}],
+                   "gone": [{"at": 9.5, "caption": ""}], "live": [{"at": 4.5, "direct": True}]}
+        S.write_json(ttpost.STORE, self.db)
+
+    def test_the_last_draft_of_each_video(self):
+        self.assertEqual([(d["video"], d["at"], d["caption"], d["done"]) for d in ttpost.drafts()], [("gone", 9.5, "", False), ("v", 2.5, "hi", False)])
+        h = mock.Mock()
+        with mock.patch.object(videos_web, "load_labels", return_value={"v": "My name"}):
+            videos_web.handle(h, "GET", ["tiktok", "drafts"])
+        self.assertEqual([d["title"] for d in h.send_json.call_args[0][0]["drafts"]], ["gone", "My name"])
+
+    def test_only_that_draft_changes_and_stays_in_its_place(self):
+        h = mock.Mock()
+        for new in ({"caption": "new"}, {"done": True, "status": "x"}):
+            h.body_json.return_value = {"video": "v", "at": 2.5, **new}
+            videos_web.handle(h, "POST", ["tiktok", "drafts"])
+        self.db["v"][1].update(caption="new", done=True)
+        self.assertEqual((ttpost.load(), self.calls), (self.db, []))
+        self.assertTrue(ttpost.posted("v")["direct"])
+
+    def test_refused(self):
+        for key, at, new in (("v", 3.5, {"done": True}), ("v", 7, {"done": True}), ("x", 1, {}), ("v", 2.5, {"caption": "a" * 2201})):
+            with self.assertRaises(ValueError):
+                ttpost.edit_draft(key, at, new)
+        self.assertEqual(ttpost.load(), self.db)
+
+
 class Post(Base):
     def test_posted(self):
         rec = ttpost.post("v", self.spec(disclose=True, branded=True, consent=ttpost.CONSENT_BRANDED, ai=True), log=quiet)

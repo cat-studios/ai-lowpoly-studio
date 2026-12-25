@@ -260,6 +260,15 @@ button, .btn, select, input { touch-action: manipulation; }
 .tt-how { margin-bottom: 12px; }
 .pz-cap .check input, .tt-how input { width: auto; flex: none; }
 .tt-off { opacity: .5; }
+/* the TikTok page: drafts with their captions */
+.td-row { display: flex; gap: 16px; align-items: flex-start; max-width: 760px; }
+.td-row [hidden] { display: none; }
+.td-row img { width: 96px; flex: none; border-radius: 8px; }
+.td-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.td-main p { margin: 4px 0 8px; }
+.td-main textarea { width: 100%; }
+.td-done summary { cursor: pointer; padding: 8px 0; }
+@media (max-width: 760px) { .td-row { gap: 12px; } .td-row img { width: 64px; } }
 .tt-who { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .tt-who img { border-radius: 50%; flex: none; }
 .tt-form { display: flex; flex-wrap: wrap; gap: 12px; }
