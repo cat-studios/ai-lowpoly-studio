@@ -523,6 +523,62 @@ def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
     return drop
 
 
+# asked for as a toy, or something small that is only called a tower, a mill, a bridge
+TOY_RX = re.compile(r"(?i)\b(?:toy|doll'?s?|model|miniature|bird|bug|insect|bee|dog|cat|pet|gingerbread|cuckoo|sand|lego|jenga|blocks?|books?|coins?|cups?|"
+                    r"cards?|cardboard|paper|pillow|blanket|food|cake|puppet|coffee|pepper|computer|pc|charging|docking|dental|guitar)\b")
+MORE_BUILDINGS = set("""airport apartment asylum bakery bunker cathedral chapel courthouse farmhouse greenhouse home igloo inn jail
+library lodge manor mausoleum mill monastery motel museum prison restaurant stadium supermarket theater theatre treehouse villa
+warehouse""".split())      # (imported.KIND_WORDS sorts models: not there)
+
+
+def is_building(who):
+    """Is a thing of this name a building ("old_barn"; not "house_key", "doll_house")?"""
+    import imported
+    import propwords
+    big = MORE_BUILDINGS | set(imported.KIND_WORDS["Buildings"].split()) - {"hive", "hutch", "kennel", "coop", "well"}
+    head = propwords.head(who)                       # (a toy shop and a pet hospital are real ones)
+    return head in big and (head in ("shop", "store", "factory", "hospital", "museum") or not TOY_RX.search(str(who).replace("_", " ")))
+
+
+def only_full_screen(shots, cast, log=None):
+    """A building is full screen (a cutaway: she tells that line as a voice-over) or not there, in any kind of video: a thing
+    is at most 0.9 m beside her (DEMO_H) and 3.5 m anywhere, so a house stood in the street like a toy. However it was
+    brought on, it gets one cutaway: on the first line from there that names it, not the opening and not a busy shot when
+    another will do. A set's own houses aren't cast; "[show: barn]" is a cutaway from the start (autodirect.direct)."""
+    import method
+    lines = _groups(shots)
+    line_of = {k: li for li, idx in enumerate(lines) for k in idx}
+    for who in [w for w, i in cast.items() if isinstance(i, dict) and i.get("type") == "thing" and is_building(w)
+                and not any(i.get(k) for k in KEEP_THINGS if k != "explainer")]:      # (a sign that says HAUNTED HOUSE is a sign)
+        name = who.replace("_", " ")
+        mine = [(k, e) for k, s in enumerate(shots) for e in s.get("events") or [] if e.get("who") == who]
+        if not mine:
+            continue
+        spots = [e["to"] for _, e in mine if e.get("to")]
+        for s in shots:
+            if s.get("events"):
+                s["events"] = [e for e in s["events"] if e.get("who") != who]
+                if not s["events"]:
+                    s.pop("events")
+            if s.get("action") == "point" and s.get("at") and (s["at"] in (who, name) or s["at"] in spots):      # (empty now)
+                s["action"] = "idle"
+                s.pop("at")
+        cuts = {str(s["cutaway"]).lower() for s in shots if s.get("cutaway")}
+        came = next((k for k, e in mine if e.get("do") not in OFF_VERBS), None)
+        if came is None or any(named_in(name, c) for c in cuts) or len(cuts) >= MAX_CUTAWAYS:
+            continue
+        near = [k for k in range(came, len(shots)) if line_of[k] <= line_of[came] + 2 and not shots[k].get("cutaway")
+                and (k == came or named_in(name, shots[k].get("line")))]
+        busy = lambda s: bool(s.get("events") or s.get("action") in catalog.MOVE_ANIMS or any(s.get(x) for x in method.NOT_ALONE))      # noqa: E731
+        k = min(near, default=None, key=lambda k: (not named_in(name, shots[k].get("line")), k == 0, busy(shots[k]), k))
+        if k is None:
+            continue
+        # (cut_close: this very thing on this very line, whatever the render makes of its name; a "follow" would stay with her)
+        shots[k].update(cutaway=name, cut_close=True, move="push_in")
+        if log:
+            log(f"  [things] {name}: a building, full screen on line {line_of[k] + 1}")
+
+
 # How long a thing stays (the user, 2026-12-07: "props spawn too much and disappear too quickly"). Production that
 # day: a watch held, then "+watch appear" with its put-away on the SAME shot (a one-frame flash); a dog shown on
 # line 2, gone on line 3, back on line 5, gone on line 6; a school model gone, held, then appearing and vanishing on

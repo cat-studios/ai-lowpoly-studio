@@ -40,6 +40,7 @@ def add_cast_plan(result, plan, skip=()):
     skip: the main characters' names/ids - the AI sometimes casts her (a second, blocky "catgirl" in every shot)."""
     if not isinstance(plan, dict):
         return result
+    import direct_story
     shots, cast = result["shots"], result.setdefault("cast", {})
     flat = lambda s: re.sub(r"[^a-z0-9]+", "", str(s).lower())    # noqa: E731 - "Cat girl" == "catgirl"
     skip = {flat(s) for s in skip if s} | {flat(s) for s in SELF_WORDS} | BODY_PARTS   # a "head" was cast (an imported celebrity head played it)
@@ -86,7 +87,6 @@ def add_cast_plan(result, plan, skip=()):
         said = " ".join(s.get("line", "") for s in shots[i:i + 8] if g is None or s.get("beat_group") in (g, g + 1)) \
             if isinstance(g, int) else shot.get("line", "")
         if cast[who]["type"] == "thing" and not any(x["who"] == who for s in shots for x in s.get("events", [])):
-            import direct_story
             if not direct_story.named_in(who, said):
                 continue                     # only things the line names come on (the user, 2026-12-11)
         verb = e.get("do") if (e.get("do") in catalog.CAST_VERBS or e.get("do") in catalog.ANIMS) else "enter"
@@ -99,9 +99,18 @@ def add_cast_plan(result, plan, skip=()):
         _stage_for_events(shot, {})
     tidy_events(shots, cast)
     apply_styles(shots, cast)
-    used = {e["who"] for s in shots for e in s.get("events", [])}
-    result["cast"] = {k: v for k, v in cast.items() if k in used}
+    direct_story.only_full_screen(shots, cast)
+    result["cast"] = in_use_cast(shots, cast)
     return result
+
+
+def in_use_cast(shots, cast):
+    """The cast without those nothing is left of: no event, and no cutaway that needs its cast entry (a framed picture, a
+    "cut_close" thing)."""
+    used = {e["who"] for s in shots for e in s.get("events", [])}
+    cuts = {("_".join(re.findall(r"[a-z]+", str(s["cutaway"]).lower()))[:24], bool(s.get("cut_close"))) for s in shots if s.get("cutaway")}
+    return {k: v for k, v in cast.items() if k in used or (k, True) in cuts
+            or (k, False) in cuts and isinstance(v, dict) and v.get("frame")}
 
 
 ARRIVE_VERBS = {"enter", "crash_in", "appear", "run_to", "walk_to", "fall"}

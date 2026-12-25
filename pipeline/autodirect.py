@@ -282,6 +282,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             # "[show: toilet]" brings an explainer object on beside her (it stays until another is shown or
             # "[show: off]"); "[show: toilet open]" takes its cover off; "[show: toilet flap]" = close on that part
             ws = [w for w in re.split(r"[\s]+", re.sub(r"_(open|inside|part|closed)\b", r" \1", d.pop("show"))) if w]
+            asked = "_".join(re.findall(r"[a-z]+", " ".join(w for w in ws if w not in (
+                "open", "inside", "opened", "cut", "cross_section", "closed", "part"))))[:24]
             while len(ws) > 1 and ws[0] in PW.DESCRIBING and ws[1] not in ("open", "inside", "part", "closed"):      # "[show: tiny foot]" built a "tiny"
                 ws.pop(0)
             if ws and ws[0] in ("off", "none", "away", "hide"):
@@ -291,6 +293,15 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             elif ws and is_abstract(ws[:1] if len(ws) == 1 or ws[1] in ("open", "inside", "opened", "closed")
                                     else ws[:2]) and not (shown and ws[0] in SHOW_PLACEHOLDERS):
                 pass               # "[show: words]", "[show: patterns]": nothing solid to build (coloured boxes)
+            elif ws and (direct_story.is_building(asked) or direct_story.is_building(ws[0])
+                         and not direct_story.TOY_RX.search(asked.replace("_", " "))):
+                # a building is never a small model beside her: "[show: barn]" (or its door) is a "[cutaway: barn]"
+                if shown:
+                    shot_events_pre.append({"who": shown["who"], "do": "vanish"})
+                    shown = None
+                if "cutaway" not in d:
+                    d.update(cutaway=asked.replace("_", " "), cut_close=True)
+                    cast[asked] = {"type": "thing", "looks": asked.replace("_", " ")}
             elif ws:
                 who = re.sub(r"[^a-z0-9_]+", "", ws[0])[:24]
                 if shown and who in SHOW_PLACEHOLDERS:
@@ -638,6 +649,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     phone_screens(shots)                   # phone mode: the call screen frames her close
     direct_story.gadgets(shots, cast)      # invented machines: on stage beside her, also from their name sign alone
     direct_story.limit_things(shots, cast, title)   # 3 things a video at most, none named "tiny" / "melts"
+    direct_story.only_full_screen(shots, cast)      # a building: a cutaway, never small beside her
     direct_story.place_objects(shots, cast)   # "+x appear object" (the visual plan): beside her, demo-sized
     direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie shots (it filled the lens)
     direct_story.settle_things(shots, cast)   # things stay 2 lines at least, no same-shot flashes
@@ -684,13 +696,9 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             direct_story.deadpan(shots)        # a silent deadpan look after the biggest line
         if teaser:
             direct_story.teaser(shots, title, set_name)   # the absurd moment first, then "Okay. Let me explain."
-    used = {e["who"] for s in shots for e in s.get("events", [])}
-    cuts = {re.sub(r"[^a-z0-9_]+", "", "_".join(re.findall(r"[a-z]+", str(s.get("cutaway") or "").lower())))[:24]
-            for s in shots if s.get("cutaway")}
-    used |= {k for k, v in cast.items() if isinstance(v, dict) and v.get("frame") and k in cuts}   # framed pictures
     return {"start": start,
             "shots": shots,
-            "cast": {k: v for k, v in cast.items() if k in used}}
+            "cast": in_use_cast(shots, cast)}
 
 
 if __name__ == "__main__":

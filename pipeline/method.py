@@ -539,7 +539,6 @@ def finish(res, st, title, ollama, log=print, character=None):
         import igreply
         ask = set(igreply.keyword_shots({"cta": st.get("cta"), "shots": shots}))      # (left out of the _nokw copy)
         show_object(shots, res.get("cast") or {}, log, st["lines"], ask)      # (before the pictures: none on its close-up)
-        only_full_screen(shots, res.get("cast") or {}, log)
         clear_face(shots, ask)
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
         for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
@@ -664,38 +663,6 @@ def show_object(shots, cast, log=print, lines=(), ask=()):
         if "events" in s and not s["events"]:
             s.pop("events")
     log(f"  [method] {name}: full screen on line {spoken.index(k) + 1}")
-
-
-TOY_RX = re.compile(r"(?i)\b(?:toy|doll'?s?|model|miniature|bird|dog|cat|gingerbread|cuckoo|sand|lego|cards?|puppet|coffee|pepper)\b")
-MORE_BUILDINGS = set("""apartment asylum bunker cathedral chapel farmhouse greenhouse inn jail library lodge manor mausoleum mill
-monastery motel museum prison theater theatre treehouse villa warehouse""".split())      # (imported.KIND_WORDS sorts models: not there)
-
-
-def only_full_screen(shots, cast, log=print):
-    """A mystery's building is full screen (a cutaway) or not there: beside her blender_cast shows any thing at DEMO_H, so
-    a house stood in the street like a toy. (All other kinds still get the small model beside her.)"""
-    import direct_story as DS
-    import imported
-    import propwords
-    big = MORE_BUILDINGS | set(imported.KIND_WORDS["Buildings"].split()) - {"hive", "hutch", "kennel", "coop", "well"}
-    for who in [w for w, i in cast.items() if i.get("type") == "thing" and propwords.head(w) in big
-                and not TOY_RX.search(w.replace("_", " "))]:
-        name = who.replace("_", " ")
-        left = [e.get("to") for s in shots for e in s.get("events") or [] if e.get("who") != who]
-        for s in shots:
-            if s.get("events"):
-                s["events"] = [e for e in s["events"] if e.get("who") != who]
-                if not s["events"]:
-                    s.pop("events")
-            if (s.get("show") or {}).get("who") == who:      # ([show: x]: an explainer model beside her, small too)
-                s.pop("show")
-            at = s.get("at")                         # (its name, or its spot: empty now)
-            if s.get("action") == "point" and (at in (who, name) or isinstance(at, list) and at not in left):
-                s["action"] = "idle"
-                s.pop("at")
-        if not any(s.get("cutaway") and DS.named_in(name, s["cutaway"]) for s in shots):
-            cast.pop(who)                            # (a thing without events would stand there from the first frame)
-        log(f"  [method] {name}: a building, never small beside her")
 
 
 NEAR_CAMS = (*CLOSE_CAMS, "waist")                   # her face is big enough for a hand to spoil it

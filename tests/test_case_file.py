@@ -1301,6 +1301,7 @@ class QuietAndDark(unittest.TestCase):
         self.assertEqual([s.get("action") for s in shots], [None, "idle", "think", "kneel", "shiver", None])
 
     def test_a_building_is_full_screen_or_not_there(self):
+        import direct_story
         script = ["[medium] The old barn hums.", "[+barn appear object] It comes from the barn, they say.", "[think] What is it?",
                   "[point] I went to that barn.", "[wide] It was empty."]
         res, _ = direct("\n".join(script), "The haunted barn", "on_location")
@@ -1311,15 +1312,16 @@ class QuietAndDark(unittest.TestCase):
         on = {"do": "appear", "to": [1.15, -2.2]}
         shots = [{"line": "Hi.", "events": [{"who": w, **on} for w in ("old_house", "doll_house", "house_key", "box")]}]
         cast = {w: {"type": "thing"} for w in ("old_house", "doll_house", "house_key", "box")}
-        method.only_full_screen(shots, cast, lambda *a: None)
+        direct_story.only_full_screen(shots, cast)
         self.assertEqual([e["who"] for e in shots[0]["events"]], ["doll_house", "house_key", "box"])
-        self.assertNotIn("old_house", cast)                                     # (it would stand there from the first frame)
+        self.assertEqual((shots[0]["cutaway"], shots[0]["cut_close"]), ("old house", True))      # (its line doesn't name it: still there)
         names = ("mill", "old_manor", "chapel", "house_of_cards", "sand_castle", "coffee_mill")
         shots = [{"line": "Hi.", "events": [{"who": w, **on} for w in names]}]
-        method.only_full_screen(shots, {w: {"type": "thing"} for w in names}, lambda *a: None)
+        direct_story.only_full_screen(shots, {w: {"type": "thing"} for w in names})
         self.assertEqual([e["who"] for e in shots[0]["events"]], list(names[3:]))
         res, _ = direct("They say it hums.\n[show: barn] This is the barn, they say.\nIt was empty.", "The haunted barn", "on_location")
-        self.assertNotIn("barn", res["cast"])
+        self.assertEqual([s.get("cutaway") for s in res["shots"]], [None, "barn", None])
+        self.assertIn("barn", res["cast"])
         self.assertFalse(any(s.get("show") for s in res["shots"]))              # (its shots waited for a thing that never came)
         self.assertEqual(res["shots"][-1]["camera"], "closeup")                 # (nor could the scare come close)
 
