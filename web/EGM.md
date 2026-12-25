@@ -107,7 +107,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 
 ### Job queue
 
-- **Lanes:** `render` (kinds render and preview), `scene` (kind set), `post` (`gaming.LIGHT`: posting and stats) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
+- **Lanes:** `render` (kinds render and preview), `scene` (kind set), `post` (`gaming.LIGHT`: posting, covers and stats) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
 - **Statuses:** `queued`, `running`, `done` and `failed`. There are also two flags, `stopped` and `paused`. [server.py:Job,run_job]
 - **Progress:** progress comes from stdout lines `PROGRESS <0-1> <stage>`. [server.py:run_job]
 - **`around`:** a job may carry a context manager that gives it its own temporary files (the fact check of shots that aren't saved). Such a job is not saved for a restart and never offered again. [server.py:Job,submit]

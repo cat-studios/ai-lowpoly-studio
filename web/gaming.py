@@ -17,7 +17,8 @@ import urllib.request
 import logs
 import settings as S
 
-LIGHT = {"instagram", "facebook", "youtube", "tiktok", "postiz", "stats"}      # uploads and numbers: a pause would break them
+LIGHT = {"instagram", "facebook", "youtube", "tiktok", "postiz", "stats",      # uploads and numbers: a pause would break them
+         "cover"}                                                              # seconds, and a post after it needs the new one
 LOOK_EVERY, FREE_EVERY = 5, 30
 WAIT = 60                       # seconds after the game is gone (a restart of the game, its launcher)
 FOLDERS = ("\\steamapps\\common\\", "\\epic games\\", "\\gog games\\", "\\gog galaxy\\games\\", "\\xboxgames\\",
@@ -39,7 +40,10 @@ def active():
 def hold(job_id):
     """Wait here while this auto-make job is frozen (one you resumed by hand works on)."""
     import server as SV
-    while active() and ((job := SV.JOBS.get(job_id)) is None or job.paused_at is not None):
+    while active() and ((job := SV.JOBS.get(job_id)) is None or job.paused_at is not None
+                        or job.status in ("done", "failed")):
+        if job and job.status in ("done", "failed"):           # stopped meanwhile: nobody waits for this script
+            raise RuntimeError("its job was stopped")
         FREE.wait(2)
 
 

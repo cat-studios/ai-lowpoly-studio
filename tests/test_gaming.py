@@ -147,6 +147,14 @@ class Mode(unittest.TestCase):
         self.assertEqual(len(asked), 2)
 
 
+    def test_a_stopped_batch_asks_the_ai_nothing_more(self):
+        gaming.switch(True)
+        self.jobs[2].status, self.jobs[2].paused_at = "failed", None
+        with self.assertRaises(RuntimeError):
+            gaming.hold(self.jobs[2].id)
+        self.assertEqual(server.lane_of(server.Job("cover", "c", ["x"])), "post")      # a post waits for the cover before it
+
+
 class Awake(unittest.TestCase):
     def test_a_long_gap_counts_little(self):
         now = [1000.0]
