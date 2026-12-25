@@ -4,16 +4,17 @@ async function pageTiktok() {
   drawTiktok((await api("GET", "/api/tiktok/drafts")).drafts);
 }
 PAGES.tiktok = pageTiktok;
+let TD_MOVED = 0;              // when the rows last moved up: a double tap must not tick the next draft
 
 function drawTiktok(all) {
   const waiting = all.filter((d) => !d.done), done = all.filter((d) => d.done);
   const row = (d) => `<div class="panel td-row" data-td="${esc(d.video)}">
     ${d.thumb ? `<img src="${esc(d.thumb)}" alt="" loading="lazy">` : ""}
     <div class="td-main"><b>${esc(d.title)}</b>
-      <p class="muted small">Sent ${esc(ago(d.at))}${d.maybe ? " · not sure it arrived, look in TikTok" : ""}</p>
+      <p class="muted small">Sent ${esc(ago(d.at))}${d.maybe ? " · still sending, or not sure it arrived" : ""}</p>
       <textarea rows="4" maxlength="2200" aria-label="Caption" placeholder="No caption yet">${esc(d.caption)}</textarea>
       <div class="btns"><button class="primary" data-tdcopy>📋 Copy caption</button>
-        <button data-tdwrite ${d.caption ? "hidden" : ""}>🪄 Write one</button>
+        <button data-tdwrite ${d.caption.trim() ? "hidden" : ""}>🪄 Write one</button>
         <button data-tddone>${d.done ? "↩ Not posted yet" : "✅ I posted it"}</button></div></div></div>`;
   const list = (key, items) => { const pg = pageSlice(key, items, 10); return pg.items.map(row).join("") + pagerHtml(key, pg, items.length, true); };
   app.innerHTML = `<div class="assets-head"><div><h2>TikTok</h2>
@@ -26,6 +27,7 @@ function drawTiktok(all) {
   $$("[data-td]").forEach((el) => {
     const d = all.find((x) => x.video === el.dataset.td), text = $("textarea", el);
     const save = async (change) => { await api("POST", "/api/tiktok/drafts", { video: d.video, at: d.at, ...change }); Object.assign(d, change); };
+    text.oninput = () => { d.caption = text.value; $("[data-tdwrite]", el).hidden = !!text.value.trim(); };      // (a redraw keeps it)
     text.onchange = guard(() => save({ caption: text.value }));
     $("[data-tdcopy]", el).onclick = guard(async () => {
       if (!text.value.trim()) return toast("There's no caption yet - write one first", true);
@@ -34,9 +36,16 @@ function drawTiktok(all) {
     $("[data-tdwrite]", el).onclick = guard((e) => busy(e.currentTarget, "Writing…", async () => {
       const r = await api("POST", "/api/tiktok/prepare", { video: d.video });
       if (!r.caption) throw new Error(r.caption_error || "Couldn't write a caption");
-      if (text.value.trim()) return;                       // (typed meanwhile: yours stays)
-      text.value = r.caption; await save({ caption: r.caption });
+      if (d.caption.trim()) return;                        // (typed meanwhile: yours stays)
+      await save({ caption: r.caption });
+      if (text.isConnected) text.value = r.caption; else if (pageOpen("tiktok")) redraw();
     }));
-    $("[data-tddone]", el).onclick = guard(async () => { await save({ done: !d.done }); redraw(); });
+    $("[data-tddone]", el).onclick = guard(async () => {
+      if (Date.now() - TD_MOVED < 600) return;
+      TD_MOVED = Date.now();
+      await save({ caption: text.value, done: !d.done });
+      TD_MOVED = Date.now();
+      if (pageOpen("tiktok")) redraw();
+    });
   });
 }

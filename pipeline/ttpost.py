@@ -34,6 +34,7 @@ import hashlib
 import json
 import secrets
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -49,6 +50,7 @@ from progress import report  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output"
 STORE = OUT / "tiktok.json"
+NOTES_LOCK = threading.Lock()
 TOKEN_CACHE = ROOT / "build" / "tiktok_token.json"
 AUTH = "https://www.tiktok.com/v2/auth/authorize/"
 API = "https://open.tiktokapis.com/v2"
@@ -366,13 +368,24 @@ def sent_today(now=None):
                if isinstance(r, dict) and not r.get("direct") and r.get("status") == "SEND_TO_USER_INBOX" and now - r.get("at", 0) < 86400)
 
 
+def _notes():
+    """The TikTok page's own marks {video: {at, caption?, done?}}, beside STORE: a posting job rewrites that one."""
+    return STORE.with_name("tiktok_notes.json")
+
+
+def noted(key, rec, notes=None):
+    """A draft's record with what the user changed on the TikTok page."""
+    n = (S.read_json(_notes(), {}) if notes is None else notes).get(key) or {}
+    return {**rec, **n} if n.get("at") == rec.get("at") else rec
+
+
 def drafts():
     """Each video's last draft in the inbox, newest first (the TikTok page)."""
-    out = []
+    out, notes = [], S.read_json(_notes(), {})
     for key, recs in load().items():
         mine = [r for r in recs if isinstance(r, dict) and not r.get("direct")]
         if mine:
-            r = mine[-1]
+            r = noted(key, mine[-1], notes)
             out.append({"video": key, "at": r.get("at") or 0, "caption": str(r.get("caption") or ""),
                         "done": bool(r.get("done")), "maybe": bool(r.get("maybe"))})
     return sorted(out, key=lambda d: d["at"], reverse=True)
@@ -380,17 +393,19 @@ def drafts():
 
 def edit_draft(key, at, new):
     """The TikTok page: a sent draft's caption (only our copy of it) and whether the user posted it."""
-    db = load()
-    rec = next((r for r in db.get(key) or [] if isinstance(r, dict) and r.get("at") == at and not r.get("direct")), None)
-    if not rec:
+    if not any(d["video"] == key and d["at"] == at for d in drafts()):
         raise ValueError("that draft isn't here any more - open the page again")
     if utf16(str(new.get("caption") or "")) > CAPTION_MAX:
         raise ValueError(f"the caption is too long (TikTok takes {CAPTION_MAX} characters)")
-    if "caption" in new:
-        rec["caption"] = str(new["caption"] or "")
-    if "done" in new:
-        rec["done"] = bool(new["done"])
-    S.write_json(STORE, db)              # (in its place: `remember` would put it after a later post)
+    with NOTES_LOCK:
+        notes = S.read_json(_notes(), {}, must=True)
+        n = notes.get(key) or {}
+        n = n if n.get("at") == at else {"at": at}
+        if "caption" in new:
+            n["caption"] = str(new["caption"] or "")
+        if "done" in new:
+            n["done"] = bool(new["done"])
+        S.write_json(_notes(), {**notes, key: n})
 
 
 def defaults():

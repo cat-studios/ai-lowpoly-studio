@@ -658,7 +658,7 @@ def handle(h, method, parts):
             except Exception as exc:
                 out.update(caption="", caption_error=str(exc))
             if (out.get("posted") or {}).get("caption"):     # a draft sent before: the caption that went with it
-                out["caption"] = out["posted"]["caption"]
+                out["caption"] = ttpost.noted(key, out["posted"])["caption"]
             return h.send_json(out)
         if arg == "drafts" and method == "GET":         # the TikTok page: what waits in the inbox, with its caption
             vids, labels = {v["key"]: v for v in list_videos()}, load_labels()

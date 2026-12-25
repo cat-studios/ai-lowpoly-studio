@@ -256,20 +256,34 @@ class Drafts(Base):
             videos_web.handle(h, "GET", ["tiktok", "drafts"])
         self.assertEqual([d["title"] for d in h.send_json.call_args[0][0]["drafts"]], ["gone", "My name"])
 
-    def test_only_that_draft_changes_and_stays_in_its_place(self):
+    def test_only_that_draft_changes_and_the_records_stay(self):
         h = mock.Mock()
         for new in ({"caption": "new"}, {"done": True, "status": "x"}):
             h.body_json.return_value = {"video": "v", "at": 2.5, **new}
             videos_web.handle(h, "POST", ["tiktok", "drafts"])
-        self.db["v"][1].update(caption="new", done=True)
-        self.assertEqual((ttpost.load(), self.calls), (self.db, []))
-        self.assertTrue(ttpost.posted("v")["direct"])
+        self.assertEqual((ttpost.load(), self.calls), (self.db, []))      # (a posting job writes that file: the page never does)
+        got = ttpost.drafts()[1]
+        self.assertEqual((got["caption"], got["done"], got["at"]), ("new", True, 2.5))
+        ttpost.remember("v", {"at": 5.5, "caption": "again"})            # sent again: a new draft, not posted yet
+        got = ttpost.drafts()[1]
+        self.assertEqual((got["caption"], got["done"], ttpost.noted("v", ttpost.posted("v"))["caption"]), ("again", False, "again"))
+
+    def test_two_changes_at_once_both_stay(self):
+        import threading
+        for i in range(20):
+            jobs = [threading.Thread(target=ttpost.edit_draft, args=("v", 2.5, new)) for new in ({"caption": str(i)}, {"done": i % 2 == 0})]
+            for j in jobs:
+                j.start()
+            for j in jobs:
+                j.join()
+            got = ttpost.drafts()[1]
+            self.assertEqual((got["caption"], got["done"]), (str(i), i % 2 == 0))
 
     def test_refused(self):
         for key, at, new in (("v", 3.5, {"done": True}), ("v", 7, {"done": True}), ("x", 1, {}), ("v", 2.5, {"caption": "a" * 2201})):
             with self.assertRaises(ValueError):
                 ttpost.edit_draft(key, at, new)
-        self.assertEqual(ttpost.load(), self.db)
+        self.assertEqual([d["done"] for d in ttpost.drafts()], [False, False])
 
 
 class Post(Base):

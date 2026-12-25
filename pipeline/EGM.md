@@ -274,7 +274,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Folder | Written by |
 |---|---|
 | `build/` | Renders: `build/<name>[__preview]/` (frames, audio, `resolved.json`, `timing.json`, `captions.ass`, `facts.json`, `cover.json`), `tts_cache/`, `translations.json`.<br>AI and tools: `research/`, `remote_down.json`, `cloud_spend.json`, `missed_places.json`.<br>Posting: `youtube_quota.json`, `tiktok_token.json`, `postiz_slots.json`, `weekly_plan.json`, `igpost/`, `schedule/`. |
-| `output/` | Video files: `<name>.mp4`, `_shots.png`, `_cover.jpg`/`_cover_b.jpg`, `_check.json`, `_nokw.mp4`, `previews/`, `gifs/`.<br>Post records: `instagram.json`, `facebook.json`, `youtube.json`, `tiktok.json`, `schedule.json`, `zipline.json`. |
+| `output/` | Video files: `<name>.mp4`, `_shots.png`, `_cover.jpg`/`_cover_b.jpg`, `_check.json`, `_nokw.mp4`, `previews/`, `gifs/`.<br>Post records: `instagram.json`, `facebook.json`, `youtube.json`, `tiktok.json` (+ `tiktok_notes.json`: the TikTok page's captions and ticks), `schedule.json`, `zipline.json`. |
 | `assets/` | `props/`, `anims/`, `actors/`, `imported/` (`index.json`, backups, snapshots, previews), `visuals/` (drawn and uploaded pictures, `index.json`), `ideas/ideas.json`, `stats/` (`stats.json`, `replies.json`, `token.json`), `sfx/`, `music/`, `frames/`, `fx_previews/`, `characters/`.<br>Repo-tracked, rebuilt only by their CLIs: `stock/` (previews, art) and `ready_sets/`. |
 | `sets/` | `<id>.json`, `.png`, `.glb`, texture folders, `themes/`, `.hidden.json`, `home.json`, `.trash/`. |
 | `config/settings.json` | Settings saves. The posting modules write only their own tokens there [ytpost.py:_store, ttpost.py:_store, igreply.py:_store_token]. |
