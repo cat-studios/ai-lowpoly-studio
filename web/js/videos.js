@@ -634,7 +634,6 @@ async function ttDirect(el, box, video, r) {
     ${bad.map((p) => `<p class="small err">⚠ TikTok won't take it: ${esc(p)}.</p>`).join("")}
     ${postedBefore(prev, "TikTok", prev && (prev.direct ? `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`
       : `Already sent to your inbox as a draft ${esc(new Date(prev.at * 1000).toLocaleString())}. If you posted that draft, this makes a second post.`))}
-    ${d.brand_text.length ? `<p class="small err">⚠ This video has your own text in the picture (${esc(d.brand_text.join(", "))}). TikTok doesn't allow added names, logos or promotion in direct posts and may take it down. Remove it under Text in the editor and render again.</p>` : ""}
     <div class="tt-form"><video src="${esc(d.url)}" controls playsinline preload="metadata" aria-label="Preview of the video that will be posted"></video><div>
       <div class="pz-cap"><label><b>Caption</b> <span class="muted small" data-tdcount></span><textarea rows="5" data-tdcap maxlength="2200">${esc($("[data-ttcap]", box).value)}</textarea></label></div>
       <div class="pz-cap"><label><b>Who can see this video</b><select data-tdwho><option value="" selected disabled>Choose…</option>${c.privacy.map((p) => `<option value="${esc(p)}">${esc(d.privacy[p] || p)}</option>`).join("")}</select></label>

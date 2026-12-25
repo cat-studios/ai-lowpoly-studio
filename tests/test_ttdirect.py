@@ -230,16 +230,10 @@ class Route(Base):
         with self.assertRaisesRegex(ValueError, "already on the"):            # posted now and again at its time
             self.call("post", {"video": "v", **self.spec()})
 
-    def test_text_in_the_picture_comes_from_the_settings_too(self):
-        (self.root / "episodes" / "v.json").write_text(json.dumps({"branding": {"end_text": "BYE"}}), encoding="utf-8")
-        with mock.patch.object(S, "load_settings", return_value={"branding": {"watermark": "@me", "end_text": ""}}):
-            self.assertEqual(videos_web.brand_text("v"), ["@me", "BYE"])
-
     def test_creator(self):
-        (self.root / "episodes" / "v.json").write_text(json.dumps({"branding": {"watermark": "@me"}}), encoding="utf-8")
         got, _ = self.call("creator", {"video": "v"})
         self.assertEqual((got["creator"]["nickname"], got["creator"]["off"], got["creator"]["max_s"]), ("Lav", ["stitch"], 60))
-        self.assertEqual((got["film"], got["brand_text"], got["consent"]), (ttpost.film("v"), ["@me"], ttpost.CONSENT))
+        self.assertEqual((got["film"], got["consent"]), (ttpost.film("v"), ttpost.CONSENT))
         with mock.patch.object(ttpost, "_api", side_effect=ttpost.TtError(ttpost.why({"code": "spam_risk_too_many_posts"}))):
             got, _ = self.call("creator", {"video": "v"})
         self.assertFalse(got["ok"])

@@ -672,7 +672,7 @@ def handle(h, method, parts):
             except ttpost.TtError as exc:
                 return h.send_json({"ok": False, "error": str(exc)})
             mp4 = igreply_file(key)
-            return h.send_json({"ok": True, "creator": who, "film": ttpost.film(key), "brand_text": brand_text(key),
+            return h.send_json({"ok": True, "creator": who, "film": ttpost.film(key),
                                 "url": f"/media/{mp4.name}?v={int(mp4.stat().st_mtime)}", "privacy": ttpost.PRIVACY,
                                 "consent": ttpost.CONSENT, "consent_branded": ttpost.CONSENT_BRANDED})
         if arg == "post" and method == "POST":
@@ -782,13 +782,6 @@ def handle(h, method, parts):
 def igreply_file(key):
     import igreply
     return igreply.file_for(key, "tiktok", SV.OUTPUT)
-
-
-def brand_text(key):
-    """The watermark and end text a video was rendered with (TikTok's rules for direct posts don't allow them)."""
-    ep = next((p for p in SV.EPISODES.glob("*.json") if SV.slug(p.stem) == key), None)
-    b = S.deep_merge(S.load_settings()["branding"], (S.read_json(ep, {}) if ep else {}).get("branding") or {})   # as run_episode
-    return [str(b[k]) for k in ("watermark", "end_text") if b.get(k)]
 
 
 def igpost_probe(mp4):
