@@ -531,7 +531,8 @@ def stand(ep, who):
     last = max((k for k, s in enumerate(shots) if s.get("act")), default=len(shots))
     for k in range(last + 1, len(shots)):
         if (shots[k].get("set") or ep.get("set")) == (shots[last].get("set") or ep.get("set")) \
-                and (info.get("row") or _other(shots, info["act"], shots[last]["act"]["state"], k)):      # (row: see put_on)
+                and (info.get("row") and (shots[k].get("beat_group") is None or shots[k]["beat_group"] != shots[last].get("beat_group"))
+                     or _other(shots, info["act"], shots[last]["act"]["state"], k)):      # (row: see put_on; a split line keeps it to its end)
             for s in shots[k:]:
                 if s.get("events"):
                     s["events"] = [e for e in s["events"] if e.get("who") != who]

@@ -303,11 +303,13 @@ class Save(unittest.TestCase):
             info = ep["cast"]["act_number_row"]
             self.assertEqual((info.get("row"), info["def"]["stock"]), (look, look or "number_row"), (ep_set, shot_set, got))
 
-    def test_shirts_go_with_their_last_line(self):                  # (the page sets its going two clips later)
-        for set_id, want in (("r_laundromat", [(2, .01)]), ("r_library", [(3, None)])):
+    def test_shirts_go_with_their_last_line(self):                  # (the page sets its going two clips later; a split line is one line)
+        for set_id, split, want in (("r_laundromat", False, [(2, .01)]), ("r_laundromat", True, [(3, .01)]), ("r_library", False, [(3, None)])):
             ep = {"set": set_id, "shots": [{"line": x} for x in ("Hm.", "Number 1: Socks.", "I know.", "Bye.")], "cast": {"act_number_row": {"type": "thing", "act": "number_row"}}}
             ep["shots"][1].update(act={"state": "1", "word": "1"}, events=[{"who": "act_number_row", "do": "appear", "to": [1.5, .4]}])
             ep["shots"][3]["events"] = [{"who": "act_number_row", "do": "vanish"}]
+            for s in ep["shots"][1:3] if split else ():
+                s["beat_group"] = 1
             act.stand(ep, "act_number_row")
             self.assertEqual([(k, e.get("duration")) for k, s in enumerate(ep["shots"]) for e in s.get("events") or [] if e["do"] == "vanish"], want, set_id)
 
