@@ -1583,9 +1583,10 @@ def a_think(p, t, T, seg):
     p["armR"], p["rotR"] = arm_ * e, rot * e
     p["elbowR"] = elbow * bend(e)
     p["raiseR"] = lerp(0.16, raise_, e)
-    p["armL"] = -0.55 * e          # other arm across the body, holding the elbow
+    # other arm across the body, holding the elbow (unturned it pointed at the lens: a selfie had that hand over her eye)
+    p["armL"], p["rotL"] = -0.6 * e, -1.2 * e
     p["elbowL"] = 1.2 * bend(e)
-    p["raiseL"] = lerp(0.16, 0.05, e)
+    p["raiseL"] = lerp(0.16, 0.1, e)
     p["tilt"] += 0.2 * e + 0.04 * wob(t, 0.8) * e
     p["nod"] -= 0.12 * e
     p["turn"] += 0.2 * e

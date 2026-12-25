@@ -39,6 +39,12 @@ class EyesFree(unittest.TestCase):
                 up, el = -a["arm" + s], a["elbow" + s] + 0.25
                 self.assertLess(-0.24 * math.cos(up) - 0.24 * math.cos(up + el), 0.1, (anim, s))
 
+    def test_the_other_arm_lies_across_her_while_she_thinks(self):
+        # pointing at the lens it was 0.34 m out before her shoulder: over her eye in a selfie, at her chin from below
+        a = dict(zip(ARMS, arms("think", 0.9)))
+        up, el, rot = -a["armL"], a["elbowL"] + 0.25, a["rotL"]
+        self.assertLess(0.24 * (math.sin(up) + math.sin(up) * math.cos(el) + math.cos(up) * math.sin(el) * math.cos(rot)), 0.27)
+
     def test_standing_calmly_she_still_talks_with_her_hands(self):
         self.assertNotEqual(arms("idle", 0.9), arms("idle", None))
 
