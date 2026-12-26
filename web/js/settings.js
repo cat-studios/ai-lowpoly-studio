@@ -216,6 +216,11 @@ const S_TABS = {
       ["facts.contact", "Fact check: contact for Wikipedia (optional)", "text", { placeholder: "e.g. an email or website - empty = none" }, "Wikipedia asks tools to say who to contact and is more patient with those that do. Only sent to Wikipedia, and only if you fill it in."],
     ]],
   ]],
+  gameplay: ["🎮 Gameplay", [
+    ["Steam", [
+      ["gameplay.steam_folder", "Steam recordings folder", "text", { placeholder: "Steam's own setting" }, "Only needed when the Gameplay page doesn't find your Steam recordings. Empty = Steam's own setting."],
+    ]],
+  ]],
   gaming: ["🎮 Gaming mode", [
     ["Gaming mode", [
       ["gaming.live", "", "gamelive"],
@@ -420,7 +425,7 @@ const S_TABS = {
 // the left-hand menu: tabs in groups
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
-  ["Making videos", ["examples", "sets", "ideas", "auto", "gaming"]],
+  ["Making videos", ["examples", "sets", "ideas", "auto", "gameplay", "gaming"]],
   ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "youtube", "tiktok"]],
   ["This app", ["phone", "maintenance"]],
 ];
@@ -436,6 +441,7 @@ const S_INFO = {
   sets: "How new places and props are made, and what happens in her room.",
   ideas: "Where the Ideas page finds trending topics, and the fact check for fact videos.",
   auto: "Let the studio make videos by itself: whenever the switch is on and nothing else is running, or once a week.",
+  gameplay: "Where the Gameplay page finds the games you recorded with Steam.",
   gaming: "Pause the whole studio while you play, so games get the full PC.",
   ai: "Which AI writes and checks things, and the Ollama servers it uses.",
   cloud: "Online AI models through OpenRouter - usually smarter, paid per use.",

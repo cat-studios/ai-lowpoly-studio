@@ -137,6 +137,36 @@ class Page(unittest.TestCase):
           } return all;""")
         self.assertEqual(got, [1, 0, 0])
 
+    def test_steam_cards(self):
+        bad = "<img src=x onerror=1>"
+        got = js(f"""const one = {{ id: "bg_111_20261225_235102", kind: "recording", game: "Some Game", at: NOW, seconds: 6367, size: 5 }};
+          return [gpSteamHtml({{ found: true, items: [one, {{ ...one, id: "b", kind: "clip", game: "" }}, {{ ...one, game: "{bad}", id: '"{bad}' }}] }}),
+            gpSteamHtml({{ found: true, items: [] }}), gpSteamHtml({{ found: false, items: [] }}),
+            gpSteamHtml({{ found: true, items: Array.from({{ length: 60 }}, (_, k) => ({{ ...one, id: `r${{k}}` }})) }})];""")
+        cards, none, missing, many = got
+        for want in ("Some Game", "1h 46m", "Unknown game", "Clip", 'loading="lazy"', "/api/gameplay/steam/bg_111_20261225_235102/picture",
+                     'data-gpsteam="bg_111_20261225_235102"'):
+            self.assertIn(want, cards)
+        self.assertNotIn(bad, cards)
+        self.assertNotIn("data-gpsteam", none)
+        self.assertIn("Game Recording", none)
+        self.assertIn("Settings", missing)
+        self.assertNotEqual(none, missing)
+        self.assertEqual(many.count("data-gpsteam"), 24)
+
+    def test_a_picked_one_becomes_a_video(self):
+        got = js("""GP.game = "Mine"; GP.length = "15-30"; await gpMake(undefined, "bg_1"); return [calls.filter((c) => c[0] === "POST"), GP.game];""")
+        self.assertEqual(got, [[["POST", "/api/gameplay/make", {"steam": "bg_1", "game": "Mine", "length": "15-30", "sound": "on"}]], ""])
+
+    def test_a_steam_row_before_it_is_copied(self):
+        got = js("""const r = { ...REC, steam: "bg_1", seconds: undefined, have: 5, tracks: undefined };
+          return [gpRow(r), gpRow({ ...r, job: { id: "j", status: "running" } })];""")
+        self.assertIn("data-gpmake", got[0])
+        self.assertIn("data-gpdel", got[0])
+        self.assertNotIn("same file", got[0] + got[1])
+        self.assertNotIn("data-gpmake", got[1])
+        self.assertNotIn("data-gpdel", got[1])
+
     def test_the_last_choices_come_back(self):
         got = js("""const kept = {}; localStorage.setItem = (k, v) => { kept[k] = v; }; GP.length = "60-90"; GP.sound = "off"; gpKeep();
           const back = (v) => { localStorage.getItem = () => v; return gpLast(); };

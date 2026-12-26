@@ -957,5 +957,10 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .gp-row video { width: 200px; aspect-ratio: 9/16; background: #000; border-radius: 8px; }
 .gp-row .td-main { flex: 1 1 240px; }
 .gp-row .check { display: inline-flex; margin: 0 16px 0 0; }
+.gp-card { padding: 0; text-align: left; align-items: stretch; white-space: normal; }
+.gp-card .asset-thumb { aspect-ratio: 16/9; background: #000; }
+.gp-card .asset-thumb img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; image-rendering: auto; }
+.gp-card .asset-info { gap: 4px; }
+.gp-card .asset-name { overflow-wrap: anywhere; }
 @media (hover: none) { .gp-word { display: none; } }
 button.linklike { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent-ink); text-decoration: underline; cursor: pointer; font: inherit; }

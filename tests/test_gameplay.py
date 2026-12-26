@@ -40,6 +40,12 @@ def level(path, hz):
     return float(re.search(r"mean_volume: (-?[\d.]+)", heard(path, f"bandpass=f={hz}:width_type=h:w=40,volumedetect")).group(1))
 
 
+def pixels(path, at, chain):
+    """One picture of a video after these filters, raw."""
+    return subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(at), "-i", str(path), "-frames:v", "1", "-vf", chain, "-f", "rawvideo", "-"],
+                          capture_output=True, check=True).stdout
+
+
 def total(parts):
     return sum(p["end"] - p["start"] for p in parts)
 
@@ -57,10 +63,10 @@ class Media(unittest.TestCase):
         cls.clip = gamemedia.clip(cls.dir / "clip.mp4", black=(45, 55))
         cls.mute = gamemedia.clip(cls.dir / "mute.mkv", sound=False)
 
-    def cut(self, src, parts, name="out", **kw):
+    def cut(self, src, parts, name="out", boxes=(), **kw):
         out = self.dir / "output" / f"{name}.mp4"
         with mock.patch("builtins.print"):
-            G.cut(src, parts, out, G.probe(src), work=self.dir / "work", **kw)
+            G.cut(src, parts, out, G.probe(src), boxes, work=self.dir / "work", **kw)
         return out
 
 
@@ -295,7 +301,7 @@ class Cut(Media):
         bad.write_bytes(b"x" * 5000)
         out = self.dir / "output" / "broken.mp4"
         with mock.patch("builtins.print"), self.assertRaisesRegex(RuntimeError, "couldn't cut the recording: .*[Ii]nvalid"):
-            G.cut(bad, [part(0, 2)], out, {"tracks": []}, work=self.dir / "work")
+            G.cut(bad, [part(0, 2)], out, {"tracks": [], "w": 640, "h": 360}, (), work=self.dir / "work")
         self.assertFalse(out.exists())
         self.assertEqual(list((self.dir / "work").glob("*.mp4")), [])
 
@@ -306,7 +312,7 @@ class Cut(Media):
             seen.append((out.exists(), Path(cmd[-1]).parent))
             raise KeyboardInterrupt
         with mock.patch("run_episode.encode_with_progress", encode), self.assertRaises(KeyboardInterrupt):
-            G.cut(self.mute, [part(0, 2)], out, G.probe(self.mute), work=self.dir / "work")
+            G.cut(self.mute, [part(0, 2)], out, G.probe(self.mute), (), work=self.dir / "work")
         self.assertEqual(seen, [(False, (self.dir / "work").resolve())])
         self.assertFalse(out.exists())
 
@@ -365,7 +371,8 @@ class Finish(Media):
         h = mock.Mock()
         W.handle(h, "GET", ["videos"])
         (got,), _ = h.send_json.call_args
-        self.assertEqual([(g["key"], g["title"], g["check"], g["episode"]) for g in got], [(self.KEY, "X®: 2: best moments", [], None)])
+        self.assertEqual([(g["key"], g["title"], [i["kind"] for i in g["check"]], g["episode"]) for g in got],
+                         [(self.KEY, "X®: 2: best moments", ["names"], None)])
         self.assertTrue(got[0]["thumb"])
         W.handle(h, "GET", ["stats"])
         self.assertEqual(h.send_json.call_args[0][0]["videos"], [{"key": self.KEY, "title": "X®: 2: best moments"}])
@@ -413,7 +420,7 @@ class Finish(Media):
         self.assertIn("no ffmpeg", said)
         self.assertEqual((self.out / "labels.json").read_text(encoding="utf-8"), "{broken")
         self.assertEqual(G.S.read_json(self.root / "recordings/r1/recording.json", {})["videos"], [self.KEY])
-        self.assertEqual(G.S.read_json(self.out / f"{self.KEY}_check.json", {}), {"issues": []})
+        self.assertEqual([i["kind"] for i in G.S.read_json(self.out / f"{self.KEY}_check.json", {})["issues"]], ["names"])
 
     def test_issues_the_videos_page_can_show(self):
         self.finish(issues=[{"level": "warn", "kind": "names", "what": "Check for names"}])
@@ -482,6 +489,7 @@ class AI(unittest.TestCase):
             self.assertIs(G.seen(was(scoreboard=given))["scoreboard"], False)
         self.assertIs(G.seen(was(scoreboard=True))["scoreboard"], True)
         self.assertEqual(G.seen(was(screen="a\n\n b " + "x" * 500))["screen"][:4], "a b ")
+        self.assertEqual(G.seen(was(screen="a \ud83d b"))["screen"], "a b")         # half an emoji: found.json couldn't be saved
         self.assertEqual(len(G.seen(was(screen="x" * 500))["screen"]), 160)
 
     # ---- looking
@@ -564,6 +572,9 @@ class AI(unittest.TestCase):
         self.assertNotIn(10, self.choose([board])[0])
         parts = self.choose([board], "30-60", 25)[2]                       # shorter than the video: used whole
         self.assertEqual([(p["start"], p["end"], p["whole"]) for p in parts], [(0, 7, False), (7, 15, True), (15, 25, False)])
+        for at, hidden in ((0, (0, 6.2)), (24, (18.8, 25))):               # at the ends all that was looked at is hidden too
+            parts = self.choose([{**board, "at": at}], "30-60", 25)[2]
+            self.assertEqual([(p["start"], p["end"]) for p in parts if p["whole"]], [hidden])
 
     def test_without_an_answer_the_measured_ones(self):
         moments = [moment(100, 1, 9), moment(200, 5, 3), moment(300, 4, 3)]
@@ -584,14 +595,15 @@ class AI(unittest.TestCase):
             self.addCleanup(tmp.cleanup)
             self.root = Path(tmp.name)
             G.S.write_json(self.root / "recordings/r1/recording.json", {"id": "r1", "file": "source.mp4", "silent": False, "videos": [],
-                                                                        "seconds": 600, "tracks": []})
+                                                                        "seconds": 600, "w": 1920, "h": 1080, "tracks": []})
             G.S.write_json(self.root / "recordings/r1/found.json", {"tracks": [0], "game": game, "moments": moments or [
                 {"at": at, "score": 9 - at / 100} for at in range(50, 590, 90)]})
         self.asked, self.looks, self.picks = [], list(looks), picks or {"parts": [1, 2, 3, 4]}
-        with mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish") as finish, \
+        with mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish") as finish, mock.patch.object(G, "crop_x", return_value=0.5), \
                 mock.patch.object(G.S, "load_settings", return_value={"ollama": self.CFG}):
             G.make("r1", "k", game, root=self.root)
-        return finish.call_args.args[1], finish.call_args.args[4], G.S.read_json(self.root / "recordings/r1/found.json", {})["moments"], \
+        issues = [i for i in finish.call_args.args[4] if i["kind"] != "names"]
+        return finish.call_args.args[1], issues, G.S.read_json(self.root / "recordings/r1/found.json", {})["moments"], \
             cut.call_args.args[1]
 
     def test_no_name_the_ai_says_gets_out(self):
@@ -642,6 +654,214 @@ class Stills(Media):
         self.assertEqual(r.stdout.decode().strip(), "768,432")
         self.assertEqual(len(G.stills(self.clip, 1, 4)), 3)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), before)
+
+
+class CropX(Media):
+    """The crop goes where the action is, and only when it's clear."""
+
+    def film(self, name, chain, size="640x360", seconds=3):
+        src = self.dir / f"{name}.mp4"
+        ff("-f", "lavfi", "-i", f"color=gray:s={size}:r=30,format=yuv420p{chain}", "-t", seconds, "-preset", "ultrafast", src)
+        return src
+
+    def block(self, name, x, y="80+60*sin(5*t)", size="640x360", what="color=red:s=60x120:r=30"):
+        return self.film(name, f"[g];{what}[b];[g][b]overlay=x='{x}':y='{y}'", size)
+
+    def crop(self, src, end=3, **kw):
+        return G.crop_x(src, 0, end, G.probe(src), **kw)
+
+    def test_the_action_at_one_side(self):
+        right = self.block("right", "530+30*sin(6*t)")
+        self.assertGreater(self.crop(right), 0.8)
+        self.assertLess(self.crop(self.block("left", "30+30*sin(6*t)")), 0.2)
+        self.assertGreater(self.crop(right, 99), 0.8)               # longer than the recording
+        edge = self.block("edge", "615+20*sin(6*t)")
+        self.assertEqual(self.crop(edge), 1)
+        self.assertGreater(self.crop(self.block("wide", "760+30*sin(6*t)", size="860x360")), 0.8)
+        self.assertGreater(self.crop(self.block("square", "280+30*sin(6*t)", size="360x360")), 0.8)
+        out = self.cut(right, [part(0, 0.5, self.crop(right))], "right_cut")
+        raw = pixels(out, 0.2, "scale=9:16,format=rgb24")
+        red = [k // 3 % 9 for k in range(0, len(raw), 3) if raw[k] > 200 and raw[k + 1] < 60]
+        self.assertTrue(red and all(1 < x < 8 for x in red), red)
+
+    def test_the_middle_when_it_is_not_clear(self):
+        for name, chain in (("still", ""), ("pan", "[g];[g]nullsink;testsrc2=s=640x360:r=30,scroll=h=0.02:v=0.01"),
+                            ("run", "[g];[g]nullsink;testsrc2=s=640x360:r=30,zoompan=z='1+mod(on,30)/30':x='iw/2-iw/zoom/2':"
+                                    "y='ih/2-ih/zoom/2':d=1:s=640x360:fps=30"),
+                            ("hud", ",drawbox=x=560:y=20:w=60:h=20:c=white:t=fill:enable='lt(mod(t,0.5),0.25)'"),
+                            ("black", ",drawbox=c=black:t=fill:enable='gt(t,1)'")):
+            self.assertEqual(self.crop(self.film(name, chain)), 0.5, name)
+        self.assertEqual(self.crop(self.block("tall", "150+30*sin(6*t)", size="202x360")), 0.5)
+        two = self.film("two", "[g];color=red:s=60x120:r=30,split[a][b];[g][a]overlay=x='530+30*sin(6*t)':y='80+60*sin(5*t)'[h];"
+                               "[h][b]overlay=x='30+20*sin(6*t)':y='80+60*sin(5*t)'")
+        self.assertEqual(self.crop(two), 0.5)
+
+    def test_what_is_blurred_does_not_count(self):
+        chat = self.block("chat", "500", what="testsrc2=s=140x120:r=30,scroll=v=0.03")
+        self.assertGreater(self.crop(chat), 0.8)
+        self.assertEqual(self.crop(chat, boxes=[{"x": 0.75, "y": 0, "w": 0.25, "h": 1}]), 0.5)
+
+    def test_nothing_to_read_is_the_middle(self):
+        for path, start in ((self.dir / "gone.mp4", 0), (self.clip, 500)):
+            self.assertEqual(G.crop_x(path, start, start + 3, {"w": 640, "h": 360}), 0.5)
+        with mock.patch.object(G.awake, "run", side_effect=subprocess.TimeoutExpired("ffmpeg", 1)):
+            self.assertEqual(G.crop_x(self.clip, 0, 3, {"w": 640, "h": 360}), 0.5)
+
+
+class Names(Media):
+    """Other players' names never get out readable (the places themselves: test_gamenames)."""
+    CORNER = [{"x": 0.70, "y": 0.02, "w": 0.29, "h": 0.28}]
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.name = cls.dir / "name.mp4"
+        ff("-f", "lavfi", "-i", f"color=black:s=1280x720:r=30,format=yuv420p{cls.lines(1280)}", "-t", 3, "-preset", "ultrafast", cls.name)
+
+    @staticmethod
+    def lines(w):
+        """Sharp white lines at the top right, inside CORNER."""
+        return "".join(f",drawbox=x={x}:y=ih*0.03:w=4:h=ih*0.26:c=white:t=fill" for x in range(int(w * 0.71), int(w * 0.98), 8))
+
+    def contrast(self, out, at=0.2, where="200:200:260:150"):
+        raw = pixels(out, at, f"crop={where},format=gray")
+        return max(raw) - min(raw)
+
+    def test_blurred_before_the_crop(self):
+        for boxes, readable in ((self.CORNER, False), ([], True)):
+            out = self.cut(self.name, [part(0, 0.5, 1.0)], "names", boxes=boxes)
+            self.assertEqual(self.contrast(out) > 100, readable, self.contrast(out))
+            self.assertLess(self.contrast(out), 256 if readable else 30)
+
+    def test_whole_blurs_only_its_part(self):
+        out = self.cut(self.name, [part(0, 0.5, 1.0), {**part(1, 1.5, 1.0), "whole": True}, part(2, 2.5, 1.0)], "whole")
+        self.assertGreater(self.contrast(out, 0.2), 100)
+        self.assertLess(self.contrast(out, 0.75), 30)
+        self.assertGreater(self.contrast(out, 1.2), 100)
+
+    def test_a_turned_phone_video_is_blurred_where_it_is_seen(self):
+        flat, turned = self.dir / "flat.mp4", self.dir / "turned_name.mp4"
+        ff("-f", "lavfi", "-i", f"color=black:s=720x1280:r=30,format=yuv420p{self.lines(720)},transpose=1", "-t", 1, "-preset", "ultrafast", flat)
+        ff("-display_rotation", 90, "-i", flat, "-c", "copy", turned)
+        for boxes, readable in (([], True), (self.CORNER, False)):
+            out = self.cut(turned, [part(0, 0.5)], "turned_name", boxes=boxes)
+            self.assertEqual(self.contrast(out, where="100:100:830:210") > 100, readable)
+
+    def test_no_blur_no_video(self):
+        out = self.dir / "output" / "unsafe.mp4"
+        with self.assertRaises(TypeError):                          # nobody can forget the places
+            G.cut(self.name, [part(0, 1)], out, G.probe(self.name))
+        with self.assertRaisesRegex(ValueError, "place to blur"):
+            self.cut(self.name, [part(0, 1)], "unsafe", boxes=[*self.CORNER, {"x": 2}])
+        with mock.patch.object(G.gamenames, "chain", return_value="[r0]nofilter[b0]"), self.assertRaisesRegex(RuntimeError, "couldn't cut"):
+            self.cut(self.name, [part(0, 1)], "unsafe", boxes=self.CORNER)
+        self.assertFalse(out.exists())
+
+    def make(self, game):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            G.S.write_json(root / "recordings/boxes.json", {"mine": self.CORNER, "open": []})
+            G.S.write_json(root / "recordings/r1/recording.json", {"id": "r1", "file": "source.mp4", "silent": False, "videos": [],
+                                                                   "seconds": 9, "w": 1280, "h": 720, "tracks": []})
+            G.S.write_json(root / "recordings/r1/found.json", {"tracks": [0], "game": game, "moments": []})
+            parts = [part(0, 4), {**part(4, 9), "whole": True}]
+            with mock.patch.object(G, "choose", return_value=(parts, "ai")), mock.patch.object(G, "look"), mock.patch("builtins.print"), \
+                    mock.patch.object(G, "crop_x", return_value=0.9), mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish") as finish:
+                G.make("r1", "k", game, root=root)
+        self.assertEqual([p["crop"] for p in cut.call_args.args[1]], [0.9, 0.5])
+        return cut.call_args.args[4], finish.call_args.args[4]
+
+    def test_the_check_comes_unless_the_places_are_yours(self):
+        import gamenames as N
+        for game, boxes in (("Minecraft", N.READY["minecraft"]), ("Some Game", N.USUAL), ("", N.USUAL)):
+            got, issues = self.make(game)
+            self.assertEqual((got, [(i["level"], i["kind"]) for i in issues]), (boxes, [("warn", "names")]), game)
+            self.assertRegex(issues[0]["what"], "^Check for names: .*Names button")
+        self.assertEqual(self.make("Mine"), (self.CORNER, []))
+        self.assertEqual(self.make("Open"), ([], []))
+
+
+class SteamRecording(unittest.TestCase):
+    """The job of a recording picked from Steam: copied first, then like any other. The Steam here is made up."""
+    @classmethod
+    def setUpClass(cls):
+        import steamrec
+        import test_steamrec as fake
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.R, cls.fake, cls.home = steamrec, fake, Path(tmp.name) / "steam"
+        cls.steam = fake.record(cls.home / "video" / fake.BG)
+        G.S.write_json(cls.home / "timelines/timeline_11120261225_235102.json",
+                       {"entries": [{"time": "14000", "type": "achievement", "achievement_name": "SECRET_1"}]})
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.folder = self.root / "recordings/r1"
+        self.rec = {"id": "r1", "file": "source.mkv", "steam": self.fake.BG, "size": 1, "listed": 5, "silent": False, "game": "", "videos": []}
+        G.S.write_json(self.folder / "recording.json", self.rec)
+        for target, name, value in ((self.R, "steam_root", lambda: None), (G.S, "load_settings", lambda: {
+                "gameplay": {"steam_folder": str(self.home)}, "ollama": {}}), (G, "print", lambda *a: None)):
+            p = mock.patch.object(target, name, value, create=True)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def saved(self):
+        return json.loads((self.folder / "recording.json").read_text("utf-8"))
+
+    def test_copied_once_and_started_over_after_a_stop(self):
+        before, said = self.fake.state(self.home), []
+        (self.folder / "source.part").write_bytes(b"half of it")
+        with mock.patch.object(G, "report", lambda x, stage: said.append((x, stage))):
+            got = G.fetch(self.folder, self.rec)
+        self.assertEqual(got, self.saved())
+        self.assertAlmostEqual(got["seconds"], 21, delta=0.5)
+        self.assertEqual((got["size"], got["silent"], len(got["tracks"]), got["w"]), ((self.folder / "source.mkv").stat().st_size, False, 1, 320))
+        self.assertEqual((got["listed"], [round(a["at"]) for a in got["achievements"]]), (21, [14]))
+        self.assertFalse((self.folder / "source.part").exists())
+        self.assertEqual(self.fake.state(self.home), before)
+        self.assertEqual({s for _, s in said}, {"Fetching the recording"})
+        self.assertTrue(all(0 <= x <= 0.1 for x, _ in said))
+        with mock.patch.object(self.R, "join", side_effect=AssertionError("joined again")):
+            G.fetch(self.folder, self.rec)                              # the same job once more
+        G.S.write_json(self.folder / "recording.json", self.rec)        # stopped after the copy, before it was written down
+        self.assertAlmostEqual(G.fetch(self.folder, self.rec)["achievements"][0]["at"], 14, delta=0.2)
+
+    def test_what_can_go_wrong_is_said_plainly(self):
+        for error in (None, ValueError("gone")):
+            with mock.patch.object(self.R, "found", return_value=([], True)) if not error else mock.patch.object(self.R, "join", side_effect=error):
+                with self.assertRaisesRegex(SystemExit, "isn't in Steam's folder any more"):
+                    G.fetch(self.folder, self.rec)
+        with mock.patch.object(G.shutil, "disk_usage", return_value=mock.Mock(free=5 * 10 ** 9)), self.assertRaisesRegex(SystemExit, "Not enough room"):
+            G.fetch(self.folder, self.rec)
+        self.assertEqual(self.saved(), self.rec)
+
+    def test_the_whole_job(self):
+        with mock.patch.object(G, "look"), mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish"), mock.patch.object(G, "report"):
+            G.make("r1", "k", "Some Game", "15-30", root=self.root)
+        self.assertTrue(any(p["start"] < 14 < p["end"] for p in cut.call_args.args[1]))
+        self.assertEqual((self.saved()["videos"], self.saved()["game"]), (["k"], "Some Game"))
+        self.assertIn("achievement", json.loads((self.folder / "found.json").read_text("utf-8"))["moments"][0])
+
+    def test_a_removed_recording_does_not_come_back(self):
+        with self.assertRaisesRegex(SystemExit, "removed"):
+            G.make("gone", "k", root=self.root)
+        self.assertFalse((self.root / "recordings/gone").exists())
+
+    def test_achievements_are_always_shown_up_to_the_length(self):
+        dull = [{"at": s, "score": 9} for s in range(100, 900, 20)]
+        for at in (0.4, 3, 101, 455.5, 905, 999.9):
+            moments = G.with_achievements(dull, [{"at": at, "name": "A"}, {"at": at, "name": "B"}])
+            self.assertEqual((moments[0]["at"], sum("achievement" in m for m in moments)), (at, 1))
+            self.assertTrue(all(abs(m["at"] - at) >= G.APART for m in moments[1:]))
+            parts, _ = G.choose(moments, "15-30", 1000, "", {})
+            self.assertTrue(any(p["start"] <= at <= p["end"] for p in parts), at)
+        near = G.with_achievements([], [{"at": a, "name": ""} for a in (100, 107, 109)])
+        self.assertEqual([m["at"] for m in near], [100, 107])           # the last is in the part of the one before
+        many = G.with_achievements(dull, [{"at": s, "name": ""} for s in range(5, 995, 30)])
+        parts, _ = G.choose(many, "15-30", 1000, "", {})
+        self.assertTrue(15 <= sum(p["end"] - p["start"] for p in parts) <= 30)
 
 
 if __name__ == "__main__":

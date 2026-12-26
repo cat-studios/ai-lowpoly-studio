@@ -18,13 +18,13 @@ BG = "bg_111_20261225_235102"
 T0 = 1798242662             # 2026-12-25 23:51:02 UTC
 
 
-def record(folder, seconds=21, codec=("libx264", "-preset", "ultrafast"), sounds=1, begins=0, late=0):
+def record(folder, seconds=21, codec=("libx264", "-preset", "ultrafast"), sounds=1, begins=0, late=0, volume=1):
     """A recording as Steam keeps it: session.mpd, init-stream<n>.m4s and pieces of 3 s."""
     folder.mkdir(parents=True)
     ins = ["-f", "lavfi", "-i", f"testsrc2=s=320x180:r=30:d={seconds}"]
     maps = ["-map", "0:v"]
     for k in range(sounds):
-        ins += ["-itsoffset", str(late), "-f", "lavfi", "-i", f"sine=f={440 * (k + 1)}:r=48000:d={seconds}"]
+        ins += ["-itsoffset", str(late), "-f", "lavfi", "-i", f"sine=f={440 * (k + 1)}:r=48000:d={seconds},volume={volume}"]
         maps += ["-map", f"{k + 1}:a"]
     subprocess.run(["ffmpeg", "-y", "-nostdin", "-v", "error", *ins, *maps, "-c:v", *codec, "-pix_fmt", "yuv420p", "-g", "90",
                     "-force_key_frames", "expr:gte(t,n_forced*3)", "-c:a", "aac", "-output_ts_offset", str(begins), "-f", "dash",
@@ -401,6 +401,26 @@ class StillTest(FakeSteam):
         thumb.unlink()
         S.still(self.rec(a), self.out / "a.jpg")
         self.assertGreater((self.out / "a.jpg").stat().st_size, 1000)
+
+
+class SilentTest(FakeSteam):
+    def test_silent(self):
+        a = self.put()
+        before = state(self.root)
+        self.assertFalse(S.silent(self.rec(a)))
+        self.assertEqual(state(self.root), before)
+        self.assertTrue(S.silent(self.rec(record(self.home / "video" / "bg_111_20261225_100000", 16, sounds=0))))
+        muted = record(self.home / "video" / "bg_111_20261225_110000", 16, volume=0)
+        self.assertTrue(S.silent(self.rec(muted)))
+
+    def test_not_sure_is_not_silent(self):
+        a = self.put()
+        rec = self.rec(a)
+        for p in a.glob("chunk-stream1-*"):
+            p.write_bytes(os.urandom(5000))
+        self.assertFalse(S.silent(rec))
+        shutil.rmtree(a)
+        self.assertFalse(S.silent(rec))
 
 
 class AchievementTest(FakeSteam):

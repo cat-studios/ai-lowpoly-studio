@@ -1,13 +1,16 @@
 """
 Gameplay: a recording of a game becomes a vertical video of its best parts (docs/superpowers/specs/2026-12-26-gameplay-tab-design.md).
 
+    fetch      a recording picked from Steam gets its own copy first
     probe      what the file is: length, size as seen, sound tracks
     measure    how loud, how much movement, how light, second by second (ffmpeg, no AI)
     candidates the seconds that stand out from what is around them, best first
+    heard      what is said around each of them (listen.py): "no way" makes a moment count more
     look       what this PC's picture model sees in each of them (5 stills, never kept)
     choose     its text model picks those that tell a small story; without AI the measured ones
     pick       which stretches of the recording the video shows
-    cut        those stretches, cropped to 9:16, with the game's sound, in one encode
+    crop_x     which side of the picture the action is on
+    cut        those stretches, other players' names blurred, cropped to 9:16, with the game's sound, in one encode
     finish     cover, name, check and length, so it is a video like any other
     make       all of it for recordings/<id>/, as the web app's job:
                gameplay.py make <id> --key <video> [--game G] [--length 30-60] [--sound on] [--tracks 0,1]   prints VIDEO=<video>
@@ -29,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import awake  # noqa: E402
+import gamenames  # noqa: E402
 import settings as S  # noqa: E402
 from progress import report  # noqa: E402
 
@@ -39,15 +43,28 @@ APART = 9                   # moments are at least this many seconds apart
 DARK = 20                   # light below this = a black loading screen
 SILENT = -90.0              # dB
 FPS = 30
+ROOM = 5 * 10 ** 9          # bytes that stay free to work in
+GONE = "This recording isn't in Steam's folder any more. Pick another one."
 LEVEL = ",volume={:.2f}dB,alimiter=limit=0.84:level=0:attack=5:release=60"      # as in run_episode
 RESULTS = ("won", "died", "hurt", "reward", "menu", "playing", "unclear")
 AI_SECONDS = 90             # one answer: 2-3 s, more when the model has to load first or the PC is busy
 WATCH_MOST = 900            # after this long the moments not looked at yet stay unseen
+LISTEN_MOST = 300           # the same for listening to them
+EXCITED = re.compile(r"\b(no way|oh my god|what the|lets go|holy|oh no|come on|yes yes)\b")     # (without its ' and commas)
+MIC = re.compile(r"\b(mic|microphone|mikrofon\w*|voice(?! chat))\b", re.I)       # a sound track with only the player's voice
 LOOK = '''You watch a video game recording. You get still pictures of one moment, in order, about 1.5 seconds apart. Only say what you can really see. Never write a player's name.
 Reply with JSON only: {"screen": "what is on screen, 5-15 words", "changed": "what changes from the first picture to the last, 5-15 words", "text": "the game's own big words like VICTORY, copied (empty if none)", "result": one of "won", "died", "hurt", "reward", "menu", "playing" or "unclear", "scoreboard": true if a list of player names fills the screen, else false, "exciting": 0 to 10}'''
 STORY = '''You edit a short video out of a game recording. You get its moments in the order they happened: what a camera saw, how it ended and how exciting it was, 0 to 10. Pick {few} to {many} of them that together tell a small story: a start, trouble, and an ending that feels like one, such as a win, a death or a big surprise. The last one you pick is the ending. Leave out moments that show the same thing again.
 Reply with JSON only: {{"parts": [the numbers of the moments you pick]}}'''
+NAMES = ("Check for names: watch the video before you post it, and if you can read another player's name, mark its place with the "
+         "Names button on the Gameplay page and make the video again.")
 QUIET = {"stdin": subprocess.DEVNULL, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+
+
+def need_room(n, folder):
+    free = shutil.disk_usage(folder).free
+    if free < n + ROOM:
+        raise ValueError(f"Not enough room: this needs {(n + ROOM) / 1e9:.1f} GB, {free / 1e9:.1f} GB is free")
 
 
 def probe(path):
@@ -229,9 +246,14 @@ def pick(moments, length, seconds, sure=(), avoid=()):
     return [{"start": a, "end": b, "crop": 0.5, "whole": False} for a, b in spans]
 
 
+def _watched(at, seconds):
+    """Where the pictures of a moment begin; they go on for 6 s."""
+    return max(0, min(at - 2, seconds - 6.2))
+
+
 def stills(path, at, seconds):
     """Up to 5 pictures around a moment, 1.5 s apart, as base64 JPEG. Never written to disk (the user)."""
-    start, out = max(0, min(at - 2, seconds - 6.2)), []
+    start, out = _watched(at, seconds), []
     for t in (start + 1.5 * k for k in range(5)):
         if t < seconds:
             r = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
@@ -245,7 +267,9 @@ def seen(raw):
     """What the picture model said, only what we know and in the right types; None = nothing we can use."""
     if not isinstance(raw, dict):
         return None
-    screen, changed = (" ".join(x.split())[:160] if isinstance(x := raw.get(k), str) else "" for k in ("screen", "changed"))
+    # (half an emoji, which JSON can hold, can't be saved)
+    screen, changed = (" ".join(x.encode("utf-8", "ignore").decode().split())[:160] if isinstance(x := raw.get(k), str) else ""
+                       for k in ("screen", "changed"))
     result = str(raw.get("result")).strip().lower()
     result = result if result in RESULTS else "unclear"
     if not screen and not changed and result == "unclear":
@@ -265,6 +289,60 @@ def _ask(cfg, model, system, user, temperature, images=None):
 def _failed(exc):
     """An error for the job's log: only the network's own words, others may quote the answer."""
     return str(exc)[:120] if isinstance(exc, OSError) else type(exc).__name__
+
+
+def heard(path, moments, info, work):
+    """The moments, best first, each with "said": what people say around it (at most 200 characters, "" = nothing); excited words
+    add 1 to its score, once. Only those without it are listened to. Personal: it goes to this PC's AI and is never printed, and
+    the sound cut out for it in `work` is deleted, also what a stopped job left there. Whisper missing or failing = no "said"."""
+    import run_episode as R                         # heavy, and only needed here
+    work, jobs = Path(work), []
+
+    def clean():
+        for _ in range(10):                         # a program that was just stopped can hold a file for a moment
+            shutil.rmtree(work, ignore_errors=True)
+            if not work.exists():
+                break
+            time.sleep(0.1)
+    clean()
+    todo = [m for m in moments if "said" not in m]
+    if not todo or info.get("silent") or not info["tracks"]:
+        return moments
+    if not R.VOICE_PY.exists():
+        print("  (what is said isn't listened to: tools/voice-venv isn't installed)")
+        return moments
+    tracks = [t["index"] for t in info["tracks"] if MIC.search(t["title"])] or [t["index"] for t in info["tracks"]]
+    try:
+        work.mkdir(parents=True)
+        t0, length = awake.clock(), BEFORE + AFTER
+        for k, m in enumerate(todo):
+            if awake.clock() - t0 > LISTEN_MOST:
+                break
+            wav = work / f"{k}.wav"
+            r = awake.run(["ffmpeg", "-y", "-nostdin", "-v", "error", "-ss", f"{max(0, m['at'] - BEFORE):.3f}", "-t", str(length), "-i", str(path),
+                           "-filter_complex", _sound(0, tracks, length) + "[a]", "-map", "[a]", "-ac", "1", "-ar", "16000", str(wav)],
+                          timeout=60, **QUIET)
+            if r.returncode == 0:
+                jobs.append((m, {"wav": str(wav), "out": str(work / f"{k}.json")}))
+        (work / "jobs.json").write_text(json.dumps([job for _, job in jobs]), encoding="utf-8")
+        r = awake.run([str(R.VOICE_PY), str(ROOT / "pipeline" / "listen.py"), str(work / "jobs.json")], timeout=LISTEN_MOST, text=True,
+                      encoding="utf-8", errors="replace", env={**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}, **QUIET)
+        if r.returncode:                            # only the error's name: its text may quote what was said
+            why = re.findall(r"^([\w.]+(?:Error|Exception))\b", r.stderr, re.M)
+            print(f"  (Whisper stopped while listening to what is said: {why[-1] if why else r.returncode})")
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"  (couldn't listen to what is said: {_failed(exc)})")
+    finally:
+        for m, job in jobs:
+            try:
+                text = " ".join(json.loads(Path(job["out"]).read_text(encoding="utf-8"))["text"].split())
+            except (OSError, ValueError):           # not reached, or stopped while it was written
+                continue
+            m["said"] = text[:200]
+            if EXCITED.search(" ".join(re.findall(r"\w+", re.sub("['’]", "", text.lower())))):
+                m["score"] = round(m["score"] + 1.0, 2)
+        clean()
+    return sorted(moments, key=lambda m: (False, 0) if "achievement" in m else (True, -m["score"]))
 
 
 def look(path, moments, game, info, cfg, tick=None):
@@ -304,7 +382,11 @@ def _left_out(m):
 def _story(told, length, game, cfg):
     """Those of these moments the text model picks; [] = it didn't."""
     lines = [f"{k}. {m['seen']['screen']} {m['seen']['changed']} Result: {m['seen']['result']}. Exciting: {m['seen']['exciting']:g}."
-             + (" The player got an achievement." if "achievement" in m else "") for k, m in enumerate(told, 1)]
+             + (" The player got an achievement." if "achievement" in m else "")
+             # last on its line, and called just that: llm._trace_ai keeps it out of the logs by it
+             + (f" Said: {m['said']}" if m.get("said") else "") for k, m in enumerate(told, 1)]
+    if any(m.get("said") for m in told):
+        lines.append("What people said was written down by a machine and can be wrong: trust what was seen more.")
     few, many = (x // (BEFORE + AFTER) for x in LENGTHS[length])
     try:
         got = _ask(cfg, cfg["model"], STORY.format(few=few + 1, many=many), (f"The game is {game}.\n" if game else "") + "\n".join(lines), 0.3)
@@ -316,11 +398,12 @@ def _story(told, length, game, cfg):
     return [m for k, m in enumerate(told, 1) if str(k) in want]
 
 
-def _hide_names(parts, moments):
+def _hide_names(parts, moments, seconds):
     """Where a list of player names was seen, the picture is blurred all over: that piece of a part, not the rest of it."""
     for m in moments:
         if m.get("seen", {}).get("scoreboard"):
-            a, b = m["at"] - BEFORE, m["at"] + AFTER
+            first = _watched(m["at"], seconds)      # at the very start or end the pictures reach further than the part
+            a, b = min(m["at"] - BEFORE, first), max(m["at"] + AFTER, first + 6.2)
             cuts = [(p, sorted({p["start"], p["end"], *(x for x in (a, b) if p["start"] < x < p["end"])})) for p in parts]
             parts = [{**p, "start": s, "end": e, "whole": p["whole"] or a <= s and e <= b} for p, at in cuts for s, e in zip(at, at[1:])]
     return parts
@@ -344,12 +427,40 @@ def choose(moments, length, seconds, game, cfg):
             story.remove(min((m for m in story if m is not ending), key=_rank))
     else:
         good = sorted(good, key=lambda m: ("achievement" not in m, -m["score"]))
-    parts = _hide_names(pick(good, length, seconds, sure=story, avoid=out), moments)
+    parts = _hide_names(pick(good, length, seconds, sure=story, avoid=out), moments, seconds)
     return parts, "ai" if story or seconds <= low else "measured"       # (a short recording is used whole: nothing was picked)
 
 
-def cut(path, parts, out, info, sound="on", tracks=(0,), work=None, lo=0.7, hi=0.97):
-    """The parts of a recording as one finished vertical video at `out`. `info` = probe(path); sound = on / quiet / off."""
+def crop_x(path, start, end, info, boxes=()):
+    """Where the 9:16 window of this part sits, 0 (left) to 1 (right). Anything but 0.5 only when the movement is clearly at one side;
+    what is in `boxes` (blurred) doesn't count."""
+    w, h = 96, 54
+    wide = round(w * info["h"] * 9 / 16 / info["w"])        # the window, on this small picture
+    if wide >= w:
+        return 0.5
+    hide = "".join(f",drawbox=x=iw*{b['x']}:y=ih*{b['y']}:w=ceil(iw*{b['w']}):h=ceil(ih*{b['h']}):c=black:t=fill" for b in boxes)
+    try:
+        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(path),
+                         "-map", "0:V:0", "-vf", f"fps=4,scale={w}:{h}{hide},format=gray", "-f", "rawvideo", "-"],
+                        timeout=300, **QUIET).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return 0.5
+    pics = [raw[k:k + w * h] for k in range(0, len(raw) - w * h + 1, w * h)]
+    # each place counts once: a camera that turns for a moment has moved everywhere, a flickering sign only where it is
+    moved = {k for a, b in zip(pics, pics[1:]) for k in range(w * h) if abs(a[k] - b[k]) > 12}
+    column = [sum(y * w + x in moved for y in range(h)) for x in range(w)]
+    window = [sum(column[x:x + wide]) for x in range(w - wide + 1)]
+    best, last = max(window), w - wide
+    if best < 0.05 * wide * h or best < 2 * window[last // 2]:
+        return 0.5
+    at = [x for x, n in enumerate(window) if n >= 0.98 * best]
+    x = at[len(at) // 2]                                    # all of it is in view at several places: the middle one
+    return round(x / last, 4) if best >= 2 * window[last - x] else 0.5      # as much at the other side: neither
+
+
+def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.7, hi=0.97):
+    """The parts of a recording as one finished vertical video at `out`. `info` = probe(path); boxes = the places to blur
+    (gamenames.boxes): without its blur no video is made; sound = on / quiet / off."""
     import run_episode as R                         # heavy, and only needed here
     out = Path(out).resolve()
     work = Path(work or ROOT / "build" / out.stem).resolve()
@@ -365,7 +476,9 @@ def cut(path, parts, out, info, sound="on", tracks=(0,), work=None, lo=0.7, hi=0
         cmd += ["-ss", f"{p['start']:.3f}", "-t", f"{d:.3f}", "-i", str(Path(path).resolve())]
         # the last frame is held to the end: a still screen may have no new frame for seconds (no frame at all, where only the
         # sound goes on = black, so the parts behind it stay with their sound)
-        pics.append(f"[{k}:V:0]fps={FPS}:start_time=0,crop='min(iw,ih*9/16)':'min(ih,iw*16/9)':'(iw-ow)*{p['crop']:.4f}':'(ih-oh)/2',"
+        places = [{"x": 0, "y": 0, "w": 1, "h": 1}] if p["whole"] else boxes
+        pics.append(f"[{k}:V:0]fps={FPS}:start_time=0[r{k}];{gamenames.chain(f'r{k}', f'b{k}', places, info['w'], info['h'])};"
+                    f"[b{k}]crop='min(iw,ih*9/16)':'min(ih,iw*16/9)':'(iw-ow)*{p['crop']:.4f}':'(ih-oh)/2',"
                     f"scale=1080:1920:out_range=tv,setsar=1,format=yuv420p,tpad=stop=-1:stop_mode=clone[p{k}];"
                     f"color=black:s=1080x1920:r={FPS}:d={d:.4f},setsar=1,format=yuv420p[n{k}];"
                     f"[p{k}][n{k}]concat=n=2,trim=end_frame={frames}[v{k}]")
@@ -400,7 +513,57 @@ def cut(path, parts, out, info, sound="on", tracks=(0,), work=None, lo=0.7, hi=0
         raise
 
 
-def moments_of(folder, rec, game, tracks):
+def _percents(lo, hi, stage):
+    """A tick(0-1) that reports each new percent, from lo to hi of the job."""
+    last = -1
+
+    def tick(x):
+        nonlocal last
+        if int(x * 100) > last:
+            last = int(x * 100)
+            report(lo + x * (hi - lo), stage)
+    return tick
+
+
+def fetch(folder, rec):
+    """A recording picked from Steam, copied into its folder once -> its record. Stopped in the middle = started over."""
+    import steamrec
+    source = folder / rec["file"]
+    with S.locked(source):                          # a job that outlived the studio may still be copying it
+        rec = {**S.read_json(folder / "recording.json", {}, must=True), "game": rec["game"]}
+        if rec.get("seconds") and source.exists():
+            return rec
+        report(0, "Fetching the recording")
+        one = next((r for r in steamrec.found(S.load_settings()["gameplay"]["steam_folder"])[0] if r["id"] == rec["steam"]), None)
+        if not one:
+            raise SystemExit(GONE)
+        try:
+            need_room(one["size"], folder)
+        except ValueError as e:
+            raise SystemExit(str(e)) from None
+        try:
+            start = steamrec.join(one, source, _percents(0, 0.1, "Fetching the recording"))["start"]
+        except ValueError:
+            raise SystemExit(GONE) from None
+        info = probe(source)
+        rec = {**rec, **info, "size": source.stat().st_size, "listed": one["seconds"],
+               "silent": silent(source, info["seconds"], [t["index"] for t in info["tracks"]]),
+               "achievements": steamrec.achievements(one, start, info["seconds"])}
+        S.write_json(folder / "recording.json", rec)
+    return rec
+
+
+def with_achievements(moments, earned):
+    """The moments with these achievements first: certain ones, so what was only measured close to one gives way."""
+    sure = []
+    for a in earned:
+        if not sure or a["at"] - sure[-1]["at"] >= AFTER - 1:       # (closer = already in the part of the one before)
+            score = max((m["score"] for m in moments if abs(m["at"] - a["at"]) < APART), default=0)
+            sure.append({"at": a["at"], "score": score, "achievement": a["name"]})
+    return sure + [m for m in moments if all(abs(m["at"] - a["at"]) >= APART for a in sure)]
+
+
+def moments_of(folder, rec, game, tracks, lo=0):
     """The recording's moments, best first. Measuring takes minutes, so they stay in found.json for the next video of it."""
     kept, tracks = S.read_json(folder / "found.json", {}), list(tracks)
     if kept.get("tracks") == tracks:
@@ -408,14 +571,8 @@ def moments_of(folder, rec, game, tracks):
         if kept.get("game") != game:                # seen with another game in mind: looked at again
             moments = [{k: v for k, v in m.items() if k != "seen"} for m in moments]
     else:
-        done = -1
-
-        def tick(x):
-            nonlocal done
-            if int(x * 100) > done:
-                done = int(x * 100)
-                report(x * 0.3, "Watching the game")
-        moments = candidates(measure(folder / rec["file"], rec["seconds"], tracks, tick))
+        moments = candidates(measure(folder / rec["file"], rec["seconds"], tracks, _percents(lo, 0.3, "Watching the game")))
+        moments = with_achievements(moments, rec.get("achievements", []))
     S.write_json(folder / "found.json", {"game": game, "tracks": tracks, "moments": moments})
     return moments
 
@@ -468,24 +625,40 @@ def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT):
     """recordings/<rid>/ -> output/<key>.mp4, and its path."""
     folder = root / "recordings" / rid
     note = folder / "recording.json"
-    report(0, "Watching the game")
-    rec = {**S.read_json(note, {}, must=True), "game": game}
+    rec, lo = S.read_json(note, {}, must=True), 0
+    if not rec:
+        raise SystemExit("This recording was removed from the Gameplay page.")
+    rec["game"] = game
+    if rec.get("steam") and not (rec.get("seconds") and (folder / rec["file"]).exists()):
+        rec, lo = fetch(folder, rec), 0.1
+    report(lo, "Watching the game")
     S.write_json(note, rec)
-    moments, cfg = moments_of(folder, rec, game, tracks), S.load_settings()["ollama"]
+    moments, cfg = moments_of(folder, rec, game, tracks, lo), S.load_settings()["ollama"]
 
-    def tick(done, of):                             # kept as it goes: a job stopped here doesn't ask again
+    def keep():                                     # as it goes: a job stopped here doesn't listen or ask again
         S.write_json(folder / "found.json", {"game": game, "tracks": list(tracks), "moments": moments})
+
+    def tick(done, of):
+        keep()
         report(0.3 + 0.35 * done / of, f"Watching the game ({done}/{of})")
+    report(0.3, "Listening to what is said")
+    moments = heard(folder / rec["file"], moments, rec, folder / "listen")
+    keep()
     look(folder / rec["file"], moments, game, rec, cfg, tick)
     report(0.67, "Best parts")
     parts, how = choose(moments, length, rec["seconds"], game, cfg)
+    boxes, where = gamenames.boxes(game, root)
+    for p in parts:
+        p["crop"] = 0.5 if p["whole"] else crop_x(folder / rec["file"], p["start"], p["end"], rec, boxes)
     print("  parts: " + ", ".join(f"{p['start']:.0f}-{p['end']:.0f} s" for p in parts))
     report(0.7, "Cutting")
     out = root / "output" / f"{key}.mp4"
-    cut(folder / rec["file"], parts, out, rec, sound="off" if rec["silent"] else sound, tracks=tracks, work=root / "build" / key)
+    cut(folder / rec["file"], parts, out, rec, boxes, sound="off" if rec["silent"] else sound, tracks=tracks, work=root / "build" / key)
     S.write_json(note, {**rec, "videos": [*(v for v in rec["videos"] if v != key), key]})      # (made again after a break: once)
     title = f"{game}: best moments" if game else f"Gameplay, {time.localtime().tm_mday} {time.strftime('%B')}"
     issues = [] if how == "ai" else [{"level": "info", "kind": "picked", "what": "The best parts were picked by sound and movement only."}]
+    if where != "yours":                            # ready places are partly guesses, and names over heads are never covered
+        issues.append({"level": "warn", "kind": "names", "what": NAMES})
     finish(key, title, parts, sorted(moments, key=_rank, reverse=True) if how == "ai" else moments, issues, root)
     return out
 

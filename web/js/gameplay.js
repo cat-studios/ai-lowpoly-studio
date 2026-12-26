@@ -65,8 +65,8 @@ async function gpSend(file) {
   gpReload();
 }
 
-async function gpMake(id) {
-  const r = await api("POST", "/api/gameplay/make", { id, game: GP.game, length: GP.length, sound: GP.sound, tracks: GP.tracks[id] });
+async function gpMake(id, steam) {
+  const r = await api("POST", "/api/gameplay/make", { id, steam, game: GP.game, length: GP.length, sound: GP.sound, tracks: GP.tracks[id] });
   if (!gpSending()) {                              // (the name typed for a file still on its way stays)
     GP.game = "";                                  // the next recording may be another game
     if (pageOpen("gameplay") && $("#gp-game")) $("#gp-game").value = "";
@@ -75,10 +75,51 @@ async function gpMake(id) {
   updateQueue();
 }
 
+/* ------------------------------------------------------------------ Steam's own recordings */
+function gpSteamHtml(d) {
+  const settings = `<a href="#settings" data-gpset>Settings</a>`;
+  if (!d.items.length) return `<p class="modal-msg">${d.found ? `No Steam recordings yet. Switch on Game Recording in Steam, or set another folder in ${settings}.`
+    : `Steam's recordings weren't found on the studio's PC. You can set their folder in ${settings}.`}</p>`;
+  const pg = pageSlice("gpsteam", d.items, 24);
+  return `<p class="muted small" style="margin-top:0">Tap one and the video is made by itself.</p>
+    <div class="asset-grid">${pg.items.map((r) => `<button type="button" class="asset-card gp-card" data-gpsteam="${esc(r.id)}">
+      <span class="asset-thumb"><img src="/api/gameplay/steam/${encodeURIComponent(r.id)}/picture" alt="" loading="lazy"></span>
+      <span class="asset-info"><span class="asset-name">${esc(r.game || "Unknown game")}</span>
+        <span class="muted small">${esc(new Date(r.at * 1000).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>
+        <span class="muted small">${r.kind === "clip" ? "Clip · " : ""}${fmtDur(r.seconds)}</span></span></button>`).join("")}</div>
+    <div>${pagerHtml("gpsteam", pg, d.items.length)}</div>`;
+}
+function gpSteam() {
+  PAGER.gpsteam = 1;
+  return openModal({ title: "Pick a Steam recording", wide: true, body: `<div id="gp-steam"></div>`, buttons: [{ label: "Close", value: null }], onOpen: (m, close) => {
+    const box = $("#gp-steam", m);
+    const load = async () => {
+      box.innerHTML = `<p class="modal-msg">Looking for your recordings…</p>`;
+      try { draw(await api("GET", "/api/gameplay/steam")); } catch (e) { box.innerHTML = `<p class="modal-msg err">${esc(e.message)}</p>`; }
+    };
+    const draw = (d) => {
+      box.innerHTML = gpSteamHtml(d);
+      bindPager("gpsteam", () => draw(d), box);
+      $$("img", box).forEach((i) => { i.onerror = () => i.remove(); });
+      $$("[data-gpset]", box).forEach((a) => { a.onclick = () => { S_TAB = "gameplay"; S_Q = ""; close(null); }; });
+      $$("[data-gpsteam]", box).forEach((c) => { c.onclick = guard(async () => {
+        box.inert = true;
+        $$("img", box).forEach((i) => { if (!i.complete) i.remove(); });      // (pictures still on their way would hold the answer up)
+        $(".asset-name", c).textContent = "Starting…";
+        try { await gpMake(undefined, c.dataset.gpsteam); close(null); gpReload(); } catch (e) {
+          if (e.status === 404) load(); else draw(d);
+          throw e;
+        } finally { box.inert = false; }
+      }); });
+    };
+    load();
+  } });
+}
+
 /* ------------------------------------------------------------------ the page */
 function gpUpHtml() {
   const up = GP.up;
-  if (!up) return `<p class="gp-word">Drop a recording here, or</p><button class="primary" id="gp-pick">📂 Choose a recording</button>
+  if (!up) return `<p class="gp-word">Drop a recording here, or</p><div class="btns" style="margin:0;justify-content:center"><button class="primary" id="gp-pick">📂 Choose a recording</button><button id="gp-steam-pick">🎮 Pick a Steam recording</button></div>
     <p class="muted small">Any size. The video is made by itself.</p>`;
   const pct = Math.floor(up.have / up.file.size * 100);
   return `<p><b>${esc(up.file.name)}</b></p>
@@ -92,6 +133,7 @@ function gpDrawUp() {
   if (!box) return;
   box.innerHTML = gpUpHtml();
   if ($("#gp-pick")) $("#gp-pick").onclick = () => $("#gp-file").click();
+  if ($("#gp-steam-pick")) $("#gp-steam-pick").onclick = gpSteam;
   if ($("[data-gpgo]", box)) $("[data-gpgo]", box).onclick = () => gpSend(GP.up.file);
   if ($("[data-gpno]", box)) $("[data-gpno]", box).onclick = () => { GP.up = null; gpDrawUp(); };
 }
@@ -110,6 +152,7 @@ function gpRow(r) {
         `<label class="check"><input type="checkbox" data-gptrack="${t.index}"${mine.includes(t.index) ? " checked" : ""}> ${esc(t.title || `Track ${t.index + 1}`)}</label>`).join("")}</div>` : ""}
       ${gpBusy(r) ? "" : `<div class="btns"><button class="${video ? "" : "primary"}" data-gpmake>🎬 Make ${video ? "another" : "a"} video</button>
         ${video ? `<a class="btn" href="#videos" data-gpvideos>Open on the Videos page</a>` : ""}${bin}</div>`}`
+      : r.steam ? (gpBusy(r) ? "" : `<p class="small">Not copied from Steam yet.</p><div class="btns"><button class="primary" data-gpmake>🎬 Make a video</button>${bin}</div>`)
       : `<p class="small">${GP.up?.id === r.id ? "Not all here yet." : `${Math.floor(r.have / r.size * 100)}% is here. Choose the same file again and it goes on.`}</p><div class="btns">${bin}</div>`}
       <div data-gpjob></div></div>`;
 }

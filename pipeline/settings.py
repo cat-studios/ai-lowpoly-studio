@@ -471,7 +471,8 @@ RESET_KEEPS = {"postiz": None, "zipline": None, "server": None,                 
                "tiktok": ("client_key", "client_secret", "refresh_token", "connected_as", "open_id", "scopes"),
                "instagram": ("token", "user_id", "app_id", "app_secret"), "facebook": ("page_id", "page_name"),
                "youtube": ("channel_id", "client_id", "client_secret", "refresh_token", "connected_as", "discord_webhook"),
-               "openrouter": ("key",), "ollama": ("url", "design_url"), "ideas": ("youtube_key", "nasa_key", "redlib_url"), "facts": ("contact",)}
+               "openrouter": ("key",), "ollama": ("url", "design_url"), "ideas": ("youtube_key", "nasa_key", "redlib_url"), "facts": ("contact",),
+               "gameplay": None}
 
 
 def reset_settings():

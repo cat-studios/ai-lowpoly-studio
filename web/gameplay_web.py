@@ -3,12 +3,15 @@
     POST /api/gameplay/upload             {name, size, modified} -> {id, have, ready}: a new recording, or the same one again
     PUT  /api/gameplay/upload/<id>?at=<n> the raw bytes from n on -> the same; 409 = n isn't where the file ends, ask again
     GET  /api/gameplay                    {recordings: [recording.json + have, job, note], games, free}, newest first
-    POST /api/gameplay/make               {id, game, length, sound, tracks} -> {job, note}
+    GET  /api/gameplay/steam              {items: [Steam's own recordings, newest first], found: is there a folder for them}
+    GET  /api/gameplay/steam/<id>/picture one picture of it (kept in build/gameplay_thumbs)
+    POST /api/gameplay/make               {id or steam: one of these items, game, length, sound, tracks} -> {job, note}
     DELETE /api/gameplay/<id>             to recordings/.trash; its videos stay
 
 A recording is recordings/<id>/: recording.json (with "seconds" once it's whole) and source.part, later source.<ext>. How far an
-upload is, only the size of source.part says.
+upload is, only the size of source.part says. One picked from Steam ("steam": its id there) is copied by the job.
 """
+import contextlib
 import hashlib
 import re
 import shutil
@@ -20,15 +23,19 @@ from urllib.parse import urlparse
 
 import gameplay
 import settings as S
+import steamrec
 
 import server as SV
 
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".ts", ".flv")
 RID = re.compile(r"[a-z0-9_]{1,60}")
-ROOM = 5 * 10 ** 9           # bytes that stay free to work in
 STALLED = 30                 # seconds without a byte = the sender is gone
 LOCKS = {}
-MAKE = threading.Lock()      # one start or removal at a time: a double tap, two of the same name in one second
+MAKE = threading.RLock()     # one start or removal at a time: a double tap, two of the same name in one second
+GROWN = 60                   # seconds longer than when it was copied ("listed") = Steam went on recording since
+STEAM = {"items": []}        # the last listing: a page full of pictures doesn't read thousands of files for each
+STEAM_LOCK, PICTURE = threading.Lock(), threading.Lock()
+BROKEN = set()               # pictures that couldn't be made: not tried again before a restart
 NO_SOUND = "This recording has no sound. The video is made without game sound."
 
 
@@ -41,9 +48,7 @@ def _lock(rid):
 
 
 def need_room(n):
-    free = shutil.disk_usage(SV.ROOT).free
-    if free < n + ROOM:
-        raise ValueError(f"Not enough room: this needs {(n + ROOM) / 1e9:.1f} GB, {free / 1e9:.1f} GB is free")
+    gameplay.need_room(n, SV.ROOT)
 
 
 def _move(src, dst):
@@ -143,7 +148,7 @@ def piece(h, folder):
     try:
         with lock:
             rec = _read(folder)
-            if not rec or _have(folder, rec) != at:
+            if not rec or rec["steam"] or _have(folder, rec) != at:
                 return elsewhere()
         if at + left > rec["size"]:
             raise ValueError("that's more than the file's size")
@@ -199,6 +204,7 @@ def listing():
         job, have = mine.get(rec["id"]), _have(f.parent, rec)
         if have < rec["size"]:                        # its file is gone: it can be sent again
             rec.pop("seconds", None)
+        rec.pop("achievements", None)                 # (Steam's internal names)
         out.append({**rec, "have": have, "note": _note(rec),
                     "videos": [v for v in rec["videos"] if (SV.OUTPUT / f"{v}.mp4").exists()],
                     "job": job.to_dict(log_from=10 ** 9) if job and job.status != "done" else None})
@@ -211,12 +217,67 @@ def _key_time():
     return time.strftime("%y%m%d_%H%M%S")
 
 
-def make(folder, b):
-    rec = _read(folder)
-    if not rec.get("seconds") or _have(folder, rec) < rec["size"]:
+def steam():
+    """Steam's recordings now -> {items, found}. The pictures of those it deleted go."""
+    with STEAM_LOCK:
+        items, found = steamrec.found(S.load_settings()["gameplay"]["steam_folder"])
+        STEAM["items"], ids = items, {r["id"] for r in items}
+        for p in (SV.ROOT / "build" / "gameplay_thumbs").glob("*.jpg"):
+            if p.stem not in ids:
+                with contextlib.suppress(OSError):
+                    p.unlink()
+    return {"items": [{k: v for k, v in r.items() if k != "folder"} for r in items], "found": found}
+
+
+def _steam(sid, again=True):
+    """The Steam recording with this id, None when there is none; again = look in Steam's folders first."""
+    if again:
+        steam()
+    return next((r for r in STEAM["items"] if r["id"] == sid), None)
+
+
+def picture(h, sid):
+    one = _steam(sid, again=False) or _steam(sid)
+    if not one:
+        return h.fail("not found", 404)
+    out = SV.ROOT / "build" / "gameplay_thumbs" / f"{one['id']}.jpg"
+    with PICTURE:                                     # one at a time
+        if not out.exists() and one["id"] not in BROKEN:
+            try:
+                out.parent.mkdir(parents=True, exist_ok=True)
+                steamrec.still(one, out)
+            except Exception as exc:
+                BROKEN.add(one["id"])
+                print(f"[gameplay] no picture of a Steam recording: {exc}")
+    return h.send_file(out, cache=True)
+
+
+def _whole(folder, rec):
+    return bool(rec.get("seconds")) and _have(folder, rec) == rec["size"]
+
+
+def pick(one, b):
+    """A video of this Steam recording: from the copy that is here, or a new one when there is none or Steam's went on since."""
+    with MAKE:
+        mine = [(f.parent, rec) for f in recordings().glob("*/recording.json") if (rec := _read(f.parent)).get("steam") == one["id"]]
+        for folder, rec in sorted(mine, key=lambda x: -x[1]["added"]):
+            if not _whole(folder, rec):
+                return make(folder, b, rec, one)
+            if one["seconds"] < rec["listed"] + GROWN:
+                return make(folder, b, rec)
+        rid = f"steam_recording_{hashlib.sha1(f'{one["id"]}|{one["seconds"]}'.encode()).hexdigest()[:8]}"
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(one["at"]))
+        return make(recordings() / rid, b, {"id": rid, "name": f"Steam recording {when}", "size": 0, "modified": one["at"],
+                                            "added": int(time.time()), "file": "source.mkv", "game": one["game"], "steam": one["id"],
+                                            "videos": []}, one)
+
+
+def make(folder, b, rec, one=None):
+    """The job for this recording. `one` = the Steam recording it has to be copied from first."""
+    if not one and not _whole(folder, rec):
         raise ValueError("this recording isn't all here yet: choose the same file again and it goes on")
     game, length, sound = b.get("game") or "", b.get("length"), b.get("sound")
-    have = [t["index"] for t in rec["tracks"]]
+    have = [0] if one else [t["index"] for t in rec["tracks"]]
     tracks = b.get("tracks", have[:1])
     if not isinstance(game, str) or length not in list(gameplay.LENGTHS) or sound not in ("on", "quiet", "off"):
         raise ValueError("pick a length and a sound from the lists")
@@ -226,6 +287,11 @@ def make(folder, b):
     with MAKE:
         if busy(folder.name):
             raise ValueError("a video of this recording is being made already")
+        if one:
+            need_room(one["size"])
+            rec.pop("seconds", None)
+            rec = {**rec, "size": one["size"], "listed": one["seconds"], "silent": steamrec.silent(one)}
+            S.write_json(folder / "recording.json", rec)
         taken = {j.result.get("video") for j in list(SV.JOBS.values())}
         name = SV.slug(game or Path(rec["name"]).stem)[:30].strip("_")
         while (key := f"gameplay_{name}_{_key_time()}") in taken:
@@ -249,8 +315,21 @@ def handle(h, method, parts):
         return h.send_json(listing())
     if parts[1:] == ["make"] and method == "POST":
         b = h.body_json()
-        folder = _find(b.get("id")) if isinstance(b, dict) else None
-        return h.send_json(make(folder, b)) if folder else h.fail("not found", 404)
+        b = b if isinstance(b, dict) else {}
+        if "steam" in b:
+            one = _steam(b["steam"])
+            return h.send_json(pick(one, b)) if one else h.fail(gameplay.GONE, 404)
+        folder = _find(b.get("id"))
+        if not folder:
+            return h.fail("not found", 404)
+        rec, one = _read(folder), None
+        if rec.get("steam") and not _whole(folder, rec) and not (one := _steam(rec["steam"])):
+            return h.fail(gameplay.GONE, 404)
+        return h.send_json(make(folder, b, rec, one))
+    if parts[1:] == ["steam"] and method == "GET":
+        return h.send_json(steam())
+    if len(parts) == 4 and parts[1] == "steam" and parts[3] == "picture" and method == "GET":
+        return picture(h, parts[2])
     if len(parts) == 2 and method == "DELETE":
         folder = _find(parts[1])
         return h.send_json(remove(folder)) if folder else h.fail("not found", 404)

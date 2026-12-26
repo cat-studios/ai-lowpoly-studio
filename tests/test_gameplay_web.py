@@ -20,6 +20,8 @@ import gamemedia  # noqa: E402
 import gameplay  # noqa: E402
 import gameplay_web as W  # noqa: E402
 import server  # noqa: E402
+import steamrec  # noqa: E402
+import test_steamrec as FAKE  # noqa: E402
 
 GB = 10 ** 9
 STEP = 100_000
@@ -333,8 +335,8 @@ class Uploads(Studio):
         self.assertFalse(self.at(rid).exists())
 
 
-class Make(Studio):
-    """From a recording to the job, over the API; no job really runs."""
+class Making(Studio):
+    """The API with jobs that are only put in the line."""
     def setUp(self):
         super().setUp()
         for p in (mock.patch.dict(server.JOBS, clear=True), mock.patch.object(server, "OUTPUT", self.root / "output"),
@@ -355,6 +357,9 @@ class Make(Studio):
     def list(self):
         return self.ask("/api/gameplay", method="GET")[1]
 
+
+class Make(Making):
+    """From a recording to the job, over the API."""
     def test_the_job(self):
         rid = self.ready()
         code, got = self.make(rid, game="  Some\nGame\0 ", length="15-30", sound="quiet", tracks=[0])
@@ -470,6 +475,203 @@ class Make(Studio):
         s.sendall(self.clip[STEP:])
         self.assertIn(b" 404 ", s.recv(100))
         self.assertFalse(self.at(rid).parent.exists())
+
+
+class Steam(Making):
+    """Steam's recordings on the page. The Steam here is made up in a temporary folder."""
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.master = FAKE.record(Path(tmp.name) / "master")
+        cls.mute = FAKE.record(Path(tmp.name) / "mute", 16, sounds=0)
+
+    def setUp(self):
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.steam = Path(tmp.name) / "Steam"
+        self.home = self.steam / "userdata" / "222" / "gamerecordings"
+        self.home.mkdir(parents=True)
+        (self.steam / "steamapps").mkdir()
+        (self.steam / "steamapps" / "appmanifest_111.acf").write_text('"name" "Some Game"', "utf-8")
+        for target, name, value in ((steamrec, "steam_root", lambda: self.steam), (W, "BROKEN", set()), (W, "STEAM", {"items": []}),
+                                    (W.S, "load_settings", lambda: json.loads(json.dumps(W.S.DEFAULTS)))):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def put_steam(self, name=FAKE.BG, master=None):
+        return FAKE.shutil.copytree(master or self.master, self.home / "video" / name)
+
+    def pick(self, sid=FAKE.BG, **b):
+        return self.ask("/api/gameplay/make", {"steam": sid, "game": "", "length": "30-60", "sound": "on", **b})
+
+    def raw(self, path):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        self.addCleanup(c.close)
+        c.request("GET", path)
+        r = c.getresponse()
+        return r.status, r.read()
+
+    def fetched(self, rid, listed=21.0):
+        """What the job leaves when the copy is whole."""
+        self.at(rid, "source.mkv").write_bytes(b"x" * 9)
+        rec = {**self.record(rid), "size": 9, "seconds": 15.0, "listed": listed, "tracks": [{"index": 0, "title": ""}], "achievements": [{"at": 1.0, "name": "SECRET_1"}]}
+        self.at(rid, "recording.json").write_text(json.dumps(rec), encoding="utf-8")
+
+    def folders(self):
+        return sorted(p.name for p in (self.root / "recordings").glob("[!.]*"))
+
+    def test_the_list(self):
+        self.assertEqual(self.raw("/api/gameplay/steam"), (200, b'{"items": [], "found": true}'))
+        self.put_steam()
+        self.put_steam("bg_999_20261226_100000")
+        code, body = self.raw("/api/gameplay/steam")
+        got = json.loads(body)
+        self.assertEqual([(x["id"], x["game"], x["kind"], x["seconds"]) for x in got["items"]],
+                         [("bg_999_20261226_100000", "", "recording", 21.0), (FAKE.BG, "Some Game", "recording", 21.0)])
+        self.assertNotIn(b"folder", body)
+        self.assertNotIn(b"gamerecordings", body)
+        with mock.patch.object(steamrec, "steam_root", lambda: None):
+            self.assertEqual(self.raw("/api/gameplay/steam"), (200, b'{"items": [], "found": false}'))
+
+    def test_the_folder_from_settings(self):
+        self.put_steam()
+        cfg = {"gameplay": {"steam_folder": str(self.home)}}
+        with mock.patch.object(steamrec, "steam_root", lambda: None), mock.patch.object(W.S, "load_settings", lambda: cfg):
+            self.assertEqual(len(json.loads(self.raw("/api/gameplay/steam")[1])["items"]), 1)
+
+    def test_pictures(self):
+        folder = self.put_steam()
+        before, url = FAKE.state(self.steam), f"/api/gameplay/steam/{FAKE.BG}/picture"
+        with mock.patch.object(steamrec, "still", wraps=steamrec.still) as still:
+            for _ in range(2):
+                code, body = self.raw(url)
+                self.assertEqual((code, body[:2]), (200, b"\xff\xd8"))
+            self.assertEqual(still.call_count, 1)
+        self.assertEqual(FAKE.state(self.steam), before)
+        for other in ("..", "../../x", "%2e%2e", "bg_1", FAKE.BG + "x"):
+            self.assertEqual(self.raw(f"/api/gameplay/steam/{other}/picture")[0], 404, other)
+        kept = self.root / "build/gameplay_thumbs" / f"{FAKE.BG}.jpg"
+        self.assertTrue(kept.exists())
+        FAKE.shutil.rmtree(folder)                                      # Steam deleted the recording: its picture goes too
+        self.raw("/api/gameplay/steam")
+        self.assertFalse(kept.exists())
+
+    def test_a_broken_picture_is_tried_once(self):
+        self.put_steam()
+        for error in (RuntimeError("no"), OSError("no"), SyntaxError("broken xml")):
+            W.BROKEN.clear()
+            with mock.patch.object(steamrec, "still", side_effect=error) as still:
+                for _ in range(2):
+                    self.assertEqual(self.raw(f"/api/gameplay/steam/{FAKE.BG}/picture")[0], 404)
+                self.assertEqual(still.call_count, 1)
+
+    def test_picked(self):
+        self.put_steam()
+        before = FAKE.state(self.steam)
+        code, got = self.pick()
+        self.assertEqual((code, got["note"]), (200, ""))
+        job = server.JOBS[got["job"]["id"]]
+        rid = job.result["recording"]
+        self.assertRegex(rid, r"^steam_recording_[0-9a-f]{8}$")
+        self.assertRegex(job.result["video"], r"^gameplay_some_game_\d{6}_\d{6}$")
+        self.assertEqual(job.cmd[3:5] + job.cmd[7:], ["make", rid, "--game=Some Game", "--length=30-60", "--sound=on", "--tracks=0"])
+        rec = self.record(rid)
+        self.assertEqual((rec["steam"], rec["game"], rec["file"], rec["silent"], rec["videos"]), (FAKE.BG, "Some Game", "source.mkv", False, []))
+        self.assertNotIn("seconds", rec)
+        row = self.list()["recordings"][0]
+        self.assertEqual((row["id"], row["have"], row["job"]["status"]), (rid, 0, "queued"))
+        self.assertEqual(FAKE.state(self.steam), before)
+        self.assertEqual(self.ask(f"/api/gameplay/upload/{rid}?at=0", b"x", "PUT")[0], 409)       # never written to from outside
+
+    def test_the_typed_game_wins(self):
+        self.put_steam()
+        self.assertIn("--game=Mine", server.JOBS[self.pick(game=" Mine ")[1]["job"]["id"]].cmd)
+
+    def test_picked_twice(self):
+        self.put_steam()
+        said = []
+        tabs = [threading.Thread(target=lambda: said.append(self.pick())) for _ in range(3)]
+        [t.start() for t in tabs]
+        [t.join() for t in tabs]
+        self.assertEqual(sorted(code for code, _ in said), [200, 400, 400])
+        self.assertIn("being made already", next(got["error"] for code, got in said if code == 400))
+        self.assertEqual(len(self.folders()), 1)
+        job, = server.JOBS.values()
+        rid = job.result["recording"]
+        job.status = "failed"                                           # stopped while it was copied
+        self.at(rid).write_bytes(b"half")
+        row = self.list()["recordings"][0]
+        self.assertNotIn("seconds", row)
+        self.assertEqual(self.make(rid)[1]["job"]["result"]["recording"], rid)      # from its row
+        job = list(server.JOBS.values())[-1]
+        job.status = "done"
+        self.fetched(rid)
+        self.assertNotIn("SECRET_1", json.dumps(self.list()))
+        self.assertEqual(self.pick()[1]["job"]["result"]["recording"], rid)
+        self.assertEqual((len(self.folders()), self.record(rid)["seconds"]), (1, 15.0))
+
+    def test_picked_again_after_it_went_on_recording(self):
+        self.put_steam()
+        rid = self.pick()[1]["job"]["result"]["recording"]
+        server.JOBS.clear()
+        self.fetched(rid, listed=600.0)                                 # Steam deleted the beginning since: the copy has more
+        self.assertEqual(self.pick()[1]["job"]["result"]["recording"], rid)
+        server.JOBS.clear()
+        self.fetched(rid)
+        FAKE.shutil.rmtree(self.home / "video" / FAKE.BG)
+        FAKE.record(self.home / "video" / FAKE.BG, 84)
+        other = self.pick()[1]["job"]["result"]["recording"]
+        self.assertNotEqual(other, rid)
+        self.assertEqual(len(self.folders()), 2)
+        self.assertTrue(self.at(rid, "source.mkv").exists())
+
+    def test_picked_again_after_it_was_removed(self):
+        self.put_steam()
+        rid = self.pick()[1]["job"]["result"]["recording"]
+        self.assertEqual(self.ask(f"/api/gameplay/{rid}", method="DELETE")[0], 400)
+        server.JOBS.clear()
+        self.fetched(rid)
+        self.assertEqual(self.ask(f"/api/gameplay/{rid}", method="DELETE")[0], 200)
+        self.assertEqual(self.pick()[1]["job"]["result"]["recording"], rid)
+        self.assertNotIn("seconds", self.record(rid))
+
+    def test_steam_deleted_it(self):
+        folder = self.put_steam()
+        self.assertEqual(len(json.loads(self.raw("/api/gameplay/steam")[1])["items"]), 1)
+        rid = self.pick()[1]["job"]["result"]["recording"]
+        server.JOBS.clear()
+        FAKE.shutil.rmtree(folder)
+        for code, got in (self.pick(), self.make(rid)):
+            self.assertEqual(code, 404)
+            self.assertEqual(got["error"], gameplay.GONE)
+        for other in ("..", "", None, 5, [FAKE.BG], {"a": 1}):
+            self.assertEqual(self.pick(other)[0], 404, other)
+        self.assertEqual(server.JOBS, {})
+        self.fetched(rid)                                               # the copy that is here still works
+        self.assertEqual(self.make(rid)[0], 200)
+
+    def test_refused_leaves_nothing(self):
+        self.put_steam()
+        size = json.loads(self.raw("/api/gameplay/steam")[1])["items"][0]["size"]
+        with free(5 * GB + size - 1):
+            code, got = self.pick()
+        self.assertEqual(code, 400)
+        self.assertIn("Not enough room", got["error"])
+        for b in ({"length": "5"}, {"sound": None}, {"tracks": [1]}, {"game": 5}):
+            self.assertEqual(self.pick(**b)[0], 400, b)
+        self.assertEqual((self.folders(), server.JOBS), ([], {}))
+        with free(5 * GB + size):
+            self.assertEqual(self.pick()[0], 200)
+
+    def test_silent_is_said_first(self):
+        self.put_steam(master=self.mute)
+        code, got = self.pick()
+        self.assertEqual((code, got["note"]), (200, W.NO_SOUND))
+        self.assertEqual(self.list()["recordings"][0]["note"], W.NO_SOUND)
 
 
 class Job(unittest.TestCase):

@@ -431,6 +431,9 @@ def _trace_ai(payload, caller, has_images, t0, unseen, answer=None, error=None, 
         if unseen:
             payload = {**payload, "messages": [_unseen(m) for m in payload.get("messages") or []]}
             error = error and re.sub(r"[A-Za-z0-9+/=]{100,}", "[picture]", error)
+            for m in payload["messages"]:           # what people say in a recording (gameplay._story) is personal
+                m["content"], n = re.subn(r"\bSaid: .*", "Said: [not kept]", m["content"])
+                answer = "[not kept]" if n and answer else answer
         msgs = studiotrace.messages_for(payload)
         user = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
         head = re.sub(r"\s+", " ", str(user))[:80]

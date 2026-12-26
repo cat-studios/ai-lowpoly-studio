@@ -4,7 +4,9 @@ Steam's own game recordings: found, listed, and joined into a working copy.
 
     folders       where Steam keeps them on this PC
     listing       the recordings and saved clips in there, newest first
+    found         folders and listing in one go
     still         one picture of a recording
+    silent        whether it has any sound, before it is joined
     join          its 3 second pieces as one .mkv, nothing encoded again
     achievements  when an achievement was earned in it
 
@@ -193,6 +195,13 @@ def listing(folders, names):
     return sorted(out.values(), key=lambda r: r["at"], reverse=True)
 
 
+def found(extra=""):
+    """(the listing of everything on this PC, True when there is a folder for recordings). extra = the folder from Settings."""
+    root = steam_root()
+    where = folders(root, extra)
+    return listing(where, game_names(root)), bool(where)
+
+
 def _copy(path, out):
     with _open(path) as f:
         shutil.copyfileobj(f, out, BLOCK)
@@ -259,6 +268,27 @@ def still(rec, out):
         os.replace(part, out)
     finally:
         part.unlink(missing_ok=True)
+
+
+def silent(rec):
+    """True = nothing to hear in 10 pieces spread over the recording (the limit of gameplay.silent). Can't tell = False."""
+    try:
+        a = _about(rec["folder"])
+        some = sorted({a["numbers"][k * (len(a["numbers"]) - 1) // 9] for k in range(10)})
+        with tempfile.TemporaryDirectory() as tmp:
+            for s in a["streams"][1:]:
+                with open(Path(tmp) / "sound.mp4", "wb") as f:
+                    for name in (f"init-stream{s}.m4s", *(a["files"][s, n] for n in some)):
+                        _copy(rec["folder"] / name, f)
+                r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", f.name, "-af", "volumedetect", "-f", "null", os.devnull],
+                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                   timeout=60, **NO_WINDOW)
+                peaks = re.findall(r"max_volume: (-?[\d.]+) dB", r.stderr)
+                if r.returncode or not peaks or float(peaks[0]) >= -60:
+                    return False
+    except (OSError, ValueError, IndexError, ET.ParseError, subprocess.SubprocessError):
+        return False
+    return True
 
 
 def join(rec, dest, tick=None):
