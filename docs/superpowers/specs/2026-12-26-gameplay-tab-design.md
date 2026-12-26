@@ -32,6 +32,7 @@ stickers beyond what is listed here.
 - The tab is also a video editor: trim, cut, crop.
 - **Upload and done:** the finished video comes out without any further step.
 - The AI works out what happens in the game and writes the script itself. The user doesn't have to describe anything.
+- An optional **Game** box names the game played, to help the local AI.
 
 ## Approaches
 
@@ -51,6 +52,7 @@ user is possible but never needed.
  Gameplay
    [ Drop a recording here ]
    Character [Lavender v]   Mode (Player) (Teasing)   Length [30-60 s v]
+   Game (optional) [Minecraft v]      <- type it, or pick one used before
    > Give her a hint (closed; never needed)
 
    Uploading > Watching the game > Best parts > Cutting > Writing > Voice > Video        <- runs by itself
@@ -77,8 +79,10 @@ user is possible but never needed.
 1. **Measured, no AI:** sudden loudness, scene changes and bursts of movement (ffmpeg) give a list of candidates.
 2. **Speech, if there is any:** when the user talks in the recording, words like "no way" count (Whisper, already installed in production).
 3. **Watching:** the local picture model gets 4-6 stills of each candidate in order and says what is on screen, what changed and
-   how it ended (won, died, fell, found something, nothing). First it works out the game: its name if a title, a menu or the file
-   name says so, else only the kind of game. A name it only guesses is never said.
+   how it ended (won, died, fell, found something, nothing). A game named in the **Game** box is taken as
+   true and given to both models, so they know its words (creeper, boss, lap). Left empty, the AI works it out: the name if a title,
+   a menu or the file name says so, else only the kind of game. A name it only guesses is never said. Knowing the game never
+   counts as having seen something: what happened still has to be in the stills.
 4. **A choice:** the text model picks the best parts from those descriptions, so that they tell a small story: a start, trouble, an
    ending. Cuts start a little before the moment and end a little after it.
 
@@ -121,7 +125,8 @@ Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unl
 
 Each part is usable by itself and is tested before the next one starts.
 
-0. **Trial:** let the local AI watch one or two real recordings and compare what it says with what really happens. Nothing is built.
+0. **Trial:** let the local AI watch one or two real recordings and compare what it says with what really happens, with
+   and without the game's name. Nothing is built.
    If it is too often wrong, the result goes to the user first, with the choices (a bigger picture model, or a hint).
 1. **Upload and cut:** upload, best parts, crop, sound, finished video without her.
 2. **Her in the corner:** written comments (Player and Teasing), voice, lip sync, feelings, captions. Now it is "upload and done".
