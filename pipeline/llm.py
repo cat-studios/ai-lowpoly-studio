@@ -21,10 +21,15 @@ DEFAULT_URL = "http://127.0.0.1:11434"
 
 
 def _req(url, path, payload=None, timeout=300):
+    here = _stays_here()
+    if here and not _this_pc(url):
+        raise LocalOff(NOT_HERE)
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url.rstrip("/") + path, data=data,
                                  headers={"Content-Type": "application/json"} if data else {})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    # a proxy set in Windows would get even a call to 127.0.0.1
+    ask = urllib.request.build_opener(urllib.request.ProxyHandler({})).open if here else urllib.request.urlopen
+    with ask(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -71,7 +76,7 @@ def _mark_down(big, when):
 def _remote_for(url, has_images):
     """(url, model) of the big text server when Settings -> AI tools sends ALL the AI's writing there
     (ollama.design_scope "text"), else None. Pictures (vision checks) always stay on the main Ollama."""
-    if has_images:
+    if has_images or _stays_here():
         return None
     try:
         import settings as S
@@ -172,6 +177,28 @@ def job(kind):
         _JOB.reset(tok)
 
 
+_ONLY_HERE = contextvars.ContextVar("ai_only_here", default=False)
+_HERE_OPEN = []            # one item per open only_here block: a new thread doesn't get the flag above
+NOT_HERE = "this may only be shown to this PC's own AI, and Settings (🧠 AI models) names another one"
+
+
+@contextlib.contextmanager
+def only_here():
+    """Calls inside go to this PC's Ollama or raise LocalOff, and their pictures aren't kept in the trace (gameplay footage).
+    While it's open that is so for every thread of this process: use it in a job, not in the server."""
+    tok = _ONLY_HERE.set(True)
+    _HERE_OPEN.append(1)
+    try:
+        yield
+    finally:
+        _HERE_OPEN.pop()
+        _ONLY_HERE.reset(tok)
+
+
+def _stays_here():
+    return _ONLY_HERE.get() or bool(_HERE_OPEN)
+
+
 class LocalOff(ConnectionError):
     """Local AI is switched off in Settings (an OSError, so callers treat it like Ollama being offline)."""
 
@@ -198,6 +225,8 @@ def cloud_model(kind, o):
 def _openrouter_for(kind):
     """(key, model) when cloud AI is on (Settings -> AI tools), it does this job, has a key and a model, and that
     model hasn't just failed; else None (local AI does it, as before)."""
+    if _stays_here():
+        return None
     a, o = ai_cfg()
     key = str(o.get("key") or "").strip()
     model = cloud_model(kind, o)
@@ -319,6 +348,8 @@ def openrouter_payload(payload, model):
 
 
 def _or_post(key, body, timeout=OR_TIMEOUT):
+    if _stays_here():
+        raise LocalOff(NOT_HERE)
     req = urllib.request.Request(OPENROUTER + "/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}",
                                           **OR_HEADERS})
@@ -373,22 +404,33 @@ def _chat(url, payload, has_images=False):
     except Exception:
         pass
     _ROUTE.set(None)
+    unseen = _stays_here()          # asked now: a helper thread may answer after the block
     try:
-        r = _chat_routed(url, payload, has_images)
+        with only_here() if unseen else contextlib.nullcontext():      # so the whole call stays here then too
+            r = _chat_routed(url, payload, has_images)
     except Exception as exc:
-        _trace_ai(payload, caller, has_images, t0, error=f"{exc.__class__.__name__}: {exc}")
+        _trace_ai(payload, caller, has_images, t0, unseen, error=f"{exc.__class__.__name__}: {exc}")
         raise
-    _trace_ai(payload, caller, has_images, t0, answer=(r.get("message") or {}).get("content", ""), usage=r.get("usage"))
+    _trace_ai(payload, caller, has_images, t0, unseen, answer=(r.get("message") or {}).get("content", ""), usage=r.get("usage"))
     return r
 
 
 _ROUTE = contextvars.ContextVar("ai_route", default=None)
 
 
-def _trace_ai(payload, caller, has_images, t0, answer=None, error=None, usage=None):
+def _unseen(m):
+    """A message for the trace with the number of its pictures in their place."""
+    n = len(m.get("images") or [])
+    return {"role": m.get("role"), "content": m.get("content", "") + (f"\n[{n} pictures seen, not kept]" if n else "")}
+
+
+def _trace_ai(payload, caller, has_images, t0, unseen, answer=None, error=None, usage=None):
     try:
         import studiotrace
         route = _ROUTE.get() or {}
+        if unseen:
+            payload = {**payload, "messages": [_unseen(m) for m in payload.get("messages") or []]}
+            error = error and re.sub(r"[A-Za-z0-9+/=]{100,}", "[picture]", error)
         msgs = studiotrace.messages_for(payload)
         user = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
         head = re.sub(r"\s+", " ", str(user))[:80]
@@ -410,6 +452,8 @@ def _chat_routed(url, payload, has_images=False):
     """POST /api/chat - on OpenRouter when Settings -> AI tools sends this kind of call there, else on the big text
     server when it's set up for all writing; whatever fails falls back to `url` (this PC's Ollama, or the big server
     for 3D design) with the caller's own model, so a video never stops because an online service didn't answer."""
+    if _stays_here() and (not _this_pc(url) or re.search(r"[:-]cloud$", str(payload.get("model")).strip().lower())):
+        raise LocalOff(NOT_HERE)
     kind = "vision" if has_images else _JOB.get()
     orr = _openrouter_for(kind)
     why = ""
@@ -442,6 +486,9 @@ def _chat_routed(url, payload, has_images=False):
                   f"using {url} for the next {(REMOTE_SLOW_SKIP if slow else REMOTE_RETRY) // 60} min")
             fell = f"big server failed: {exc.__class__.__name__}: {str(exc)[:120]}"
     here = _this_pc(url)
+    # Ollama also runs models online under any name (a copy, a plain ":latest"); no answer = nothing is sent
+    if _stays_here() and _req(url, "/api/show", {"model": payload.get("model")}, timeout=30).get("remote_host"):
+        raise LocalOff(NOT_HERE)
     if here and HOLD.get():
         HOLD.get()()
     _note_route("this PC's Ollama" if here else url, payload.get("model"), fell)
