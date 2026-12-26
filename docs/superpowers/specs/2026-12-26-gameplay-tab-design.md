@@ -1,6 +1,6 @@
 # Gameplay tab: design
 
-Status: approved by the user on 2026-12-26, with the gameplay exception below. Next: the trial (part 0).
+Status: approved by the user on 2026-12-26, with the gameplay exception below. The trial (part 0) is done. Next: the build plan.
 
 ## What it is and why
 
@@ -115,6 +115,8 @@ Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unl
 
 - The AI writes the whole script from what it saw, in one go, so later comments can refer to earlier ones.
 - Only what was seen (and the hint, if there is one). Unsure = a reaction that fits anything ("okay. okay okay okay."), never a claim.
+- **Style (the user's choice): a mix.** Mostly short, natural reactions, plus one absurd excuse or running joke that comes back at
+  the end. Several drafts and a judge, as for scripts; worn-out phrases ("seriously", "oh come on") are not allowed.
 - Short, with gaps so the game can be watched. The first within two seconds, the last on the ending.
 - The usual content rules hold: adult audience, nothing explicit, no slurs. Teasing is about the play, never the person.
 
@@ -148,7 +150,11 @@ Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unl
 
 Each part is usable by itself and is tested before the next one starts.
 
-0. **Trial:** let the local AI watch one or two real recordings and compare what it says with what really happens, with
+0. **Trial (done 2026-12-26, good enough to build):** 12 moments from two games, `qwen3.5:4b`. With the game's name the main thing was
+   described right in 12 of 12, the exact result label in 9 of 12, 2-3 s a moment; dull menus scored 0-2 of 10 for excitement. Without
+   the name it invented wrong ones. Small details are unreliable: comments keep to wins, deaths, falls, explosions, rewards. Two
+   writing styles were tried on `gemma3:12b`; neither alone was good enough, hence the mix. The task was:
+   let the local AI watch one or two real recordings and compare what it says with what really happens, with
    and without the game's name. Nothing is built.
    If it is too often wrong, the result goes to the user first, with the choices (a bigger picture model, or a hint).
 1. **Upload and cut:** upload or a Steam recording, best parts, blurred names, crop, sound, finished video without her.
