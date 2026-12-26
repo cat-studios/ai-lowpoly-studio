@@ -492,6 +492,8 @@ def facts(key, scripts=None):
     for many videos at once."""
     p = (_scripts() if scripts is None else scripts).get(key)
     about = (S.glance(p, _about) if p else None) or _about({})
+    if not p and key.startswith("gameplay_"):                 # cut from a recording (gameplay.py): no episode, only a name
+        about = {**about, "template": "gameplay", "title": S.read_json(ROOT / "output" / "labels.json", {}).get(key)}
     return {**about, "title": about["title"] or key, "seconds": S.glance(ROOT / "build" / key / "timing.json", _seconds)}
 
 
@@ -565,7 +567,7 @@ def summary():
         rows.append(row)
     yt = db.get("youtube") or {}
     return {"rows": sorted(rows, key=lambda r: -sum(post_views(r).values())), "keyword": keyword_counts(scripts),
-            "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by(rows, "hook_style"),
+            "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by([r for r in rows if r.get("template") != "gameplay"], "hook_style"),
             "youtube": {"channel": yt.get("channel"), "subscribers": yt.get("subscribers"),
                         "history": (yt.get("history") or [])[-60:]},
             "posts": [{k: p.get(k) for k in ("id", "caption", "permalink", "timestamp")} for p in db.get("posts") or []],

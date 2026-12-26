@@ -1,0 +1,211 @@
+"use strict";
+/* Low Poly Studio - Gameplay page: a recording of a game goes in, a vertical video of its best parts comes out. */
+JOB_ICON.gameplay = "🎮";
+PAGES.gameplay = pageGameplay;
+
+const GP_PIECE = 16 << 20;
+const GP_TRIES = 20;
+const GP_LENGTHS = { "15-30": "15-30 seconds", "30-60": "30-60 seconds", "60-90": "60-90 seconds" };
+const GP_SOUNDS = { on: "On", quiet: "Quiet", off: "Off" };
+
+function gpLast() {
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem("lp_gameplay")) || {}; } catch { /* the usual ones */ }
+  return { length: GP_LENGTHS[kept.length] ? kept.length : "30-60", sound: GP_SOUNDS[kept.sound] ? kept.sound : "on" };
+}
+// up = {file, have, id, error}: the upload of this window; it lives here, so the other pages don't stop it
+const GP = { up: null, game: "", ...gpLast(), tracks: {}, jobs: {}, all: [] };
+const gpKeep = () => localStorage.setItem("lp_gameplay", JSON.stringify({ length: GP.length, sound: GP.sound }));
+const gpSending = () => !!GP.up && !GP.up.error;
+window.addEventListener("beforeunload", (e) => { if (gpSending()) e.preventDefault(); });
+
+/* ------------------------------------------------------------------ sending a file */
+// piece by piece; after any trouble the studio is asked where it stands, so nothing is sent twice. -> the recording's id
+async function gpUpload(file, { onProgress = () => {} } = {}) {
+  let have = 0, fails = 0, now = null;
+  for (;;) {
+    try {
+      now ||= await api("POST", "/api/gameplay/upload", { name: file.name, size: file.size, modified: Math.trunc(file.lastModified) });
+      if (!now.id) throw new Error("no answer");
+      if (now.have < have) throw Object.assign(new Error("This recording was removed."), { status: 404 });
+      if (now.have > have) fails = 0;
+      have = now.have;
+      onProgress(have, now.id);
+      if (now.ready) return now.id;
+      now = await api("PUT", `/api/gameplay/upload/${now.id}?at=${have}`, undefined, { body: file.slice(have, have + GP_PIECE), headers: {} });
+    } catch (e) {
+      if (e.status < 500 && e.status !== 409) throw e;      // the studio said no: asking again changes nothing
+      now = null;
+      if (++fails >= GP_TRIES) throw new Error("Lost the connection to the studio. What was sent is kept.");
+      await new Promise((r) => setTimeout(r, Math.min(fails, 15) * 1000));
+    }
+  }
+}
+
+// a file, sent and made into a video by itself
+async function gpSend(file) {
+  if (gpSending()) return toast("One recording at a time: this one is still being sent", true);
+  const up = GP.up = { file, have: 0 };
+  gpDrawUp();
+  try {
+    const id = await gpUpload(file, { onProgress: (have, id) => {
+      const first = !up.id;
+      Object.assign(up, { have, id });
+      gpDrawUp();
+      if (first) gpReload();
+    } });
+    GP.up = null;
+    await gpMake(id);
+  } catch (e) {
+    if (isBug(e)) reportError(e);
+    if (GP.up) GP.up = e.status === 404 ? null : { ...up, error: e.message };
+    toast(e.status === 404 ? "The upload was removed" : e.message, e.status !== 404);
+  }
+  gpDrawUp();
+  gpReload();
+}
+
+async function gpMake(id) {
+  const r = await api("POST", "/api/gameplay/make", { id, game: GP.game, length: GP.length, sound: GP.sound, tracks: GP.tracks[id] });
+  if (!gpSending()) {                              // (the name typed for a file still on its way stays)
+    GP.game = "";                                  // the next recording may be another game
+    if (pageOpen("gameplay") && $("#gp-game")) $("#gp-game").value = "";
+  }
+  toast(r.note || "Making the video. You can leave this page.");
+  updateQueue();
+}
+
+/* ------------------------------------------------------------------ the page */
+function gpUpHtml() {
+  const up = GP.up;
+  if (!up) return `<p class="gp-word">Drop a recording here, or</p><button class="primary" id="gp-pick">📂 Choose a recording</button>
+    <p class="muted small">Any size. The video is made by itself.</p>`;
+  const pct = Math.floor(up.have / up.file.size * 100);
+  return `<p><b>${esc(up.file.name)}</b></p>
+    <p class="${up.error ? "err" : "muted small"}">${up.error ? esc(up.error) : `Sending: ${pct}% of ${fmtBytes(up.file.size)}`}</p>
+    <span class="jb-track" style="width:min(100%, 360px)"><span class="jb-fill" style="width:${pct}%"></span></span>
+    ${up.error ? `<div class="btns" style="margin:0"><button class="primary" data-gpgo>🔄 Try again</button><button data-gpno>✕ Another file</button></div>`
+      : `<p class="muted small">Keep the studio open until it's sent, on a phone the screen too. Its other pages are fine.</p>`}`;
+}
+function gpDrawUp() {
+  const box = pageOpen("gameplay") && $("#gp-drop");
+  if (!box) return;
+  box.innerHTML = gpUpHtml();
+  if ($("#gp-pick")) $("#gp-pick").onclick = () => $("#gp-file").click();
+  if ($("[data-gpgo]", box)) $("[data-gpgo]", box).onclick = () => gpSend(GP.up.file);
+  if ($("[data-gpno]", box)) $("[data-gpno]", box).onclick = () => { GP.up = null; gpDrawUp(); };
+}
+
+const gpBusy = (r) => !!r.job && r.job.status !== "failed";
+function gpRow(r) {
+  const video = r.videos.at(-1), mine = GP.tracks[r.id] || [0];
+  const facts = [new Date(r.added * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }),
+    r.seconds ? fmtDur(r.seconds) : "", fmtBytes(r.size), r.game ? r.name : ""].filter(Boolean);
+  const bin = `<button class="danger" data-gpdel title="Remove this recording" aria-label="Remove this recording">🗑</button>`;
+  return `${video ? `<video src="/media/${esc(video)}.mp4#t=0.5" controls preload="metadata" playsinline></video>` : ""}
+    <div class="td-main"><b>${esc(r.game || r.name)}</b>
+      <p class="muted small">${esc(facts.join(" · "))}</p>
+      ${r.note ? `<p class="small warn">${esc(r.note)}</p>` : ""}
+      ${r.seconds ? `${r.tracks.length > 1 && !gpBusy(r) ? `<div role="group" aria-label="Sound tracks"><p class="muted small">Sound tracks in the video</p>${r.tracks.map((t) =>
+        `<label class="check"><input type="checkbox" data-gptrack="${t.index}"${mine.includes(t.index) ? " checked" : ""}> ${esc(t.title || `Track ${t.index + 1}`)}</label>`).join("")}</div>` : ""}
+      ${gpBusy(r) ? "" : `<div class="btns"><button class="${video ? "" : "primary"}" data-gpmake>🎬 Make ${video ? "another" : "a"} video</button>
+        ${video ? `<a class="btn" href="#videos" data-gpvideos>Open on the Videos page</a>` : ""}${bin}</div>`}`
+      : `<p class="small">${GP.up?.id === r.id ? "Not all here yet." : `${Math.floor(r.have / r.size * 100)}% is here. Choose the same file again and it goes on.`}</p><div class="btns">${bin}</div>`}
+      <div data-gpjob></div></div>`;
+}
+
+function gpBind(el, r) {
+  const on = (sel, fn) => { const b = $(sel, el); if (b) b.onclick = fn; };
+  $$("[data-gptrack]", el).forEach((c) => c.onchange = () => { GP.tracks[r.id] = $$("[data-gptrack]:checked", el).map((x) => +x.dataset.gptrack); });
+  on("[data-gpmake]", guard((e) => busy(e.currentTarget, "Starting…", async () => { await gpMake(r.id); await gpReload(); })));
+  on("[data-gpvideos]", () => { VID_FILTER = "all"; PAGER.videos = 1; });      // the newest are on its first page
+  on("[data-gpdel]", guard(async () => {
+    if (!await uiConfirm(`Remove “${r.name}”? It moves to the trash (recordings/.trash).${r.videos.length ? " Its videos stay." : ""}`, { title: "Remove this recording?", ok: "🗑 Remove", danger: true })) return;
+    await api("DELETE", `/api/gameplay/${r.id}`);
+    toast("Moved to the trash");
+    await gpReload();
+  }));
+}
+
+// one watcher a job, however often the page is opened: its line moves along
+function gpJobLine(r) {
+  if (!GP.jobs[r.job.id]) {
+    const live = gpBusy(r);
+    watchJob(r.job, GP.jobs[r.job.id] = document.createElement("div"), (j) => {
+      if (live) toast(j.status === "done" ? "Your gameplay video is ready ✓" : j.stopped ? "Stopped" : "The gameplay video failed - press Details", j.status !== "done" && !j.stopped);
+      return gpReload();
+    });
+  }
+  return GP.jobs[r.job.id];
+}
+
+// a job started elsewhere (Retry in the job panel, Resume after a restart, the phone) shows up on the open page too
+const gpLook = () => { if (JOBUI.jobs.some((j) => j.kind === "gameplay" && ["queued", "running"].includes(j.status) && !GP.jobs[j.id])) gpReload(); };
+setInterval(gpLook, 2000);
+
+// only what changed is drawn again: a video that plays goes on
+function gpDrawList() {
+  const box = $("#gp-list");
+  if (!box) return;
+  const pg = pageSlice("gameplay", GP.all, 10), old = new Map([...box.children].map((el) => [el.dataset.gp, el]));
+  const rows = pg.items.map((r) => {
+    const html = gpRow(r);
+    let el = old.get(r.id);
+    if (!el || el.gpHtml !== html) {
+      const fresh = document.createElement("div");
+      fresh.className = "panel td-row gp-row";
+      Object.assign(fresh, { innerHTML: html, gpHtml: html });
+      fresh.dataset.gp = r.id;
+      if (el) el.replaceWith(fresh);
+      el = fresh;
+    }
+    gpBind(el, r);
+    const line = r.job && gpJobLine(r), slot = $("[data-gpjob]", el);
+    if (line && line.parentNode !== slot) slot.replaceChildren(line);
+    return el;
+  });
+  [...box.children].forEach((el) => { if (!rows.includes(el)) el.remove(); });
+  rows.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  $("#gp-pager").innerHTML = pagerHtml("gameplay", pg, GP.all.length);
+  bindPager("gameplay", gpDrawList);
+  $("#gp-head").hidden = !GP.all.length;
+}
+async function gpReload() {
+  if (!pageOpen("gameplay")) return;
+  const d = await api("GET", "/api/gameplay").catch(() => null);
+  if (!d || !pageOpen("gameplay") || !$("#gp-list")) return;
+  GP.all = d.recordings;
+  $("#gp-games").innerHTML = d.games.map((g) => `<option value="${esc(g)}"></option>`).join("");
+  $("#gp-free").textContent = `${fmtBytes(d.free)} free on this PC.`;
+  gpDrawList();
+}
+
+async function pageGameplay() {
+  app.innerHTML = `<h2>Gameplay</h2>
+    <div class="panel"><div class="gp-drop" id="gp-drop"></div>
+      <input type="file" id="gp-file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.ts,.flv" hidden>
+      <div class="row">
+        <label style="flex:2 1 200px">Game (optional)<input type="text" id="gp-game" list="gp-games" maxlength="80" autocomplete="off" value="${esc(GP.game)}"></label>
+        <datalist id="gp-games"></datalist>
+        <label>Length<select id="gp-length">${options(Object.keys(GP_LENGTHS), GP.length, GP_LENGTHS)}</select></label>
+        <label>Game sound<select id="gp-sound">${options(Object.keys(GP_SOUNDS), GP.sound, GP_SOUNDS)}</select></label>
+      </div></div>
+    <div id="gp-head" hidden><h3>Your recordings</h3><p class="muted small">A new video uses the choices above. <span id="gp-free"></span></p></div>
+    <div id="gp-list"></div><div id="gp-pager"></div>`;
+  gpDrawUp();
+  $("#gp-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) gpSend(f); };
+  $("#gp-game").oninput = (e) => { GP.game = e.target.value; };
+  $("#gp-length").onchange = (e) => { GP.length = e.target.value; gpKeep(); };
+  $("#gp-sound").onchange = (e) => { GP.sound = e.target.value; gpKeep(); };
+  await gpReload();
+}
+
+// anywhere on the page: a file dropped beside the field would open in the browser and end the studio's page
+for (const kind of ["dragover", "dragleave", "drop"]) document.addEventListener(kind, (e) => {
+  if (!pageOpen("gameplay") || !e.dataTransfer?.types.includes("Files")) return;
+  e.preventDefault();
+  $("#gp-drop")?.classList.toggle("over", kind === "dragover");
+  if (kind !== "drop") return;
+  if (e.dataTransfer.files.length > 1) return toast("One recording at a time", true);
+  if (e.dataTransfer.files[0]) gpSend(e.dataTransfer.files[0]);
+});

@@ -1,0 +1,528 @@
+"""The Gameplay page's API (web/gameplay_web.py) over a real local server: uploads of any size that go on after a break.
+python -m unittest discover tests"""
+import http.client
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "web"), str(ROOT / "pipeline"), str(ROOT / "tests")]
+import gamemedia  # noqa: E402
+import gameplay  # noqa: E402
+import gameplay_web as W  # noqa: E402
+import server  # noqa: E402
+
+GB = 10 ** 9
+STEP = 100_000
+
+
+def free(n):
+    return mock.patch.object(W.shutil, "disk_usage", lambda p: SimpleNamespace(free=n))
+
+
+class Studio(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.clip = gamemedia.clip(Path(tmp.name) / "clip.mp4", seconds=6, burst=(1, 5)).read_bytes()
+        cls.quiet = gamemedia.clip(Path(tmp.name) / "quiet.mkv", seconds=3, burst=(1, 2), sound=False).read_bytes()
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.pin, self.client = Path(tmp.name), "", None
+        real = server.Handler.setup
+
+        def setup(h):
+            if self.client:
+                h.client_address = (self.client, 5)
+            real(h)
+        for target, name, value in ((server, "ROOT", self.root), (server, "current_pin", lambda: self.pin),
+                                    (server.Handler, "setup", setup), (server.logs, "request", lambda *a: None),
+                                    (server.logs, "event", lambda *a: None), (server.logs, "error", lambda *a: None)):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        room = free(100 * GB)
+        room.start()
+        self.addCleanup(room.stop)
+        self.serve()
+
+    def serve(self):
+        srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+
+    def ask(self, path, body=None, method="POST", **headers):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        self.addCleanup(c.close)
+        if not isinstance(body, (bytes, type(None))):
+            body, headers = json.dumps(body), {"Content-Type": "application/json", **headers}
+        c.request(method, path, body, headers)
+        r = c.getresponse()
+        return r.status, json.loads(r.read())
+
+    def start(self, name="clip.mp4", size=None, modified=1):
+        return self.ask("/api/gameplay/upload", {"name": name, "size": len(self.clip) if size is None else size, "modified": modified})
+
+    def put(self, rid, at, data):
+        return self.ask(f"/api/gameplay/upload/{rid}?at={at}", data, "PUT")
+
+    def send(self, rid, data, at=0):
+        """The rest of a file, piece by piece; the last answer."""
+        for k in range(at, len(data), STEP):
+            got = self.put(rid, k, data[k:k + STEP])
+            if got[0] != 200:
+                break
+        return got
+
+    def open_piece(self, rid, at, says, data):
+        """A sender that says `says` bytes come, sends `data` and then nothing more."""
+        s = socket.create_connection(("127.0.0.1", self.port), timeout=30)
+        self.addCleanup(s.close)
+        s.sendall(f"PUT /api/gameplay/upload/{rid}?at={at} HTTP/1.1\r\nHost: localhost\r\nContent-Length: {says}\r\n\r\n".encode() + data)
+        return s
+
+    def until(self, have, **file):
+        end = time.monotonic() + 10
+        while (got := self.start(**file)[1])["have"] != have and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertEqual(got["have"], have)
+        return got
+
+    def at(self, rid, name="source.part"):
+        return self.root / "recordings" / rid / name
+
+    def record(self, rid):
+        return json.loads(self.at(rid, "recording.json").read_text(encoding="utf-8"))
+
+    def trashed(self):
+        return [p.name for p in (self.root / "recordings/.trash").glob("*")]
+
+
+class Uploads(Studio):
+    # ---- going on
+    def test_goes_on_after_a_break(self):
+        code, got = self.start()
+        rid = got["id"]
+        self.assertEqual((code, got), (200, {"id": rid, "have": 0, "ready": False}))
+        self.assertRegex(rid, r"^clip_mp4_[0-9a-f]{8}$")
+        self.assertEqual(self.put(rid, 0, self.clip[:STEP])[1], {"id": rid, "have": STEP, "ready": False})
+        self.open_piece(rid, STEP, STEP, self.clip[STEP:STEP + 40_000]).close()
+        self.assertEqual(self.until(STEP + 40_000)["id"], rid)
+        self.assertEqual(self.at(rid).stat().st_size, STEP + 40_000)
+        self.assertNotIn("seconds", self.record(rid))
+        self.serve()                                                    # the studio was restarted
+        W.LOCKS.clear()
+        self.assertEqual(self.send(rid, self.clip, STEP + 40_000), (200, {"id": rid, "have": len(self.clip), "ready": True}))
+        self.assertEqual(self.at(rid, "source.mp4").read_bytes(), self.clip)
+        self.assertFalse(self.at(rid).exists())
+        rec = self.record(rid)
+        self.assertAlmostEqual(rec["seconds"], 6, delta=0.1)
+        self.assertEqual((rec["w"], rec["h"], rec["silent"], len(rec["tracks"]), rec["name"], rec["size"], rec["videos"]),
+                         (640, 360, False, 1, "clip.mp4", len(self.clip), []))
+        self.assertEqual(self.start(), (200, {"id": rid, "have": len(self.clip), "ready": True}))      # asked for again
+        self.assertEqual(self.put(rid, 0, self.clip[:STEP])[0], 409)
+        self.assertEqual(self.at(rid, "source.mp4").read_bytes(), self.clip)
+
+    def test_a_piece_in_the_wrong_place(self):
+        rid = self.start()[1]["id"]
+        self.put(rid, 0, self.clip[:STEP])
+        for where in (0, STEP - 1, STEP + 1, 2 ** 33):                    # the first = the same piece a second time
+            self.assertEqual(self.put(rid, where, self.clip[:STEP])[0], 409)
+        self.assertEqual(self.ask(f"/api/gameplay/upload/{rid}", b"x", "PUT")[0], 409)       # no place given
+        self.assertEqual(self.at(rid).read_bytes(), self.clip[:STEP])
+
+    def test_never_more_than_announced(self):
+        rid = self.start(size=1000)[1]["id"]
+        self.assertEqual(self.put(rid, 0, b"x" * 1001)[0], 400)
+        self.assertEqual(self.start(size=1000)[1]["have"], 0)
+        self.assertEqual(self.put(rid, 0, b"x" * 999)[1]["have"], 999)
+        self.assertEqual(self.put(rid, 999, b"xx")[0], 400)
+        self.assertEqual(self.at(rid).stat().st_size, 999)
+
+    def test_two_files_at_once(self):
+        a, b = self.start()[1]["id"], self.start(modified=2)[1]["id"]     # the same name and size
+        self.assertNotEqual(a, b)
+        said = []
+        both = [threading.Thread(target=lambda r=r: said.append(self.send(r, self.clip))) for r in (a, b)]
+        [t.start() for t in both]
+        [t.join() for t in both]
+        self.assertEqual([x[1]["ready"] for x in said], [True, True])
+        for r in (a, b):
+            self.assertEqual(self.at(r, "source.mp4").read_bytes(), self.clip)
+
+    def test_two_tabs_send_the_same_file(self):
+        rid, said = self.start()[1]["id"], []
+
+        def tab():
+            for _ in range(500):
+                got = self.start()[1]
+                if got["ready"]:
+                    return said.append(got)
+                self.put(rid, got["have"], self.clip[got["have"]:got["have"] + 30_000])
+        tabs = [threading.Thread(target=tab) for _ in range(3)]
+        [t.start() for t in tabs]
+        [t.join() for t in tabs]
+        self.assertEqual(len(said), 3)
+        self.assertEqual(self.at(rid, "source.mp4").read_bytes(), self.clip)
+
+    def test_a_stalled_sender_stops_nobody(self):
+        rid = self.start()[1]["id"]
+        with mock.patch.object(W, "STALLED", 1.5):
+            s = self.open_piece(rid, 0, len(self.clip), self.clip[:STEP])
+            time.sleep(0.2)
+            began = time.monotonic()
+            self.assertEqual(self.start()[1]["have"], 0)
+            self.assertTrue(self.send(rid, self.clip)[1]["ready"])      # the same file, sent anew
+            self.assertEqual(self.start(name="other.mp4")[0], 200)
+            self.assertLess(time.monotonic() - began, 10)
+            self.assertTrue(s.recv(100))                                # and it's let go
+        self.assertEqual(self.at(rid, "source.mp4").read_bytes(), self.clip)
+
+    def test_more_than_32_bits(self):
+        size = 20 * 2 ** 30
+        rid = self.start(size=size)[1]["id"]
+        with mock.patch.object(W, "_have", lambda folder, rec: size - 10):
+            self.assertEqual(self.put(rid, size - 10, b"x" * 11)[0], 400)
+            self.assertEqual(self.put(rid, size - 9, b"x")[0], 409)
+        self.assertEqual(self.record(rid)["size"], size)
+
+    # ---- the end
+    def test_finishing_again(self):
+        rid = self.start()[1]["id"]
+        for broken in ((W, "_move", PermissionError("in use")), (W.gameplay, "probe", RuntimeError("the studio stopped"))):
+            with mock.patch.object(*broken[:2], side_effect=broken[2]):
+                have = self.start()[0]
+                self.assertEqual((self.send(rid, self.clip) if have == 200 else self.start())[0], 500)
+        self.assertNotIn("seconds", self.record(rid))
+        self.assertTrue(self.start()[1]["ready"])
+        self.assertEqual(self.at(rid, "source.mp4").read_bytes(), self.clip)
+        self.assertEqual(self.trashed(), [])
+
+    def test_in_use_for_a_moment(self):
+        rid = self.start()[1]["id"]
+        self.send(rid, self.clip[:-10])
+        with self.at(rid).open("rb") as fh:                             # a virus scanner looks at it
+            threading.Timer(0.3, fh.close).start()
+            self.assertTrue(self.put(rid, len(self.clip) - 10, self.clip[-10:])[1]["ready"])
+
+    def test_not_a_video(self):
+        junk = os.urandom(STEP + 5)
+        rid = self.start(size=len(junk))[1]["id"]
+        code, got = self.send(rid, junk)
+        self.assertEqual((code, got["error"]), (400, "couldn't read this as a video"))
+        self.assertFalse(self.at(rid).parent.exists())
+        self.assertEqual(len(self.trashed()), 1)
+        self.assertTrue(self.trashed()[0].startswith(rid))
+        self.assertEqual(self.start(size=len(junk))[1]["have"], 0)
+
+    def test_without_sound(self):
+        rid = self.start("q.MKV", len(self.quiet))[1]["id"]
+        self.assertTrue(self.send(rid, self.quiet)[1]["ready"])
+        self.assertEqual((self.record(rid)["silent"], self.record(rid)["file"]), (True, "source.mkv"))
+
+    def test_silent(self):
+        d = self.root
+        gamemedia.ff("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-f", "lavfi", "-i", "sine=f=440:r=48000", "-map", "0", "-map", "1",
+                     "-t", 8, d / "two.mka")
+        self.assertTrue(gameplay.silent(d / "two.mka", 8, [0]))
+        self.assertFalse(gameplay.silent(d / "two.mka", 8, [0, 1]))
+        self.assertTrue(gameplay.silent(d / "two.mka", 8, []))
+        self.assertFalse(gameplay.silent(d / "two.mka", 8, [5]))        # couldn't listen: never called silent
+        with mock.patch.object(gameplay.awake, "run", side_effect=subprocess.TimeoutExpired("ffmpeg", 120)):
+            self.assertFalse(gameplay.silent(d / "two.mka", 8, [0]))
+
+    def test_ffprobe_fails_on_a_good_file(self):
+        rid = self.start()[1]["id"]
+        for code, out, err in ((1, "{\n\n}\n", "source.mp4: Permission denied"), (0xC0000005, '{"streams": [', "")):
+            with mock.patch.object(gameplay.awake, "run", return_value=subprocess.CompletedProcess([], code, out, err)):
+                have = self.start()[0]
+                self.assertEqual((self.send(rid, self.clip) if have == 200 else self.start())[0], 500)
+        self.assertEqual(self.trashed(), [])
+        self.assertTrue(self.start()[1]["ready"])
+
+    # ---- room
+    def test_no_room(self):
+        with free(7 * GB):
+            code, got = self.start(size=3 * GB)
+            self.assertEqual((code, got["error"]), (400, "Not enough room: this needs 8.0 GB, 7.0 GB is free"))
+            self.assertFalse((self.root / "recordings").exists())
+            self.assertEqual(self.start(size=2 * GB)[0], 200)
+        with free(5 * GB + len(self.clip) - STEP):                      # only what is still missing counts
+            self.assertEqual(self.start()[0], 400)
+        rid = self.start()[1]["id"]
+        self.put(rid, 0, self.clip[:STEP])
+        with free(5 * GB + len(self.clip) - STEP):
+            self.assertEqual(self.start()[0], 200)
+        with free(GB):                                                  # it filled up meanwhile
+            self.assertIn("1.0 GB is free", self.put(rid, STEP, self.clip[STEP:2 * STEP])[1]["error"])
+        self.assertEqual(self.start()[1]["have"], STEP)
+        self.assertTrue(self.send(rid, self.clip, STEP)[1]["ready"])
+        with free(0):
+            self.assertTrue(self.start()[1]["ready"])
+
+    def test_the_disk_is_full_in_the_middle_of_a_piece(self):
+        rid = self.start()[1]["id"]
+        room = iter([100 * GB, 0])
+        with mock.patch.object(W.shutil, "disk_usage", lambda p: SimpleNamespace(free=next(room))), \
+                mock.patch.object(W, "_append", side_effect=OSError(28, "No space left on device")):
+            code, got = self.put(rid, 0, self.clip[:STEP])
+        self.assertEqual(code, 400)
+        self.assertIn("Not enough room", got["error"])
+        self.assertTrue(self.send(rid, self.clip)[1]["ready"])
+
+    # ---- what's refused
+    def test_names(self):
+        for name in ("\U0001f3ae Söldner " + "x" * 400 + ".mp4", "日本.MOV", "..\\..\\up.mp4", "../../up.mp4", "con.mp4"):
+            code, got = self.start(name)
+            self.assertEqual(code, 200, name)
+            self.assertRegex(got["id"], r"^[a-z0-9_]{1,60}$")
+            self.assertEqual(self.at(got["id"]).parent.parent, self.root / "recordings")
+        self.assertEqual(len(list((self.root / "recordings").iterdir())), 5)
+        self.assertEqual([p.name for p in self.root.iterdir()], ["recordings"])
+        self.assertEqual(self.record(self.start("日本.MOV")[1]["id"])["name"], "日本.MOV")
+
+    def test_refused(self):
+        for name, size, modified in (("a.exe", 5, 1), ("mp4", 5, 1), ("", 5, 1), (None, 5, 1), ("a.mp4", 0, 1), ("a.mp4", -5, 1),
+                                     ("a.mp4", "5", 1), ("a.mp4", 5.5, 1), ("a.mp4", True, 1), ("a.mp4", 5, None), ("\ud800.mp4", 5, 1)):
+            self.assertEqual(self.ask("/api/gameplay/upload", {"name": name, "size": size, "modified": modified})[0], 400, (name, size))
+        self.assertEqual(self.ask("/api/gameplay/upload", [1])[0], 400)
+        (self.root / "recording.json").write_text("{}", encoding="utf-8")
+        for rid in ("../x", "..%2Fx", "..%5Cx", "..", ".trash", "UP", "a" * 61, "nobody_12345678"):
+            self.assertEqual(self.put(rid, 0, b"x")[0], 404, rid)
+        self.assertFalse((self.root / "recordings").exists())
+
+    def test_a_refused_piece_gets_its_answer(self):
+        rid, big = self.start()[1]["id"], bytes(8 << 20)                # unread bytes would reset the connection
+        for _ in range(5):
+            self.assertEqual(self.put("nobody_12345678", 0, big)[0], 404)
+            self.assertEqual(self.put(rid, 5, big)[0], 409)
+            self.assertEqual(self.put(rid, "9" * 5000, big)[0], 409)
+            self.assertEqual(self.put(rid, 0, big)[0], 400)
+
+    def test_no_length(self):
+        rid = self.start()[1]["id"]
+        for line in ("Transfer-Encoding: chunked\r\n\r\n1\r\nx\r\n0\r\n", "\r\n".strip(), "Content-Length: -1\r\n", "Content-Length: x\r\n",
+                     f"Content-Length: {server.MAX_UPLOAD + 1}\r\n"):
+            s = socket.create_connection(("127.0.0.1", self.port), timeout=10)
+            self.addCleanup(s.close)
+            s.sendall(f"PUT /api/gameplay/upload/{rid}?at=0 HTTP/1.1\r\nHost: localhost\r\n{line}\r\n".encode())
+            self.assertIn(b" 400 ", s.recv(100), line)
+        self.assertFalse(self.at(rid).exists())
+
+    def test_who_may_send(self):
+        rid = self.start()[1]["id"]
+        for method, path in (("POST", "/api/gameplay/upload"), ("PUT", f"/api/gameplay/upload/{rid}?at=0")):
+            self.assertEqual(self.ask(path, b"xx", method, Origin="https://evil.example")[0], 403)
+        self.pin, self.client = "4711", "192.168.1.50"
+        for method, path in (("POST", "/api/gameplay/upload"), ("PUT", f"/api/gameplay/upload/{rid}?at=0")):
+            self.assertEqual(self.ask(path, b"xx", method, Host="192.168.1.20:8765")[0], 401)
+        self.assertFalse(self.at(rid).exists())
+
+
+class Make(Studio):
+    """From a recording to the job, over the API; no job really runs."""
+    def setUp(self):
+        super().setUp()
+        for p in (mock.patch.dict(server.JOBS, clear=True), mock.patch.object(server, "OUTPUT", self.root / "output"),
+                  mock.patch.object(server, "submit", lambda job: server.JOBS.setdefault(job.id, job)),
+                  mock.patch.object(server.logs, "job_created", lambda *a: None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def ready(self, name="clip.mp4", data=None, modified=1):
+        data = data or self.clip
+        rid = self.start(name, len(data), modified)[1]["id"]
+        self.assertTrue(self.send(rid, data)[1]["ready"])
+        return rid
+
+    def make(self, rid, **b):
+        return self.ask("/api/gameplay/make", {"id": rid, "game": "", "length": "30-60", "sound": "on", **b})
+
+    def list(self):
+        return self.ask("/api/gameplay", method="GET")[1]
+
+    def test_the_job(self):
+        rid = self.ready()
+        code, got = self.make(rid, game="  Some\nGame\0 ", length="15-30", sound="quiet", tracks=[0])
+        self.assertEqual((code, got["note"]), (200, ""))
+        job = server.JOBS[got["job"]["id"]]
+        key = job.result["video"]
+        self.assertRegex(key, r"^gameplay_some_game_\d{6}_\d{6}$")
+        self.assertEqual(job.result, {"video": key, "recording": rid})
+        self.assertEqual((job.kind, server.lane_of(job)), ("gameplay", "render"))
+        self.assertEqual(job.cmd, [sys.executable, "-u", str(server.PIPE / "gameplay.py"), "make", rid, "--key", key, "--game=Some Game",
+                                   "--length=15-30", "--sound=quiet", "--tracks=0"])
+        self.assertEqual(self.list()["recordings"][0]["job"]["id"], job.id)
+        self.assertEqual(self.make(rid)[0], 400)                        # a double tap
+        job.status = "failed"
+        self.assertEqual(self.list()["recordings"][0]["job"]["status"], "failed")
+        self.assertEqual(self.make(rid)[0], 200)
+
+    def test_the_name_when_no_game_is_given(self):
+        rid = self.ready("日本 run.mp4")
+        job = server.JOBS[self.make(rid)[1]["job"]["id"]]
+        self.assertRegex(job.result["video"], r"^gameplay_run_\d{6}_\d{6}$")
+        job.status = "done"
+        rec = self.at(rid, "recording.json")
+        rec.write_text(json.dumps({**self.record(rid), "game": "Old Game"}), encoding="utf-8")
+        self.assertIn("--game=Old Game", server.JOBS[self.make(rid)[1]["job"]["id"]].cmd)
+        self.assertEqual(self.list()["games"], ["Old Game"])
+
+    def test_two_at_once_get_their_own_names(self):
+        rids = [self.ready(modified=n) for n in range(3)]
+        with mock.patch.object(W, "_key_time", side_effect=["a", "a", "b", "a", "b", "c"]), mock.patch.object(W.time, "sleep"):
+            keys = [self.make(r, game="x")[1]["job"]["result"]["video"] for r in rids]
+        self.assertEqual(keys, ["gameplay_x_a", "gameplay_x_b", "gameplay_x_c"])
+
+    def test_refused_choices(self):
+        rid = self.ready()
+        for b in ({"length": "5"}, {"length": ["30-60"]}, {"sound": "loud"}, {"sound": None}, {"tracks": [1]}, {"tracks": [True]}, {"tracks": ["0"]},
+                  {"tracks": 0}, {"tracks": [[0]]}, {"game": 5}):
+            self.assertEqual(self.make(rid, **b)[0], 400, b)
+        half = self.start(modified=2)[1]["id"]
+        self.assertEqual(self.make(half)[0], 400)
+        for other in ("nobody_12345678", "../x", ".trash", None, 5):
+            self.assertEqual(self.make(other)[0], 404, other)
+        self.assertEqual(self.ask("/api/gameplay/make", [1])[0], 404)
+        self.assertEqual(server.JOBS, {})
+        self.assertEqual(self.make(rid, tracks=[])[0], 200)             # every box unticked
+
+    def test_silent_is_said_first(self):
+        rid = self.ready("q.mkv", self.quiet)
+        said = "This recording has no sound. The video is made without game sound."
+        self.assertEqual(self.list()["recordings"][0]["note"], said)
+        code, got = self.make(rid)
+        self.assertEqual((code, got["note"], got["job"]["status"]), (200, said, "queued"))
+
+    def test_the_list(self):
+        self.assertEqual(self.list(), {"recordings": [], "games": [], "free": 100 * GB})
+        a, b = self.ready(), self.start(modified=2)[1]["id"]
+        self.put(b, 0, self.clip[:STEP])
+        for rid, added in ((a, 5), (b, 9)):
+            rec = {**self.record(rid), "added": added, "videos": ["kept", "deleted"]}
+            self.at(rid, "recording.json").write_text(json.dumps(rec), encoding="utf-8")
+        (self.root / "output").mkdir()
+        (self.root / "output/kept.mp4").write_bytes(b"x")
+        (self.root / "recordings/boxes.json").write_text("{}", encoding="utf-8")
+        (self.root / "recordings/stray").mkdir()
+        got = self.list()["recordings"]
+        self.assertEqual([r["id"] for r in got], [b, a])
+        self.assertEqual((got[0]["have"], "seconds" in got[0], got[0]["job"]), (STEP, False, None))
+        self.assertEqual((got[1]["videos"], got[1]["name"]), (["kept"], "clip.mp4"))
+
+    def test_remove(self):
+        rid = self.ready()
+        out = self.root / "output"
+        out.mkdir()
+        (out / "gameplay_x.mp4").write_bytes(b"x")
+        job = server.JOBS[self.make(rid)[1]["job"]["id"]]
+        for status in ("queued", "running"):
+            job.status = status
+            self.assertEqual(self.ask(f"/api/gameplay/{rid}", method="DELETE")[0], 400)
+            self.assertTrue(self.at(rid, "source.mp4").exists())
+        job.status = "done"
+        self.assertEqual(self.ask(f"/api/gameplay/{rid}", method="DELETE")[0], 200)
+        self.assertEqual(len(self.trashed()), 1)
+        self.assertEqual(self.list()["recordings"], [])
+        self.assertTrue((out / "gameplay_x.mp4").exists())
+        for other in (rid, "..", ".trash", "stray", "make"):
+            self.assertEqual(self.ask(f"/api/gameplay/{other}", method="DELETE")[0], 404, other)
+
+    def test_a_retry_that_ended_hides_no_open_job(self):
+        rid = self.ready()
+        first = server.JOBS[self.make(rid)[1]["job"]["id"]]
+        first.status = "running"
+        retry = server.Job("gameplay", "again", [], result=dict(first.result))
+        retry.status = "failed"
+        server.JOBS[retry.id] = retry
+        self.assertEqual(self.list()["recordings"][0]["job"]["id"], first.id)
+        self.assertEqual(self.make(rid)[0], 400)
+        self.assertEqual(self.ask(f"/api/gameplay/{rid}", method="DELETE")[0], 400)
+
+    def test_a_file_that_is_gone_can_be_sent_again(self):
+        rid = self.ready()
+        self.at(rid, "source.mp4").unlink()
+        got = self.list()["recordings"][0]
+        self.assertEqual((got["have"], "seconds" in got), (0, False))
+        self.assertEqual(self.make(rid)[0], 400)
+        self.assertTrue(self.send(self.start()[1]["id"], self.clip)[1]["ready"])
+        self.assertEqual(self.make(rid)[0], 200)
+
+    def test_removed_while_it_is_sent(self):
+        rid = self.start()[1]["id"]
+        s = self.open_piece(rid, 0, len(self.clip), self.clip[:STEP])
+        time.sleep(0.2)
+        self.assertEqual(self.ask(f"/api/gameplay/{rid}", method="DELETE")[0], 200)
+        s.sendall(self.clip[STEP:])
+        self.assertIn(b" 404 ", s.recv(100))
+        self.assertFalse(self.at(rid).parent.exists())
+
+
+class Job(unittest.TestCase):
+    """The job itself: gameplay.make on a made-up recording."""
+    def test_from_recording_to_video(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        folder = root / "recordings" / "run_1"
+        folder.mkdir(parents=True)
+        src = gamemedia.clip(folder / "source.mp4", tracks=2)
+        info = gameplay.probe(src)
+
+        def record():
+            return json.loads((folder / "recording.json").read_text(encoding="utf-8"))
+
+        def make(key, game="Some Game", tracks=(0,), length="15-30"):
+            with mock.patch("builtins.print"), mock.patch("llm.chat_json", side_effect=OSError("no AI in tests")):
+                return gameplay.make("run_1", key, game, length, "on", tracks, root=root)
+        rec = {"id": "run_1", "name": "run.mp4", "file": "source.mp4", "game": "", "silent": False, "videos": [], **info}
+        (folder / "recording.json").write_text(json.dumps(rec), encoding="utf-8")
+        out = make("one")
+        self.assertEqual(out, root / "output/one.mp4")
+        self.assertTrue(15 <= gameplay.probe(out)["seconds"] <= 30.1)
+        self.assertEqual((record()["videos"], record()["game"]), (["one"], "Some Game"))
+        found = json.loads((folder / "found.json").read_text(encoding="utf-8"))
+        self.assertEqual(found["game"], "Some Game")
+        self.assertAlmostEqual(found["moments"][0]["at"], 31, delta=3)
+        with mock.patch.object(gameplay, "cut") as cut:
+            with mock.patch.object(gameplay, "measure", side_effect=AssertionError("measured again")):
+                make("two")
+                make("three", game="Other")
+                self.assertEqual(json.loads((folder / "found.json").read_text(encoding="utf-8"))["game"], "Other")
+            with mock.patch.object(gameplay, "measure", wraps=gameplay.measure) as measured:
+                make("four", tracks=(1,))                               # another sound = other loud moments
+                self.assertEqual(measured.call_count, 1)
+            (folder / "recording.json").write_text(json.dumps({**record(), "silent": True}), encoding="utf-8")
+            make("five")
+            self.assertEqual(cut.call_args.kwargs["sound"], "off")
+            self.assertEqual(record()["videos"], ["one", "two", "three", "four", "five"])
+            cut.side_effect = RuntimeError("no room")
+            with self.assertRaises(RuntimeError):
+                make("six")
+            self.assertNotIn("six", record()["videos"])
+
+    def test_the_command(self):
+        with mock.patch.object(gameplay, "make", return_value=Path("x/k.mp4")) as make, mock.patch("builtins.print") as said:
+            gameplay.main(["make", "run_1", "--key", "k", "--game=--Odd Game", "--length=60-90", "--sound=off", "--tracks=0,2"])
+            gameplay.main(["make", "run_1", "--key", "k", "--tracks="])
+        self.assertEqual(make.call_args_list, [mock.call("run_1", "k", "--Odd Game", "60-90", "off", [0, 2]),
+                                               mock.call("run_1", "k", "", "30-60", "on", [])])
+        said.assert_called_with("VIDEO=k")
+
+
+if __name__ == "__main__":
+    unittest.main()

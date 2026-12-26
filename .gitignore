@@ -24,6 +24,7 @@ sets/*
 sets/themes/*
 episodes/*
 output/*
+recordings/*
 build/*
 logs/*
 tools/*

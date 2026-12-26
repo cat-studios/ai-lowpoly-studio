@@ -2,6 +2,7 @@
 Global settings (config/settings.json) and character profiles (assets/characters/<id>.json).
 Everything here can be edited from the web app's Settings and Characters pages.
 """
+import contextlib
 import copy
 import json
 import os
@@ -279,6 +280,27 @@ def write_json(path, data, indent=2):
             if k == 19:
                 raise
             time.sleep(0.05)
+
+
+@contextlib.contextmanager
+def locked(path):
+    """One at a time over all processes, to read a shared list, change it and write it back. Windows lets go when the holder dies."""
+    import msvcrt
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(f".{path.name}.lock"), "ab") as fh:
+        for k in range(200):
+            try:
+                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if k == 199:
+                    raise
+                time.sleep(0.02)
+        try:
+            yield
+        finally:
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 class BrokenFile(ValueError):

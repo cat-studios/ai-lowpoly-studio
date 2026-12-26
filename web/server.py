@@ -107,7 +107,7 @@ LANE_LOCK = threading.Condition()
 
 
 def lane_of(job):
-    return "render" if job.kind in ("render", "preview") else "scene" if job.kind == "set" else \
+    return "render" if job.kind in ("render", "preview", "gameplay") else "scene" if job.kind == "set" else \
         "post" if job.kind in gaming.LIGHT else "other"
 
 
@@ -727,6 +727,7 @@ AREAS = {
     "settings_web": ("settings", "ollama", "fonts", "examples"),
     "visuals_web": ("visuals",),
     "method_web": ("method",),
+    "gameplay_web": ("gameplay",),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 

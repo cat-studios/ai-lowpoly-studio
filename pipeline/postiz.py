@@ -183,11 +183,12 @@ def first_comment(c, ai, title):
 
 
 def episode_for(video):
-    """The episode JSON behind output/<video>.mp4 (title + lines feed the captions)."""
+    """The episode JSON behind output/<video>.mp4 (title + lines feed the captions). None (a gameplay video) = its name."""
     ep = ROOT / "episodes" / f"{video}.json"
     if ep.exists():
         return json.loads(ep.read_text(encoding="utf-8-sig"))
-    return {"title": video.replace("_", " "), "shots": []}
+    name = S.read_json(ROOT / "output" / "labels.json", {}).get(video)
+    return {"title": name or video.replace("_", " "), "shots": []}
 
 
 def captions(video, chans=None, log=print):
@@ -204,11 +205,14 @@ def captions(video, chans=None, log=print):
         if s.get("line") and i not in drop:
             said.setdefault(s.get("beat_group", f"_{i}"), []).append(s["line"])
     lines = [" ".join(x) for x in said.values()]
-    ai = {}
+    ai, game = {}, video.startswith("gameplay_") and not ep.get("shots")
     try:
-        import llm
-        o = S.load_settings()["ollama"]
-        ai = llm.social_copy(o["url"], o["model"], title, lines) or {}
+        if game:      # nobody knows what's in it: the AI would make it up
+            ai = {"hashtags": ["#gaming", "#gameplay"], "comment": "Which moment was your favourite? 👇"}
+        else:
+            import llm
+            o = S.load_settings()["ollama"]
+            ai = llm.social_copy(o["url"], o["model"], title, lines) or {}
     except Exception as exc:
         log(f"[postiz] AI captions unavailable ({exc.__class__.__name__}) - using a simple caption")
     if cta:                                       # ...and if it mentions it anyway, that sentence goes
@@ -219,6 +223,8 @@ def captions(video, chans=None, log=print):
     topic = [t for t in (ai.get("hashtags") or []) if isinstance(t, str)
              and _tag(t).lower() not in platform_tags]       # each platform gets only its own discovery tags
     extra = re.findall(r"#?\w+", str(c.get("extra_hashtags") or ""))
+    if game:                                      # she isn't in it: only tags you added yourself
+        extra = [t for t in extra if _tag(t).lower() not in S.DEFAULTS["postiz"]["extra_hashtags"].split()]
     yt_title = str(ai.get("youtube_title") or title).strip()[:95]
     discord = str(ai.get("discord") or f"New video: **{title}**").strip()
     n = max_tags(c)

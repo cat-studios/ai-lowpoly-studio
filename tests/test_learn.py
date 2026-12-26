@@ -37,6 +37,14 @@ class Scores(unittest.TestCase):
         self.assertNotIn("?", lf["hook_style"])
 
 
+    def test_gameplay_videos_teach_nothing(self):
+        game = [row("gameplay", 90000, secs=60) for _ in range(9)]
+        self.assertEqual(learn.lifts(ROWS + game), learn.lifts(ROWS))
+        young = dict(row("gameplay", 5), published="2026-12-25T10:00:00+00:00", updated=1798200000)
+        with mock.patch.object(learn, "cfg", return_value=CFG):
+            self.assertEqual(learn.report(ROWS + game + [young])["waiting"], 0)
+
+
 class Choosing(unittest.TestCase):
     def test_not_active_below_min_videos(self):
         with mock.patch.object(learn, "cfg", return_value=dict(CFG, min_videos=20)):

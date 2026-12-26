@@ -153,6 +153,7 @@ function watchJob(job, box, onDone, onGone) {
 const JOBUI = { jobs: [], open: false, openLog: null, logFrom: {}, logs: {}, timer: null, flash: null };
 const JOB_ICON = { render: "🎬", set: "🏞", music: "🎵", sfx: "🔊", props: "🎨", fx: "✨", postiz: "📤", voice: "🗣", preview: "👀" };
 const fmtDur = (s) => { s = Math.max(0, Math.round(s)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s}s`; };
+const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
 // unix seconds -> the value of a datetime-local input, in this PC's time
 function calLocal(ts) {
   const d = new Date(ts * 1000);

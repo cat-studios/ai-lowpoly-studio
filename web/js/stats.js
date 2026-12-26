@@ -12,7 +12,7 @@ const ST = { dim: "kind", picked: false, all: false, order: "views", blank: fals
 
 const stNum = (x) => x == null ? "-" : Number(x).toLocaleString();
 const stMany = (n, word) => `${stNum(n)} ${word}${Number(n) === 1 ? "" : "s"}`;
-const stKind = (id) => { const t = tplOf(id); return t.name ? `${t.icon} ${t.name}` : id; };
+const stKind = (id) => { const t = tplOf(id); return t.name ? `${t.icon} ${t.name}` : id === "gameplay" ? "🎮 Gameplay" : id; };
 const stSum = (xs) => { const have = xs.filter((x) => x != null); return have.length ? have.reduce((a, b) => a + b, 0) : null; };
 const stTotal = (v) => stSum([v.views, v.yt?.views, v.fb?.views]);
 const stHasNumbers = (v) => [v, v.yt || {}, v.fb || {}].some((p) => ["views", "likes", "comments", "shares", "saved", "reach"].some((k) => p[k] != null));

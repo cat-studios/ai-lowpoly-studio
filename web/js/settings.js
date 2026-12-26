@@ -637,7 +637,6 @@ function bindMaintenance(st) {
     pageSettings();
   });
 }
-const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
 const DISK_ACTION = { delete: ["🗑 Delete", "Delete these for good?"], trash: ["Move to trash", "Move these to the trash?"],
   empty: ["🗑 Empty the trash", "Empty every trash folder for good?"] };
 const DISK_GROUPS = { frames: "Render work files", old: "↳ only older videos", leftover: "↳ only videos you removed", logs: "Old logs", previous: "Earlier versions of videos", posting: "Copies made for posting", trash: "Trash folders",

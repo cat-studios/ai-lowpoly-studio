@@ -33,6 +33,28 @@ class Stats(unittest.TestCase):
         self.assertEqual([r["posted_cover"] if "posted_cover" in r else None for r in s["rows"]], ["b", None])
 
 
+class Gameplay(unittest.TestCase):
+    def test_its_kind_name_and_length(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(stats, "ROOT", Path(tmp)):
+            for key in ("gameplay_x_261226_120000", "other"):
+                stats.S.write_json(stats.ROOT / "build" / key / "timing.json", {"total_frames": 945, "fps": 30})
+            stats.S.write_json(stats.ROOT / "output" / "labels.json", {"gameplay_x_261226_120000": "X: best moments"})
+            stats.S.write_json(stats.ROOT / "episodes" / "gameplay_tips.json", {"title": "Tips", "template": "top_five"})
+            f = stats.facts("gameplay_x_261226_120000")
+            self.assertEqual((f["template"], f["title"], f["seconds"]), ("gameplay", "X: best moments", 31.5))
+            self.assertEqual(stats.facts("gameplay_y")["title"], "gameplay_y")
+            self.assertEqual(stats.facts("other")["template"], "what_if")
+            self.assertEqual(stats.facts("gameplay_tips")["template"], "top_five")        # an ordinary video of that name
+
+    def test_no_line_in_the_table_of_first_lines(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(stats, "ROOT", Path(tmp)), \
+                mock.patch.object(stats, "STORE", Path(tmp) / "stats.json"):
+            stats.save({"videos": {"gameplay_x_261226_120000": {"yt": {"views": 9000}}, "old": {"yt": {"views": 10}}}})
+            s = stats.summary()
+        self.assertEqual([(e["value"], e["videos"], e["avg_views"]) for e in s["yt_by_hook"]], [("?", 1, 10)])
+        self.assertEqual([e["value"] for e in s["yt_by"]], ["gameplay", "what_if"])
+
+
 class YouTube(unittest.TestCase):
     def fake_api(self, path, api_key, **p):
         if path == "channels":

@@ -190,11 +190,7 @@ LABELS_FILE = SV.OUTPUT / "labels.json"        # names shown in the Videos list 
 
 
 def load_labels():
-    try:
-        labels = json.loads(LABELS_FILE.read_text(encoding="utf-8-sig"))
-    except Exception:
-        return {}
-    return labels if isinstance(labels, dict) else {}
+    return S.read_json(LABELS_FILE, {})
 
 
 def video_title(key):
@@ -229,9 +225,10 @@ def delete_video(key):
               mp4.with_name(mp4.stem + "_nokw.mp4")):
         if f.exists():
             f.replace(trash / f"{f.stem}-{SV.stamp()}{f.suffix}")
-    labels = load_labels()
-    if labels.pop(key, None) is not None:
-        LABELS_FILE.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+    with S.locked(LABELS_FILE):
+        labels = load_labels()
+        if labels.pop(key, None) is not None:
+            S.write_json(LABELS_FILE, labels)
 
 
 def list_previous_videos():
@@ -379,8 +376,8 @@ def handle(h, method, parts):
     if head == "stats":                           # 📊 Stats: numbers per video, by kind / length / cover / set
         import stats as ST
         if method == "GET":
-            res = ST.summary()
-            res["videos"] = [{"key": v["key"], "title": v["title"] or v["name"].replace("_", " ")} for v in list_videos()]
+            res, names = ST.summary(), load_labels()
+            res["videos"] = [{"key": v["key"], "title": v["title"] or names.get(v["key"]) or v["name"].replace("_", " ")} for v in list_videos()]
             res["connected"] = ST.connected()
             try:
                 import learn
@@ -440,9 +437,8 @@ def handle(h, method, parts):
             raise ValueError("give the video a name")
         if not video_file(key).exists():          # the video must exist
             raise ValueError("no such video")
-        labels = load_labels()
-        labels[key] = title
-        LABELS_FILE.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+        with S.locked(LABELS_FILE):
+            S.write_json(LABELS_FILE, {**load_labels(), key: title})
         return h.send_json({"ok": True, "title": title})
 
     if head == "zipline":                    # the user's Zipline file host: links to videos (Discord)

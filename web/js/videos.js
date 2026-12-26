@@ -91,7 +91,7 @@ function openCover(key, episode, img, title, imgB = "") {
   openModal({
     title: `🖼 Cover - ${title}`, wide: !!imgB,
     body: `<div class="cover-wrap">${draw(img)}</div>
-      <p class="muted small">The best frame of the video (the picture model picks it) with the title on top, in the video's look. Post it as the Reel's cover.</p>
+      <p class="muted small">${episode ? "The best frame of the video (the picture model picks it) with the title on top, in the video's look. " : ""}Post it as the Reel's cover.</p>
       <div class="btns" style="align-items:center">
         ${img ? `<a class="btn" id="cv-dl" href="${esc(img.split("?")[0])}" download>⬇ Download</a>` : ""}
         ${episode ? `<button id="cv-again">🔄 Let the AI pick again</button>
@@ -730,7 +730,8 @@ document.addEventListener("click", async (e) => {
   }
   if (del) {
     const name = del.dataset.title || del.dataset.delete;
-    if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its script stays, so you can render it again.`,
+    const game = del.dataset.delete.startsWith("gameplay_") && !VID_ALL.find((v) => v.key === del.dataset.delete)?.episode;
+    if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its ${game ?"recording stays" : "script stays, so you can render it again"}.`,
       { title: "Delete video", ok: "Delete", danger: true }))) return;
     try { await api("DELETE", `/api/videos/${encodeURIComponent(del.dataset.delete)}`); }
     catch (err) { return toast(err.message, true); }

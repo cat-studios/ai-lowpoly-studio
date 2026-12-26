@@ -947,4 +947,15 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 
 /* a job started from a page: one line (status · what · stage) + Details = the job panel */
 .job-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; margin-top: 6px; }
+
+/* Gameplay: the drop field, and a recording with its newest video */
+.gp-drop { display: grid; justify-items: center; gap: 12px; padding: 32px 16px; margin-bottom: 16px; text-align: center;
+  border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+.gp-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.gp-drop p, .gp-up p { margin: 0; overflow-wrap: anywhere; }
+.gp-row { flex-wrap: wrap; }
+.gp-row video { width: 200px; aspect-ratio: 9/16; background: #000; border-radius: 8px; }
+.gp-row .td-main { flex: 1 1 240px; }
+.gp-row .check { display: inline-flex; margin: 0 16px 0 0; }
+@media (hover: none) { .gp-word { display: none; } }
 button.linklike { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent-ink); text-decoration: underline; cursor: pointer; font: inherit; }

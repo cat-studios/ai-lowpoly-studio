@@ -49,6 +49,40 @@ class Captions(unittest.TestCase):
         self.assertNotIn("#", self.caps(max_hashtags=0)["ig"]["content"])
 
 
+class Gameplay(unittest.TestCase):
+    """A video cut from a recording has no episode: its name is in output/labels.json, and nobody knows what is in it."""
+    KEY = "gameplay_x_261226_120000"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = mock.patch.object(P, "ROOT", Path(tmp.name))
+        root.start()
+        self.addCleanup(root.stop)
+        P.S.write_json(P.ROOT / "output" / "labels.json", {self.KEY: "X®: best moments", "old_one": "My name"})
+
+    def test_the_name_is_the_label(self):
+        self.assertEqual(P.episode_for(self.KEY), {"title": "X®: best moments", "shots": []})
+        self.assertEqual(P.episode_for("gameplay_y_1"), {"title": "gameplay y 1", "shots": []})
+        P.S.write_json(P.ROOT / "episodes" / "old_one.json", {"title": "Its script", "shots": []})
+        self.assertEqual(P.episode_for("old_one")["title"], "Its script")
+
+    def test_the_ai_makes_nothing_up(self):
+        import llm
+        with mock.patch.object(P, "cfg", return_value=cfg()), mock.patch.object(llm, "social_copy", return_value=AI) as ai:
+            out = P.captions(self.KEY, CHANS, log=lambda *a: None)
+            ai.assert_not_called()
+            P.captions("old_one", CHANS, log=lambda *a: None)
+            ai.assert_called_once()
+        self.assertTrue(out["ig"]["content"].startswith("X®: best moments"))
+        self.assertIn("#gaming", out["ig"]["content"])
+        self.assertNotIn("#catgirl", out["ig"]["content"])       # she isn't in it
+        with mock.patch.object(P, "cfg", return_value=cfg(extra_hashtags="#catgirl #mychannel")):
+            self.assertIn("#mychannel", P.captions(self.KEY, CHANS, log=lambda *a: None)["ig"]["content"])
+        self.assertEqual(out["yt"]["title"], "X®: best moments")
+        self.assertTrue(out["ig"]["comment"])
+
+
 class Draft(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
