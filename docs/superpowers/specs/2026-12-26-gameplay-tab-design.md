@@ -33,6 +33,8 @@ stickers beyond what is listed here.
 - **Upload and done:** the finished video comes out without any further step.
 - The AI works out what happens in the game and writes the script itself. The user doesn't have to describe anything.
 - An optional **Game** box names the game played, to help the local AI.
+- **Pick a Steam recording** instead of uploading one.
+- **Other players' names are blurred.**
 
 ## Approaches
 
@@ -50,7 +52,7 @@ user is possible but never needed.
 
 ```
  Gameplay
-   [ Drop a recording here ]
+   [ Drop a recording here ]   or   [ Pick a Steam recording: game, date, length, picture ]
    Character [Lavender v]   Mode (Player) (Teasing)   Length [30-60 s v]
    Game (optional) [Minecraft v]      <- type it, or pick one used before
    > Give her a hint (closed; never needed)
@@ -73,6 +75,26 @@ user is possible but never needed.
 4. **Edit, only if wanted.** Trim, split, reorder, delete, undo; speed and volume per clip; crop per clip by dragging the picture;
    comments with a feeling each. A comment belongs to its clip: when the clip moves, the comment moves with it.
    A small preview copy is made for this, because browsers can't play every recording (MKV).
+
+## Steam recordings
+
+- Steam's own game recording saves on this PC. The tab lists those recordings and the clips saved in Steam, newest first, with the
+  game's name (so the Game box fills itself). Steam's folder is found by itself, or set in Settings.
+- They are in small pieces (3 s each, HEVC); the studio joins a working copy. A long one can start later than piece 1.
+  Steam's folder is **only read**: nothing in it is changed or deleted.
+- Steam also notes the time of each achievement. Those are certain moments: they count before anything measured or seen. Not every
+  game has them.
+- A recording without sound (it happens) is said before the work starts, and the video is made without game sound.
+
+## Other players' names
+
+- Online games show other people's names (chat, kill list, scoreboard, over their heads). They are blurred before anything is posted.
+- Blurred areas belong to a game: a ready list for well-known games, and boxes the user can draw once and that are kept for
+  the next recording of that game. The vertical crop already cuts off part of them.
+- On by default. For a game without areas the usual corners are blurred, and the finished video says "check for names".
+- The limit: names that move (over a player's head) or a full-screen scoreboard aren't caught by fixed boxes. A part where the picture
+  model reads a scoreboard is left out or blurred whole. It is a help, not a promise: the user looks before posting.
+- The comments never say another player's name.
 
 ## How moments are found
 
@@ -128,7 +150,7 @@ Each part is usable by itself and is tested before the next one starts.
 0. **Trial:** let the local AI watch one or two real recordings and compare what it says with what really happens, with
    and without the game's name. Nothing is built.
    If it is too often wrong, the result goes to the user first, with the choices (a bigger picture model, or a hint).
-1. **Upload and cut:** upload, best parts, crop, sound, finished video without her.
+1. **Upload and cut:** upload or a Steam recording, best parts, blurred names, crop, sound, finished video without her.
 2. **Her in the corner:** written comments (Player and Teasing), voice, lip sync, feelings, captions. Now it is "upload and done".
 3. **The editor:** change cuts, crop and comments, make it again.
 
