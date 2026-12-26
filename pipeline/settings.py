@@ -166,6 +166,7 @@ DEFAULTS = {
     "plan": {"on": False, "day": "mon", "hour": 3, "count": 5, "length": "medium", "drafts": True,
              "brainrot_chance": 0, "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
              "calendar": "", "calendar_skip_warn": True},
+    "gameplay": {"steam_folder": ""},           # Steam's recordings (steamrec.py); empty = where Steam says
     # her room (sets/home.json) keeps one thing from every video
     "sets": {"style": "base",            # how new sets are made: base (hand-built, A) / palette / judged / classic
              "use_ollama": True,           # let Ollama design new sets (falls back to pure random)
