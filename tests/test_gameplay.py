@@ -3,12 +3,14 @@ import base64
 import errno
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -122,6 +124,10 @@ class Measure(Media):
     def test_without_sound(self):
         self.assertEqual(G.measure(self.mute, 60)["loud"], [-90.0] * 60)
 
+    def test_a_clock_in_the_pictures(self):
+        ff("-t", 4, "-i", self.mute, "-c:v", "mpeg2video", self.dir / "clock.ts")       # timecode=00:00:00:00 on a picture
+        self.assertGreater(min(G.measure(self.dir / "clock.ts", 4)["light"]), 60)
+
     def test_sound_that_ends_early_and_a_late_start(self):
         odd = self.dir / "odd.mkv"
         ff("-i", self.clip, "-t", 40, "-i", self.clip, "-map", "0:v", "-map", "1:a", "-c", "copy",
@@ -146,6 +152,58 @@ class Measure(Media):
         bad.write_bytes(b"x" * 5000)
         with mock.patch.object(G, "probe", return_value={"tracks": []}), self.assertRaisesRegex(RuntimeError, "couldn't read"):
             G.measure(bad, 60)
+
+
+class ChangedSize(Media):
+    """A recording whose picture has another size from 3 s to 6 s."""
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        with open(cls.dir / "sizes.ts", "wb") as f:
+            for n, size in enumerate(("640x360", "480x480", "640x360")):
+                ff("-f", "lavfi", "-i", f"testsrc2=s={size}:r=30,format=yuv420p", "-t", 3, "-c:v", "libx264", "-preset", "ultrafast",
+                   "-g", 30, "-output_ts_offset", 3 * n, cls.dir / "one.ts")
+                f.write((cls.dir / "one.ts").read_bytes())
+        cls.src = cls.dir / "sizes.mkv"
+        ff("-i", cls.dir / "sizes.ts", "-c", "copy", cls.src)
+
+    def test_cut_comes_to_an_end(self):
+        def encode(cmd, cwd, *a):
+            subprocess.run(cmd, cwd=cwd, check=True, timeout=90)        # it went on for ever
+        with mock.patch("run_episode.encode_with_progress", encode):
+            out = self.cut(self.src, [part(2, 4), part(5, 6.5)], "sizes", boxes=[{"x": 0.7, "y": 0, "w": 0.3, "h": 0.3}], sound="off")
+        v = streams(out)[0]
+        self.assertEqual((v["width"], v["height"]), (1080, 1920))
+        self.assertAlmostEqual(float(v["duration"]), 3.5, delta=0.05)
+
+    def test_the_rest_reads_it_too(self):
+        info = G.probe(self.src)
+        self.assertGreater(min(G.measure(self.src, 9)["light"]), 60)
+        self.assertEqual(len(G.stills(self.src, 4, 9)), 5)
+        self.assertEqual(len(G._grey(self.src, 1, 8, 96, 54)), 28)      # 4 a second: _black counts them
+        self.assertTrue(0 <= G.crop_x(self.src, 1, 8, info) <= 1)
+
+
+class Black(Media):
+    def test_at_the_start_and_the_end(self):
+        for (a, b), want in (((40, 48), [(45, 48)]), ((52, 60), [(52, 55)]), ((46, 54), [(46, 54)]), ((40, 45.3), []), ((43, 57), []), ((20, 28), [])):
+            got = G._black(self.clip, a, b)
+            self.assertEqual(len(got), len(want), (a, b, got))
+            for span, right in zip(got, want):
+                for x, y in zip(span, right):
+                    self.assertAlmostEqual(x, y, delta=0.3)
+        self.assertEqual(G._black(self.dir / "gone.mp4", 0, 8), [])
+        held = self.dir / "held.mkv"                            # the picture stops at 3 s and stays: not black
+        ff("-t", 3, "-i", self.clip, "-t", 12, "-i", self.clip, "-map", "0:v", "-map", "1:a", "-c", "copy", held)
+        self.assertEqual(G._black(held, 0, 8), [])
+
+    def test_left_out_without_ai(self):
+        moments = [{"at": at, "score": s} for at, s in ((42, 9), (10, 8), (25, 7))]     # the first ends in black
+        with mock.patch.object(llm, "chat_json", side_effect=llm.LocalOff("off")), mock.patch("builtins.print"):
+            parts, how, looked = G.parts_of(self.clip, moments, "15-30", G.probe(self.clip), "", AI.CFG, [])
+        self.assertEqual((how, looked), ("measured", False))
+        self.assertTrue(15 <= total(parts) <= 30)
+        self.assertTrue(any(p["start"] == 39 and 44.5 <= p["end"] <= 45 for p in parts), parts)
 
 
 class Candidates(unittest.TestCase):
@@ -450,7 +508,9 @@ class AI(unittest.TestCase):
 
     def setUp(self):
         self.asked, self.looks, self.picks = [], [], {"parts": []}         # what was asked, the answers in turn
+        self.checked, self.play = [], lambda t: {"play": True, "names": False}      # the single stills: their seconds, the answers
         for p in (mock.patch.object(llm, "chat_json", self.answer), mock.patch.object(G, "stills", return_value=["cGlj"] * 5),
+                  mock.patch.object(G, "_still", lambda path, t, chain="": str(t)), mock.patch.object(G, "_grey", return_value=[]),
                   mock.patch("builtins.print")):
             self.said = p.start()
             self.addCleanup(p.stop)
@@ -458,6 +518,13 @@ class AI(unittest.TestCase):
     def answer(self, url, model, system, user, temperature, images=None, max_tokens=None):
         self.assertTrue(llm._stays_here())
         self.assertEqual((url, model), (self.CFG["url"], "eyes" if images else "text"))
+        if system == G.PLAY:
+            self.assertNotIn("Some Game", user)                            # asked blind
+            self.checked.append(int(*images))
+            got = self.play(self.checked[-1])
+            if isinstance(got, Exception):
+                raise got
+            return got
         self.asked.append((system, user, images))
         got = (self.looks.pop(0) if self.looks else was()) if images else self.picks
         if isinstance(got, Exception):
@@ -509,11 +576,24 @@ class AI(unittest.TestCase):
         self.assertEqual([m["seen"]["exciting"] for m in got], [5, 9, 5])
 
     def test_two_failures_in_a_row_are_enough(self):
-        for bad in (llm.LocalOff("off"), TimeoutError("timed out"), OSError("HTTP Error 404: Not Found"), ValueError("no JSON cGlj"), {"foo": 1}):
+        for bad in (llm.LocalOff("off"), urllib.error.URLError(TimeoutError("timed out")), OSError("HTTP Error 404: Not Found"),
+                    ValueError("no JSON cGlj"), {"foo": 1}):
             self.asked, self.looks = [], [was(), bad, was(), bad, bad, was()]
             got = self.look([moment(at) for at in range(0, 90, 10)])
             self.assertEqual((len(self.asked), ["seen" in m for m in got].count(True)), (5, 2), bad)
         self.assertNotIn("cGlj", self.log())
+
+    def test_a_time_out_is_only_busy(self):
+        late = TimeoutError("timed out")
+        self.looks, ticks = [was(1), late, late, late, was(2), late, was(3), late], []
+        got = self.look([moment(at) for at in range(0, 50, 10)], tick=lambda *a: ticks.append(a))
+        # 10, 20 and 30 are asked again at the end, once: 10 and 30 are late again
+        self.assertEqual([m.get("seen", {}).get("exciting") for m in got], [1, None, 3, None, 2])
+        self.assertEqual((len(self.asked), ticks[-1]), (8, (5, 5)))
+        self.looks = [llm.LocalOff("off"), late, llm.LocalOff("off"), was()]            # and it isn't an answer either
+        self.asked = []
+        self.look([moment(at) for at in range(0, 50, 10)])
+        self.assertEqual(len(self.asked), 3)
 
     def test_a_moment_without_a_picture_is_not_asked(self):
         with mock.patch.object(G, "stills", side_effect=[[], [], [], ["cGlj"]]):
@@ -587,6 +667,144 @@ class AI(unittest.TestCase):
         self.assertEqual(self.choose([])[1], "measured")
         self.assertEqual(self.asked, [])                                   # nothing was seen: nothing to choose from
 
+    # ---- the chosen parts, still by still
+    def parts(self, moments, menu=(), names=(), length="15-30", seconds=600, limits=True):
+        """parts_of, where these spans show a menu / a list of names."""
+        def play(t):
+            return {"play": not any(a <= t <= b for a, b in menu), "names": any(a <= t <= b for a, b in names)}
+        self.checked, self.play = [], play if self.play.__name__ == "<lambda>" else self.play
+        parts, _, self.looked = G.parts_of("x.mp4", moments, length, {"seconds": seconds, "w": 1920, "h": 1080}, "Some Game", self.CFG, [])
+        self.assertEqual(parts, sorted(parts, key=lambda p: p["start"]))
+        self.assertTrue(all(a["end"] <= b["start"] for a, b in zip(parts, parts[1:])))
+        self.assertEqual(len(self.checked), len(set(self.checked)))        # never twice
+        if limits:
+            low, high = G.LENGTHS[length]
+            self.assertTrue((low if seconds > low else seconds / 2) <= total(parts) <= high, parts)      # (a short one is used nearly whole)
+        self.play = lambda t: {"play": True, "names": False}
+        return [(p["start"], p["end"], p["whole"]) for p in parts]
+
+    def test_play_stays_as_it_is(self):
+        self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(97, 105, False), (197, 205, False)])
+        self.assertTrue(self.looked)
+        self.assertEqual(sorted(self.checked), [97, 98, 99, 100, 102, 103, 104, 105, 197, 198, 199, 200, 202, 203, 204, 205])
+        self.assertEqual(set(self.checked[:4]), {97, 105, 197, 205})       # the ends first
+
+    def test_a_menu_at_an_end_is_cut_off(self):
+        moments = [moment(100, 5), moment(200, 4), moment(300, 3)]
+        self.assertEqual(self.parts(moments, menu=[(103, 110)]), [(97, 102, False), (197, 205, False), (297, 305, False)])
+        self.assertEqual(self.parts(moments, menu=[(190, 198)]), [(97, 105, False), (199, 205, False), (297, 305, False)])
+        # 101 is only looked at when it is near the new end
+        self.assertEqual(self.parts(moments, menu=[(101, 110)])[0], (197, 205, False))
+
+    def test_mostly_menu_is_replaced_by_the_next_best(self):
+        moments = [moment(100, 5), moment(200, 4), moment(300, 3), moment(400, 2)]
+        self.assertEqual(self.parts(moments, menu=[(100, 110), (290, 310)]), [(197, 205, False), (397, 405, False)])
+
+    def test_one_odd_answer_in_the_middle_changes_nothing(self):
+        self.assertEqual(self.parts([moment(100, 5), moment(200, 4)], menu=[(102, 102)])[0], (97, 105, False))
+        long = [moment(at, 5) for at in range(100, 140, 8)]                # a long one is cut in two
+        self.assertEqual(self.parts([*long, moment(300, 1)], menu=[(110, 118)], length="30-60"), [(97, 108, False), (120, 137, False), (297, 305, False)])
+
+    def test_a_list_of_names_in_play_is_blurred_with_a_margin(self):
+        self.assertEqual(self.parts([moment(100, 5), moment(200, 4)], names=[(100, 100)]),
+                         [(97, 98, False), (98, 102, True), (102, 105, False), (197, 205, False)])
+        self.assertTrue(self.looked)
+
+    def test_a_short_recording_loses_its_menus_too(self):
+        self.assertEqual(self.parts([], menu=[(0, 5)], seconds=14), [(6, 14, False)])
+        self.assertEqual(self.parts([], menu=[(0, 9)], seconds=14), [(0, 14, False)])
+
+    def test_nothing_but_menus_is_still_a_video(self):
+        for length in G.LENGTHS:
+            for seconds in (25, 31, 100, 600.4):
+                for names in ([(0, 999)], []):
+                    got = self.parts([moment(at, 1) for at in range(5, int(seconds), 40)], menu=[(0, 999)], names=names, length=length, seconds=seconds)
+                    self.assertTrue(all(whole is bool(names) for _, _, whole in got), (length, seconds, got))
+                    self.assertTrue(self.looked)
+
+    def test_out_of_time_shows_no_new_menu(self):
+        """What came in instead of a menu and couldn't be looked at any more isn't shown."""
+        now = [0]
+
+        def clock():
+            now[0] += 6
+            return now[0]
+        with mock.patch.object(G.awake, "clock", clock):
+            got = self.parts([{**moment(500, 0), "achievement": "First"}, *(moment(at, 1) for at in range(5, 480, 20))], menu=[(0, 999)], names=[(0, 999)])
+        self.assertLess(len(self.checked), 32)
+        self.assertTrue(all(whole for _, _, whole in got), got)
+        self.assertIn((497, 505, True), got)                               # an achievement stays also then
+
+    def test_an_ai_that_stops_keeps_the_first_parts(self):
+        self.play = lambda t: {"play": False, "names": False} if t < 110 else llm.LocalOff("off")
+        self.play.__name__ = "stops"
+        self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(97, 104, False), (197, 205, False)])
+        self.assertFalse(self.looked)
+
+    def test_unsure_is_as_before_with_the_warning(self):
+        want = [(97, 105, False), (197, 205, False)]
+        for bad in ({"play": "maybe", "names": None}, {}, {"play": [False], "names": 1}, llm.LocalOff("off"), TimeoutError("timed out"), {"play": True}):
+            self.play = mock.Mock(return_value=bad, __name__="bad")
+            self.checked = []
+            parts, _, looked = G.parts_of("x.mp4", [moment(100, 5), moment(200, 4)], "15-30", {"seconds": 600, "w": 1920, "h": 1080}, "", self.CFG, [])
+            self.assertEqual(([(p["start"], p["end"], p["whole"]) for p in parts], looked), (want, False), bad)
+        self.assertEqual([G._yes(x) for x in (True, "Yes", " false", 0, None, [True])], [True, True, False, None, None, None])
+
+    def test_a_late_part_seen_as_play_stays(self):
+        """Also when the AI stopped before all of its stills were looked at."""
+        self.play = lambda t: {"play": t > 110, "names": False} if t < 290 or t in (297, 305) else llm.LocalOff("off")
+        self.play.__name__ = "stops"
+        self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(197, 205, False), (297, 305, False)])
+        self.assertFalse(self.looked)
+
+    def test_no_picture_is_not_looked_at(self):
+        for gone, looked in ((lambda t: t > 99, False), (lambda t: t > 599, True)):    # held for seconds, or only the very end
+            with mock.patch.object(G, "_still", lambda path, t, chain="": "" if gone(t) else str(t)):
+                self.parts([moment(100 if not looked else 599, 5), moment(50, 4)], seconds=600.5)
+            self.assertIs(self.looked, looked)
+
+    def test_a_time_out_is_asked_again(self):
+        late = []
+
+        def play(t):
+            if t in (97, 105, 98) and t not in late:
+                late.append(t)
+                self.checked.pop()
+                return TimeoutError("timed out")
+            return {"play": t < 104, "names": False}
+        self.play = play
+        self.assertEqual(self.parts([moment(100, 5), moment(50, 4), moment(20, 3)]), [(17, 25, False), (47, 55, False), (97, 103, False)])
+        self.assertTrue(self.looked)
+
+    def test_an_achievement_stays_on_a_menu(self):
+        won = {**moment(500, 0), "achievement": "First"}
+        got = self.parts([won, moment(100, 5), moment(200, 4)], menu=[(490, 510)], names=[(490, 510)])
+        self.assertEqual(got, [(97, 105, False), (497, 505, True)])
+
+    def test_black_is_not_asked_about(self):
+        with mock.patch.object(G, "_black", lambda path, a, b: [[b - 2, b]] if b == 105 else []):
+            self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(97, 103, False), (197, 205, False), (297, 305, False)])
+            self.assertFalse({103, 104, 105} & set(self.checked))
+            self.play = lambda t: llm.LocalOff("off")                      # the next best comes in without AI too, and it's only tried once
+            self.play.__name__ = "off"
+            self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(97, 103, False), (197, 205, False), (297, 305, False)])
+            self.assertEqual(len(self.checked), 2)
+
+    def test_the_story_is_only_asked_for_once(self):
+        self.picks = {"parts": [1, 3]}
+        got = self.parts([moment(100, 5, 5), moment(200, 4, 9), moment(300, 3, 5)], menu=[(295, 310)])
+        self.assertEqual((got, len(self.asked)), ([(97, 105, False), (197, 205, False)], 1))
+
+    def test_the_lengths_hold_whatever_is_seen(self):
+        dice = random.Random(5)
+        for _ in range(150):
+            seconds = dice.choice((20, 31, 45, 70, 95, 200, 600)) + dice.random()
+            menu, names = ([(a, a + dice.randint(0, 40)) for a in dice.sample(range(int(seconds)), dice.randint(0, 6))] for _ in "ab")
+            moments = [moment(at, dice.random()) for at in range(dice.randint(0, 9), int(seconds), dice.randint(9, 60))]
+            got = self.parts(moments, menu, names, dice.choice(list(G.LENGTHS)), seconds)
+            for a, b, whole in got:                                        # no name that was looked at is shown
+                self.assertTrue(whole or not any(a < t < b and any(x <= t <= y for x, y in names) for t in self.checked), got)
+
     # ---- the whole job
     def job(self, game="", looks=(), picks=None, moments=None):
         """One run of make; (labels, issues, moments kept, the parts that were cut)."""
@@ -620,7 +838,8 @@ class AI(unittest.TestCase):
         for n in (0, 4):                                                   # off from the first or the fifth moment on
             for bad in (llm.LocalOff("off"), TimeoutError("timed out"), OSError("HTTP Error 404: Not Found"), {"no": 1}):
                 self.__dict__.pop("root", None)
-                _, issues, kept, parts = self.job(looks=[was(8)] * n + [bad] * 9, picks=bad)
+                self.play = lambda t: bad
+                _, issues, kept, parts = self.job(looks=[was(8)] * n + [bad] * 12, picks=bad)
                 self.assertEqual((issues, sum("seen" in m for m in kept), len(parts)), (said, n, 4), (n, bad))
         self.assertEqual(self.job(looks=[was(8)] * 2)[1], [])              # it's back: only the two that are missing
         self.assertEqual(sum(bool(pics) for _, _, pics in self.asked), 2)
@@ -653,6 +872,7 @@ class Stills(Media):
                            input=raw, capture_output=True)
         self.assertEqual(r.stdout.decode().strip(), "768,432")
         self.assertEqual(len(G.stills(self.clip, 1, 4)), 3)
+        self.assertEqual(G._still(self.clip, 99), "")
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), before)
 
 
@@ -711,6 +931,7 @@ class CropX(Media):
 class Names(Media):
     """Other players' names never get out readable (the places themselves: test_gamenames)."""
     CORNER = [{"x": 0.70, "y": 0.02, "w": 0.29, "h": 0.28}]
+    answer = {"play": True, "names": False}
 
     @classmethod
     def setUpClass(cls):
@@ -757,6 +978,22 @@ class Names(Media):
             self.cut(self.name, [part(0, 1)], "unsafe", boxes=self.CORNER)
         self.assertFalse(out.exists())
 
+    def test_the_ai_sees_the_places_blurred(self):
+        """What the video hides anyway isn't a list of names; and the picture is the whole one, a menu is easier to see so."""
+        shown = []
+
+        def look(url, model, system, user, temperature, images=None, max_tokens=None):
+            r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", "-", "-vf", "crop=200:100:545:25,format=gray", "-f", "rawvideo", "-"],
+                               input=base64.b64decode(images[0]), capture_output=True, check=True)
+            shown.append(max(r.stdout) - min(r.stdout))
+            return {"play": True, "names": False}
+        for boxes, readable in ((self.CORNER, False), ([], True)):
+            shown.clear()
+            with mock.patch.object(llm, "chat_json", look), mock.patch("builtins.print"), mock.patch.object(G, "_grey", return_value=[]):
+                G.parts_of(self.name, [], "15-30", G.probe(self.name), "", AI.CFG, boxes)
+            self.assertTrue(shown)
+            self.assertTrue(all((x > 100) is readable for x in shown), shown)
+
     def make(self, game):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -765,7 +1002,11 @@ class Names(Media):
                                                                    "seconds": 9, "w": 1280, "h": 720, "tracks": []})
             G.S.write_json(root / "recordings/r1/found.json", {"tracks": [0], "game": game, "moments": []})
             parts = [part(0, 4), {**part(4, 9), "whole": True}]
-            with mock.patch.object(G, "choose", return_value=(parts, "ai")), mock.patch.object(G, "look"), mock.patch("builtins.print"), \
+            def choose(moments, length, seconds, game, cfg, check):
+                check(parts)
+                return parts, "ai"
+            with mock.patch.object(G, "choose", choose), mock.patch.object(G, "look"), mock.patch("builtins.print"), \
+                    mock.patch.object(G, "_still", return_value="x"), mock.patch.object(llm, "chat_json", return_value=self.answer), \
                     mock.patch.object(G, "crop_x", return_value=0.9), mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish") as finish:
                 G.make("r1", "k", game, root=root)
         self.assertEqual([p["crop"] for p in cut.call_args.args[1]], [0.9, 0.5])
@@ -779,6 +1020,8 @@ class Names(Media):
             self.assertRegex(issues[0]["what"], "^Check for names: .*Names button")
         self.assertEqual(self.make("Mine"), (self.CORNER, []))
         self.assertEqual(self.make("Open"), ([], []))
+        self.answer = {"play": True}                                # nobody knows about lists of names: then also with yours
+        self.assertEqual([i["kind"] for i in self.make("Mine")[1]], ["names"])
 
 
 class SteamRecording(unittest.TestCase):

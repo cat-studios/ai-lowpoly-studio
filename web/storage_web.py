@@ -3,7 +3,7 @@ Settings -> Free up disk space (mounted by web/server.py under /api/storage).
 
     GET  /api/storage                 -> {"groups": [...], "total": bytes}
     GET  /api/storage/<group>         -> that group alone (the page asks for each, so the quick ones show at once)
-    POST /api/storage/clean {what}    -> what = "frames" | "previous" | "old" | "leftover" | "logs" | "previous" | "trash" | "generated" | "posting"
+    POST /api/storage/clean {what}    -> what = "frames" | "previous" | "old" | "leftover" | "logs" | "previous" | "trash" | "generated" | "posting" | "recordings"
 
 What can be cleaned, and what it costs:
   frames   - render work files in build/<episode>/ (PNG frames, Blender scenes). Deleted for good. Renders make them
@@ -14,10 +14,13 @@ What can be cleaned, and what it costs:
   previous - earlier versions of videos (output/previous/) -> moved to output/.trash (nothing freed until emptied).
   posting  - the copies igpost.reels_copy makes for Instagram / Facebook (build/igpost/*.mp4). Deleted for good. Every post
              makes its copy again first, so nothing reads an old one.
+  recordings - the Gameplay page's recordings (recordings/<id>/) -> moved to recordings/.trash (nothing freed until emptied). One
+             that is still being sent or used stays; recordings/boxes.json (where games show names) too.
   trash    - every .trash folder in the project, emptied for good (the page lists them first).
 The voice cache (build/tts_cache) is shown but never cleaned here: re-rendering an old video would record new takes.
 Refused while a job is queued or running.
 """
+import contextlib
 import os
 import re
 import shutil
@@ -26,10 +29,12 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import gameplay_web as G
+
 TRASH_DIRS = [".trash", "output/.trash", "episodes/.trash", "sets/.trash", "assets/props/.trash",
               "assets/music/.trash", "assets/sfx/custom/.trash", "assets/actors/.trash",
               "assets/imported/packs/.trash", "assets/characters/.trash", "output/gifs/.trash", "assets/anims/.trash",
-              "assets/ideas/.trash"]
+              "assets/ideas/.trash", "recordings/.trash"]
 OLD_DAYS, LOG_DAYS = 3, 7
 LOG_GLOBS = ["logs/trace/app-*.jsonl", "logs/trace/jobs/*.jsonl", "logs/trace/img/*.*", "logs/jobs/*.log", "logs/server-*.log"]
 FRAME_GLOBS = ["build/*/frames", "build/*/scene*/frames", "build/*/scene.blend", "build/*/scene*/scene.blend",
@@ -105,6 +110,18 @@ def _ours(root, globs):
     return [p for g in globs for p in root.glob(g) if not linked(p.parent) and not (p.is_symlink() or p.is_junction())]
 
 
+def _recordings(root):
+    return [p.parent for p in _ours(root, ["recordings/*/recording.json"])]
+
+
+def _sending(folder):
+    """Not all here, and something of it changed in the last hour: its upload may be going on."""
+    try:
+        return not G._whole(folder, G._read(folder)) and any(p.stat().st_mtime > time.time() - 3600 for p in folder.iterdir())
+    except OSError:                                 # it changes right now
+        return True
+
+
 def _frame_paths(root):
     return [p for p in _ours(root, FRAME_GLOBS) if "tts_cache" not in p.parts]
 
@@ -173,6 +190,15 @@ def _posting(root):
                     "makes its copy again. Copies from the last hour are left alone."}
 
 
+def _gameplay(root):
+    b, f = _sizes([p for p in _recordings(root) if not _sending(p)])
+    return {"label": "Gameplay recordings (recordings)", "bytes": b, "files": f, "action": "trash",
+            "note": "What you uploaded or picked from Steam on the Gameplay page. Moved to recordings/.trash - empty the trash "
+                    "afterwards to free the space. Finished videos and the places you marked for names stay, and Steam's own "
+                    "recordings are not touched. For another video of one you add it again. An unfinished upload stays "
+                    "for an hour after its last piece."}
+
+
 def _trash(root):
     parts = []
     for rel in TRASH_DIRS:
@@ -209,7 +235,7 @@ def _videos(root):
             "note": "Remove single videos on the Videos page (they go to the trash)."}
 
 
-GROUPS = {"frames": _frames, "old": _old, "leftover": _leftover, "logs": _logs, "previous": _previous, "posting": _posting, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
+GROUPS = {"frames": _frames, "old": _old, "leftover": _leftover, "logs": _logs, "previous": _previous, "posting": _posting, "recordings": _gameplay, "trash": _trash, "generated": _made, "tts": _tts, "videos": _videos}
 
 
 def group(root, key):
@@ -260,6 +286,12 @@ def clean(root, what):
             dst = p.parent / ".trash" / f"cleared-{stamp}"
             dst.mkdir(parents=True, exist_ok=True)
             p.replace(dst / p.name)
+    elif what == "recordings":
+        with G.MAKE:                                # (no job starts meanwhile)
+            for d in _recordings(root):
+                with G._lock(d.name), contextlib.suppress(OSError):      # in use: it stays
+                    if not G.busy(d.name) and not _sending(d):
+                        G.trash(d)
     elif what in ("posting", "logs"):
         for p in (_copies if what == "posting" else _log_paths)(root):
             try:

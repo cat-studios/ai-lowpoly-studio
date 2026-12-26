@@ -645,7 +645,7 @@ function bindMaintenance(st) {
 }
 const DISK_ACTION = { delete: ["🗑 Delete", "Delete these for good?"], trash: ["Move to trash", "Move these to the trash?"],
   empty: ["🗑 Empty the trash", "Empty every trash folder for good?"] };
-const DISK_GROUPS = { frames: "Render work files", old: "↳ only older videos", leftover: "↳ only videos you removed", logs: "Old logs", previous: "Earlier versions of videos", posting: "Copies made for posting", trash: "Trash folders",
+const DISK_GROUPS = { frames: "Render work files", old: "↳ only older videos", leftover: "↳ only videos you removed", logs: "Old logs", previous: "Earlier versions of videos", posting: "Copies made for posting", recordings: "Gameplay recordings", trash: "Trash folders",
   generated: "Everything the AI made", tts: "Voice cache", videos: "Finished videos" };      // storage_web.GROUPS
 async function drawDisk() {
   const box = $("#s-disk");

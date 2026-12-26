@@ -78,10 +78,11 @@ async function gpMake(id, steam) {
 /* ------------------------------------------------------------------ Steam's own recordings */
 function gpSteamHtml(d) {
   const settings = `<a href="#settings" data-gpset>Settings</a>`;
-  if (!d.items.length) return `<p class="modal-msg">${d.found ? `No Steam recordings yet. Switch on Game Recording in Steam, or set another folder in ${settings}.`
+  const note = d.note ? `<p class="small warn" style="margin-top:0">${esc(d.note)}</p>` : "";
+  if (!d.items.length) return `${note}<p class="modal-msg">${d.found ? `No Steam recordings yet. Switch on Game Recording in Steam, or set another folder in ${settings}.`
     : `Steam's recordings weren't found on the studio's PC. You can set their folder in ${settings}.`}</p>`;
   const pg = pageSlice("gpsteam", d.items, 24);
-  return `<p class="muted small" style="margin-top:0">Tap one and the video is made by itself.</p>
+  return `${note}<p class="muted small" style="margin-top:0">Tap one and the video is made by itself.</p>
     <div class="asset-grid">${pg.items.map((r) => `<button type="button" class="asset-card gp-card" data-gpsteam="${esc(r.id)}">
       <span class="asset-thumb"><img src="/api/gameplay/steam/${encodeURIComponent(r.id)}/picture" alt="" loading="lazy"></span>
       <span class="asset-info"><span class="asset-name">${esc(r.game || "Unknown game")}</span>
@@ -114,6 +115,85 @@ function gpSteam() {
     };
     load();
   } });
+}
+
+/* ------------------------------------------------------------------ where a game shows other players' names */
+const GP_MOST = 12;                                 // as gamenames.MOST
+// the box between two corners, in shares of the picture; never too thin to be one
+function gpBox(a, b) {
+  const side = (p, q) => {
+    const [low, high] = [p, q].map((v) => Math.min(1, Math.max(0, v))).sort((x, y) => x - y), long = Math.max(0.01, high - low);
+    return [Math.min(low, 1 - long), long];
+  };
+  const [x, w] = side(a.x, b.x), [y, h] = side(a.y, b.y);
+  return { x, y, w, h };
+}
+const gpMarkHtml = (b, k) => `<button type="button" class="gp-mark" data-gpmark="${k}" aria-label="Place ${k + 1}: remove" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"></button>`;
+
+async function gpBoxes(r) {
+  const game = GP.game.trim() || r.game || await uiPrompt("Which game is this?", { label: "The marks are kept for this game", ok: "Next" });
+  if (!game) return;
+  const d = await api("GET", `/api/gameplay/boxes?game=${encodeURIComponent(game)}`);
+  let boxes = d.boxes, timer = 0, draw;
+  return openModal({ title: `Names in ${game}`, wide: true, body: `
+    <p class="muted small" style="margin-top:0">Draw a box over each place where other players' names show up. Tap a box to remove it.</p>
+    <div class="gp-pad" style="aspect-ratio:${r.w}/${r.h};width:min(100%, ${(55 * r.w / r.h).toFixed(2)}vh)"><img alt="A picture of the recording" draggable="false"><div data-gpmarks></div></div>
+    <div class="gp-time"><button type="button" data-gpstep="-5" aria-label="5 seconds back">−5 s</button>
+      <input type="range" min="0" max="${Math.floor(r.seconds)}" value="${Math.floor(r.seconds / 2)}" aria-label="Moment of the recording">
+      <button type="button" data-gpstep="5" aria-label="5 seconds on">+5 s</button><span class="muted small" data-gpat></span></div>`,
+    buttons: [{ label: "Usual places", left: true, onClick: () => { boxes = d.usual; draw(); return false; } }, { label: "Cancel", value: null },
+      { label: "Save", primary: true, onClick: async () => {
+        if (!boxes.length && !await uiConfirm(`No place is marked, so other players' names stay readable in videos of ${game}.`, { title: "Blur nothing?", ok: "Blur nothing", danger: true })) return false;
+        await api("PUT", "/api/gameplay/boxes", { game, boxes, id: r.id });
+        toast("Saved for every new video of this game. For this recording, make the video again.");
+        gpReload();
+      } }],
+    onOpen: (m) => {
+      const pad = $(".gp-pad", m), img = $("img", pad), time = $("input[type=range]", m), at = $("[data-gpat]", m);
+      const show = () => { img.src = `/api/gameplay/${r.id}/still?at=${time.value}`; };
+      const moved = () => { at.textContent = fmtDur(+time.value); clearTimeout(timer); timer = setTimeout(show, 250); };
+      img.onerror = () => { at.textContent = "No picture of this moment. Try another."; };
+      time.oninput = moved;
+      $$("[data-gpstep]", m).forEach((b) => { b.onclick = () => { time.value = +time.value + +b.dataset.gpstep; moved(); }; });
+      at.textContent = fmtDur(+time.value);
+      show();
+
+      draw = (more) => { $("[data-gpmarks]", pad).innerHTML = [...boxes, ...(more ? [more] : [])].map(gpMarkHtml).join(""); };
+      const remove = (k, byKey) => {
+        boxes = boxes.filter((_, i) => i !== k);
+        draw();
+        if (byKey) ($$(".gp-mark", pad)[Math.min(k, boxes.length - 1)] || $(".primary", m)).focus();
+      };
+      const spot = (e) => { const f = pad.getBoundingClientRect(); return { x: (e.clientX - f.left) / f.width, y: (e.clientY - f.top) / f.height, px: e.clientX, py: e.clientY }; };
+      let from = null, drew = false;                // drew: the click that ends a drag removes nothing
+      pad.onpointerdown = (e) => { if (e.isPrimary && !e.button) { from = spot(e); drew = false; } };
+      pad.onpointermove = (e) => {
+        if (!from || !e.isPrimary) return;
+        const to = spot(e);
+        if (!drew && Math.hypot(to.px - from.px, to.py - from.py) < 8) return;      // a finger is never quite still
+        if (!drew) pad.setPointerCapture(e.pointerId);
+        drew = true;
+        draw(gpBox(from, to));
+      };
+      pad.onpointerup = (e) => {
+        if (!from || !e.isPrimary) return;
+        if (drew && boxes.length >= GP_MOST) toast(`At most ${GP_MOST} places`, true);
+        else if (drew) boxes = [...boxes, gpBox(from, spot(e))];
+        from = null;
+        if (drew) draw();
+      };
+      pad.onpointercancel = () => { from = null; draw(); };
+      pad.onclick = (e) => {
+        const mark = e.target.closest("[data-gpmark]");
+        if (mark && !(drew && e.detail)) remove(+mark.dataset.gpmark, !e.detail);      // (detail 0 = Enter or space)
+      };
+      pad.onkeydown = (e) => {
+        if (!["Delete", "Backspace"].includes(e.key) || !e.target.dataset.gpmark) return;
+        e.preventDefault();
+        remove(+e.target.dataset.gpmark, true);
+      };
+      draw();
+    } });
 }
 
 /* ------------------------------------------------------------------ the page */
@@ -151,6 +231,7 @@ function gpRow(r) {
       ${r.seconds ? `${r.tracks.length > 1 && !gpBusy(r) ? `<div role="group" aria-label="Sound tracks"><p class="muted small">Sound tracks in the video</p>${r.tracks.map((t) =>
         `<label class="check"><input type="checkbox" data-gptrack="${t.index}"${mine.includes(t.index) ? " checked" : ""}> ${esc(t.title || `Track ${t.index + 1}`)}</label>`).join("")}</div>` : ""}
       ${gpBusy(r) ? "" : `<div class="btns"><button class="${video ? "" : "primary"}" data-gpmake>🎬 Make ${video ? "another" : "a"} video</button>
+        <button data-gpnames title="Mark where this game shows other players' names">🙈 Names</button>
         ${video ? `<a class="btn" href="#videos" data-gpvideos>Open on the Videos page</a>` : ""}${bin}</div>`}`
       : r.steam ? (gpBusy(r) ? "" : `<p class="small">Not copied from Steam yet.</p><div class="btns"><button class="primary" data-gpmake>🎬 Make a video</button>${bin}</div>`)
       : `<p class="small">${GP.up?.id === r.id ? "Not all here yet." : `${Math.floor(r.have / r.size * 100)}% is here. Choose the same file again and it goes on.`}</p><div class="btns">${bin}</div>`}
@@ -161,7 +242,8 @@ function gpBind(el, r) {
   const on = (sel, fn) => { const b = $(sel, el); if (b) b.onclick = fn; };
   $$("[data-gptrack]", el).forEach((c) => c.onchange = () => { GP.tracks[r.id] = $$("[data-gptrack]:checked", el).map((x) => +x.dataset.gptrack); });
   on("[data-gpmake]", guard((e) => busy(e.currentTarget, "Starting…", async () => { await gpMake(r.id); await gpReload(); })));
-  on("[data-gpvideos]", () => { VID_FILTER = "all"; PAGER.videos = 1; });      // the newest are on its first page
+  on("[data-gpnames]", guard(() => gpBoxes(r)));
+  on("[data-gpvideos]",() => { VID_FILTER = "all"; PAGER.videos = 1; });      // the newest are on its first page
   on("[data-gpdel]", guard(async () => {
     if (!await uiConfirm(`Remove “${r.name}”? It moves to the trash (recordings/.trash).${r.videos.length ? " Its videos stay." : ""}`, { title: "Remove this recording?", ok: "🗑 Remove", danger: true })) return;
     await api("DELETE", `/api/gameplay/${r.id}`);

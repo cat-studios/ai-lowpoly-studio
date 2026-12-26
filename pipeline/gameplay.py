@@ -9,6 +9,7 @@ Gameplay: a recording of a game becomes a vertical video of its best parts (docs
     look       what this PC's picture model sees in each of them (5 stills, never kept)
     choose     its text model picks those that tell a small story; without AI the measured ones
     pick       which stretches of the recording the video shows
+    parts_of   both, and the picture model looks at single stills of them: menus, lobbies and black go, lists of names are blurred
     crop_x     which side of the picture the action is on
     cut        those stretches, other players' names blurred, cropped to 9:16, with the game's sound, in one encode
     finish     cover, name, check and length, so it is a video like any other
@@ -19,6 +20,7 @@ Every time is in seconds from the start of the recording, also when the file's o
 """
 import argparse
 import base64
+import itertools
 import json
 import math
 import os
@@ -50,12 +52,18 @@ RESULTS = ("won", "died", "hurt", "reward", "menu", "playing", "unclear")
 AI_SECONDS = 90             # one answer: 2-3 s, more when the model has to load first or the PC is busy
 WATCH_MOST = 900            # after this long the moments not looked at yet stay unseen
 LISTEN_MOST = 300           # the same for listening to them
+CHECK_MOST = 180            # the same for the stills of the chosen parts (about 8 a part, 2 s each)
+ROUNDS = 5                  # so many times parts that show a menu are replaced
+STEP = 2                    # seconds between two of these stills, 1 at a part's ends
+LEAST = (BEFORE + AFTER) / 2        # what is left of a part without its menus is dropped when it's shorter
 EXCITED = re.compile(r"\b(no way|oh my god|what the|lets go|holy|oh no|come on|yes yes)\b")     # (without its ' and commas)
-MIC = re.compile(r"\b(mic|microphone|mikrofon\w*|voice(?! chat))\b", re.I)       # a sound track with only the player's voice
+MIC = re.compile(r"(?<!\bno[ -])\b(mic|microphone|mikrofon\w*|voice(?!\W*chat))\b", re.I)       # a sound track with only the player's voice
 LOOK = '''You watch a video game recording. You get still pictures of one moment, in order, about 1.5 seconds apart. Only say what you can really see. Never write a player's name.
 Reply with JSON only: {"screen": "what is on screen, 5-15 words", "changed": "what changes from the first picture to the last, 5-15 words", "text": "the game's own big words like VICTORY, copied (empty if none)", "result": one of "won", "died", "hurt", "reward", "menu", "playing" or "unclear", "scoreboard": true if a list of player names fills the screen, else false, "exciting": 0 to 10}'''
 STORY = '''You edit a short video out of a game recording. You get its moments in the order they happened: what a camera saw, how it ended and how exciting it was, 0 to 10. Pick {few} to {many} of them that together tell a small story: a start, trouble, and an ending that feels like one, such as a win, a death or a big surprise. The last one you pick is the ending. Leave out moments that show the same thing again.
 Reply with JSON only: {{"parts": [the numbers of the moments you pick]}}'''
+PLAY = '''You get one still picture of a video game recording. Only say what you can really see. Never write a name. Big blocks of one colour hide something on purpose: ignore them.
+Reply with JSON only: {"play": true if the game itself is being played in this picture, also when a short message like VICTORY or GAME OVER lies over it; false if it is a menu, a results page, a shop, a lobby, a loading screen or black, "names": true if names of other players or users can be read in a list, in a table or on a card, else false}'''
 NAMES = ("Check for names: watch the video before you post it, and if you can read another player's name, mark its place with the "
          "Names button on the Gameplay page and make the video again.")
 QUIET = {"stdin": subprocess.DEVNULL, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
@@ -133,7 +141,11 @@ def _values(args):
                     at = float(m.group(1))
                 elif at is not None and "=" in line:
                     name, value = line.rsplit("=", 1)
-                    yield at, name.rsplit(".", 1)[-1], float(value)
+                    try:
+                        value = float(value)
+                    except ValueError:              # a clock some recorders write into the pictures: timecode=00:00:01:00
+                        continue
+                    yield at, name.rsplit(".", 1)[-1], value
             p.wait()
         finally:
             p.kill()
@@ -231,18 +243,47 @@ def _length(spans):
     return sum(b - a for a, b in spans)
 
 
-def pick(moments, length, seconds, sure=(), avoid=()):
+def _without(spans, bad, least=LEAST):
+    """These spans without the bad stretches; rests of them shorter than `least` go too."""
+    out = []
+    for span in spans:
+        rest = [span]
+        for a, b in bad:
+            rest = [p for s, e in rest for p in ([s, min(e, a)], [max(s, b), e]) if p[0] < p[1]]
+        out += rest if rest == [span] else [p for p in rest if p[1] - p[0] >= least]
+    return out
+
+
+def pick(moments, length, seconds, sure=(), avoid=(), bad=(), only=None):
     """The parts to show, in the recording's order: all of `sure`, then the first moments of the list until the video is long
-    enough; too few = filled up with stretches spread evenly over the recording, those in `avoid` only when nothing else is left."""
+    enough; too few = filled up with stretches spread evenly over the recording, those in `avoid` only when nothing else is left.
+    Without the stretches in `bad`, but the video is never too short for that. `only` = no new parts, what is left of these."""
     want = LENGTHS[length][0]
-    spans = [[0, seconds]] if seconds <= want else _spans(sure, seconds)
-    n = math.ceil(want / (BEFORE + AFTER))
-    fill = [seconds * (k + 0.5) / n - (AFTER - BEFORE) / 2 for k in range(n)] + list(range(int(seconds)))
-    fill = [at for at in fill if all(abs(at - m["at"]) >= BEFORE + AFTER for m in avoid)] + fill
-    for at in [m["at"] for m in moments] + fill:
-        if _length(spans) >= want:
-            break
-        spans = _joined(spans + _spans([{"at": at}], seconds))
+
+    def shown(spans, moments):                      # an achievement stays, also on a menu
+        rest = _without(spans, bad)
+        gone = [m for m in moments if "achievement" in m and not any(a <= m["at"] <= b for a, b in rest)]
+        return _joined(rest + _spans(gone, seconds))
+    if seconds <= want:                             # used whole, or at least half of it
+        rest = _without([[0, seconds]], bad)
+        spans = rest if _length(rest) >= seconds / 2 else [[0, seconds]]
+    else:
+        if only is None:
+            n = math.ceil(want / (BEFORE + AFTER))
+            fill = [seconds * (k + 0.5) / n - (AFTER - BEFORE) / 2 for k in range(n)] + list(range(int(seconds)))
+            fill = [at for at in fill if all(abs(at - m["at"]) >= BEFORE + AFTER for m in avoid)] + fill
+            picked, more = list(sure), [*moments, *({"at": at} for at in fill)]
+            while _length(spans := shown(_spans(picked, seconds), picked)) < want and more:
+                picked.append(more.pop(0))
+        else:
+            spans = shown([[p["start"], p["end"]] for p in only],
+                          [m for m in [*sure, *moments] if any(p["start"] <= m["at"] <= p["end"] for p in only)])
+        # nothing better is left: from the bad ones what isn't shown yet
+        for a, b in (gap for piece in [*bad, [0, seconds]] for gap in _without([piece], spans, 0)):
+            missing = want - _length(spans)
+            if missing <= 0:
+                break
+            spans = _joined(spans + [[a, min(b, a + max(missing, STEP))]])
     return [{"start": a, "end": b, "crop": 0.5, "whole": False} for a, b in spans]
 
 
@@ -251,16 +292,17 @@ def _watched(at, seconds):
     return max(0, min(at - 2, seconds - 6.2))
 
 
+def _still(path, t, chain="scale=768:-2"):
+    """The picture at this second as base64 JPEG, "" = there is none. Never written to disk (the user)."""
+    r = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
+                   "-vf", chain, "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"], timeout=60, **QUIET)
+    return base64.b64encode(r.stdout).decode()
+
+
 def stills(path, at, seconds):
-    """Up to 5 pictures around a moment, 1.5 s apart, as base64 JPEG. Never written to disk (the user)."""
-    start, out = _watched(at, seconds), []
-    for t in (start + 1.5 * k for k in range(5)):
-        if t < seconds:
-            r = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
-                           "-vf", "scale=768:-2", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"], timeout=60, **QUIET)
-            if r.stdout:
-                out.append(base64.b64encode(r.stdout).decode())
-    return out
+    """Up to 5 pictures around a moment, 1.5 s apart."""
+    start = _watched(at, seconds)
+    return [pic for k in range(5) if start + 1.5 * k < seconds and (pic := _still(path, start + 1.5 * k))]
 
 
 def seen(raw):
@@ -291,6 +333,34 @@ def _failed(exc):
     return str(exc)[:120] if isinstance(exc, OSError) else type(exc).__name__
 
 
+def _each(todo, ask, until, what, tick=None):
+    """ask(x) for each: True = answered, False = no real answer, None = there was nothing to ask. Two failures in a row = the AI is
+    off or can't do it, and the rest isn't asked. A time-out isn't one: another program uses the AI, and x gets one more try at the
+    end. Not after `until` (awake.clock). Returns whether all were asked."""
+    todo, again, failed = list(todo), [], 0
+    for k, x in enumerate(itertools.chain(todo, again), 1):         # (`again` is read when the others are done)
+        if failed == 2 or awake.clock() > until:
+            return False
+        try:
+            got, why = ask(x), "no real answer"
+        except Exception as exc:
+            got, why = False, _failed(exc)
+            if isinstance(exc, TimeoutError):       # (no connection in time is an URLError)
+                failed -= 1
+                if k <= len(todo):
+                    again.append(x)
+        if got is None:
+            continue
+        if got:
+            failed = 0
+        else:
+            failed += 1
+            print(f"  (the AI couldn't say {what(x)}: {why})")
+        if tick:
+            tick(min(k, len(todo)), len(todo))
+    return True
+
+
 def heard(path, moments, info, work):
     """The moments, best first, each with "said": what people say around it (at most 200 characters, "" = nothing); excited words
     add 1 to its score, once. Only those without it are listened to. Personal: it goes to this PC's AI and is never printed, and
@@ -319,11 +389,17 @@ def heard(path, moments, info, work):
             if awake.clock() - t0 > LISTEN_MOST:
                 break
             wav = work / f"{k}.wav"
-            r = awake.run(["ffmpeg", "-y", "-nostdin", "-v", "error", "-ss", f"{max(0, m['at'] - BEFORE):.3f}", "-t", str(length), "-i", str(path),
-                           "-filter_complex", _sound(0, tracks, length) + "[a]", "-map", "[a]", "-ac", "1", "-ar", "16000", str(wav)],
-                          timeout=60, **QUIET)
+            try:
+                r = awake.run(["ffmpeg", "-y", "-nostdin", "-v", "error", "-ss", f"{max(0, m['at'] - BEFORE):.3f}", "-t", str(length), "-i", str(path),
+                               "-filter_complex", _sound(0, tracks, length) + "[a]", "-map", "[a]", "-ac", "1", "-ar", "16000", str(wav)],
+                              timeout=60, **QUIET)
+            except subprocess.TimeoutExpired:       # the next ones would hang too: what is there is listened to
+                break
             if r.returncode == 0:
                 jobs.append((m, {"wav": str(wav), "out": str(work / f"{k}.json")}))
+        if not jobs:
+            print("  (what is said isn't listened to: its sound couldn't be cut out of the recording)")
+            return moments
         (work / "jobs.json").write_text(json.dumps([job for _, job in jobs]), encoding="utf-8")
         r = awake.run([str(R.VOICE_PY), str(ROOT / "pipeline" / "listen.py"), str(work / "jobs.json")], timeout=LISTEN_MOST, text=True,
                       encoding="utf-8", errors="replace", env={**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}, **QUIET)
@@ -346,27 +422,19 @@ def heard(path, moments, info, work):
 
 
 def look(path, moments, game, info, cfg, tick=None):
-    """The moments, each with "seen": what this PC's picture model says about it. Only those without it are asked, best first; two
-    failures in a row = the AI is off or can't do it, and the rest stays without. tick(done, of)."""
-    todo, failed, t0 = [m for m in moments if "seen" not in m], 0, awake.clock()
+    """The moments, each with "seen": what this PC's picture model says about it. Only those without it are asked, best first.
+    tick(done, of)."""
     name = f"The game is {game}." if game else "You aren't told the game: say only what kind of game it is, never a game's name."
-    for k, m in enumerate(todo, 1):
-        if failed == 2 or awake.clock() - t0 > WATCH_MOST:
-            break
-        try:
-            pics = stills(path, m["at"], info["seconds"])
-            if not pics:                            # only the sound goes on here
-                continue
-            got, why = seen(_ask(cfg, cfg.get("vision_model") or cfg["model"], LOOK, f"{name} What happens in this moment?", 0.1, pics)), "no real answer"
-        except Exception as exc:
-            got, why = None, _failed(exc)
+
+    def ask(m):
+        pics = stills(path, m["at"], info["seconds"])
+        if not pics:                                # only the sound goes on here
+            return None
+        got = seen(_ask(cfg, cfg.get("vision_model") or cfg["model"], LOOK, f"{name} What happens in this moment?", 0.1, pics))
         if got:
-            m["seen"], failed = got, 0
-        else:
-            failed += 1
-            print(f"  (the AI couldn't say what happens at {m['at']:.0f} s: {why})")
-        if tick:
-            tick(k, len(todo))
+            m["seen"] = got
+        return bool(got)
+    _each([m for m in moments if "seen" not in m], ask, awake.clock() + WATCH_MOST, lambda m: f"what happens at {m['at']:.0f} s", tick)
     return moments
 
 
@@ -398,20 +466,22 @@ def _story(told, length, game, cfg):
     return [m for k, m in enumerate(told, 1) if str(k) in want]
 
 
-def _hide_names(parts, moments, seconds):
-    """Where a list of player names was seen, the picture is blurred all over: that piece of a part, not the rest of it."""
-    for m in moments:
-        if m.get("seen", {}).get("scoreboard"):
-            first = _watched(m["at"], seconds)      # at the very start or end the pictures reach further than the part
-            a, b = min(m["at"] - BEFORE, first), max(m["at"] + AFTER, first + 6.2)
-            cuts = [(p, sorted({p["start"], p["end"], *(x for x in (a, b) if p["start"] < x < p["end"])})) for p in parts]
-            parts = [{**p, "start": s, "end": e, "whole": p["whole"] or a <= s and e <= b} for p, at in cuts for s, e in zip(at, at[1:])]
+def _hide_names(parts, moments, seconds, names=()):
+    """Where a list of player names was seen (in a moment, or in the stretches `names`), the picture is blurred all over: that piece
+    of a part, not the rest of it."""
+    first = [(m["at"], _watched(m["at"], seconds)) for m in moments if m.get("seen", {}).get("scoreboard")]
+    # at the very start or end the pictures reach further than the part
+    for a, b in _joined([*names, *([min(at - BEFORE, f), max(at + AFTER, f + 6.2)] for at, f in first)]):
+        cuts = [(p, sorted({p["start"], p["end"], *(x for x in (a, b) if p["start"] < x < p["end"])})) for p in parts]
+        parts = [{**p, "start": s, "end": e, "whole": p["whole"] or a <= s and e <= b} for p, at in cuts for s, e in zip(at, at[1:])]
     return parts
 
 
-def choose(moments, length, seconds, game, cfg):
+def choose(moments, length, seconds, game, cfg, check=None):
     """(the parts to show, "ai" or "measured"). The text model picks a small story from what was seen; it is filled up with the most
-    exciting others, before its ending when there are any. No answer = the best by measuring. Achievements always count first."""
+    exciting others, before its ending when there are any. No answer = the best by measuring. Achievements always count first.
+    check(parts) = (stretches that aren't play, stretches with names, parts it couldn't look at): the first are taken out and the
+    next best comes in, a few times."""
     low, high = LENGTHS[length]
     out = [m for m in moments if _left_out(m)]
     good = [m for m in moments if not _left_out(m)]
@@ -427,8 +497,111 @@ def choose(moments, length, seconds, game, cfg):
             story.remove(min((m for m in story if m is not ending), key=_rank))
     else:
         good = sorted(good, key=lambda m: ("achievement" not in m, -m["score"]))
-    parts = _hide_names(pick(good, length, seconds, sure=story, avoid=out), moments, seconds)
+    parts = pick(good, length, seconds, sure=story, avoid=out)
+    first, bad, names = parts, [], []
+    for k in range(ROUNDS if check else 0):
+        wrong, names, unseen = check(parts)
+        fresh = [s for s in wrong if s not in bad]
+        # came in later, and the AI had no time for it any more
+        late = [p for p in unseen if not any(f["start"] <= p["start"] and p["end"] <= f["end"] for f in first)]
+        if not fresh and not late:
+            break
+        bad += fresh
+        last = late or k == ROUNDS - 1              # only what was looked at: a recording full of menus never shows a name unseen
+        parts = pick(good, length, seconds, sure=story, avoid=out, bad=bad, only=[p for p in parts if p not in late] if last else None)
+        if last:
+            break
+    if bad:
+        print("  not play, so left out where possible: " + ", ".join(f"{a:.0f}-{b:.0f} s" for a, b in _joined(bad)))
+    parts = _hide_names(parts, moments, seconds, names)
     return parts, "ai" if story or seconds <= low else "measured"       # (a short recording is used whole: nothing was picked)
+
+
+def _grey(path, start, end, w, h, hide=""):
+    """Small grey pictures of this stretch, 4 a second; [] = it can't be read."""
+    try:
+        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-reinit_filter", "0", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}",
+                         "-i", str(path), "-map", "0:V:0", "-vf", f"fps=4,scale={w}:{h}{hide},format=gray", "-f", "rawvideo", "-"],
+                        timeout=300, **QUIET).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [raw[k:k + w * h] for k in range(0, len(raw) - w * h + 1, w * h)]
+
+
+def _black(path, start, end):
+    """The black stretches at the start and end of a part, when they are long enough to see."""
+    pics = _grey(path, start, end, 32, 18)
+    light = [k / 4 for k, pic in enumerate(pics) if sum(pic) / len(pic) >= DARK]
+    if not light:
+        return [[start, end]] if pics else []
+    ends = start + light[-1] if light[-1] < (len(pics) - 1) / 4 else end        # (no new pictures at the end: the last one is held)
+    return [[a, b] for a, b in ((start, start + light[0]), (ends, end)) if b - a > 0.75]
+
+
+def _spots(part):
+    """The seconds of a part that are looked at one by one: all near its ends, every other one between."""
+    a, b = part["start"], part["end"]
+    return [t for t in range(math.ceil(a), int(b) + 1) if t % STEP == 0 or min(t - a, b - t) <= STEP]
+
+
+def _no_play(part, known):
+    """The stretches of a part that show a menu, up to the stills around them that don't. In the middle only longer ones: one wrong
+    answer shouldn't cut a moment in two."""
+    at, out = _spots(part), []
+    for no, run in itertools.groupby(range(len(at)), key=lambda k: known[at[k]][0] is False):
+        run = list(run)
+        if no and (run[0] == 0 or run[-1] == len(at) - 1 or len(run) > 2):
+            out.append([at[run[0] - 1] if run[0] else part["start"], at[run[-1] + 1] if run[-1] < len(at) - 1 else part["end"]])
+    return out
+
+
+def _yes(x):
+    """True / False as a model writes them, else None."""
+    return {"true": True, "yes": True, "false": False, "no": False}.get(str(x).strip().lower())
+
+
+def parts_of(path, moments, length, info, game, cfg, boxes, tick=None):
+    """(the parts to cut, "ai" or "measured", True = every still of them was looked at for names). `choose`, checked: is the game
+    being played in this still, and can a list of names be read? The stills have the places in `boxes` blurred, as in the video."""
+    known, black, until, on = {}, {}, None, True      # known: second -> (play, names), None = nobody knows
+    chain = gamenames.chain("in", "b", boxes, info["w"], info["h"]) + ";[b]scale=768:-2"
+
+    def ask(t):
+        pic = _still(path, t, chain) if t < info["seconds"] else ""
+        if not pic:                                 # the last picture is held here, and it can be a list too; or it's the very end
+            known[t] = None, False if t > info["seconds"] - 1 else None
+            return None
+        got = _ask(cfg, cfg.get("vision_model") or cfg["model"], PLAY, "Is this play, and can a list of names be read?", 0.1, [pic])
+        known[t] = _yes(got.get("play")), _yes(got.get("names"))
+        return known[t] != (None, None)
+
+    def check(parts):
+        nonlocal until, on
+        until = until or awake.clock() + CHECK_MOST
+        todo = {}
+        for p in parts:
+            a, b = p["start"], p["end"]
+            if (a, b) not in black:
+                black[a, b] = _black(path, a, b)
+            for t in _spots(p):
+                if any(s <= t <= e for s, e in black[a, b]):
+                    known.setdefault(t, (None, False))
+                elif t not in known:
+                    todo[t] = min(t - a, b - t)
+        # the ends first: what there is no time for is in the middle
+        on = on and _each(sorted(todo, key=todo.get), ask, until, lambda t: f"what is shown at {t} s", tick)
+        for t in todo:
+            known.setdefault(t, (None, None))
+        some = any(play is not None for play, _ in known.values())
+        return ([s for p in parts for s in _no_play(p, known)] + [s for p in parts for s in black[p["start"], p["end"]]],
+                [[t - STEP, t + STEP] for t, (_, names) in sorted(known.items()) if names],
+                [p for p in parts if some and any(known[t] == (None, None) for t in _spots(p)) and not any(known[t][0] for t in _spots(p))])
+    parts, how = choose(moments, length, info["seconds"], game, cfg, check)
+    for p in parts:
+        p["crop"] = 0.5 if p["whole"] else crop_x(path, p["start"], p["end"], info, boxes)
+    # (a part that was cut in two has new ends: there every STEP is enough)
+    return parts, how, all(known.get(t, (None, None if t % STEP == 0 else False))[1] is not None
+                           for p in parts for t in range(math.ceil(p["start"]), int(p["end"]) + 1) if t < info["seconds"])
 
 
 def crop_x(path, start, end, info, boxes=()):
@@ -439,13 +612,7 @@ def crop_x(path, start, end, info, boxes=()):
     if wide >= w:
         return 0.5
     hide = "".join(f",drawbox=x=iw*{b['x']}:y=ih*{b['y']}:w=ceil(iw*{b['w']}):h=ceil(ih*{b['h']}):c=black:t=fill" for b in boxes)
-    try:
-        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(path),
-                         "-map", "0:V:0", "-vf", f"fps=4,scale={w}:{h}{hide},format=gray", "-f", "rawvideo", "-"],
-                        timeout=300, **QUIET).stdout
-    except (OSError, subprocess.TimeoutExpired):
-        return 0.5
-    pics = [raw[k:k + w * h] for k in range(0, len(raw) - w * h + 1, w * h)]
+    pics = _grey(path, start, end, w, h, hide)
     # each place counts once: a camera that turns for a moment has moved everywhere, a flickering sign only where it is
     moved = {k for a, b in zip(pics, pics[1:]) for k in range(w * h) if abs(a[k] - b[k]) > 12}
     column = [sum(y * w + x in moved for y in range(h)) for x in range(w)]
@@ -473,7 +640,8 @@ def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.
         frames = max(1, round((p["end"] - p["start"]) * FPS))
         d = frames / FPS
         total += d
-        cmd += ["-ss", f"{p['start']:.3f}", "-t", f"{d:.3f}", "-i", str(Path(path).resolve())]
+        # (a recording can change its size on the way: starting the filters again for that never ends, gamenames.chain scales it)
+        cmd += ["-reinit_filter", "0", "-ss", f"{p['start']:.3f}", "-t", f"{d:.3f}", "-i", str(Path(path).resolve())]
         # the last frame is held to the end: a still screen may have no new frame for seconds (no frame at all, where only the
         # sound goes on = black, so the parts behind it stay with their sound)
         places = [{"x": 0, "y": 0, "w": 1, "h": 1}] if p["whole"] else boxes
@@ -537,6 +705,7 @@ def fetch(folder, rec):
         one = next((r for r in steamrec.found(S.load_settings()["gameplay"]["steam_folder"])[0] if r["id"] == rec["steam"]), None)
         if not one:
             raise SystemExit(GONE)
+        steamrec.clear(source)                      # half a copy is started over: its room counts as free
         try:
             need_room(one["size"], folder)
         except ValueError as e:
@@ -646,10 +815,9 @@ def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT):
     keep()
     look(folder / rec["file"], moments, game, rec, cfg, tick)
     report(0.67, "Best parts")
-    parts, how = choose(moments, length, rec["seconds"], game, cfg)
     boxes, where = gamenames.boxes(game, root)
-    for p in parts:
-        p["crop"] = 0.5 if p["whole"] else crop_x(folder / rec["file"], p["start"], p["end"], rec, boxes)
+    parts, how, looked = parts_of(folder / rec["file"], moments, length, rec, game, cfg, boxes,
+                                  lambda done, of: report(0.68, f"Best parts ({done}/{of})"))
     print("  parts: " + ", ".join(f"{p['start']:.0f}-{p['end']:.0f} s" for p in parts))
     report(0.7, "Cutting")
     out = root / "output" / f"{key}.mp4"
@@ -657,7 +825,7 @@ def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT):
     S.write_json(note, {**rec, "videos": [*(v for v in rec["videos"] if v != key), key]})      # (made again after a break: once)
     title = f"{game}: best moments" if game else f"Gameplay, {time.localtime().tm_mday} {time.strftime('%B')}"
     issues = [] if how == "ai" else [{"level": "info", "kind": "picked", "what": "The best parts were picked by sound and movement only."}]
-    if where != "yours":                            # ready places are partly guesses, and names over heads are never covered
+    if where != "yours" or not looked:              # ready places are partly guesses, and names over heads are never covered
         issues.append({"level": "warn", "kind": "names", "what": NAMES})
     finish(key, title, parts, sorted(moments, key=_rank, reverse=True) if how == "ai" else moments, issues, root)
     return out

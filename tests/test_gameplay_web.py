@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "web"), str(ROOT / "pipeline"), str(ROOT / "tests")]
@@ -467,6 +468,80 @@ class Make(Making):
         self.assertTrue(self.send(self.start()[1]["id"], self.clip)[1]["ready"])
         self.assertEqual(self.make(rid)[0], 200)
 
+    def test_what_was_said_goes_when_no_job_listens(self):
+        rid = self.ready()
+        left = self.at(rid, "listen")
+        left.mkdir()
+        (left / "0.wav").write_bytes(b"x")
+        job = server.JOBS[self.make(rid)[1]["job"]["id"]]
+        for status in ("queued", "running"):
+            job.status = status
+            self.list()
+            self.assertTrue((left / "0.wav").exists(), status)
+        job.status = "failed"
+        self.list()
+        self.assertFalse(left.exists())
+        self.assertTrue(self.at(rid, "source.mp4").exists())
+
+    def raw(self, path, **headers):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        self.addCleanup(c.close)
+        c.request("GET", path, headers=headers)
+        r = c.getresponse()
+        return r.status, r.read(), dict(r.getheaders())
+
+    def test_a_still_to_mark_names_on(self):
+        rid = self.ready()
+        before = sorted(p for p in self.root.rglob("*"))
+        pictures = {}
+        for at in ("0", "3.5", "5.9", "99999", "-4", ""):
+            code, body, head = self.raw(f"/api/gameplay/{rid}/still?at={at}")
+            self.assertEqual((code, body[:2], head["Content-Type"], head["Cache-Control"]), (200, b"\xff\xd8", "image/jpeg", "no-store"), at)
+            pictures[at] = body
+        self.assertEqual(pictures["0"], pictures["-4"])
+        self.assertNotEqual(pictures["3.5"], pictures["99999"])         # moving there, grey at the end
+        self.assertEqual(sorted(p for p in self.root.rglob("*")), before)       # nothing kept
+        for at in ("nan", "inf", "x"):
+            self.assertEqual(self.raw(f"/api/gameplay/{rid}/still?at={at}")[0], 400, at)
+        half = self.start(modified=2)[1]["id"]
+        self.assertEqual(self.raw(f"/api/gameplay/{half}/still?at=0")[0], 400)
+        for other in ("nobody_12345678", "..", ".trash", "steam"):
+            self.assertEqual(self.raw(f"/api/gameplay/{other}/still?at=0")[0], 404, other)
+        self.pin, self.client = "4711", "192.168.1.50"
+        for path in (f"/api/gameplay/{rid}/still?at=0", "/api/gameplay/boxes?game=x"):
+            self.assertEqual(self.raw(path, Host="192.168.1.20:8765")[0], 401)
+
+    def test_marked_places(self):
+        def places(game):
+            return self.ask(f"/api/gameplay/boxes?game={quote(game)}", method="GET")[1]
+        usual, mine = W.gamenames.USUAL, [{"x": .1, "y": .1, "w": .2, "h": .2}]
+        self.assertEqual(places("Some Game"), {"boxes": usual, "usual": usual})
+        rid = self.ready()
+        code, got = self.ask("/api/gameplay/boxes", {"game": " Some  Game ", "boxes": mine, "id": rid}, "PUT")
+        self.assertEqual((code, got), (200, {"boxes": mine, "usual": usual}))
+        self.assertEqual(places("some game®"), got)
+        self.assertEqual(W.gamenames.boxes("SOME GAME", self.root), (mine, "yours"))        # what the next video uses
+        self.assertEqual(self.record(rid)["game"], "Some Game")         # so the next video of it is one of this game
+        self.assertIn("--game=Some Game", server.JOBS[self.make(rid)[1]["job"]["id"]].cmd)
+        self.assertEqual(self.ask("/api/gameplay/boxes", {"game": "Other", "boxes": [], "id": rid}, "PUT")[1]["boxes"], [])
+        self.assertEqual(self.record(rid)["game"], "Some Game")
+        long = "x" * 200                                                # cut like the name of the video's game
+        self.assertEqual(self.ask("/api/gameplay/boxes", {"game": long, "boxes": mine}, "PUT")[0], 200)
+        self.assertEqual(W.gamenames.boxes(long[:80], self.root)[1], "yours")
+        kept = (self.root / "recordings/boxes.json").read_bytes()
+        for b in ({"game": "a", "boxes": mine * 13}, {"game": "a", "boxes": "x"}, {"game": "a"}, {"game": "", "boxes": mine}, {"game": 5, "boxes": mine},
+                  {"boxes": mine}, {"game": "a", "boxes": [{**mine[0], "x": float("nan")}]}, {"game": "a", "boxes": [{**mine[0], "x": "0"}]}, [1]):
+            self.assertEqual(self.ask("/api/gameplay/boxes", b, "PUT")[0], 400, b)
+        self.assertEqual((self.root / "recordings/boxes.json").read_bytes(), kept)
+
+    def test_chosen_again_counts_as_going_on(self):
+        rid = self.start()[1]["id"]
+        self.put(rid, 0, self.clip[:STEP])
+        for name in ("recording.json", "source.part"):
+            os.utime(self.at(rid, name), (5, 5))
+        self.start()                                                    # (storage_web looks at the time)
+        self.assertGreater(self.at(rid, "recording.json").stat().st_mtime, time.time() - 60)
+
     def test_removed_while_it_is_sent(self):
         rid = self.start()[1]["id"]
         s = self.open_piece(rid, 0, len(self.clip), self.clip[:STEP])
@@ -525,7 +600,7 @@ class Steam(Making):
         return sorted(p.name for p in (self.root / "recordings").glob("[!.]*"))
 
     def test_the_list(self):
-        self.assertEqual(self.raw("/api/gameplay/steam"), (200, b'{"items": [], "found": true}'))
+        self.assertEqual(self.raw("/api/gameplay/steam"), (200, b'{"items": [], "found": true, "note": ""}'))
         self.put_steam()
         self.put_steam("bg_999_20261226_100000")
         code, body = self.raw("/api/gameplay/steam")
@@ -535,13 +610,38 @@ class Steam(Making):
         self.assertNotIn(b"folder", body)
         self.assertNotIn(b"gamerecordings", body)
         with mock.patch.object(steamrec, "steam_root", lambda: None):
-            self.assertEqual(self.raw("/api/gameplay/steam"), (200, b'{"items": [], "found": false}'))
+            self.assertEqual(self.raw("/api/gameplay/steam"), (200, b'{"items": [], "found": false, "note": ""}'))
 
     def test_the_folder_from_settings(self):
         self.put_steam()
         cfg = {"gameplay": {"steam_folder": str(self.home)}}
         with mock.patch.object(steamrec, "steam_root", lambda: None), mock.patch.object(W.S, "load_settings", lambda: cfg):
             self.assertEqual(len(json.loads(self.raw("/api/gameplay/steam")[1])["items"]), 1)
+            for folder, note in ((r"\\host\share", W.NETWORK), (5, ""), (None, "")):
+                cfg["gameplay"]["steam_folder"] = folder
+                code, body = self.raw("/api/gameplay/steam")
+                self.assertEqual((code, json.loads(body)), (200, {"items": [], "found": False, "note": note}), folder)
+
+    def test_half_a_copy_counts_as_room(self):
+        self.put_steam()
+        size = json.loads(self.raw("/api/gameplay/steam")[1])["items"][0]["size"]
+        rid = self.pick()[1]["job"]["result"]["recording"]
+        server.JOBS.clear()
+        half = [self.at(rid, f"source.{n}part") for n in ("", "0.", "cut.")]
+
+        def left():
+            for p in half:
+                p.write_bytes(b"x")
+
+        def disk(p):
+            return SimpleNamespace(free=5 * GB + size - sum(x.exists() for x in half))
+        left()
+        with mock.patch.object(W.shutil, "disk_usage", disk):
+            self.assertEqual(self.make(rid)[0], 200)
+            left()
+            with mock.patch.object(steamrec, "join", side_effect=RuntimeError("far enough")), mock.patch("builtins.print"), \
+                    self.assertRaisesRegex(RuntimeError, "far enough"):
+                gameplay.fetch(self.at(rid).parent, self.record(rid))
 
     def test_pictures(self):
         folder = self.put_steam()

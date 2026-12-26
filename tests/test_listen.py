@@ -29,6 +29,7 @@ class Heard(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
         self.work, self.calls, self.says, self.end = self.tmp / "listen", [], [], 0        # end = how the voice-venv ends
+        self.cuts = []                                                     # how the cuts end, in turn: a code or an error (then 0)
         self.py = self.tmp / "python.exe"
         self.py.touch()
         for p in (mock.patch.object(R, "VOICE_PY", self.py), mock.patch.object(G.awake, "run", self.run_), mock.patch("builtins.print")):
@@ -39,8 +40,12 @@ class Heard(unittest.TestCase):
         self.calls.append((args, timeout))
         if args[0] == "ffmpeg":
             Path(args[-1]).write_bytes(b"sound")
-            return subprocess.CompletedProcess(args, 0, b"", b"")
-        for job, text in zip(json.loads(Path(args[-1]).read_text(encoding="utf-8")), self.says):
+            end = self.cuts.pop(0) if self.cuts else 0
+            if isinstance(end, BaseException):
+                raise end
+            return subprocess.CompletedProcess(args, end, b"", b"")
+        self.jobs = json.loads(Path(args[-1]).read_text(encoding="utf-8"))
+        for job, text in zip(self.jobs, self.says):
             self.assertTrue(Path(job["wav"]).exists())
             Path(job["out"]).write_text(text if text.startswith("{") else json.dumps({"text": text}), encoding="utf-8")
         if isinstance(self.end, BaseException):
@@ -62,6 +67,9 @@ class Heard(unittest.TestCase):
                            ("a casino wayside", 0), ("nothing here, Secret Name", 0), ("", 0)):
             self.says = [text]
             self.assertEqual(self.heard(self.moments(3.0)), [{"at": 100, "score": 3.0 + more, "said": text}], text)
+        for text in ("no way", "Oh my God", "what the", "Let's go!", "holy", "oh, no", "come on", "yes! yes"):
+            self.says = [text]
+            self.assertEqual(self.heard(self.moments(3.0))[0]["score"], 4.0, text)
         self.says = ["a " * 300 + "oh my god"]
         got = self.heard(self.moments(3.0))[0]
         self.assertEqual((got["score"], len(got["said"]) <= 200), (4.0, True))
@@ -96,6 +104,32 @@ class Heard(unittest.TestCase):
             self.assertEqual(self.heard(self.moments(3.0, 2.0)), [{"at": 100, "score": 4.0, "said": "no way"}, {"at": 200, "score": 2.0}])
         self.assertEqual(self.calls[-1][1], 300)
 
+    def test_where_it_is_cut(self):
+        self.heard([{"at": 1, "score": 2}, {"at": 100, "score": 1}])
+        self.assertEqual([a[a.index("-ss") + 1:a.index("-ss") + 4] for a, _ in self.calls[:2]], [["0.000", "-t", "8"], ["97.000", "-t", "8"]])
+
+    def test_a_cut_that_hangs_ends_only_the_cutting(self):
+        self.cuts, self.says = [0, subprocess.TimeoutExpired("ffmpeg", 60)], ["no way"]
+        self.assertEqual(self.heard(self.moments(3.0, 2.0, 1.0)), [{"at": 100, "score": 4.0, "said": "no way"}, *self.moments(3.0, 2.0, 1.0)[1:]])
+        self.assertEqual(([a[0] for a, _ in self.calls], len(self.jobs)), (["ffmpeg", "ffmpeg", str(self.py)], 1))
+
+    def test_no_cut_at_all_starts_no_whisper(self):
+        for self.cuts in ([subprocess.TimeoutExpired("ffmpeg", 60)], [1, 1]):
+            self.calls.clear()
+            self.said.reset_mock()
+            self.assertEqual(self.heard(self.moments(3.0, 2.0)), self.moments(3.0, 2.0))
+            self.assertEqual(({a[0] for a, _ in self.calls}, self.said.call_count), ({"ffmpeg"}, 1))
+
+    def test_a_failed_cut_is_not_listened_to(self):
+        self.cuts, self.says = [1], ["oh no"]
+        self.assertEqual(self.heard(self.moments(3.0, 2.5)), [{"at": 200, "score": 3.5, "said": "oh no"}, {"at": 100, "score": 3.0}])
+        self.assertEqual([Path(j["wav"]).name for j in self.jobs], ["1.wav"])
+
+    def test_cutting_does_not_take_forever(self):
+        with mock.patch.object(G.awake, "clock", side_effect=[0, 1, 2, G.LISTEN_MOST + 1]):
+            self.heard(self.moments(5, 4, 3, 2))
+        self.assertEqual(len(self.jobs), 2)
+
     def test_stopped_leaves_no_sound(self):
         self.end = KeyboardInterrupt()
         with self.assertRaises(KeyboardInterrupt):
@@ -111,6 +145,9 @@ class Heard(unittest.TestCase):
         self.assertEqual(used("Game", "Mic"), [1])
         self.assertEqual(used("Game", "Microphone (USB)", "Voice chat"), [1])
         self.assertEqual(used("Game", "Microsoft Edge"), [0, 1])
+        self.assertEqual(used("Game", "Voice"), [1])
+        for title in ("no mic", "No microphone", "Game (no-mic)", "voice-chat", "Voice Chat", "voicechat", "voice_chat"):
+            self.assertEqual(used("Game", title), [0, 1], title)
         self.assertEqual(used("", ""), [0, 1])
 
     def test_the_sound_is_what_whisper_reads(self):
@@ -153,6 +190,12 @@ class Told(unittest.TestCase):
         self.assertNotIn("Secret", str(event.call_args))
         self.assertNotIn("Vilnius", str(event.call_args))
         return how
+
+    def test_the_answer_is_only_hidden_when_speech_was_sent(self):
+        for text, kept in (("1. a cave", "it says 1"), (f"1. a cave Said: {self.SAID}", "[not kept]")):
+            with mock.patch.object(studiotrace, "event") as event:
+                llm._trace_ai({"model": "m", "messages": [{"role": "user", "content": text}]}, "x", False, 0, True, answer="it says 1")
+            self.assertEqual(event.call_args.kwargs["answer"], kept)
 
     def test_not_in_the_trace_or_the_log(self):
         self.assertEqual(self.choose('{"parts": [1, 2], "why": "Secret Name"}'), "ai")

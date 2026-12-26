@@ -167,6 +167,32 @@ class Page(unittest.TestCase):
         self.assertNotIn("data-gpmake", got[1])
         self.assertNotIn("data-gpdel", got[1])
 
+    def test_a_box_is_the_same_from_every_corner(self):
+        got = js("""const a = { x: .25, y: .5 }, b = { x: .75, y: 1 };
+          return [gpBox(a, b), gpBox(b, a), gpBox({ x: .25, y: 1 }, { x: .75, y: .5 }), gpBox({ x: .75, y: .5 }, { x: .25, y: 1 }),
+            gpBox({ x: -3, y: .5 }, { x: 9, y: .5 }), gpBox({ x: 1.2, y: 1 }, { x: 1.4, y: 1 })];""")
+        self.assertEqual(got[:4], [{"x": .25, "y": .5, "w": .5, "h": .5}] * 4)
+        self.assertEqual(got[4], {"x": 0, "y": .5, "w": 1, "h": .01})
+        self.assertEqual(got[5], {"x": .99, "y": .99, "w": .01, "h": .01})
+
+    def test_the_names_button(self):
+        got = js("""return [gpRow(REC), gpRow({ ...REC, seconds: undefined, have: 5 }), gpRow({ ...REC, job: { id: "j", status: "running" } })];""")
+        self.assertIn("Names</button>", got[0])                         # the check's text tells the user to press it
+        self.assertNotIn("data-gpnames", got[1] + got[2])
+
+    def test_a_note_about_the_steam_folder(self):
+        got = js("""const d = { items: [], found: false, note: "On <another> computer." };
+          return [gpSteamHtml(d), gpSteamHtml({ ...d, items: [{ id: "b", game: "", at: NOW, seconds: 60 }] })];""")
+        for html in got:
+            self.assertIn("On &lt;another&gt; computer.", html)
+
+    def test_a_popup_takes_the_focus(self):
+        got = js("""const on = []; globalThis.setTimeout = (f) => f();
+          const box = Object.assign(el(), { focus() { on.push("popup"); }, querySelector: () => null }), wrap = el(), made = document.createElement;
+          wrap.kids = { ".modal": box }; document.createElement = () => wrap; document.body.appendChild = () => {};
+          openModal({ title: "x" }); document.createElement = made; return on;""")
+        self.assertEqual(got, ["popup"])
+
     def test_the_last_choices_come_back(self):
         got = js("""const kept = {}; localStorage.setItem = (k, v) => { kept[k] = v; }; GP.length = "60-90"; GP.sound = "off"; gpKeep();
           const back = (v) => { localStorage.getItem = () => v; return gpLast(); };

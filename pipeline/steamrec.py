@@ -5,9 +5,11 @@ Steam's own game recordings: found, listed, and joined into a working copy.
     folders       where Steam keeps them on this PC
     listing       the recordings and saved clips in there, newest first
     found         folders and listing in one go
+    network       whether a folder is on another computer: those are never opened
     still         one picture of a recording
     silent        whether it has any sound, before it is joined
     join          its 3 second pieces as one .mkv, nothing encoded again
+    clear         away with what a stopped join left
     achievements  when an achievement was earned in it
 
 Steam's folders are ONLY READ: nothing in them is written, renamed, deleted or locked.
@@ -20,6 +22,7 @@ The times in all these names are UTC.
 """
 import calendar
 import contextlib
+import glob
 import json
 import os
 import re
@@ -95,15 +98,26 @@ def steam_root():
     return root if root.is_dir() else None
 
 
+def _typed(extra):
+    """The folder from Settings as it was meant: Explorer copies a path with " around it."""
+    return extra.strip().strip('"').strip() if isinstance(extra, str) else ""
+
+
+def network(extra):
+    """True = the folder from Settings is on another computer. Whoever may change Settings could send this PC's Windows login anywhere."""
+    return _typed(extra)[:2].replace("/", "\\") == "\\\\"
+
+
 def folders(root=None, extra=""):
-    """Every folder with recordings: Steam's default one, the ones it was moved to, and `extra` (Settings)."""
+    """Every folder with recordings: Steam's default one, the ones it was moved to, and `extra` (Settings), never a network one."""
     root = root or steam_root()
     found = []
     if root:
         found += sorted(root.glob("userdata/*/gamerecordings"))
         for f in sorted(root.glob("userdata/*/config/localconfig.vdf")):
             found += map(Path, _values(_text(f), "BackgroundRecordPath"))
-    found.append(Path(extra.strip().strip('"')))
+    if not network(extra):
+        found.append(Path(_typed(extra)))
     once = {}
     for p in found:
         if p.is_absolute() and os.path.isdir(p):
@@ -188,10 +202,10 @@ def listing(folders, names):
                     at = _when(m[2])
                 except (OSError, ValueError, ZeroDivisionError, ET.ParseError):
                     continue
-                if a["seconds"] >= SHORTEST:
-                    rid = f"{own.name}.{folder.name}" if kind == "clip" else folder.name
-                    out.setdefault(rid, {"id": rid, "kind": kind, "appid": m[1], "game": names.get(m[1], ""), "at": at,
-                                         "seconds": a["seconds"], "size": size, "folder": folder})
+                rid = f"{own.name}.{folder.name}" if kind == "clip" else folder.name
+                if a["seconds"] >= SHORTEST and (rid not in out or a["seconds"] > out[rid]["seconds"]):      # there twice: the longer one
+                    out[rid] = {"id": rid, "kind": kind, "appid": m[1], "game": names.get(m[1], ""), "at": at,
+                                "seconds": a["seconds"], "size": size, "folder": folder}
     return sorted(out.values(), key=lambda r: r["at"], reverse=True)
 
 
@@ -291,9 +305,17 @@ def silent(rec):
     return True
 
 
+def clear(dest):
+    """Away with the unfinished files of a join into `dest`. One still in use stays."""
+    for p in Path(dest).parent.glob(f"{glob.escape(Path(dest).stem)}.*part"):
+        with contextlib.suppress(OSError):
+            p.unlink()
+
+
 def join(rec, dest, tick=None):
     """The recording as one .mkv, nothing encoded again. {"start": seconds between the recording's beginning and its first
-    piece still there}. `dest` only appears when it is whole; until then it grows as <dest>.part. tick(0-1) = how far it is."""
+    piece still there}. `dest` only appears when it is whole; until then it grows as <dest>.part,
+    with its sound in <dest>.0.part and so on: a join that was killed leaves them to `clear`. tick(0-1) = how far it is."""
     after = 0
     while True:
         try:
@@ -312,8 +334,9 @@ def _join(rec, dest, tick, after):
         raise ValueError("this Steam recording is gone or damaged") from e
     part, whole = _ours(rec, dest.with_suffix(".part")), _ours(rec, dest.with_suffix(".cut.part"))
     numbers = [n for n in a["numbers"] if n > after]
-    with tempfile.TemporaryDirectory() as tmp:
-        heads = [Path(tmp) / f"{k}.mp4" for k in range(len(a["streams"]))]      # the picture's first piece, all of each sound
+    clear(dest)
+    try:
+        heads = [dest.with_suffix(f".{k}.part") for k in range(len(a["streams"]))]      # the picture's first piece, all of each sound
         for k, n in enumerate(numbers):
             try:
                 if not all(os.path.getsize(folder / a["files"][s, n]) for s in a["streams"]):
@@ -370,6 +393,8 @@ def _join(rec, dest, tick, after):
             os.replace(part, dest)
         finally:
             part.unlink(missing_ok=True)
+    finally:
+        clear(dest)
     return {"start": float(first[0]) if first else 0.0}
 
 

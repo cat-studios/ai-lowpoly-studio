@@ -288,6 +288,7 @@ body.modal-open { overflow: hidden; }
   background: var(--panel); border: 1px solid var(--line-strong); border-radius: 16px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, .5); animation: pop .22s var(--ease); }
 .modal.wide { width: min(860px, 100%); }
+.modal:focus { outline: none; }      /* it only holds the focus until Tab moves it on */
 @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
 .modal-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 .modal-head h3 { margin: 0; color: var(--text); font-size: 16px; font-weight: 500; flex: 1; }
@@ -963,4 +964,12 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .gp-card .asset-info { gap: 4px; }
 .gp-card .asset-name { overflow-wrap: anywhere; }
 @media (hover: none) { .gp-word { display: none; } }
+/* marking names: the picture takes every touch, so a finger draws and doesn't scroll */
+.gp-pad { position: relative; margin: 0 auto; overflow: hidden; background: #000; border-radius: 8px; cursor: crosshair; touch-action: none; user-select: none; }
+.gp-pad img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.gp-pad .gp-mark { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 2px solid var(--accent); border-radius: 0; background: rgba(0, 0, 0, .45);
+  touch-action: none; transform: none; }
+.gp-pad .gp-mark:hover { background: rgba(0, 0, 0, .7); }
+.gp-time { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.gp-time input { flex: 1 1 120px; min-width: 0; }
 button.linklike { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent-ink); text-decoration: underline; cursor: pointer; font: inherit; }

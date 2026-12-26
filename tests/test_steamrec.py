@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -120,6 +121,17 @@ class FindTest(FakeSteam):
             self.assertEqual(S.folders(), [])
             self.assertEqual(S.folders(extra=str(self.tmp)), [self.tmp])
 
+    def test_the_folder_from_settings_is_never_on_the_network(self):
+        real = os.path.isdir
+        for bad in (r"\\host\share", "//host/share", r"\/host\share", ' " \\\\host\\share" ', r"\\?\UNC\host\share", r"\\.\x"):
+            with mock.patch.object(S.os.path, "isdir", side_effect=lambda p: real(p)) as asked:
+                self.assertEqual(S.folders(extra=bad), [self.home], bad)
+            self.assertFalse([c for c in asked.call_args_list if "host" in str(c)], bad)      # asking is already a visit
+            self.assertTrue(S.network(bad), bad)
+        for odd in (None, 5, ["x"], {}, ""):
+            self.assertEqual((S.folders(extra=odd), S.network(odd)), ([self.home], False), odd)
+        self.assertFalse(S.network(str(self.tmp)))
+
     def test_game_names(self):
         lib = self.tmp / "Games"
         for where, app, name in ((self.root, "111", 'Some \\"Game\\"'), (lib, "112", "Ünother")):
@@ -189,6 +201,14 @@ class ListTest(FakeSteam):
         self.assertEqual(len(S.listing([self.home, other, self.tmp / "gone"], {})), 1)
         with mock.patch.object(S.os, "listdir", side_effect=PermissionError):
             self.assertEqual(S.listing([self.home], {}), [])
+
+    def test_twice_there_the_longer_one_wins(self):
+        short, other = self.put(), self.tmp / "copy"
+        whole = self.put(home=other)
+        self.drop(short, 1, 2)
+        for folders in ([self.home, other], [other, self.home]):
+            one, = S.listing(folders, {})
+            self.assertEqual((one["folder"], round(one["seconds"])), (whole, 21))
 
     def test_numbers(self):
         self.assertEqual(S._longest_run({1, 2, 5, 6, 7}), [5, 6, 7])
@@ -377,6 +397,30 @@ class JoinTest(FakeSteam):
             S.join(self.rec(a), self.out / "a.mkv", stop)
         self.assertTrue(kids and all(p.poll() is not None for p in kids))
         self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_killed_and_started_again(self):
+        """The studio stops a job by killing it, so nothing is cleaned up then: what is left lies in the copy's own folder."""
+        rec, dest = self.rec(self.put()), self.out / "source.mkv"
+        temp = self.tmp / "temp"
+        temp.mkdir()
+        code = ("import os, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import steamrec\n"
+                "rec = {'kind': 'recording', 'folder': Path(sys.argv[2])}\n"
+                "steamrec.join(rec, sys.argv[3], lambda x: os._exit(9))")
+        r = subprocess.run([sys.executable, "-c", code, str(Path(S.__file__).parent), str(rec["folder"]), str(dest)],
+                           env={**os.environ, "TEMP": str(temp), "TMP": str(temp)}, capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertEqual([p for p in temp.rglob("*") if p.suffix == ".mp4"], [])
+        self.assertIn("source.1.part", [p.name for p in self.out.iterdir()])
+        (self.out / "source.7.part").write_bytes(b"of a recording with more sounds")
+        (self.out / "recording.json").write_bytes(b"{}")
+        for _ in range(50):                                 # its ffmpeg ends by itself a moment later
+            try:
+                (self.out / "source.part").unlink(missing_ok=True)
+                break
+            except PermissionError:
+                time.sleep(0.1)
+        S.join(rec, dest)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["recording.json", "source.mkv"])
 
     def test_a_drive_that_fails_is_no_short_video(self):
         a, real = self.put(), S._open

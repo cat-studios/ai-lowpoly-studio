@@ -94,6 +94,38 @@ class Boxes(unittest.TestCase):
             self.save({"minecraft": bad})
             self.assertEqual(self.ask("Minecraft"), (N.READY["minecraft"], "usual"), bad)
 
+    def test_saved_once_for_every_spelling(self):
+        old, mine = [box(.5, .5, .1, .1)], [box(.1, .1, .2, .2), box(.9, .8, .5, 1)]
+        self.save({"Some Game": old, "some game®": old, "other": old})
+        N.save(" SOME  game ", [{**b, "more": "x"} for b in mine], self.root)
+        saved = json.loads(self.file.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(saved), ["other", "some game"])
+        self.assertEqual((saved["other"], saved["some game"][0]), (old, mine[0]))
+        self.assertEqual({k: round(v, 6) for k, v in saved["some game"][1].items()}, box(.9, .8, .1, .2))      # cut at the edge
+        self.assertEqual(self.ask("Some-Game")[1], "yours")
+        N.save("Some Game", [], self.root)
+        self.assertEqual(self.ask("some game"), ([], "yours"))
+
+    def test_what_cant_be_saved(self):
+        good = box(.1, .1, .2, .2)
+        self.save({"some game": [good]})
+        before = self.file.read_bytes()
+        for bad in (None, "x", {}, [good] * (N.MOST + 1), [None], ["x"], [box(float("nan"), 0, 1, 1)], [box("0", 0, 1, 1)], [box(0, 0, 1.1, 1)],
+                    [box(-.1, 0, 1, 1)], [box(1, 0, 1, 1)], [box(0, 0, 0, 1)], [box(True, 0, 1, 1)], [{"x": 0}]):
+            with self.assertRaises(ValueError, msg=bad):
+                N.save("Some Game", bad, self.root)
+        for name in ("", None, " ® "):
+            with self.assertRaises(ValueError, msg=name):
+                N.save(name, [good], self.root)
+        self.assertEqual(self.file.read_bytes(), before)
+
+    def test_a_damaged_file_is_never_written_over(self):
+        self.file.write_text('{"minecraft": [', encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "damaged"):
+            N.save("Some Game", [], self.root)
+        self.assertEqual(self.file.read_text(encoding="utf-8"), '{"minecraft": [')
+        self.assertEqual(self.ask("Some Game"), (N.USUAL, "usual"))
+
     def test_the_lists_are_usable_and_a_copy(self):
         for each in (N.USUAL, *N.READY.values()):
             N.chain("a", "b", each, 640, 360)
@@ -104,7 +136,7 @@ class Boxes(unittest.TestCase):
         """Middles and ends of the names in a recording of 10 minutes, as shares of the picture."""
         def hidden(x, y):
             return any(b["x"] <= x <= b["x"] + b["w"] and b["y"] <= y <= b["y"] + b["h"] for b in N.READY["call of duty"])
-        for x, y in ((.02, .505), (.26, .62), (.02, .68), (.10, .68),       # kill feed, quick messages
+        for x, y in ((.02, .505), (.26, .62), (.02, .72), (.10, .72),       # kill feed, quick messages
                      (.38, .84), (.555, .83), (.39, .86),                   # killed by, best play
                      (.78, .144), (.965, .15),                              # announcements, whispers
                      (.69, .285), (.795, .32), (.69, .61), (.795, .69),     # who hit you, whom you hit

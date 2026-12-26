@@ -433,7 +433,7 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
     wrap.className = "modal-wrap";
-    wrap.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    wrap.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1">
       <div class="modal-head"><h3>${esc(title)}</h3><button class="modal-x" aria-label="Close" title="Close (Esc)">✕</button></div>
       <div class="modal-body">${body}</div>
       <div class="modal-foot">${["left", "right"].map((side) => `<div class="foot-${side}">${buttons.map((b, i) => ((side === "left") === !!b.left)
@@ -473,7 +473,7 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}
       };
     });
     if (onOpen) onOpen(m, close);
-    setTimeout(() => (m.querySelector("[autofocus]") || m.querySelector(".modal-body input:not([type=range]):not([type=color]), .modal-body textarea") || m.querySelector(".primary"))?.focus(), 40);
+    setTimeout(() => (m.querySelector("[autofocus]") || m.querySelector(".modal-body input:not([type=range]):not([type=color]), .modal-body textarea") || m.querySelector(".primary") || m).focus(), 40);
   });
 }
 const uiConfirm = (message, { title = "Are you sure?", ok = "OK", danger = false } = {}) =>
