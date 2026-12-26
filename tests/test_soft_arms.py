@@ -25,7 +25,7 @@ class Vec(tuple):
 
 
 def lifted(**extra):
-    want = {"clamp", "smooth", "lerp", "default_pose", "SPRINGS", "ARM_CHANNELS", "ARM_BLEND_S", "Smoother", "TRIP_LAND", "note_landings"}
+    want = {"clamp", "smooth", "lerp", "default_pose", "SPRINGS", "ARM_CHANNELS", "ARM_BLEND_S", "HAND_UP", "HOLD_ARM", "Smoother", "TRIP_LAND", "note_landings"}
     def names(node):
         if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
             return {node.name}
@@ -128,6 +128,20 @@ class SoftArms(unittest.TestCase):
                 sm.apply(p, {"f0": 1, "n": 60})
                 want.append(p["armR"])
         self.assertEqual(run([(1, a, 0, False) for a in clap]), want)
+
+    def test_a_held_thing_never_comes_down_past_her_face(self):
+        def elbow(was, holding):
+            """Her elbow on the first frames after a cut from a pose with it bent `was`."""
+            sm, out = NS["Smoother"](), []
+            for k in range(26):
+                p = NS["default_pose"]()
+                p.update(loc=Vec((0, 0, 0)), talking=False, elbowR=was if k < 20 else 0.45, holding=holding and k >= 20)
+                sm.apply(p, {"f0": 1 if k < 20 else 21, "n": 60, "anim": "idle"})
+                out.append(p["elbowR"])
+            return out[20:]
+        self.assertLess(max(elbow(2.3, True)), 0.5)                   # hand on her chin, then a box in it: there at the cut
+        self.assertGreater(elbow(2.3, False)[0], 2.0)                 # nothing in her hand: it fades as before
+        self.assertEqual(elbow(0.2, True), elbow(0.2, False))         # her hand was low: as before
 
     def test_a_new_place_starts_in_the_pose(self):
         v = run([(1, 0.0, 0, False)] * 20 + [(21, -1.2, 1.5, False)] * 5)

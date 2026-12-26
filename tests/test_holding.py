@@ -1,9 +1,11 @@
 """Props she holds (autodirect.held_things).  python -m unittest discover tests"""
+import ast
 import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
 import autodirect as A  # noqa: E402
 
 
@@ -25,6 +27,15 @@ class Holding(unittest.TestCase):
         self.assertFalse(direct("I like to read a book.")["cast"])
         r = direct("[+mom enter] Mom: Look at my cup!")
         self.assertNotIn("cup", r["cast"])
+
+    def test_a_big_box_sits_lower_in_her_hand(self):
+        tree, ns = ast.parse((ROOT / "pipeline" / "blender_cast.py").read_text(encoding="utf-8")), {}
+        body = [n for n in tree.body if getattr(n, "name", "") == "hold_sink" or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]).strip("(").startswith("HOLD_")]
+        exec(compile(ast.Module(body, []), "blender_cast", "exec"), ns)
+        for tall, half in ((0.11, 0.06), (0.15, 0.04), (0.3, 0.05), (0.05, 0.15)):          # a cup, a phone, a bottle, a pizza box
+            self.assertEqual(ns["hold_sink"](tall, half), 0.0)
+        self.assertAlmostEqual(0.28 - ns["hold_sink"](0.28, 0.1), 0.15)                     # what's left above her palm
+        self.assertAlmostEqual(0.3 - ns["hold_sink"](0.3, 0.21), 0.07)                      # a wide card reaches under her chin
 
 
 if __name__ == "__main__":

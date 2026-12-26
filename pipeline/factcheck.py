@@ -7,7 +7,8 @@ script - the result is build/<name>/facts.json:
   {"status": "done" | "skipped" | "error", "checked": time, "error": "...",
    "claims": [{"shot": 3, "line": "...", "claim": "...", "verdict": "supported" | "contradicted" | "unknown",
                "source": "https://en.wikipedia.org/wiki/..." (the page it was judged by, "" for pasted text),
-               "from": "yours" (the video's source) | "wikipedia", "note": "..."}]}
+               "from": "yours" (the video's source) | "wikipedia", "note": "...",
+               "unsure": true (only when an "unknown" isn't a clear one: half right, or it couldn't be looked up)}]}
 
 review.py reports contradicted claims (warn) and unchecked ones (info) in the check after the render. A fact check
 that can't run (Ollama off, Wikipedia unreachable) never stops a render: status "skipped" or "error".
@@ -44,6 +45,71 @@ def _said(line):
     return " " + " ".join(re.findall(r"\w+", re.sub(r"\[[^\]]*\]", " ", line).lower())) + " "
 
 
+def _line_of(claim, first):
+    """The number of the line that says the claim's line word for word, else of the one that shares the most words, or None."""
+    want = _keywords(claim["line"])
+    best = next((i for i, ln in enumerate(first) if _said(claim["line"]).strip() and _said(claim["line"]) in _said(ln)), None)
+    if best is None:
+        score = 0
+        for i, ln in enumerate(first):
+            s = len(want & _keywords(ln))
+            if s > score:
+                best, score = i, s
+        if best is None or score < max(1, len(want) // 2):
+            return None
+    return best
+
+
+def _asks(body):
+    """Only questions: they state nothing."""
+    return all(re.search(r"\?[!?]*[\"'\u201d)]*$", s) for s in re.split(r"(?<=[.!?\u2026])\s+", body.strip()))
+
+
+GUESS = ("You change ONE spoken line of a short, funny video. It states something nobody could confirm. Write it again so that it is openly "
+         "the speaker's own guess: start that part with \"I bet\", \"maybe\" or \"my guess is\". Say nothing else than the line says, add no new "
+         "thing, name, number or reason, keep its other words, its joke and its voice, about as short as it was. "
+         'Reply JSON {"line": "<the new spoken words only>"}.')
+
+
+def guess_lines(script, res, ollama, model, ep, log=print):
+    """A script written from a source, for videos made without you: a fact neither the source nor Wikipedia has ("unknown") is told as her
+    own guess. Everything else, and a line whose new words don't pass, stays as it is. Returns (script, how many lines changed)."""
+    import grounded
+    src, title = given(ep), str(ep.get("title") or "")
+    lines, changed, seen = str(script or "").split("\n"), 0, set()
+    for c in (res or {}).get("claims") or [] if src else ():
+        # (no page looked at = nothing found out: only a real "unknown" counts)
+        if c.get("verdict") != "unknown" or c.get("unsure") or not c.get("line"):
+            continue
+        at = _line_of(c, lines)
+        if at is None or at in seen:
+            continue
+        seen.add(at)
+        head, body = grounded._split(lines[at])
+        if _asks(body) or GUESSING.search(body) or grounded.KEYWORD.search(body):
+            continue
+        try:
+            if len(src["text"]) > TEXT_LIMIT and _judge(ollama | {"model": model}, JUDGE_YOURS, "THE TEXT:\n" + grounded._quoted(src["text"])
+                                                        + f"\nFACT: {c['claim']}")[0] != "unknown":
+                continue                               # (the check read only the part about it)
+            new = grounded.rewrite(ollama["url"], model, GUESS, f"LINE: {body}\nWHAT NOBODY CAN CONFIRM: {c['claim']}", body, title, head)
+        except Exception as exc:
+            log(f"  (a line stays as it is, it couldn't be made a guess: {exc.__class__.__name__})")
+            if isinstance(exc, OSError):              # nobody answers: the next line would wait as long
+                break
+            continue
+        # (the claim is the same fact with its subject named: its words, and its yes or no, are fine too)
+        said = (body, str(c.get("claim") or ""))
+        added = _keywords(new) - _keywords(" ".join(said)) - OWN_GUESS
+        if not new or added or bool(NO.search(new)) not in {bool(NO.search(s)) for s in said} or not GUESSING.search(new) or len(new.split()) > len(body.split()) + 5:
+            log(f"  not backed by the source, stays as it is: '{body}'")
+            continue
+        log(f"  not backed by the source, now her own guess: '{body}' -> '{new}'")
+        lines[at] = head + new
+        changed += 1
+    return "\n".join(lines), changed
+
+
 def fix_lines(script, res, ollama, model, log=print, ep=None):
     """A script with every line the check found CONTRADICTED rewritten once from what Wikipedia or the source of `ep` says
     (with a source: only with the numbers and studies in it, or the numbers Wikipedia corrected it with, else once more
@@ -57,19 +123,9 @@ def fix_lines(script, res, ollama, model, log=print, ep=None):
     lines = str(script or "").split("\n")
     first, changed = list(lines), 0
     for c in wrong:
-        want = _keywords(c["line"])
-        # the line that says it word for word, else the one that shares the most words
-        best = next((i for i, ln in enumerate(first) if _said(c["line"]).strip() and _said(c["line"]) in _said(ln)), None)
-        if best is None:
-            score = 0
-            for i, ln in enumerate(first):
-                s = len(want & _keywords(ln))
-                if s > score:
-                    best, score = i, s
-            if best is None or score < max(1, len(want) // 2):
-                continue
-        if all(re.search(r"\?[!?]*[\"'\u201d)]*$", s) for s in re.split(r"(?<=[.!?\u2026])\s+", grounded._split(lines[best])[1].strip())):
-            continue                                   # a question states nothing
+        best = _line_of(c, first)
+        if best is None or _asks(grounded._split(lines[best])[1]):
+            continue
         if not lines[best].strip():                    # an earlier claim's line, and that one went
             continue
         head, body = grounded._split(lines[best])
@@ -269,7 +325,7 @@ def _words(text):
 def _checked(o, rule, claim, prompt, myth, whole):
     """(verdict, note) of a claim the line states, or calls a myth (turned round, when those are the words it was said in:
     "Bats can see" may be her own answer). "contradicted" only when the bare claim is too, the judge is often wrong about a
-    long one; a claim that is right only in part is "unknown". prompt(fact, text) asks about one text, None = the part about the
+    long one; a claim that is right only in part is "half". prompt(fact, text) asks about one text, None = the part about the
     fact; when all of it (`whole`) doesn't contradict the claim too it is "unsure": a right line was changed for a sentence that
     wasn't in the part."""
     def ask(fact, text=None):
@@ -282,7 +338,7 @@ def _checked(o, rule, claim, prompt, myth, whole):
         return got
     again = ask(BARE.sub(r"\1", claim))
     if again[0] != "contradicted":
-        return ("unknown", got[1]) if again[0] == "supported" else again
+        return ("half", got[1]) if again[0] == "supported" else again
     if len(whole) > TEXT_LIMIT and prompt(claim, whole) != prompt(claim, None):          # (it was short, or read whole already)
         all_of_it = ask(claim, whole)
         if all_of_it[0] != "contradicted":
@@ -292,6 +348,7 @@ def _checked(o, rule, claim, prompt, myth, whole):
 
 # openly her own guess. Not "I bet you didn't know ..."
 GUESSING = re.compile(r"\b(?:I(?:'ll| would)? bet(?! you\b)|my (?:bet|guess)|I(?:'d)? guess|I[\u2019']m guessing|I wonder|maybe|perhaps)\b", re.I)
+OWN_GUESS = {"guess", "maybe", "perha"}                 # its words, as _keywords cuts them
 
 
 def _guessed(claim, n, lines):
@@ -363,27 +420,30 @@ def check_episode(ep, build, log=print):
                 continue        # given with the question and with its answer
             if n in shot_of and _guessed(claim, n, lines):
                 continue        # "I bet tiny hamsters run it": nothing to correct
-            whose, verdict, src = "yours", "unknown", ""
+            whose, verdict, src, unsure = "yours", "unknown", "", False
             try:
                 if yours:
                     src = str(yours.get("url") or "")
                     # the fact last: in front of the text it was judged wrong more often
                     verdict, note = _checked(o, JUDGE_YOURS, claim, lambda fact, text: "THE TEXT:\n" + grounded._quoted(
                         text or grounded.pick(yours["text"], fact)) + f"\nFACT: {fact}", myth, yours["text"])
-                if verdict == "unknown":                         # nothing about it there
+                unsure = verdict in ("half", "unsure")
+                if verdict in ("unknown", "half"):               # nothing about it there
                     whose = "wikipedia"
                     src, page = article(str(c.get("search") or claim)[:120], claim, whole=True)
                     part = relevant(page, claim)
                     verdict, note = _checked(o, JUDGE, claim, lambda fact, text: f"FACT: {fact}\n\nARTICLE ({src}):\n{text or part}", myth,
                                              page if len(page) <= source.MAX_TEXT else relevant(page, claim, source.MAX_TEXT)) if page \
                         else ("unknown", "no Wikipedia article found for it")
-                verdict = "unknown" if verdict == "unsure" else verdict
+                unsure = unsure or verdict in ("half", "unsure")
+                verdict = "unknown" if verdict in ("half", "unsure") else verdict
             except Exception as exc:
+                unsure = True
                 src = src if whose == "yours" else ""
                 verdict, note = "unknown", f"couldn't check it ({exc.__class__.__name__})"
             res["claims"].append({"shot": n if n in shot_of else 0, "line": shot_of.get(n, ""),
                                   "claim": f"It's a myth: {claim}" if myth else claim,
-                                  "verdict": verdict, "source": src or "", "from": whose, "note": note})
+                                  "verdict": verdict, "source": src or "", "from": whose, "note": note, **({"unsure": True} if unsure else {})})
         res["status"] = "done"
         res["checked"] = time.time()
         bad = sum(1 for c in res["claims"] if c["verdict"] == "contradicted")

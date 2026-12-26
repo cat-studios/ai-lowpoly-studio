@@ -23,6 +23,9 @@ GUESS = ("Nobody in this video knows the answer, and nobody finds it out. It is 
          "what made her wonder, what she tries at home to find out, how that goes wrong, bigger each time, and where it leaves her. What "
          "she says about the title's subject is always her own guess and sounds like one (I bet, maybe, my guess is), the stranger the "
          "better. Never an explanation, a verdict or a true answer, never the name of a real person, place or thing that has to do with it.")
+# ... a page of yours that doesn't answer the title (story_editor.answer)
+UNANSWERED = ("The text doesn't say the answer to the title, so nobody in this video knows it: whatever she says as an answer is her own "
+              "guess and sounds like one (I bet, maybe, my guess is), never a fact or a verdict. The rest only as the text has it.")
 # ... on a method list (method.py): no page needed, every claim is checked against Wikipedia before it renders (factcheck)
 LIST_NO_SOURCE = ("No page was found: use only well-known facts most people could check, with no numbers, dates or "
                   "studies.")

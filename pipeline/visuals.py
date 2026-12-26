@@ -845,6 +845,37 @@ def _only_looks(missing, subject, seen):
         and _said(" ".join(order - MINOR), seen)
 
 
+ADDED = {"with", "in", "on", "at", "near", "beside", "by", "against"}        # what follows these is added to the thing
+# ... unless it is what happens to the thing ("a cat asleep", "a house on fire", "a cup in pieces")
+STATE = {"asleep", "awake", "open", "opened", "shut", "closed", "broken", "empty", "full", "dead", "alive", "wet", "lit", "fire", "flames",
+         "pieces", "half", "ruins", "torn", "bent", "cut", "stuck", "upside", "no", "flat", "blank", "hole", "holes", "crack", "cracks",
+         "frozen", "burnt", "rotten"}
+
+
+def _only_details(subject, shows, seen, line):
+    """Was the ordered thing itself drawn, and only something added to it or around it is missing ("a chair with a high back, in a
+    library", seen: a wooden chair)? shows = its short name from the first look. Never when the sentence says what's missing: that
+    part was ordered for it (choose), but "the library chair" is still about the chair. The model calls all of these "different"."""
+    shows = re.sub(r"(?i)^.*?\b(?:drawing|picture|image|illustration) of\b", "", shows)
+    main, words = _things(subject)[:1], _parts(subject)
+    if not main or main[0] in catalog.PERSON_WORDS or main[0] not in words or not _said(main[0], (_things(shows) or [""])[0]) or not _said(main[0], seen):
+        return False
+    at, missing, added = words.index(main[0]), False, False
+    for n, w in enumerate(words):
+        added = n > at and (w in ADDED or added and (w not in JOINS or w == "and"))
+        if w in ADDED or w == "and" and added or w in FILLER or _said(w, seen):
+            continue
+        looks = n < at and w in PW.DESCRIBING | PW.MATERIALS | {"silicon", "ceramic"}
+        if not (added or looks) or w in STATE or w in SMALL or len(w) > 4 and w.endswith(("ing", "ed")) and w not in PW.DESCRIBING:
+            return False
+        if _said(w, line) and not (w in MINOR if looks else re.search(rf"(?i)\b{w} {main[0]}", line)):
+            return False
+        if looks and w in PW.COLOURS and PW.COLOURS & set(_parts(seen)):         # a blue ball for a red one
+            return False
+        missing = True
+    return missing
+
+
 WHOSE = """Someone orders a drawing. Does the order name a real person (dead or alive), a company or its product, or a character from a
 film, game, comic or show? Ordinary things, animals, jobs, places, planets, gods, fairy-tale figures, Santa Claus and kinds of people
 (a pirate, a roman emperor) are none of those, even when a company is called the same (an apple, a jaguar, a shell). Reply with JSON
@@ -933,7 +964,7 @@ def _check(pic, subject, line, ollama):
                 verdict = str(same.get("verdict")).strip().lower()
                 if verdict not in ("same", "different"):
                     raise ValueError("half an answer")
-                if verdict != "same" and not _only_looks(same.get("missing"), subject, name):
+                if verdict != "same" and not _only_looks(same.get("missing"), subject, name) and not _only_details(subject, shows, name, line):
                     return problem, shows
             if whose(subject) != "none":
                 return NAMED, shows

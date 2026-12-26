@@ -3385,7 +3385,7 @@ FLOOR_WORDS = re.compile(r"\b(floor|ground|grass|lawn|rug|carpet|sand|beach|blan
                          r"cushion|beanbag|bean bag)\b", re.I)
 BUILTIN_FURNITURE = {"park": {"bench"}, "cafe": set()}
 NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", "bird", "hamster", "toy", "mini",
-            "high", "baby", "bunk", "car", "side"}      # the same list as blender_build.NOT_SEAT
+            "high", "baby", "bunk", "car", "side", "lab", "judge", "greenhouse"}      # the same list as blender_build.NOT_SEAT
 COUCH_SET = "r_living_room"                 # a ready place with a couch, for couch dates set where there's none
 
 

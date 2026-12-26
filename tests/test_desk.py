@@ -70,6 +70,19 @@ class Backed(unittest.TestCase):
         self.assertEqual(desk.backed("We have found 5,600 of them.", ""), [])             # no source, no card
         self.assertEqual(desk.backed("[closeup] We have found 5,600 of them.", text), [5600])
 
+    def test_a_number_in_a_name_or_a_date_counts_nothing(self):
+        text = ("The Orbit 8 Pro Max Gen 7 has 8 cores. It came out on June 5. In 1969 it began, and in June 1969 it flew. Only 12 people "
+                "came. A Model 3 costs 500 dollars. In winter 40 people left. Some 40 Americans stayed. The jPhone 17 has 7 fans.")
+        for line, want in (("The Orbit 8 Pro Max Gen 7 is out!", []), ("The 8 Pro is hot.", []), ("Gen 7 has 8 cores.", [8]),
+                           ("The Gen 7 has 7 fans.", [7]), ("jPhone 17 is out.", []), ("It was June 5.", []), ("In June 1969 it flew.", [1969]),
+                           ("In 1969 it began.", [1969]), ("Wow! Only 12 people came.", [12]), ("It's 12 people!", [12]),
+                           ("Model 3 costs 500 dollars.", [500]), ("In Paris 40 people left.", [40]), ("40 Americans stayed.", [40])):
+            self.assertEqual(desk.backed(line, text), want, line)
+        shot = {"line": "The Gen 7 has 7 fans, the Orbit 8 Pro 8 cores.", "fact": {"values": ["7"]}}
+        self.assertEqual(desk.card_of({"source": {"text": text}}, shot)[0]["values"], ["7", "8"])
+        shot["line"] = "The Orbit 8 Pro has 7 fans and 8 cores."                   # the fans first, not the name's 8
+        self.assertEqual(desk.card_of({"source": {"text": text}}, shot)[0]["values"], ["7", "8"])
+
     def test_cards_counts_lines(self):
         self.assertEqual(desk.cards(PLANET_SCRIPT.splitlines(), PLANETS["text"], "Exoplanets"), 3)
         self.assertEqual(desk.cards(PLANET_SCRIPT.splitlines(), "", "Exoplanets"), 0)
@@ -286,6 +299,12 @@ class Plan(unittest.TestCase):
         script[2] = "Number 2: " + script[2]
         _, shots, _ = plan(GOOD, script="\n".join(script))
         self.assertEqual((shots[2].get("visual") or {}).get("value"), 4.2)
+
+    def test_a_name_in_a_number_line(self):
+        src = {"title": "Orbit 8", "text": "The new Orbit 8 Pro has 7 fans and 8 cores. The Orbit 8 Pro sold eight times."}
+        _, shots, _ = plan({}, "The Orbit 8 Pro has 7 fans and 8 cores.\nThe Orbit 8 Pro sold eight times.", ["number", "number"], src=src)
+        self.assertEqual(shots[0]["fact"]["values"], ["7", "8"])
+        self.assertEqual(shots[1]["visual"]["word"], "eight")
 
     def test_gossip_leans_every_other_line_but_not_everywhere(self):
         _, shots, _ = plan(GOOD)

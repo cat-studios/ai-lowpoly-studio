@@ -251,6 +251,7 @@ class YourSource(unittest.TestCase):
         res = self.check({**EP, "source": PAGE}, [HEARTS, OSError("x")])
         c = res["claims"][0]
         self.assertEqual((c["verdict"], c["source"], c["from"], c["note"]), ("unknown", PAGE["url"], "yours", "couldn't check it (OSError)"))
+        self.assertTrue(c["unsure"])                                                     # (guess_lines leaves its line alone)
         with mock.patch.object(Path, "write_text", mock.Mock(side_effect=PermissionError("x"))):      # (can't be saved)
             self.assertEqual(self.check(EP, [{"claims": []}])["status"], "error")
         self.check({**EP, "source": {**PAGE, "url": "\ud83d"}}, [HEARTS, {"verdict": "supported"}])
@@ -265,6 +266,29 @@ class YourSource(unittest.TestCase):
         with mock.patch.object(factcheck.llm, "chat_json", self.chat):
             return factcheck.fix_lines(script, res, {"url": "x"}, "m", lambda *a: None,
                                        ep or {"title": "Octopus facts", "source": PAGE})[0].split("\n")
+
+    def test_what_no_page_has_becomes_her_guess(self):
+        line, page = "Octopuses taste with their knees.", {"title": "Octopus facts", "source": PAGE}
+        script = f"Hook line!\n[closeup] {line}\nBye!"
+
+        def told(new, script=script, ep=page, **more):
+            chat = mock.Mock(side_effect=[{"line": new}] if isinstance(new, str) else new)
+            res = {"claims": [{"verdict": "unknown", "line": line, "claim": line, "note": "", "from": "wikipedia", **more}]}
+            with mock.patch.object(factcheck.llm, "chat_json", chat):
+                return factcheck.guess_lines(script, res, {"url": "x"}, "m", ep, lambda *a: None)[0].split("\n")[1]
+        self.assertEqual(told("I bet octopuses taste with their knees."), "[closeup] I bet octopuses taste with their knees.")
+        was = f"[closeup] {line}"
+        for bad in ("Octopuses taste with their knees!", "I bet octopuses taste with their elbows.", "I bet octopuses taste with their 8 knees.",
+                    "I bet octopuses never taste with their knees.", "", OSError("off"), [ValueError("x")]):
+            self.assertEqual(told([bad] if isinstance(bad, OSError) else bad), was, bad)
+        self.assertEqual(told("I bet an octopus tastes with its knees.", script=script.replace(line, "So, no tongue, just... knees."),
+                              line="So, no tongue, just... knees.", claim="An octopus tastes with its knees."),
+                         "[closeup] I bet an octopus tastes with its knees.")           # its subject named
+        self.assertEqual(told([], verdict="supported"), was)
+        self.assertEqual(told([], unsure=True), was)                                     # nobody could look, or half right
+        self.assertEqual(told([], ep={"title": "x"}), was)                               # no source: as before
+        asks = f"Hook line!\n{line[:-1]}?\nBye!"
+        self.assertEqual(told([], script=asks), asks.split("\n")[1])
 
     GONE = ["Hook line!", "It swims.", "It hides.", "It naps.", "Bye!"]
 

@@ -130,6 +130,10 @@ LIVE = []       # demo things beside her: (position, radius, first frame, last f
 PERSON_R = 0.45  # a main character's own room on the floor (a thing comes no closer than this + its radius)
 HOLD_MIN = 0.12          # a held thing's biggest side at least (a coin is still seen)...
 HOLD_MAX = 0.3           # ...and at most - her hand is ~0.18 m (picked from storyboards 2026-12-07: 0.25 / 0.3 / 0.4 / 0.5)
+HOLD_TALL, HOLD_SLIM = 0.18, 0.07  # a held thing taller than this and wider than twice that reached her mouth and eyes, so...
+HOLD_UP = (0.15, 0.07)   # ...it stands only this far above her palm (the second: wider than twice HOLD_WIDE, it's under her chin)
+HOLD_WIDE = 0.12
+HOLD_AHEAD = 0.06        # ...and its back this far in front of her palm: her fingers came through it
 PET_HELD = 0.8           # her cat in her arms: a little smaller than on the floor (it filled half a waist shot)
 HOLD_MAX_WRITING = 0.42  # paper / a sign / a magnifier's lens: big enough to read
 
@@ -1313,9 +1317,11 @@ def animate_thing(who, info, side):
             blender_physics.add(root, f, hold, B.FPS, (size,) * 3, shadow, B.write_shadow,
                                 launch_at=f + max(blender_physics.LAUNCH, round(0.62 * n)) if verb == "tip_over" else None)   # past ~55°: a box falls over (at 30° it rocked back up)
     if holds:
+        pet = (d or {}).get("pet")
         attach_to_hand(root, shadow, holds, [f for f, e in evs if e.get("do") != "hold"],
-                       1.0 if strings else size * (PET_HELD if (d or {}).get("pet") else 1.0),
-                       sink=0.55 * height * size if (d or {}).get("pet") else 0.0)
+                       1.0 if strings else size * (PET_HELD if pet else 1.0),
+                       sink=0.55 * height * size if pet else 0.0 if strings or info.get("magnifier") else hold_sink(height * size, r),
+                       ahead=None if pet else back_of(root) * size + HOLD_AHEAD, yaws=seen_yaw)
     play_clips(root, who, plan, seen_at)
     if any(B.speaker_of(sh) == who and sh.get("line") for sh in B.SHOTS):
         # a person played by an imported model (it moves as a whole) who has lines: the camera frames them when
@@ -1526,7 +1532,18 @@ def explain_moves(who, root, d, size, plan):
           + (f", opens at frame {t_open}" if t_open else "") + f", shown in {len(shown)} shots")
 
 
-def attach_to_hand(root, shadow, starts, others, size=1.0, sink=0.0):
+def hold_sink(tall, half):
+    """How far below her palm a held thing (its height, half its width) starts, so it stays under her mouth: 0 = it stands on it."""
+    return tall - HOLD_UP[half > HOLD_WIDE] if tall > HOLD_TALL and half > HOLD_SLIM else 0.0
+
+
+def back_of(root):
+    """How far a thing reaches behind its own middle (at scale 1)."""
+    inv = root.matrix_world.inverted()
+    return max([(inv @ o.matrix_world @ Vector(c)).y for o in root.children_recursive if o.type == "MESH" for c in o.bound_box] + [0.0])
+
+
+def attach_to_hand(root, shadow, starts, others, size=1.0, sink=0.0, ahead=None, yaws=None):
     """From each "hold" until the cast member's next event, it follows her right hand (strings stay upright), at
     its held size (it was keyed to scale 1 here - the held-size rule never showed: a 1.2 m "school building model"
     in her hand, production 2026-12-07)."""
@@ -1557,8 +1574,10 @@ def attach_to_hand(root, shadow, starts, others, size=1.0, sink=0.0):
             root.scale = (max(size, 1e-4),) * 3
             root.keyframe_insert("scale", frame=fr)
             if sink:
-                root.location = (0.0, -0.06, -sink)
-                root.rotation_euler = (0.0, 0.0, 0.0)
+                if ahead is None:           # her cat
+                    root.location, root.rotation_euler = (0.0, -0.06, -sink), (0.0, 0.0, 0.0)
+                else:                       # in front of her hand, whichever way it faces
+                    root.location, root.rotation_euler = B.turn_z((0.0, -ahead, -sink), yaws[fr]), (0.0, 0.0, yaws[fr])
                 root.keyframe_insert("location", frame=fr)
                 root.keyframe_insert("rotation_euler", frame=fr)
             shadow.hide_render = True

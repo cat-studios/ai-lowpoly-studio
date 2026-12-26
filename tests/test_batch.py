@@ -117,6 +117,11 @@ class Sources(unittest.TestCase):
                 batch.main(f)
         return next((b for p, b in calls if p.startswith("/api/episodes/")), None), calls, said
 
+    def test_a_line_no_page_backs_is_directed_again_as_a_guess(self):
+        with mock.patch.object(batch.FC, "guess_lines", lambda script, *a: ("I bet " + script, 1)):
+            ep, calls, _ = self.make()
+        self.assertEqual((ep["script"], sum(p == "/api/autodirect" for p, _ in calls)), ("I bet Octopuses have many hearts.", 2))
+
     def test_an_ideas_own_page(self):
         for src in batch.IDEA_PAGES:
             ep, calls, _ = self.make({"source": src}, page={**PAGE, "cut": True})       # (only what a source is gets saved)

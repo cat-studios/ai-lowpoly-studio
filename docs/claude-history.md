@@ -5257,3 +5257,17 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Learning for idle / weekly videos: the first version drew lengths at random without proof, also for videos started on the Ideas page. Now the planned length gives way only for a proven reason, and the writer sees up to 2 best scripts once 4 of that kind fit (none today: many top scorers by views are incoherent old scripts or feature tests).
 - A line copied from such an example is dropped, but never the first or last and only with 4+ counted words: on 975 pairs of unrelated scripts the plain 60 % rule cost 47 opening lines.
 - Seconds = pace x (7 + 3.5 a line), from 322 auto-made videos; pace 1.25 for long-line kinds, 0.85 with a co-star; about 75 % land in the wanted length when the line count is right.
+
+## Eight fixes after the ten topics, and hidden guests (2026-12-26)
+- Three method videos were rendered again with ComfyUI open: only 1 of 3 drawings was used. The check refused "a low-poly wooden chair" for "a wooden chair with a high back, in a library" (3 of 3 tries on the text model).
+  `visuals._only_details` decides in code: 10 of 10 right drawings pass (was 1), 15 of 15 wrong ones refused. Colours, states ("asleep", "flat", "no tail") and what the line says stay strict. Old refusals stay for their own sentence.
+- 4 of 10 videos had no picture: `visuals.choose` found one, `method.apply` dropped it from a "her" line without a word. The line becomes "thing" now; feeling lines keep her face; what is dropped is logged.
+- Underground trains were written from Steam locomotive: `_covers` cut words to 5 letters ("under") and one word was enough. Now every distinctive word, whole; the idea's topic is a candidate and in the question (over 6 words = never looked up).
+- `story_editor.answer` runs before the script: "" = the page doesn't answer (a found page is dropped, `GUESS`), None = nobody knows. The first version threw away good pages ("Scientists believe ..." failed the study check). Still weak: 7 of 8 unanswerable titles got an off-topic answer.
+- Unbacked claims become her guess in auto-made videos: 12 of 12 changed, 18 of 18 others untouched; a joke can get lost.
+- Desk: "8 / 7" came from "8 Elite Extreme Gen 7": numbers in names and dates give no card (`desk._unnamed`). Left: a name that only starts sentences in the source ("Windows 11").
+- Title places: "the library chair" plays in the library (`_ON`). Lab, judge's and potting benches are no seats.
+- Held things over 0.18 m tall and 0.14 m wide sit lower, in front of her hand (`hold_sink`); after a hand-at-face pose the arm starts in `HOLD_ARM`: the box had covered her face for 8 frames at every cut. Her hand is hidden behind a big box.
+- Side shots: a talking guest is whole, judged where the wall lets the camera stand (`off_walls`), dropped when it would cut the speaker. One person behind another, or a guest filmed from behind: the smallest turn where all are seen (`turned_apart`), 0.75 m apart, 0.5 m
+  with three. Left: an orbit round three close people; silent imported guests; she looks past the lens in turned shots (`LENS_LOOK` aims at the old camera); turned shots are nearly straight-on but count as "side".
+- Not seen in a real full render: all of it but the held box (dev renders without a voice) and the check of the drawings.

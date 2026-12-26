@@ -387,6 +387,7 @@ TITLE_NAMES = {"airplane", "airport", "castle", "cave", "forest", "hospital", "h
                "spaceship", "tomb", "train"}         # what a place with a longer name is called too
 _THE = (r"\b(?:an?|the|this|that|my|your|our|every) (?:(?:first|last|next|old|oldest|big|biggest|real|empty|abandoned|haunted|"
         r"underground) ){0,2}")
+_ON = r"(?: (?:(?:arm)?chair|bench|table|desk|(?:book)?shelf|bed|door|floor|counter))?"      # what stands in it: "the library chair"
 _ENDS = (r"(?: ?[?!.,:]| ?$| (?:so|at|or|and|is|was)\b)", r" (?:turn|run|work|make|move|disappear|vanish|change|look|feel|smell|stay|"
          r"keep|survive|explode|erupt)(?:e?d|s)?\b")       # (the verbs only after "does a ...")
 SAYING = re.compile(r"\b(?:say|saying|call|called|mean|means|meaning|phrase|idiom|word|at the moon)\b")     # (howl at the moon)
@@ -400,7 +401,7 @@ def ready_for_title(title):
         return None
 
     def named(name):
-        return re.search(rf"{_THE}{name}{_ENDS[0]}|\b(?:do|does|did|can|could|would|will|if) {_THE}{name}{_ENDS[1]}", t)
+        return re.search(rf"{_THE}{name}{_ON}{_ENDS[0]}|\b(?:do|does|did|can|could|would|will|if) {_THE}{name}{_ENDS[1]}", t)
     called = {n for n in TITLE_NAMES if named(n)}
     fits = {}
     for k, v in catalog.all_sets().items():

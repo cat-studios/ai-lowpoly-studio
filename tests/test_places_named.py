@@ -87,6 +87,14 @@ class OfTheTitle(unittest.TestCase):
             with mock.patch.object(DP, "recent_sets", return_value=[]):
                 self.assertIn(DP.ready_for_title(title), want, title)
 
+    def test_what_stands_in_the_place(self):
+        with mock.patch.object(DP, "recent_sets", return_value=[]):
+            for title, want in (("What's hidden under the library chair?", "r_library"), ("Who sleeps in the hospital bed?", "r_hospital"),
+                                ("What is behind the attic door?", "r_attic"), ("What lives on the forest floor?", "r_forest_clearing"),
+                                ("What is a coffee table?", None), ("What is under the garden chair?", None), ("What is a flower bed?", None),
+                                ("What is a pool table?", None), ("What is a kitchen floor plan?", None)):
+                self.assertEqual(DP.ready_for_title(title), want, title)
+
     def test_the_least_used_of_two(self):
         with mock.patch.object(DP, "recent_sets", return_value=["r_train"]):
             self.assertEqual(DP.ready_for_title("Why did this train disappear?"), "r_train_platform")

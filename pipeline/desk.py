@@ -12,6 +12,33 @@ def _said(line):
     return method._said(line)
 
 
+MONTH = re.compile(r"(?:Jan|Febr)uary|March|April|May|June|July|August|(?:Septem|Octo|Novem|Decem)ber")
+
+
+def _unnamed(said, text, title=""):
+    """The line without the numbers that belong to a name ("Gen 7", "Orbit 8 Pro") or a date ("June 5"): they count nothing."""
+    source = f"{title}. {text}"
+    known = _caps(source)
+    for n, a, b in reversed(visuals._numbers(said.lower())):
+        before, number, after = said[:a], re.escape(said[a:b]), said[b:]
+        w = re.search(r"(?<![\w'\u2019])(\w*[A-Z]\w*)[ -]$", before)                      # (not "Tokyo's 40 towers")
+        first = w and re.search(r"(?:^|[.!?:])[\s\"'(\u201c]*$", before[:w.start()])
+        name = False
+        if w and MONTH.fullmatch(w[1]):
+            name = 1 <= n <= 31
+        elif w and w[1].lower() not in STARTERS and (
+                w[1] in known[1] if w[1].isupper() else not first or w[1] in known[0] or re.search(r"\w[A-Z]", w[1])):
+            unit = re.match(r"\s*(?:%|[a-z]+)", after)                    # "in Paris 40 people": the source counts 40 people too
+            counted = unit and re.search(rf"\b{number}{re.escape(unit[0])}(?!\w)", source)
+            name = not counted or re.search(rf"\b{re.escape(w[1])}[ -]{number}\b", source)
+        run = re.match(r" [A-Z]\w*(?: [A-Z]\w*)*( \d+\b)?", after)
+        if run and n < 1000:                          # "this 8 Pro Gen 7", or "8 Pro" where the source has "Orbit 8 Pro"
+            name = name or run[1] or any(x in known[0] for x in re.findall(rf"(\w+) {number}{re.escape(run[0])}\b", source))
+        if name:
+            said = f"{before}it{after}"
+    return said
+
+
 def backed(line, text, title=""):
     """The numbers a script line says that are in the source, in the order said ([] = none, or the line has a number or a
     study the source doesn't back: then nothing of it goes on a card)."""
@@ -22,6 +49,7 @@ def backed(line, text, title=""):
     if not method._figure(said) or grounded.problems([said], text, title):
         return []
     have = grounded._numbers(text) | grounded._numbers(re.sub(r"(?<=\d) (?=\d{3}\b)", "", text))
+    said = _unnamed(said, text, title)
     stated = grounded._stated(said)
     out = []
     for n, _, _ in visuals._numbers(grounded._plain(said)):
@@ -191,14 +219,15 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
             continue
         said = _said(s.get("line"))
         if last_card:
-            word = next(said[a:b].split()[-1] for n_, a, b in visuals._numbers(said.lower()) if abs(n_) == nums[0])
+            counts = _unnamed(said, text, title)
+            word = next(counts[a:b].split()[-1] for n_, a, b in visuals._numbers(counts.lower()) if abs(n_) == nums[0])
             v = visuals.clean({"kind": "number", "word": word, "value": nums[0],    # (the word as said: "seventy")
                                "count": True, "where": "surface", "unit": _unit(s, said, nums[0])}, act.ENTRY_RX.sub("", said))   # (never "Number 2")
             if v:
                 s["visual"] = v
             last_card = False
             continue
-        s["fact"] = {"values": _values(said, nums), "unit": _unit(s, said, nums[0]),
+        s["fact"] = {"values": _values(_unnamed(said, text, title), nums), "unit": _unit(s, said, nums[0]),
                      "means": _copied(means.get(n), said, text, title, (1, MEANS_WORDS)) if english else "",
                      "source": where}
         s.pop("visual", None)
@@ -316,7 +345,7 @@ def card_of(ep, shot):
     line = shot.get("line_src") or shot.get("line") or ""          # (a translated video: the English it was planned on)
     nums = backed(line, text, title)
     said = _said(line)
-    values = _values(said, nums) if nums else []
+    values = _values(_unnamed(said, text, title), nums) if nums else []
     if not values:
         return None, "its number isn't said in the line or isn't in the source"
     english = (ep.get("language") or "en") == "en"

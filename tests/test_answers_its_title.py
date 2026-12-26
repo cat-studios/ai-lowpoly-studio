@@ -104,9 +104,30 @@ class Answered(unittest.TestCase):
         for bad in ({"quote": "It is named after a queen.", "answer": "A queen."}, {"quote": "", "answer": "A baker."},
                     {"quote": TRUE["quote"], "answer": "In 1850 she paid for it."}, {"quote": TRUE["quote"], "answer": ""}, {}, []):
             with mock.patch.object(SE.llm, "chat_json", return_value=bad):
-                self.assertEqual(SE.answer("u", "m", "Why the name?", PAGE["text"], log=lambda *a: None), "", bad)
+                self.assertFalse(SE.answer("u", "m", "Why the name?", PAGE["text"], log=lambda *a: None), bad)
+        said = {"quote": TRUE["quote"], "answer": "Scientists believe a baker paid for it."}      # the page has it: it stays the source
+        with mock.patch.object(SE.llm, "chat_json", return_value=said):
+            self.assertIsNone(SE.answer("u", "m", "Why the name?", PAGE["text"], log=lambda *a: None))
+        self.assertEqual(write(found=said, source_idea=True)[1]["source"], PAGE)
+        there = "They have two big round holes on top of their heads through which air is taken in and let out."
+        for quote, fine in ((there.replace("They", "Whales"), True), ("Whales have gills on their sides through which water is taken in and let out.", False)):
+            with mock.patch.object(SE.llm, "chat_json", return_value={"quote": quote, "answer": "Through holes on their heads."}):
+                self.assertEqual(bool(SE.answer("u", "m", "How do whales breathe?", there, log=lambda *a: None)), fine)
         _, report, sent = write(found={"quote": "", "answer": ""})
         self.assertNotIn("weak", report)                       # nothing to hold it against: as it was
+
+    def test_a_page_without_the_answer_is_not_told_as_fact(self):
+        none = {"quote": "", "answer": ""}
+        _, report, sent = write(found=none)                                              # your page: its facts, her guess
+        said = "".join(map("".join, sent))
+        self.assertEqual((report["source"], grounded.UNANSWERED in said, "gets a true answer inside" in said), (PAGE, True, False))
+        self.assertIn("who paid for it", said)
+        self.assertNotIn("(for a real question: the true answer)", said)
+        _, report, sent = write(found=none, source_idea=True)                            # the idea's own: as if there was none
+        writer = "".join(u for s, u in sent if s != SE.ANSWER)
+        self.assertEqual((report["source"], grounded.GUESS in writer, "who paid for it" in writer), (None, True, False))
+        with mock.patch.object(SE, "answer", return_value=None):                         # nobody could be asked: as before
+            self.assertNotIn(grounded.UNANSWERED, "".join(map("".join, write()[2])))
 
     def test_stories_mysteries_lists_what_ifs_and_made_up_kinds_are_never_asked(self):
         asked = lambda **kw: any(s == SE.ANSWER for s, _ in write(**kw)[2])          # noqa: E731
@@ -158,6 +179,37 @@ class RightPage(unittest.TestCase):
                 self.assertFalse(W._covers("Paint.", "https://en.wikipedia.org/wiki/Paint", "otter fur", "Why is otter fur so sticky?"))
         self.assertTrue(W._covers("Paint.", "u", "", "Why?"))                          # the model didn't say: as before
         self.assertTrue(W._covers("Paint.", "u", "a badger", "Why is otter fur so sticky?"))      # nor from the title
+
+    def test_every_word_of_the_subject_as_a_whole_word(self):
+        with mock.patch.object(W, "_article_text", return_value=(None, "")):
+            title, thing = "What did the first underground trains look like?", "the first underground trains"
+            self.assertFalse(W._covers("A steam engine pulls trains. It is under pressure, under load, under a roof.", "u", thing, title))
+            self.assertTrue(W._covers("The Metro was an underground railway. Its trains ran on steam.", "u", thing, title))
+            self.assertTrue(W._covers("Euro banknotes: each note has a bridge.", "u", "fifty euro note", "What's on the fifty euro note?"))
+            self.assertFalse(W._covers("Euro coins are round.", "u", "fifty euro note", "What's on the fifty euro note?"))
+
+    def test_the_ideas_own_topic_is_a_page_to_choose_from(self):
+        asked = []
+
+        def chat(u, m, system, user, *a, **k):
+            if "know Wikipedia" in system:
+                return {"articles": ["Paint"]}
+            asked.append(user)
+            return {"number": 2 if "2. Otter" in user else 0, "thing": "otter"}
+        pages = lambda names: [{"title": n, "extract": self.PAGES[n]} for n in names if n in self.PAGES]      # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(W, "RESEARCH_DIR", Path(tmp)), mock.patch.object(W.llm, "chat_json", chat), \
+                mock.patch.object(W, "_article_text", lambda n: (f"https://en.wikipedia.org/wiki/{n}", self.PAGES[n])), \
+                mock.patch.object(factcheck, "_wiki", lambda p, tries=3: {"query": {"pages": pages(p["titles"].split("|"))}}), \
+                mock.patch.object(factcheck, "article", return_value=(None, "")):
+            look = lambda **kw: W.research("Why do otters swim?", lambda *a: None, "u", "m", **kw)[0]      # noqa: E731
+            self.assertIsNone(look())
+            self.assertNotIn("The idea behind", asked[-1])
+            self.assertTrue(look(topic="Otter").endswith("/Otter"))                      # (and what was found without it isn't reused)
+            self.assertIn("The idea behind the video: Otter\n", asked[-1])
+            looked = []
+            with mock.patch.object(factcheck, "_wiki", lambda p, tries=3: looked.append(p["titles"]) or {"query": {"pages": []}}):
+                look(topic="My neighbour told me his otter can swim")
+            self.assertFalse([t for t in looked if "neighbour" in t])      # what someone typed isn't sent
 
     def test_one_or_many_is_the_same_subject(self):
         with mock.patch.object(W, "_article_text", return_value=(None, "")):

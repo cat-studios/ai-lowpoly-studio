@@ -536,6 +536,7 @@ def finish(res, st, title, ollama, log=print, character=None):
     """After directing: the jobs on the shots, pictures for numbers, comparisons and things (the first time), the
     staging's views; at the desk her mood, the fact cards and the ticker (desk.plan; character = her profile: the label)."""
     import act                                       # part 7: one prop beside her that moves on her words
+    import grounded
     shots = res["shots"]
     jobs = mine_jobs(shots, per_shot(shots, st), st.get("mine"))
     if st.get("case") == "mystery":                  # part 6: quiet and dark (before apply: the twist keeps the night)
@@ -554,6 +555,8 @@ def finish(res, st, title, ollama, log=print, character=None):
                 jobs[k] = "thing"
             for k, v in visuals.choose(shots, title, ollama, log, auto=True).items():
                 shots[k]["visual"] = v
+                if jobs[k] == "her" and not shots[k].get("job_mine") and not grounded.KEYWORD.search(str(shots[k].get("line") or "")):
+                    jobs[k] = "thing"                # (the AI only guessed "her"; apply drops a picture on any other job)
     except Exception as exc:                         # better nothing than a crash: no pictures
         log(f"  [method] no pictures ({exc.__class__.__name__})")
     for s in shots:                                  # (a scale is chosen from the bars it took the place of: act.put_on)
@@ -561,6 +564,7 @@ def finish(res, st, title, ollama, log=print, character=None):
             s.setdefault("visual", dict(st["act_pics"][_norm(s.get("line"))]))
     asked = {k for k, s in enumerate(shots) if s.get("_set_cam")}
     pics = {k: s["visual"] for k, s in enumerate(shots) if s.get("visual")}
+    had = [(k + 1, jobs[k], shots[k]) for k in pics]
     apply(shots, jobs, st["staging"], title, res.get("cast"), log)
     drift(shots, st["staging"], bool(st["kwargs"].get("calm")))
     if void(shots, jobs, st["shape"], st["staging"]):
@@ -598,6 +602,9 @@ def finish(res, st, title, ollama, log=print, character=None):
         log(f"  [method] a Case File: {st['case']}")
     elif st.get("case_off"):
         res["case_file"] = None                      # (the episode keeps "case_file": null)
+    for n, job, s in had:
+        if not (s.get("visual") or s.get("fact") or s.get("act")):
+            log(f"  [method] line {n}: its picture is left out, " + ("the Void or the ending has the screen" if job in PICTURE_JOBS else f"it is {JOB_TEXT[job]}"))
 
 
 def dark(shots, set_id):

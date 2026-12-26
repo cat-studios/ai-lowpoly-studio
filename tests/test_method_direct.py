@@ -1,7 +1,9 @@
 """The method, sub-part B: method videos are staged, filmed by their staging's cameras, and the camera drifts
 (pipeline/method.py, web/make_web.py direct_script). Old kinds direct exactly as before.
 python -m unittest discover tests"""
+import contextlib
 import hashlib
+import io
 import json
 import sys
 import unittest
@@ -143,6 +145,20 @@ class Directed(unittest.TestCase):
         number = {"2": {"kind": "number", "word": "16", "value": 16, "unit": "hours"}}
         res = direct("Hello there.\nMy cat sleeps 16 hours.\nSo lazy.", ("her", "her"), number)
         self.assertEqual([(s.get("visual") or {}).get("kind") for s in res["shots"]], [None, "number", None])
+
+    def test_a_picture_picked_for_a_line_of_hers_stays(self):
+        ball = {"kind": "icon", "word": "ball", "subject": "a red ball"}
+        picks = {"2": ball, "3": {**ball, "word": "hat", "subject": "a red hat"}}
+        script = "Hello you.\nThe ball is red.\nI miss that hat.\nGood night."
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            res, _ = run(script, staging="stage", ai=fake_ai(jobs=("her", "her", "feeling", "her"), picks=picks))
+        self.assertEqual([(s["job"], bool(s.get("visual"))) for s in res["shots"]],
+                         [("her", False), ("thing", True), ("feeling", False), ("her", False)])
+        self.assertIn("line 3: its picture is left out, it is a feeling", said.getvalue())
+        mine = {"script": script, "set": "auto", "title": "x", "template": "method", "cast": {}, "mine": {"The ball is red.": "her"}}
+        with mock.patch("llm.chat_json", fake_ai(jobs=("thing",) * 4, picks=picks)), mock.patch.object(method, "last_staging", return_value=""):
+            shot = make_web.direct_script(mine, "reuse", True)[0]["shots"][1]
+        self.assertEqual((shot["job"], shot.get("visual")), ("her", None))              # (a job you set by hand)
 
     def test_directed_again_no_new_pictures(self):
         res, _ = run(staging="stage")

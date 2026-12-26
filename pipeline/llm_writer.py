@@ -3,6 +3,7 @@ old one-draft polish, translations, titles, series titles and social captions.""
 import json
 import re
 import unicodedata
+from collections import Counter
 from pathlib import Path
 import urllib.error
 import urllib.parse
@@ -44,11 +45,12 @@ def _article_text(name):
     return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(pg["title"].replace(" ", "_")), pg["extract"]
 
 
-def research(title, log=print, url=None, model=None, used=None, brief=False):
+def research(title, log=print, url=None, model=None, used=None, brief=False, topic=""):
     """(url, text): true background facts for the title from Wikipedia (an intro + the paragraphs about the title's
     words, up to 3,500 characters), cached per title in build/research/. (None, "") offline or when nothing fits.
     used: a dict that gets the whole article as a source, {"url", "title", "text"} (what a script is checked against).
     brief: the 1,500 characters made-up kinds have always had, word for word.
+    topic: the idea's own ("London Underground"): one more article to choose from.
     The model names the article that explains the real subject ("Sun", "Plant nutrition", "Deja vu") - a search on
     the title's words found films and biogas plants; a film / album / company page is never used."""
     import hashlib
@@ -57,8 +59,10 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
     if not words:
         return None, ""
-    # v4: the whole article (2026-12-17), v6: the model picks from a list, v7: it names the title's subject (made-up kinds keep the old rule)
-    key = hashlib.sha1((("v4 " if brief else "v7 ") + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]
+    # v4: the whole article (2026-12-17), v6: the model picks from a list, v8: a page has to cover the title's own words (made-up kinds keep the old rule)
+    topic = " ".join(str(topic or "").split())
+    topic = "" if brief or len(topic.split()) > 6 else topic      # (a sentence someone typed is no article and stays here)
+    key = hashlib.sha1((("v4 " if brief else "v8 ") + " ".join(words) + (f" | {topic}" if topic else "")).lower().encode("utf-8")).hexdigest()[:14]
     cache = RESEARCH_DIR / f"{key}.json"
 
     def answer(src):
@@ -87,13 +91,14 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
                     names = list(dict.fromkeys(p.strip() for x in names for p in reversed(x.split("#")) if p.strip()))
             except Exception:
                 names, sure = [], False
+        names = list(dict.fromkeys(names + [topic] * bool(topic)))
         url_, text, most = None, "", 1500
         # made-up kinds: its name is in the title, or its intro shares two words: "Airport Mystery - A surreal encounter with
         # a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
         listed, out, thing = names, set(), ""
         while True:
             if not brief:
-                names, said, what = _best_article(url, model, title, listed, out)
+                names, said, what = _best_article(url, model, title, listed, out, topic)
                 sure, thing = sure and said, what or thing
             for name in names:
                 u, t = _article_text(name)
@@ -133,9 +138,10 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     return answer(src)
 
 
-def _best_article(url, model, title, names, out=()):
+def _best_article(url, model, title, names, out=(), topic=""):
     """([the one of these Wikipedia articles the title is about] or [], did the model say which, the title's subject in the
-    model's words or ""). out: the ones that turned out not to cover it. The model gets all their first sentences in one
+    model's words or ""). out: the ones that turned out not to cover it. topic: the idea's (without it the first underground
+    trains still got Steam locomotive, with London Underground in the list, 2026-12-26). The model gets all their first sentences in one
     question: asked about one article at a time it took Steam locomotive for the first underground train. Measured with
     gemma3:12b, 2026-12-17: 61 of 72 lists right instead of 41; on 20 ordinary titles 17, as before."""
     import factcheck
@@ -158,7 +164,7 @@ def _best_article(url, model, title, names, out=()):
                             "the title asks about - the thing itself, not a wider idea behind it, nor a thing the title only compares "
                             "with or mentions on the way? 0 when none is. Reply with JSON only: {\"asks\": \"<what the title really "
                             "asks about, a few words>\", \"number\": 2, \"thing\": \"<the one thing or being it asks that about, in the title's own words>\"}",
-                            f"Title: {title}\nArticles:\n" + "\n".join(
+                            f"Title: {title}\n" + (f"The idea behind the video: {topic}\n" if topic else "") + "Articles:\n" + "\n".join(
                                 f"{i}. {n}: " + (re.match(r".{40,260}?[.!?](?=\s|$)", t) or re.match(r".{0,260}", t))[0]
                                 for i, (n, t) in enumerate(found.items(), 1)), 0.1, max_tokens=120)
         thing, got = got.get("thing"), got.get("number")
@@ -174,18 +180,25 @@ def _best_article(url, model, title, names, out=()):
             or pick is None and len(_stems4(title) & _stems4(found[n][:300])) >= 2][:1], pick is not None, thing         # no answer: the old rule
 
 
+# words of a title that no page has to have: numbers and what only asks ("the fifty euro note", "the real reason")
+NO_SUBJECT = set("""one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty seventy eighty ninety
+hundred thousand million billion first second third last next new old oldest best worst biggest smallest longest fastest most real true actual secret surprising strange weird
+look looks looked work works worked reason reasons thing things kind kinds type types way ways name names named called call origin history story
+meaning mean means fact facts difference people""".split())
+
+
 def _covers(text, page, thing, title):
-    """Does the page (its text and address) cover the title's subject? In its first paragraph, three times or more, or as another
-    name of it. The one Wikipedia page of a video about bird droppings was Ammonia, with birds twice in 57,000 characters
+    """Does the page (its text and address) cover the title's subject? Every word of it in the first paragraph or three times or
+    more, or the page is another name of it. The one Wikipedia page of a video about bird droppings was Ammonia, with birds twice
+    in 57,000 characters, and one about underground trains got Steam locomotive: trains everywhere, "underground" found in "under"
     (2026-12-25). thing: the subject as the model took it out of the title; none of it there = can't tell, so yes."""
-    def ones(s):                                   # birds ~ bird
-        return [propwords.singular(w) for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in Q_STOP]
-    asked = {w[:4] for w in ones(title)}
-    words = {w[:5] for w in ones(str(thing)) if w[:4] in asked}
-    first, whole = ones(text.split("\n", 1)[0]), ones(text)
-    has = lambda t, w: t.startswith(w) if len(w) > 4 else t == w      # noqa: E731  (cat isn't in "category")
-    return not words or any(any(has(t, w) for t in first) or sum(has(t, w) for t in whole) >= 3 for w in words) \
-        or _article_text(thing)[0] == page
+    from visuals import _forms                     # whole words, one or many: birds ~ bird, mice ~ mouse
+    ones = lambda s: re.findall(r"[a-z]{3,}", s.lower())      # noqa: E731
+    asked = set().union(*map(_forms, ones(title)))
+    words = [_forms(w) for w in dict.fromkeys(ones(str(thing))) if w not in Q_STOP | NO_SUBJECT and _forms(w) & asked]
+    first, whole = Counter(ones(text.split("\n", 1)[0])), Counter(ones(text))
+    said = lambda have, w: sum(n for t, n in have.items() if _forms(t) & w)      # noqa: E731
+    return all(said(first, w) or said(whole, w) >= 3 for w in words) or _article_text(thing)[0] == page
 
 
 def _a_subject(name, title, first):
@@ -890,26 +903,25 @@ def best_draft(url, model, title, drafts, lines, log=print):
 
 
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind="", shape="", own=()):
+                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind="", shape="", own=(), answer=""):
     """Story mode's script: the story planned round one problem and one object (story_editor.plan), a few drafts, the
     best one read by the script editor (rewritten when it doesn't hold together), then the cleanup every script gets.
     tools: the kind's own bracket words (Party chaos: big-text facts, a search bar, things flung across the room) -
     allowed on top of the story's. report (a dict): gets "weak" + "why" when the editor still isn't happy.
     check: the source's whole text, for grounded.fix (None = not checked).
     example_kind: whose example scripts it is shown (a method video: its shape), else the kind's.
-    shape: a method video's, "" for the old kinds. own: your best scripts, shown before the starters (examples.best)."""
+    shape: a method video's, "" for the old kinds. own: your best scripts, shown before the starters (examples.best).
+    answer: what the source says to the title's question (story_editor.answer)."""
     import grounded
     import method
     import story_editor as SE
     import templates
     chain = bool(templates.wants_game(kind)) if kind else True       # a Top 5's entries don't follow from each other
-    answer = SE.answer(url, model, title, facts, log) if chain and isinstance(facts, grounded.Picked) and kind not in templates.MADE_UP \
-        and SE.OPEN_END not in extra and SE.QUESTION.match(title) else ""
     spine = SE.plan(url, model, title, extra, facts, with_object=kind in SE.ONE_OBJECT, log=log, answer=answer) if chain else None
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
         f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
-    if grounded.GUESS in extra:
+    if grounded.GUESS in extra or grounded.UNANSWERED in extra:
         rules = rules.replace("A real question in the title gets a true answer inside the story. ", "")
     if shape:                              # a method video: its staging picks the straight-on views
         rules = rules.replace(STORY_WORDS, METHOD_WORDS)
@@ -1058,12 +1070,21 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             source = None
     import factcheck
     import grounded
-    facts, check, src = "", None, dict(source or {})        # check: what the finished lines are held against
+    import story_editor as SE
+    import templates
+    facts, check, src, answer = "", None, dict(source or {}), ""        # check: what the finished lines are held against
     if not src and (story or steps):
         if facts_first:
-            research(title, log, url, model, src)
+            research(title, log, url, model, src, topic=str(idea or "").split(" - ")[0])
         elif names_someone(title):         # a made-up kind knows who it is about, nothing in it has to be true
             facts = research(title, log, url, model, brief=True)[1]
+    if src and story and kind not in templates.MADE_UP and (not kind or templates.wants_game(kind)) and SE.OPEN_END not in extra \
+            and SE.QUESTION.match(title):
+        answer = SE.answer(url, model, title, grounded.Picked(src["text"]), log)
+        if answer == "" and facts_first and (source_idea or not source):
+            src = {}                       # not a page you gave: as if none was found
+        elif answer == "":
+            extra = f"{grounded.UNANSWERED} {extra}".strip()
     if src:
         facts = check = grounded.Picked(src["text"])
     elif facts_first and (story or steps):
@@ -1093,7 +1114,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
                                     tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
-                                    example_kind=shape_examples, shape=shape, own=own), shape, alone, claim)
+                                    example_kind=shape_examples, shape=shape, own=own, answer=answer or ""), shape, alone, claim)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     bare = ("walk_off",) if shape == "fakeout" else ()
     plan = None

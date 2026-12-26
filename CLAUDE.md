@@ -6,7 +6,7 @@ user's guide, the `EGM.md` files = what each module promises, this file = the
 developer map: what is true **today**, by topic.
 
 **How to keep this file**
-- It is loaded into every session and sub agent: keep it **under 50,000 characters**.
+- Loaded into every session and sub agent: **under 50,000 characters**.
 - New work = change the topic's bullets here (a few lines, replace what's no longer true) and write the long story as a dated
   section at the end of `docs/claude-history.md`. Keep README.md up to date too.
 - `docs/claude-history.md` = all dated notes: the why, the numbers, what was dropped. Not loaded by itself: search it
@@ -69,10 +69,10 @@ developer map: what is true **today**, by topic.
   logs only in the job panel and the 🔎 Logs page. Emoji become line icons. Dark only.
 - Auto-make is a plain on / off switch, no daily limit, pauses on low disk or no AI (`llm.writer_up`).
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
-- Commands as PowerShell. Use sub agents, a second one checks.
+- PowerShell commands. Sub agents, a second one checks.
 
-Reference videos (the style target): fast cuts, short captions, title card, eye close-ups.
-The last big plan, `docs/superpowers/specs/2026-12-15-one-method-design.md`, is built; its plans: `docs/superpowers/done/`.
+Reference videos (the style target): fast cuts, short captions, title card, eye close-ups. Designs: `docs/superpowers/specs/`
+(one-method = built; **gameplay-tab = approved, next**: games may be shown only in recordings the user uploads).
 
 ## Run it
 
@@ -196,8 +196,9 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - **Facts**: a script is written from a **source**: the user's link / pasted text (`source.read`), an idea's
   page (`batch.IDEA_PAGES`) or the Wikipedia article `research` finds (`_best_article`; `about_title` for made-up kinds). It wins over
   idea and angle, not the title. The writer reads it all, judge and fixer 3,500 characters (`grounded.pick`). Code checks it
-  (`grounded.problems` / `fix`): each number and study must be in it or the title, else the line is rewritten once / dropped. No page:
-  a fact kind gets `GUESS`. A `MADE_UP` kind takes **only a source the user gave**.
+  (`grounded.problems` / `fix`): each number and study must be in it or the title, else the line is rewritten once / dropped. No page,
+  or a found one that doesn't answer the title: `GUESS`; the user's own page: `UNANSWERED`. `_covers`: every distinctive title word, whole; the idea's topic is a
+  candidate. Auto-made: an unbacked claim becomes her guess (`factcheck.guess_lines`). A `MADE_UP` kind takes **only a source the user gave**.
 - `source._clean` turns `[ ]` into `( )`: **a source never brings square brackets into a script**. `source.read` opens only public
   http(s) (checked on the socket). `factcheck` (source first, then Wikipedia; `facts.check` = off) rewrites or drops lines the whole
   page contradicts too. `script_key` without a source stays the old key: **never change it** (the facts DM refuses old videos).
@@ -235,7 +236,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   beat; every `ANGLE_EVERY` 3 lines another angle. Script brackets win, except over a template camera and over falls.
 - `CAMS` offsets are world space (right for her); anyone else's camera is turned by their facing. `_clear_view` / `_wall_clear`
   swing or pull in round props (`OBST`), trees, people, map and room walls.
-  Two-shots turn so everyone is seen; a seated shot never goes behind the seat.
+  A `side` shot where one hides another turns to a front view of all (`turned_apart`). Two-shots turn so everyone is seen; a seated shot never goes behind the seat.
 - Modesty limits: `SEAT_CAM_Z`, `JUMP_CAM_Z`, knees together (`SIT_KNEES_IN`), `worm` kept far. `HEADROOM` shifts close shots.
 - Close cameras (`CLOSE_CAMS`) never film a walk; gestures that need width stay medium (`ROOMY`); hand gestures have one camera they
   read in (`FRAMED`); a held thing needs waist or wider (`frame_holds`).
@@ -253,12 +254,11 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   `EXTRAS` allow (`hud_always` overrides). Switched-off ones are kept out of scripts (`off_overlays`).
 - **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): picked in the editor or by the method; no switch, no bracket.
   At most 8, only words and numbers she says (`clean`), an explainer's topic once (`topic`); by hand anything; no known names. Z-Image draws, `_check` looks
-  blind, two tries; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
+  blind, two tries; unchecked = never shown; a missing added detail is fine (`_only_details`); a "her" line with one becomes "thing". From its word to the sentence's end, min 1.2 s, never over a face or
   cutaway, no big word or card beside it; Desk: a cut from her at its word. Board or screen in the set: camera `screen`, she points. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
 - Phone (`phone.py`, lock screens: `hyperphone.py`), desktop (`desktop.py`): made-up apps, no real logos. The watermark moves on call screens.
 - **Case File** (`case_file.py`, method, no Desk): top band 0.03-0.127 H minus rows a face reaches; top overlays from 0.14. A
   claim's signs + comment box on its question line, captions under them (keyword video: only `_nokw`).
-- History: Reel styles; Phone mode; Big sentence text; Pictures on cue; Part 6 Case File.
 
 ## Cast and actors
 - Main characters = `assets/characters` (co-stars get their own track, `TRACKS`); extra people = actors (`generic` / `rigged` VRoid /
@@ -270,9 +270,9 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - Regulars (`writer_note`): auto-made videos get one only when the topic fits (`autopick.GUEST_TOPICS`).
 - Placement (`blender_cast`): `spot` / `demo_spot` beside her, free of people (`PERSON_R`, `room_for`), props and others, never behind
   someone; big things not behind her; walks go round people (`detour`); arrivals before their line (`first_word`).
-- Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing), demo things 0.42-0.9 m (a real animal
+- Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing; big ones sit lower, off her face: `hold_sink`), demo things 0.42-0.9 m (a real animal
   about life-size, 0.3-0.9: `propgen.real_animal`), others real size.
-- Seats are measured per prop (`seat_top`, `seat_edge`, `seat_place`); one facing away swivels. Her cat: `pet.py`. Her room: `home.py`.
+- Seats are measured per prop (`seat_top`, `seat_edge`, `seat_place`; `NOT_SEAT`, two copies: lab benches); one facing away swivels. Her cat: `pet.py`. Her room: `home.py`.
 
 ## Props and models
 - **Stock props**: 1,018 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
@@ -296,7 +296,6 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   Flyers have their own record `flying_<kind>`, beside the standing one (`flying_copy`: only when both are made models).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one becomes
   a whole Made 3D model or nothing. A model beside her must really be it (`propgen._really`); exact stock names skip the junk check, a lone unknown word (cog) is asked of the AI (`is_real`).
-- History: 1,000 stock props; Model categories by hand; Explainer objects.
 
 ## Sets and lights
 - **Ready places**: 116 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
@@ -316,7 +315,6 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   seat or mark - and no shadow; hidden per shot when in the way. A new indoor ready place needs a `KIND` entry. Code that looks for set
   things by object name must skip `around_*` (only dark windows and physics want them).
 - Room front + right walls are one-sided (`dollhouse_walls`); ceiling lamps only on `LAMP_CAMS`. Weather never indoors.
-- History: Room, places and camera polish; Set styles; Look check for sets; Rooms furnished all the way round.
 
 ## Animation and physics
 - Built-ins live in `blender_build` (`a_*`, `ANIMS`) and `animlib` (data: named `ARM` / `HEAD` / `BODY` poses), words in
@@ -425,17 +423,17 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Prefer temp scripts over long `python -c`.
 - Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
   JSON list must never be read as empty.
-- Many probes (`imported._probe`, `gif`, `make_set`) raise `SystemExit`: `except Exception` doesn't catch it, use `except (SystemExit, Exception)`.
+- Many probes raise `SystemExit`: use `except (SystemExit, Exception)`.
 - Application Control can block DLLs in voice-venv: report it, never work around it.
 - Jobs start with `NO_WINDOW` and `stdin=DEVNULL`; a server without a console makes every child open a window.
-- HTTP headers are Latin-1: file names are sent with `encodeURIComponent`. A hidden browser pane pauses timers.
+- HTTP headers are Latin-1: file names go through `encodeURIComponent`.
 - A MutationObserver must only write when something changes (or the page freezes). `.empty` is a global CSS class.
 
 **ffmpeg**
 - `blend` multiply on `gbrp` (YUV turns green); `bandpass` needs `width_type=h`; escape commas in expressions.
 - Never a bare `apad`: `apad=whole_dur=<length>`, on **every** audio input (amix ended with its first input). ffmpeg gets `-nostdin`.
 - `loudnorm` outputs 192 kHz: resample. Compare stream lengths with ffprobe to spot broken videos.
-- Never two ffmpeg on one output; a `timeout` may leave ffmpeg running (check `tasklist`).
+- Never two ffmpeg on one output.
 - ASS has no vertical gradient (clipped copies instead); libass wants the legacy font name (`fonts.py`).
 
 **Blender**
@@ -448,7 +446,7 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 - Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up and she vanished.
-- Physics proxies need their origin in the middle of the shape. Parts drawn "invisible" may be alpha 0 (`fix_invisible`).
+- Physics proxies need their origin in the middle of the shape.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.
 
 **Framing / layout**
@@ -460,7 +458,7 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 **AI models**
 - Models invent names, return objects for strings, glue words together and leave out JSON keys asked last:
   validate, check types, ask for the important key first. Small vision models: ask blind and simple yes / no, decide in code.
-- Told the target, a vision model agrees with it; asked for a list of problems, it finds some everywhere.
+- Told the target, a vision model agrees; asked for problems, it finds some everywhere.
 - A check render must show only the thing (`cutaway` on the shot): it once judged her legs.
 - Z-Image writes fake letters unless told "no text", ignores hex colours (`comfy.colour_word`), and draws what you forbid.
 
@@ -469,6 +467,5 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 - **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next**: those in production, when the user asks. Open from parts 4-6: a claim Case File from a pasted source.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails
   ("token repeat limit").

@@ -73,7 +73,7 @@ def in_library(name):
 
 def answer(url, model, title, facts, log=print):
     """What the source says to the title's question, one sentence, or "" when it says nothing (the sentence the model leans on
-    must be in it). Four of ten videos never answered their title: nobody had looked for the answer, and the editor, who
+    must be in it), None when nobody could be asked or the page has it and only the model's words for it are no use. Four of ten videos never answered their title: nobody had looked for the answer, and the editor, who
     reads the script alone, can't miss what it doesn't know (2026-12-25)."""
     import grounded
     try:
@@ -81,12 +81,22 @@ def answer(url, model, title, facts, log=print):
         said, quote = _text(r.get("answer"), 200), _flat(r.get("quote"))
     except Exception as exc:
         log(f"  [writer] no answer looked up ({exc.__class__.__name__})")
-        return ""
-    if not said or len(quote) < 12 or quote not in _flat(facts) or grounded.problems([said], facts, title):
+        return None
+    if not said or len(quote) < 12 or not _quoted(quote, _flat(facts)):
         log("  [writer] the source doesn't answer the title")
         return ""
+    if grounded.problems([said], facts, title):      # "Scientists believe cats purr to ...": the page of cats was thrown away for it
+        log("  [writer] the answer isn't put as the source has it, left out")
+        return None
     log(f"  [writer] the answer: {said}")
     return said
+
+
+def _quoted(quote, facts):
+    """Is it a sentence of the text, a word changed at most ("Whales have blowholes ..." for "They have ...")?"""
+    ws = quote.split()
+    runs = [" ".join(ws[i:i + 3]) in facts for i in range(len(ws) - 2)]
+    return quote in facts or bool(runs) and sum(runs) >= 0.9 * len(runs)
 
 
 def _flat(text):
@@ -105,7 +115,7 @@ def plan(url, model, title, extra="", facts="", with_object=True, log=print, ans
     user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700) \
         + (f"The true answer: {answer}\n" if answer else "")
     try:
-        rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra else PLAN
+        rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra or grounded.UNANSWERED in extra else PLAN
         rule += f" {OPEN_END}" if OPEN_END in extra else ""
         r = llm.chat_json(url, model, rule, user, 0.6, max_tokens=400)
     except Exception as exc:

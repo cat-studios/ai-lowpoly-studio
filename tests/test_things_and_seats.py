@@ -1,5 +1,7 @@
 """Fewer, better things per video and sitting / lying on real furniture (production review, 2026-12-06).
 python -m unittest discover tests"""
+import ast
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -100,6 +102,15 @@ class Sitting(unittest.TestCase):
         self.assertEqual(shots[2]["action"], "lie_down")                # the line asks for the floor
         self.assertNotIn("on", shots[2])
         self.assertEqual(shots[3]["action"], "idle")                    # nothing to sit on: she stands
+
+    def test_a_work_bench_is_no_seat(self):
+        import stock_props
+        seats = {k for k in stock_props.STOCK if set(run_episode.SIT_FURNITURE) & set(k.split("_")) and not run_episode.NOT_SEAT & set(k.split("_"))}
+        self.assertFalse(seats & {"lab_bench", "judge_bench", "greenhouse_bench"})
+        self.assertLessEqual({"entry_bench", "office_chair", "bar_stool", "armchair", "couch", "hospital_bed"}, seats)
+        self.assertNotIn("bench", run_episode.set_furniture("r_lab"))
+        src = (Path(run_episode.__file__).parent / "blender_build.py").read_text(encoding="utf-8")
+        self.assertEqual(ast.literal_eval(re.search(r"^NOT_SEAT = (\{.*?\})", src, re.M | re.S)[1]), run_episode.NOT_SEAT)
 
     def test_couch_date_without_a_sofa_moves(self):
         shots = [{"line": "hi", "seat": "sofa", "beat_group": 0}, {"line": "tea", "set": "s2", "beat_group": 1}]

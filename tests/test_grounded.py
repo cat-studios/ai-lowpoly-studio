@@ -347,12 +347,13 @@ class Writer(unittest.TestCase):
             self.assertIn("All 100 hours!", out)
 
     def test_wikipedia_counts_as_the_source(self):
-        def research(title, log, url, model, used):
+        def research(title, log, url, model, used, topic=""):
+            self.assertEqual(topic, "Cat sounds")               # (the idea's own page is one to choose from)
             used.update(self.GIVEN)
             return self.GIVEN["url"], "Cats purr at 25 hertz."
         report = {}
         with mock.patch.object(W, "research", research):
-            out, sent = write(True, "quick_facts", report=report, draft=DRAFT + ["At 99 hertz."], answer=lambda s, u: {"line": "98"}
+            out, sent = write(True, "quick_facts", report=report, idea="Cat sounds - they hum", draft=DRAFT + ["At 99 hertz."], answer=lambda s, u: {"line": "98"}
                               if "WHAT IS WRONG" in u else None)
         self.assertNotIn("At 99 hertz.", out)
         self.assertEqual(report["source"]["title"], "Cats")

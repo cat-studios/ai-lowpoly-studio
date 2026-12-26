@@ -1167,6 +1167,7 @@ SPRINGS = {   # channel: (frequency Hz, damping ratio). Lower damping = more ove
     "roll": (1.6, 1.0), "lift": (1.6, 1.0),      # lying down / getting up takes about half a second
 }
 ARM_CHANNELS = [n + s for s in "LR" for n in ("arm", "raise", "rot", "elbow", "wrist")]
+HAND_UP = 1.0                     # an elbow bent or an arm raised (radians) past this: the hand is up by her head
 ARM_BLEND_S = 0.5                 # s an arm takes from one action's pose into the next one's
 
 
@@ -1177,6 +1178,7 @@ class Smoother:
     def __init__(self):
         self.x, self.v = {}, {}
         self.key, self.loc, self.roll, self.aim, self.arms, self.fade = None, None, 0.0, {}, {}, None
+        self.held = False
         self.desk = {}                 # desk_hands' pull, per hand
 
     def ease_arms(self, p, s):
@@ -1195,6 +1197,10 @@ class Smoother:
             elif max(abs(aim[c] - self.aim[c]) for c in aim) > 0.1:
                 span = ARM_BLEND_S if s.get("anim") == "idle" else min(ARM_BLEND_S, s.get("_T", s["n"] / FPS) / 3)
                 self.fade = [0.0, span, self.arms]
+                if p.get("holding") and not self.held and max(self.arms["elbowR"], self.arms["raiseR"]) > HAND_UP:
+                    for c, v in HOLD_ARM.items():       # her hand was up by her face: the thing would come down past it
+                        self.arms[c], self.x[c], self.v[c] = v, v, 0.0
+        self.held = bool(p.get("holding"))
         self.key, self.loc, self.roll, self.aim = key, p["loc"].copy(), p["roll"], aim
         if self.fade:
             self.fade[0] += 1.0 / FPS                      # one frame on already: a 2 fps storyboard shows the new pose
@@ -4788,7 +4794,7 @@ SEAT_FRONT = 0.05                                 # hips this far in front of th
 LAP_UP, LAP_FWD, LAP_TURN, LAP_SIDE = 0.15, 0.2, 0.9, 0.17   # on someone's lap: higher, forward, sideways
 SEATS = {}                                        # shot index -> (centre, yaw, height, half width)
 NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", "bird", "hamster", "toy", "mini",
-            "high", "baby", "bunk", "car", "side"}    # "cat_bed" was her bed in a storyboard (2026-12-06)
+            "high", "baby", "bunk", "car", "side", "lab", "judge", "greenhouse"}    # "cat_bed" was her bed in a storyboard (2026-12-06)
 SEAT_ORDER = [PRIMARY] + [c["id"] for c in CO_STARS]
 SWIVEL = {}                                       # shot index -> (seat prop's root object name, its yaw, its own yaw)
 
@@ -5085,6 +5091,47 @@ def whole_too(pts, near, view, lens, turns=(0.0,)):
             break
         pts = pts + new
     return pts
+
+
+BESIDE = 2.5                      # m: who stands this near the one filmed belongs in their side shot
+COVERS, APART = 0.5, 0.75         # m side by side in the picture: less = one hides the other; what a turned camera must give
+
+
+def side_gap(p, q, mid, off):
+    """How far side by side people at p and q stand in the picture from mid + off (metres, where the nearer one is)."""
+    back = Vector((-off.x, -off.y, 0.0)).normalized()
+    (a, da), (b, db) = [(v.dot(Vector((back.y, -back.x, 0.0))), max(0.1, v.dot(back)))
+                        for v in (x - mid - Vector((off.x, off.y, 0.0)) for x in (p, q))]
+    return abs(a / da - b / db) * min(da, db)
+
+
+def hides(pts, mid, off, least=COVERS):
+    """Does anyone at `pts` stand in front of another one, seen from mid + off?"""
+    return any(side_gap(p, q, mid, off) < least for i, p in enumerate(pts) for q in pts[i + 1:])
+
+
+def turned_apart(pts, off, lens, settle, fits):
+    """(middle, offset) of the camera on `pts` after the smallest turn from which it `fits`, None = no such place.
+    settle(middle, offset) = the offset the room's walls leave."""
+    for da in (sg * k * 0.15 for k in range(1, 20) for sg in (1, -1)):
+        mid, o = frame_all(turn_z(off, da), lens, pts)
+        o = settle(mid, o)
+        if fits(mid, o):
+            return mid, o
+    return None
+
+
+def roomy_side(center, off):
+    """The side camera's offset, from her other side when the wall it stands at is too near and there is more room there."""
+    space = [ROOM_HW - SIDE_PAD - sg * center.x for sg in (1, -1)]
+    here = space[0 if off.x > 0 else 1]
+    return Vector((-off.x, off.y, off.z)) if ROOM_HW and here < 2.5 and max(space) > here else off
+
+
+def off_walls(center, off):
+    """The offset with the camera kept clear of a room's side walls."""
+    lim = max(0.0, ROOM_HW - SIDE_PAD)
+    return Vector((max(-lim, min(lim, center.x + off.x)) - center.x, off.y, off.z)) if ROOM_HW else off
 
 
 def keeps_still(loc_of, f0, f1):
@@ -5618,15 +5665,18 @@ SELFIE_ARM = {"armR": -0.85, "raiseR": 0.35, "rotR": 0.0, "elbowR": 0.05}
 FACE_ANIMS = {"think", "facepalm", "sneeze", "blow_kiss", "loser_l"}   # the right hand at her face: a thing in it hid her
 
 
+HOLD_ARM = {"armR": -0.9, "raiseR": 0.15, "rotR": 0.3, "elbowR": 0.45}
+
+
 def holding_pose(p, t, seg):
     """Something small in her right hand: forearm out in front, palm up (animlib "palm_up_out"), so it's shown. Her
     talk gestures go to the left hand and the holding arm stays still (2026-12-08: a pizza box and a badge rose in
     front of her face with each gesture and on "think")."""
     if seg["shot"] not in HELD or seg["anim"] in RIGHT_ARM_ANIMS - FACE_ANIMS:
         return
-    p["gesture_side"], p["phone_arm"] = "L", True
+    p["gesture_side"], p["phone_arm"], p["holding"] = "L", True, True
     w = smooth(min(1.0, t / 0.3))
-    for ch, v in zip(("armR", "raiseR", "rotR", "elbowR"), (-0.9, 0.15, 0.3, 0.45)):
+    for ch, v in HOLD_ARM.items():
         p[ch] = lerp(p.get(ch, 0.0), v, w)
 print(f"[build] {len(SHOTS)} shots, {len(TRACKS)} character(s), {TOTAL} frames @ {FPS}fps")
 
@@ -6154,10 +6204,14 @@ for si, shot, f0, n in cam_spans():
             off.x = -off.x                             # (from the wrong one the row's first block hid the rest)
         center, off = frame_all(off, lens, whole_too([flat(center), flat(focus)], near, lambda ps: frame_all(off, lens, ps), lens))
         aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
-    elif near and not both and name in ENTER_CAMS and shot.get("move") != "follow" and keeps_still(loc_of, f0, f1):
-        pts = whole_too([flat(center)], near, lambda ps: frame_all(off, lens, ps) if len(ps) > 1 else (ps[0], off), lens,
-                        (0.0, 0.3, -0.3) if shot.get("move") == "orbit" else (0.0,))
-        if len(pts) > 1:
+    elif near and not both and name in (*ENTER_CAMS, "side") and shot.get("move") != "follow" and keeps_still(loc_of, f0, f1):
+        roomy = roomy_side if name == "side" and shot.get("action") != "point" else lambda _, o: o
+        off = roomy(center, off)
+        def seen(ps):                         # (in a room a wall holds the side camera nearer: the guest was cut there only)
+            mid, o = frame_all(off, lens, ps) if len(ps) > 1 else (ps[0], off)
+            return mid, off_walls(mid, roomy(mid, o))
+        pts = whole_too([flat(center)], near, seen, lens, (0.0, 0.3, -0.3) if shot.get("move") == "orbit" else (0.0,))
+        if len(pts) > 1 and not cut_off(pts[0], *seen(pts), lens):       # (a 7 m room is too narrow for two: whoever speaks stays whole)
             center, off = frame_all(off, lens, pts)
             aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
     cut = blender_cast.CUT.get(si) if EP.get("cast") else None
@@ -6182,10 +6236,7 @@ for si, shot, f0, n in cam_spans():
     if name == "side" and ROOM_HW and not cut and not both and shot.get("action") != "point":
         # near the wall the side camera stands at, the walls squeezed it round to her front (0.8 m to the side at the
         # right mark, 2026-12-15): film her from the other side, where there is room (both walls are furnished now)
-        space = [ROOM_HW - SIDE_PAD - sg * center.x for sg in (1, -1)]
-        here = space[0 if off.x > 0 else 1]
-        if here < 2.5 and max(space) > here:
-            off = Vector((-off.x, off.y, off.z))
+        off = roomy_side(center, off)
     if board and shot.get("monitor"):          # the Desk's monitor alone, straight on and level; she talks over it
         import blender_visuals
         wide = board["w"] / MONITOR_FILL
@@ -6240,9 +6291,11 @@ for si, shot, f0, n in cam_spans():
                         if not any(in_frame(q, center, o, lens) for q in starts) and not _behind_seat(o, seat_front)
                         and not any(_view_blocked(center + o, q, f1) for q in pts)), off)
         IN_SHOT[:] = []
+    move_ = shot.get("move", "static")
+    sweep = {"reach": 1.3 if move_ in ("push_in", "pull_out") else 1.0,
+             "spins": (-0.6, 0.0, 0.6) if move_ == "orbit" else (0.0,), "seat_front": seat_front}
     if MAP_BVH is not None and not cut and not board:
         fm = (f0 + f1) // 2
-        move_ = shot.get("move", "static")
         if arrives:
             views = [(center, q, f1) for q in pts]
         elif move_ == "follow":
@@ -6250,18 +6303,46 @@ for si, shot, f0, n in cam_spans():
         else:
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
         before = off.copy()
-        off = _wall_clear(views, off, reach=1.3 if move_ in ("push_in", "pull_out") else 1.0,
-                          spins=(-0.6, 0.0, 0.6) if move_ == "orbit" else (0.0,), seat_front=seat_front)
+        off = _wall_clear(views, off, **sweep)
         if (off - before).length > 0.05:
             print(f"[cam] shot {si + 1} ({name}): a wall in the way - camera "
                   f"{Vector((before.x, before.y, 0)).length:.1f} m -> {Vector((off.x, off.y, 0)).length:.1f} m from her")
     if ROOM_HW and not cut and not board and abs(center.x + off.x) > ROOM_HW - SIDE_PAD:
         # inside a room the camera keeps clear of the side walls: 0.5 m from one it looked along the wall, a flat
         # slab over a third of the frame (every indoor production video, 2026-12-07)
-        lim = max(0.0, ROOM_HW - SIDE_PAD)
-        x = max(-lim, min(lim, center.x + off.x))
-        print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(center.x + off.x - x):.1f} m in")
-        off = Vector((x - center.x, off.y, off.z))
+        was, off = off, off_walls(center, off)
+        print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(was.x - off.x):.1f} m in")
+    if name == "side" and not cut and not both and fell is None and shot.get("action") != "point" \
+            and move_ != "follow" and keeps_still(loc_of, f0, f1):
+        # whoever stands beside the one filmed is right behind them from the side; a guest's own side camera is turned
+        # with them, so it stands behind her: round to where both are seen, from the front
+        folk = [SP] + [t_ for t_ in (*TRACKS.values(), *CAST_TRACKS.values()) if t_ is not SP and t_["loc"][f1].z > -10]
+        at = [flat(t_["loc"][f1]) for t_ in folk]
+        pts = [q for q in at if (q - at[0]).length < BESIDE and in_frame(q, center, off, lens)]
+        def from_behind(who, mid, o):
+            yaw = who["yaw"].get(f1, 0.0)
+            return _behind_seat(flat(mid + o - who["loc"][f1]).normalized(), [Vector((math.sin(yaw), -math.cos(yaw), 0.0))])
+        def settle(mid, o):
+            if MAP_BVH is not None:
+                o = _wall_clear([(mid, q, f1) for q in pts], o, **sweep)
+            return off_walls(mid, o)
+        def fits(mid, o, least):
+            turns = (0.0, 0.3, -0.3) if move_ == "orbit" else (0.0,)
+            return not (hides(pts, mid, o, least) or any(hides(pts, mid, turn_z(o, da)) for da in turns)
+                        or any(cut_off(q, mid, o, lens, turns) for q in at) or not all(in_frame(q, mid, o, lens) for q in pts)
+                        or any(from_behind(t_, mid, o) for t_, q in zip(folk, at) if q in pts)
+                        or _behind_seat(o, seat_front) or any(_view_blocked(mid + o, q, f1) for q in pts))
+        if hides(pts, center, off) or guest and flat(TRACKS[PRIMARY]["loc"][f1]) in pts and from_behind(TRACKS[PRIMARY], center, off):
+            IN_SHOT[:] = pts
+            # three or more hardly ever stand that far apart from anywhere: then nobody hidden is enough (Mom spoke behind her back)
+            found = next(filter(None, (turned_apart(pts, off, lens, settle, lambda mid, o: fits(mid, o, least))      # noqa: B023
+                                       for least in ((APART, COVERS) if len(pts) > 2 else (APART,)))), None)
+            IN_SHOT[:] = []
+            if found:
+                center, off = found
+                aim_obj = empty(f"beside{si}", None, (center.x, center.y, 0.95))
+            print(f"[cam] shot {si + 1} (side): someone beside them is hidden or seen from behind - "
+                  + ("turned to where all are seen" if found else "no better place, left as it is"))
     if fell is not None and not cut and not board and _behind_seat(off, seat_front):
         head = seat_front[-1]                # the head end, or as near to it as her seat allows
         off = next((o for da in (0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5) for o in [Vector((

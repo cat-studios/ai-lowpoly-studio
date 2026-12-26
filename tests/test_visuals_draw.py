@@ -145,6 +145,22 @@ class Draw(Studio):
                 answers = [BLIND, SMALL, MORE, {"verdict": "different", "missing": missing}]
                 self.assertIs(bool(self.draw({**pic(), "subject": subject}, (answers + [NOBODY] * fine) * 2, again=True)), fine)
 
+    def test_the_thing_itself_passes_without_what_was_added_to_it(self):
+        chair, line = "a wooden chair with a high back, in a library", "They say the old library chair moves."
+        for subject, shows, said, fine in (
+                (chair, "a low-poly wooden chair", line, True), (chair, "a brown wooden table", line, False),
+                ("a small silicon chip with wires", "a green computer chip with pins", "They copy the chip.", True),
+                ("a small silicon chip with wires", "a stack of colored shapes", "They copy the chip.", False),
+                ("a chair with a broken leg", "a wooden chair", "My chair fell over.", False),            # what happened to it
+                ("a chair with a high back", "a wooden chair", "Its back is so high!", False),            # the sentence's own part
+                ("a red ball", "a blue ball", "I lost my ball.", False), ("a red ball", "a big ball", "The red ball!", False),
+                ("a dog with no tail", "a brown dog", "My dog is odd.", False), ("a car with a flat tire", "a car", "It stopped.", False),
+                ("a cat asleep on a sofa", "a cat sitting on a sofa", "My cat naps.", False), ("a house on fire", "a red house", "It went up.", False)):
+            with self.subTest(subject=subject, shows=shows):
+                answers = [{**BLIND, "shows": shows}, SMALL, {"shows": shows}, {"verdict": "different", "missing": "x"}]
+                self.assertIs(bool(self.draw({**pic(), "subject": subject}, (answers + [NOBODY] * fine) * 2, line=said, again=True)), fine)
+                self.assertIs(visuals._only_details(subject, shows, f"{shows}. {shows}", said), fine)      # (a wrong yes ran out of answers above)
+
     def test_an_animal_without_a_name_is_nobody_known(self):
         """One text model's answer for an elephant, a plant and the moon: no drawing of them was ever used."""
         for said, fine in (({"names": "", "what": "animal"}, True), ({"names": "", "what": "person"}, False),

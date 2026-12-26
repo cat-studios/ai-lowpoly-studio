@@ -347,6 +347,8 @@ def main(spec_path):
             step(0.6, "checking the facts")
             res = FC.check_episode({"title": title, "shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
             script2, n_fixed = FC.fix_lines(script, res, o, model, ep={"title": title, "source": src})
+            script2, n_guess = FC.guess_lines(script2, res, o, model, {"title": title, "source": src})
+            n_fixed += n_guess
             if n_fixed:
                 script = "\n".join(llm_lines.drop_flat_bars(script2.split("\n")))      # (a line with a value may be gone)
                 d = call(base, "POST", "/api/autodirect", {**direct_req, "script": script})
