@@ -79,7 +79,8 @@ user is possible but never needed.
 ## Steam recordings
 
 - Steam's own game recording saves on this PC. The tab lists those recordings and the clips saved in Steam, newest first, with the
-  game's name (so the Game box fills itself). Steam's folder is found by itself, or set in Settings.
+  game's name (so the Game box fills itself). The folder comes from Steam's own setting
+  (`BackgroundRecordPath` in `localconfig.vdf`), or from Settings. The default folder is read too: recordings made before a move stay there.
 - They are in small pieces (3 s each, HEVC); the studio joins a working copy. A long one can start later than piece 1.
   Steam's folder is **only read**: nothing in it is changed or deleted.
 - Steam also notes the time of each achievement. Those are certain moments: they count before anything measured or seen. Not every
