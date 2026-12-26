@@ -1,8 +1,10 @@
 """Gameplay: a recording is measured and its liveliest parts become one vertical video (pipeline/gameplay.py)."""
+import base64
 import errno
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,10 +12,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-for _d in ("pipeline", "tests"):
+for _d in ("pipeline", "web", "tests"):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / _d))
 import gamemedia  # noqa: E402
 import gameplay as G  # noqa: E402
+import llm  # noqa: E402
 from gamemedia import ff  # noqa: E402
 
 
@@ -306,6 +309,339 @@ class Cut(Media):
             G.cut(self.mute, [part(0, 2)], out, G.probe(self.mute), work=self.dir / "work")
         self.assertEqual(seen, [(False, (self.dir / "work").resolve())])
         self.assertFalse(out.exists())
+
+
+def spread(pic):
+    """How different a picture's pixels are: grey = 0."""
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(pic), "-vf", "scale=16:16,format=gray", "-f", "rawvideo", "-"],
+                         capture_output=True).stdout
+    return max(raw) - min(raw)
+
+
+class Finish(Media):
+    """A gameplay video is an ordinary entry: cover, name, check, posting, Stats."""
+    KEY = "gameplay_x_261226_120000"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "output"
+        rec = self.root / "recordings" / "r1"
+        rec.mkdir(parents=True)
+        shutil.copy(self.clip, rec / "source.mp4")
+        G.S.write_json(rec / "recording.json", {"id": "r1", "file": "source.mp4", "silent": False, "videos": [], **G.probe(self.clip)})
+        G.S.write_json(rec / "found.json", {"tracks": [0], "moments": [{"at": 50, "score": 9}, {"at": 31, "score": 8}, {"at": 3, "score": 1}]})
+
+    def make(self, key=KEY, **kw):
+        with mock.patch.object(G, "choose", return_value=([part(2, 4), part(30, 32)], "ai")), \
+                mock.patch.object(G, "look"), mock.patch("builtins.print") as said:
+            out = G.make("r1", key, root=self.root, **kw)
+        self.assertTrue(out.exists())
+        return " ".join(str(c.args[0]) for c in said.call_args_list if c.args)
+
+    def labels(self):
+        return G.S.read_json(self.out / "labels.json", {})
+
+    def test_an_ordinary_entry(self):
+        import igpost
+        import server as SV
+        import stats
+        import ttpost
+        import videos_web as W
+        import ytpost
+        G.S.write_json(self.out / "labels.json", {"a": "Mine"})
+        self.make(game="X®: 2")
+        cover = self.out / f"{self.KEY}_cover.jpg"
+        v = streams(cover)[0]
+        self.assertEqual((v["width"], v["height"]), (1080, 1920))
+        self.assertGreater(spread(cover), 60)                    # the burst: the best moment that is in the video
+        self.assertEqual(self.labels(), {"a": "Mine", self.KEY: "X®: 2: best moments"})
+        for obj, name, val in ((SV, "ROOT", self.root), (SV, "EPISODES", self.root / "episodes"), (SV, "OUTPUT", self.out),
+                               (W, "LABELS_FILE", self.out / "labels.json"), (stats, "ROOT", self.root), (stats, "STORE", self.root / "stats.json")):
+            p = mock.patch.object(obj, name, val)
+            p.start()
+            self.addCleanup(p.stop)
+        h = mock.Mock()
+        W.handle(h, "GET", ["videos"])
+        (got,), _ = h.send_json.call_args
+        self.assertEqual([(g["key"], g["title"], g["check"], g["episode"]) for g in got], [(self.KEY, "X®: 2: best moments", [], None)])
+        self.assertTrue(got[0]["thumb"])
+        W.handle(h, "GET", ["stats"])
+        self.assertEqual(h.send_json.call_args[0][0]["videos"], [{"key": self.KEY, "title": "X®: 2: best moments"}])
+        mp4 = self.out / f"{self.KEY}.mp4"
+        info, size = igpost.probe(mp4), mp4.stat().st_size
+        self.assertEqual(igpost.spec_problems(info, size) + ytpost.problems(info, size) + ttpost.problems(info, size), [])
+        f = stats.facts(self.KEY)
+        self.assertEqual((f["template"], f["seconds"]), ("gameplay", 4.0))
+        W.delete_video(self.KEY)
+        self.assertEqual([p.name for p in self.out.glob(self.KEY + "*")], [])
+        self.assertEqual(self.labels(), {"a": "Mine"})
+
+    def finish(self, key=KEY, title="X: best moments", parts=(), moments=(), issues=()):
+        with mock.patch("builtins.print"):
+            G.finish(key, title, parts or [part(0, 2), part(30, 32)], moments, issues, root=self.root)
+
+    def test_names(self):
+        self.make()
+        self.assertRegex(self.labels()[self.KEY], r"^Gameplay, \d{1,2} [A-Z][a-z]+$")
+        G.S.write_json(self.out / "labels.json", {"a": "X: best moments", self.KEY: "My own name"})
+        self.finish()                                            # made again: your name stays
+        self.finish("gameplay_x_2")
+        self.finish("gameplay_x_3")
+        self.assertEqual(self.labels(), {"a": "X: best moments", self.KEY: "My own name", "gameplay_x_2": "X: best moments (2)",
+                                         "gameplay_x_3": "X: best moments (3)"})
+
+    def test_no_name_is_lost_with_two_writers(self):
+        code = ("import sys; from pathlib import Path; import gameplay as G; G.awake.run = lambda *a, **k: G.subprocess.CompletedProcess(a, 0)\n"
+                "for i in range(25): G.finish(f'gameplay_{sys.argv[2]}_{i}', 'X', [], [], [], Path(sys.argv[1]))")
+        env = {**os.environ, "PYTHONPATH": str(Path(G.__file__).parent)}
+        two = [subprocess.Popen([sys.executable, "-c", code, str(self.root), str(n)], env=env) for n in (1, 2)]
+        self.assertEqual([p.wait() for p in two], [0, 0])
+        self.assertEqual(len(set(self.labels().values())), 50)
+
+    def test_made_again_after_a_break_is_listed_once(self):
+        self.make()
+        self.make()
+        self.assertEqual(G.S.read_json(self.root / "recordings/r1/recording.json", {})["videos"], [self.KEY])
+
+    def test_nothing_that_fails_loses_the_video(self):
+        self.out.mkdir()
+        (self.out / "labels.json").write_text("{broken", encoding="utf-8")
+        with mock.patch.object(G.awake, "run", side_effect=OSError("no ffmpeg")):
+            said = self.make()
+        self.assertIn("no ffmpeg", said)
+        self.assertEqual((self.out / "labels.json").read_text(encoding="utf-8"), "{broken")
+        self.assertEqual(G.S.read_json(self.root / "recordings/r1/recording.json", {})["videos"], [self.KEY])
+        self.assertEqual(G.S.read_json(self.out / f"{self.KEY}_check.json", {}), {"issues": []})
+
+    def test_issues_the_videos_page_can_show(self):
+        self.finish(issues=[{"level": "warn", "kind": "names", "what": "Check for names"}])
+        self.assertEqual(G.S.read_json(self.out / f"{self.KEY}_check.json", {})["issues"],
+                         [{"level": "warn", "kind": "names", "what": "Check for names", "shots": []}])
+
+    def test_where_the_best_moment_is(self):
+        parts = [part(2, 4), {**part(10, 20), "whole": True}, part(30, 32)]
+        at = [{"at": n} for n in (50, 12, 31, 3)]
+        self.assertEqual(G._best_at(parts, at), 13.5)             # 50 isn't shown, 12 is blurred all over
+        self.assertEqual(G._best_at(parts, at[3:]), 1.5)
+        self.assertEqual(G._best_at(parts, []), 1)
+        self.assertLess(G._best_at([part(0, 3.2)], [{"at": 3}]), 3.2)
+
+
+def was(exciting=5, result="playing", **kw):
+    return {"screen": "a cave", "changed": "it gets dark", "result": result, "exciting": exciting, "scoreboard": False, **kw}
+
+
+def moment(at, score=1.0, exciting=None, **kw):
+    return {"at": at, "score": score, **({} if exciting is None else {"seen": was(exciting)}), **kw}
+
+
+class AI(unittest.TestCase):
+    """This PC's AI looks at the moments and picks the parts. It's never really asked here."""
+    CFG = {"url": "http://127.0.0.1:11434", "model": "text", "vision_model": "eyes"}
+
+    def setUp(self):
+        self.asked, self.looks, self.picks = [], [], {"parts": []}         # what was asked, the answers in turn
+        for p in (mock.patch.object(llm, "chat_json", self.answer), mock.patch.object(G, "stills", return_value=["cGlj"] * 5),
+                  mock.patch("builtins.print")):
+            self.said = p.start()
+            self.addCleanup(p.stop)
+
+    def answer(self, url, model, system, user, temperature, images=None, max_tokens=None):
+        self.assertTrue(llm._stays_here())
+        self.assertEqual((url, model), (self.CFG["url"], "eyes" if images else "text"))
+        self.asked.append((system, user, images))
+        got = (self.looks.pop(0) if self.looks else was()) if images else self.picks
+        if isinstance(got, Exception):
+            raise got
+        return got
+
+    def log(self):
+        return " ".join(str(c.args[0]) for c in self.said.call_args_list if c.args)
+
+    def look(self, moments, game="Some Game", **kw):
+        return G.look("x.mp4", moments, game, {"seconds": 600}, self.CFG, **kw)
+
+    def choose(self, moments, length="15-30", seconds=600, game="Some Game"):
+        parts, how = G.choose(moments, length, seconds, game, self.CFG)
+        self.assertEqual([p["start"] for p in parts], sorted(p["start"] for p in parts))
+        self.assertLessEqual(total(parts), G.LENGTHS[length][1])
+        return [p["start"] + 3 for p in parts], how, parts
+
+    # ---- one answer
+    def test_odd_answers(self):
+        self.assertEqual(G.seen({**was(8, "won"), "died": False, "game": "Guessed"}), was(8, "won"))
+        for raw in ([was()], None, "won", {}, {"foo": 1}, {"screen": ["a"], "changed": None, "result": {}}):
+            self.assertIsNone(G.seen(raw), raw)
+        for given, kept in (("8", 8), ("8/10", 8), (7.5, 7.5), ("high", 0), (None, 0), (True, 0), ([9], 0), (99, 10), (-3, 0), (float("nan"), 0)):
+            self.assertEqual(G.seen(was(given))["exciting"], kept, given)
+        for given, kept in (("Won", "won"), ("victory", "unclear"), (["won"], "unclear"), (None, "unclear")):
+            self.assertEqual(G.seen(was(result=given))["result"], kept, given)
+        for given in ("true", 1, None, [True]):
+            self.assertIs(G.seen(was(scoreboard=given))["scoreboard"], False)
+        self.assertIs(G.seen(was(scoreboard=True))["scoreboard"], True)
+        self.assertEqual(G.seen(was(screen="a\n\n b " + "x" * 500))["screen"][:4], "a b ")
+        self.assertEqual(len(G.seen(was(screen="x" * 500))["screen"]), 160)
+
+    # ---- looking
+    def test_the_game_is_only_said_when_given(self):
+        self.look([moment(5)])
+        self.look([moment(5)], game="")
+        (_, named, pics), (rules, unnamed, _) = self.asked
+        self.assertIn("The game is Some Game.", named)
+        self.assertEqual(len(pics), 5)
+        self.assertIn("only what kind of game", unnamed)
+        self.assertIn('"scoreboard"', rules)
+
+    def test_only_what_is_not_seen_yet_is_asked(self):
+        ticks, moments = [], [moment(5), moment(50, exciting=9), moment(90)]
+        got = self.look(moments, tick=lambda *a: ticks.append(a))
+        self.assertEqual((len(self.asked), ticks), (2, [(1, 2), (2, 2)]))
+        self.assertEqual([m["seen"]["exciting"] for m in got], [5, 9, 5])
+
+    def test_two_failures_in_a_row_are_enough(self):
+        for bad in (llm.LocalOff("off"), TimeoutError("timed out"), OSError("HTTP Error 404: Not Found"), ValueError("no JSON cGlj"), {"foo": 1}):
+            self.asked, self.looks = [], [was(), bad, was(), bad, bad, was()]
+            got = self.look([moment(at) for at in range(0, 90, 10)])
+            self.assertEqual((len(self.asked), ["seen" in m for m in got].count(True)), (5, 2), bad)
+        self.assertNotIn("cGlj", self.log())
+
+    def test_a_moment_without_a_picture_is_not_asked(self):
+        with mock.patch.object(G, "stills", side_effect=[[], [], [], ["cGlj"]]):
+            got = self.look([moment(at) for at in (0, 10, 20, 30)])
+        self.assertEqual((len(self.asked), ["seen" in m for m in got]), (1, [False, False, False, True]))
+
+    def test_watching_does_not_take_forever(self):
+        with mock.patch.object(G.awake, "clock", side_effect=[0, 1, 2, G.WATCH_MOST + 3]):
+            self.look([moment(at) for at in range(0, 90, 10)])
+        self.assertEqual(len(self.asked), 2)
+
+    # ---- choosing
+    def test_the_models_parts_in_the_recordings_order(self):
+        self.picks = {"parts": [3, 1, 3, 99, "x", None, True]}
+        moments = [moment(300, 5, 4), moment(100, 4, 4), moment(200, 3, 9), moment(400, 2, 9)]
+        at, how, _ = self.choose(moments)
+        self.assertEqual((at, how), ([100, 300], "ai"))
+        system, user, pics = self.asked[0]
+        self.assertIsNone(pics)
+        self.assertLess(user.index("1. "), user.index("4. "))
+        self.assertIn("The game is Some Game.", user)
+        self.assertIn("a small story", system)
+
+    def test_filled_up_by_excitement_before_the_ending(self):
+        self.picks = {"parts": [1, 4]}
+        moments = [moment(at, 1, e) for at, e in ((100, 4), (200, 5), (250, 9), (300, 6), (400, 10))]
+        self.assertEqual(self.choose(moments, "30-60")[:2], ([100, 200, 250, 300], "ai"))
+
+    def test_too_many_are_cut_and_the_ending_is_kept(self):
+        self.picks = {"parts": [1, 2, 3, 4, "5"]}
+        at, how, _ = self.choose([moment(100, 1, 9), moment(200, 1, 4), moment(300, 1, 8), moment(400, 1, 5), moment(500, 1, 3)])
+        self.assertEqual((at, how), ([100, 300, 500], "ai"))
+
+    def test_dull_ones_are_left_out(self):
+        self.picks = {"parts": [1, 2]}
+        menu = {**moment(100, 9), "seen": was(9, "menu")}
+        at, _, _ = self.choose([menu, moment(200, 8, 2), moment(300, 1, 3), moment(400, 1, 3)], "30-60", 420)
+        self.assertTrue({300, 400} <= set(at))
+        self.assertFalse([x for x in at if abs(x - 100) < 8 or abs(x - 200) < 8])
+        self.asked = []
+        at, how, _ = self.choose([menu, moment(200, 8, 2)])                # nothing but dull ones
+        self.assertEqual((at, how, self.asked), ([100, 200], "measured", []))
+
+    def test_an_achievement_stays(self):
+        self.picks = {"parts": [1, 2, 3, 4]}
+        won = {**moment(500, 0, achievement="First"), "seen": was(0, "menu", scoreboard=True)}
+        at, _, parts = self.choose([moment(100, 1, 9), moment(200, 1, 9), moment(300, 1, 9), won])
+        self.assertEqual((len(at), at[-1]), (3, 500))
+        self.assertEqual([p["whole"] for p in parts], [False, False, True])
+        self.picks = llm.LocalOff("off")
+        self.assertIn(500, self.choose([moment(100, 9), moment(200, 9), moment(300, 9), won])[0])
+
+    def test_a_list_of_names_is_left_out_or_hidden(self):
+        board = {**moment(10, 9), "seen": was(9, scoreboard=True)}
+        self.assertNotIn(10, self.choose([board, moment(100, 1, 5), moment(200, 1, 5)])[0])
+        self.assertNotIn(10, self.choose([board])[0])
+        parts = self.choose([board], "30-60", 25)[2]                       # shorter than the video: used whole
+        self.assertEqual([(p["start"], p["end"], p["whole"]) for p in parts], [(0, 7, False), (7, 15, True), (15, 25, False)])
+
+    def test_without_an_answer_the_measured_ones(self):
+        moments = [moment(100, 1, 9), moment(200, 5, 3), moment(300, 4, 3)]
+        for bad in (llm.LocalOff("off"), TimeoutError(), ValueError(), {"parts": []}, {"parts": 5}, {"parts": "123"}, {"best": [1]}):
+            self.picks = bad
+            at, how, _ = self.choose(moments)
+            self.assertEqual((at, how), ([200, 300], "measured"), bad)
+        self.asked = []
+        self.assertEqual(self.choose([moment(100, 1), moment(200, 5)])[1], "measured")
+        self.assertEqual(self.choose([])[1], "measured")
+        self.assertEqual(self.asked, [])                                   # nothing was seen: nothing to choose from
+
+    # ---- the whole job
+    def job(self, game="", looks=(), picks=None, moments=None):
+        """One run of make; (labels, issues, moments kept, the parts that were cut)."""
+        if not hasattr(self, "root"):
+            tmp = tempfile.TemporaryDirectory()
+            self.addCleanup(tmp.cleanup)
+            self.root = Path(tmp.name)
+            G.S.write_json(self.root / "recordings/r1/recording.json", {"id": "r1", "file": "source.mp4", "silent": False, "videos": [],
+                                                                        "seconds": 600, "tracks": []})
+            G.S.write_json(self.root / "recordings/r1/found.json", {"tracks": [0], "game": game, "moments": moments or [
+                {"at": at, "score": 9 - at / 100} for at in range(50, 590, 90)]})
+        self.asked, self.looks, self.picks = [], list(looks), picks or {"parts": [1, 2, 3, 4]}
+        with mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish") as finish, \
+                mock.patch.object(G.S, "load_settings", return_value={"ollama": self.CFG}):
+            G.make("r1", "k", game, root=self.root)
+        return finish.call_args.args[1], finish.call_args.args[4], G.S.read_json(self.root / "recordings/r1/found.json", {})["moments"], \
+            cut.call_args.args[1]
+
+    def test_no_name_the_ai_says_gets_out(self):
+        guess = was(8, game="Guessed", screen="Guessed, by PlayerName")
+        title, issues, kept, _ = self.job(looks=[guess] * 6)
+        self.assertRegex(title, r"^Gameplay, ")
+        self.assertEqual(issues, [])
+        self.assertNotIn("Guessed", self.log())
+        self.assertNotIn("PlayerName", self.log())
+        self.assertNotIn("cGlj", json.dumps(kept))
+
+    def test_ai_off(self):
+        said = [{"level": "info", "kind": "picked", "what": "The best parts were picked by sound and movement only."}]
+        for n in (0, 4):                                                   # off from the first or the fifth moment on
+            for bad in (llm.LocalOff("off"), TimeoutError("timed out"), OSError("HTTP Error 404: Not Found"), {"no": 1}):
+                self.__dict__.pop("root", None)
+                _, issues, kept, parts = self.job(looks=[was(8)] * n + [bad] * 9, picks=bad)
+                self.assertEqual((issues, sum("seen" in m for m in kept), len(parts)), (said, n, 4), (n, bad))
+        self.assertEqual(self.job(looks=[was(8)] * 2)[1], [])              # it's back: only the two that are missing
+        self.assertEqual(sum(bool(pics) for _, _, pics in self.asked), 2)
+
+    def test_watched_once_for_a_game(self):
+        self.job("Some Game")
+        self.assertEqual(sum(bool(pics) for _, _, pics in self.asked), 6)
+        self.job("Some Game")
+        self.assertEqual([pics for _, _, pics in self.asked], [None])
+        self.job("Other")
+        self.assertEqual(sum(bool(pics) for _, _, pics in self.asked), 6)
+
+    def test_a_stopped_job_keeps_what_was_seen(self):
+        with self.assertRaises(KeyboardInterrupt), mock.patch.object(G, "stills", side_effect=[["cGlj"], ["cGlj"], KeyboardInterrupt]):
+            self.job()
+        kept = G.S.read_json(self.root / "recordings/r1/found.json", {})["moments"]
+        self.assertEqual(sum("seen" in m for m in kept), 2)
+
+
+class Stills(Media):
+    def test_five_in_order_and_inside_the_recording(self):
+        before = sorted(p.name for p in self.dir.iterdir())
+        for at, seconds in ((30, 60), (0, 60), (59, 60)):
+            got = G.stills(self.clip, at, seconds)
+            self.assertEqual(len(got), 5, at)
+            for b in got:
+                raw = base64.b64decode(b)
+                self.assertEqual((raw[:2], raw[-2:]), (b"\xff\xd8", b"\xff\xd9"))
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", "-f", "image2pipe", "-"],
+                           input=raw, capture_output=True)
+        self.assertEqual(r.stdout.decode().strip(), "768,432")
+        self.assertEqual(len(G.stills(self.clip, 1, 4)), 3)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), before)
 
 
 if __name__ == "__main__":

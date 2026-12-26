@@ -4,11 +4,18 @@ Gameplay: a recording of a game becomes a vertical video of its best parts (docs
     probe      what the file is: length, size as seen, sound tracks
     measure    how loud, how much movement, how light, second by second (ffmpeg, no AI)
     candidates the seconds that stand out from what is around them, best first
+    look       what this PC's picture model sees in each of them (5 stills, never kept)
+    choose     its text model picks those that tell a small story; without AI the measured ones
     pick       which stretches of the recording the video shows
     cut        those stretches, cropped to 9:16, with the game's sound, in one encode
+    finish     cover, name, check and length, so it is a video like any other
+    make       all of it for recordings/<id>/, as the web app's job:
+               gameplay.py make <id> --key <video> [--game G] [--length 30-60] [--sound on] [--tracks 0,1]   prints VIDEO=<video>
 
 Every time is in seconds from the start of the recording, also when the file's own clock starts later.
 """
+import argparse
+import base64
 import json
 import math
 import os
@@ -17,10 +24,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import awake  # noqa: E402
+import settings as S  # noqa: E402
+from progress import report  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LENGTHS = {"15-30": (15, 30), "30-60": (30, 60), "60-90": (60, 90)}
@@ -30,6 +40,13 @@ DARK = 20                   # light below this = a black loading screen
 SILENT = -90.0              # dB
 FPS = 30
 LEVEL = ",volume={:.2f}dB,alimiter=limit=0.84:level=0:attack=5:release=60"      # as in run_episode
+RESULTS = ("won", "died", "hurt", "reward", "menu", "playing", "unclear")
+AI_SECONDS = 90             # one answer: 2-3 s, more when the model has to load first or the PC is busy
+WATCH_MOST = 900            # after this long the moments not looked at yet stay unseen
+LOOK = '''You watch a video game recording. You get still pictures of one moment, in order, about 1.5 seconds apart. Only say what you can really see. Never write a player's name.
+Reply with JSON only: {"screen": "what is on screen, 5-15 words", "changed": "what changes from the first picture to the last, 5-15 words", "text": "the game's own big words like VICTORY, copied (empty if none)", "result": one of "won", "died", "hurt", "reward", "menu", "playing" or "unclear", "scoreboard": true if a list of player names fills the screen, else false, "exciting": 0 to 10}'''
+STORY = '''You edit a short video out of a game recording. You get its moments in the order they happened: what a camera saw, how it ended and how exciting it was, 0 to 10. Pick {few} to {many} of them that together tell a small story: a start, trouble, and an ending that feels like one, such as a win, a death or a big surprise. The last one you pick is the ending. Leave out moments that show the same thing again.
+Reply with JSON only: {{"parts": [the numbers of the moments you pick]}}'''
 QUIET = {"stdin": subprocess.DEVNULL, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
 
 
@@ -189,18 +206,146 @@ def _joined(spans):
     return out
 
 
-def pick(moments, length, seconds):
-    """The parts to show, in the recording's order: the first moments of the list until the video is long enough; too few
-    = filled up with stretches spread evenly over the recording."""
+def _spans(moments, seconds):
+    return _joined([max(0, m["at"] - BEFORE), min(seconds, m["at"] + AFTER)] for m in moments)
+
+
+def _length(spans):
+    return sum(b - a for a, b in spans)
+
+
+def pick(moments, length, seconds, sure=(), avoid=()):
+    """The parts to show, in the recording's order: all of `sure`, then the first moments of the list until the video is long
+    enough; too few = filled up with stretches spread evenly over the recording, those in `avoid` only when nothing else is left."""
     want = LENGTHS[length][0]
-    spans = [[0, seconds]] if seconds <= want else []
+    spans = [[0, seconds]] if seconds <= want else _spans(sure, seconds)
     n = math.ceil(want / (BEFORE + AFTER))
-    even = [seconds * (k + 0.5) / n - (AFTER - BEFORE) / 2 for k in range(n)]
-    for at in [m["at"] for m in moments] + even + list(range(int(seconds))):
-        if sum(b - a for a, b in spans) >= want:
+    fill = [seconds * (k + 0.5) / n - (AFTER - BEFORE) / 2 for k in range(n)] + list(range(int(seconds)))
+    fill = [at for at in fill if all(abs(at - m["at"]) >= BEFORE + AFTER for m in avoid)] + fill
+    for at in [m["at"] for m in moments] + fill:
+        if _length(spans) >= want:
             break
-        spans = _joined(spans + [[max(0, at - BEFORE), min(seconds, at + AFTER)]])
+        spans = _joined(spans + _spans([{"at": at}], seconds))
     return [{"start": a, "end": b, "crop": 0.5, "whole": False} for a, b in spans]
+
+
+def stills(path, at, seconds):
+    """Up to 5 pictures around a moment, 1.5 s apart, as base64 JPEG. Never written to disk (the user)."""
+    start, out = max(0, min(at - 2, seconds - 6.2)), []
+    for t in (start + 1.5 * k for k in range(5)):
+        if t < seconds:
+            r = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
+                           "-vf", "scale=768:-2", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"], timeout=60, **QUIET)
+            if r.stdout:
+                out.append(base64.b64encode(r.stdout).decode())
+    return out
+
+
+def seen(raw):
+    """What the picture model said, only what we know and in the right types; None = nothing we can use."""
+    if not isinstance(raw, dict):
+        return None
+    screen, changed = (" ".join(x.split())[:160] if isinstance(x := raw.get(k), str) else "" for k in ("screen", "changed"))
+    result = str(raw.get("result")).strip().lower()
+    result = result if result in RESULTS else "unclear"
+    if not screen and not changed and result == "unclear":
+        return None
+    number = re.match(r"\d+(\.\d+)?", str(raw.get("exciting")).strip())
+    return {"screen": screen, "changed": changed, "result": result, "exciting": min(10, float(number.group())) if number else 0,
+            "scoreboard": raw.get("scoreboard") is True}
+
+
+def _ask(cfg, model, system, user, temperature, images=None):
+    """An answer of this PC's AI and of no other: footage, and what was seen in it, never leaves this PC."""
+    import llm                                      # heavy, and only needed here
+    with llm.only_here(), llm.limit(AI_SECONDS):
+        return llm.chat_json(cfg["url"], model, system, user, temperature, images=images, max_tokens=600)
+
+
+def _failed(exc):
+    """An error for the job's log: only the network's own words, others may quote the answer."""
+    return str(exc)[:120] if isinstance(exc, OSError) else type(exc).__name__
+
+
+def look(path, moments, game, info, cfg, tick=None):
+    """The moments, each with "seen": what this PC's picture model says about it. Only those without it are asked, best first; two
+    failures in a row = the AI is off or can't do it, and the rest stays without. tick(done, of)."""
+    todo, failed, t0 = [m for m in moments if "seen" not in m], 0, awake.clock()
+    name = f"The game is {game}." if game else "You aren't told the game: say only what kind of game it is, never a game's name."
+    for k, m in enumerate(todo, 1):
+        if failed == 2 or awake.clock() - t0 > WATCH_MOST:
+            break
+        try:
+            pics = stills(path, m["at"], info["seconds"])
+            if not pics:                            # only the sound goes on here
+                continue
+            got, why = seen(_ask(cfg, cfg.get("vision_model") or cfg["model"], LOOK, f"{name} What happens in this moment?", 0.1, pics)), "no real answer"
+        except Exception as exc:
+            got, why = None, _failed(exc)
+        if got:
+            m["seen"], failed = got, 0
+        else:
+            failed += 1
+            print(f"  (the AI couldn't say what happens at {m['at']:.0f} s: {why})")
+        if tick:
+            tick(k, len(todo))
+    return moments
+
+
+def _rank(m):
+    return "achievement" in m, m.get("seen", {}).get("exciting", 0), m["score"]
+
+
+def _left_out(m):
+    s = m.get("seen")
+    return bool(s) and "achievement" not in m and (s["scoreboard"] or s["result"] == "menu" or s["exciting"] <= 2)
+
+
+def _story(told, length, game, cfg):
+    """Those of these moments the text model picks; [] = it didn't."""
+    lines = [f"{k}. {m['seen']['screen']} {m['seen']['changed']} Result: {m['seen']['result']}. Exciting: {m['seen']['exciting']:g}."
+             + (" The player got an achievement." if "achievement" in m else "") for k, m in enumerate(told, 1)]
+    few, many = (x // (BEFORE + AFTER) for x in LENGTHS[length])
+    try:
+        got = _ask(cfg, cfg["model"], STORY.format(few=few + 1, many=many), (f"The game is {game}.\n" if game else "") + "\n".join(lines), 0.3)
+    except Exception as exc:
+        print(f"  (the AI couldn't choose the parts: {_failed(exc)})")
+        return []
+    numbers = got.get("parts") if isinstance(got, dict) else None
+    want = {str(x).strip() for x in numbers} if isinstance(numbers, list) else ()
+    return [m for k, m in enumerate(told, 1) if str(k) in want]
+
+
+def _hide_names(parts, moments):
+    """Where a list of player names was seen, the picture is blurred all over: that piece of a part, not the rest of it."""
+    for m in moments:
+        if m.get("seen", {}).get("scoreboard"):
+            a, b = m["at"] - BEFORE, m["at"] + AFTER
+            cuts = [(p, sorted({p["start"], p["end"], *(x for x in (a, b) if p["start"] < x < p["end"])})) for p in parts]
+            parts = [{**p, "start": s, "end": e, "whole": p["whole"] or a <= s and e <= b} for p, at in cuts for s, e in zip(at, at[1:])]
+    return parts
+
+
+def choose(moments, length, seconds, game, cfg):
+    """(the parts to show, "ai" or "measured"). The text model picks a small story from what was seen; it is filled up with the most
+    exciting others, before its ending when there are any. No answer = the best by measuring. Achievements always count first."""
+    low, high = LENGTHS[length]
+    out = [m for m in moments if _left_out(m)]
+    good = [m for m in moments if not _left_out(m)]
+    told = sorted((m for m in good if "seen" in m), key=lambda m: m["at"])
+    if not good:                                    # nothing but dull ones: better those than names
+        good, out = [m for m in out if not m["seen"]["scoreboard"]], [m for m in out if m["seen"]["scoreboard"]]
+    story = _story(told, length, game, cfg) if told and seconds > low else []
+    if story:
+        ending = story[-1]
+        good = sorted(sorted(good, key=_rank, reverse=True), key=lambda m: m["at"] > ending["at"])
+        story += [m for m in good if "achievement" in m and m not in story]
+        while _length(_spans(story, seconds)) > high:
+            story.remove(min((m for m in story if m is not ending), key=_rank))
+    else:
+        good = sorted(good, key=lambda m: ("achievement" not in m, -m["score"]))
+    parts = _hide_names(pick(good, length, seconds, sure=story, avoid=out), moments)
+    return parts, "ai" if story or seconds <= low else "measured"       # (a short recording is used whole: nothing was picked)
 
 
 def cut(path, parts, out, info, sound="on", tracks=(0,), work=None, lo=0.7, hi=0.97):
@@ -253,3 +398,111 @@ def cut(path, parts, out, info, sound="on", tracks=(0,), work=None, lo=0.7, hi=0
     except OSError:
         part.unlink(missing_ok=True)
         raise
+
+
+def moments_of(folder, rec, game, tracks):
+    """The recording's moments, best first. Measuring takes minutes, so they stay in found.json for the next video of it."""
+    kept, tracks = S.read_json(folder / "found.json", {}), list(tracks)
+    if kept.get("tracks") == tracks:
+        moments = kept["moments"]
+        if kept.get("game") != game:                # seen with another game in mind: looked at again
+            moments = [{k: v for k, v in m.items() if k != "seen"} for m in moments]
+    else:
+        done = -1
+
+        def tick(x):
+            nonlocal done
+            if int(x * 100) > done:
+                done = int(x * 100)
+                report(x * 0.3, "Watching the game")
+        moments = candidates(measure(folder / rec["file"], rec["seconds"], tracks, tick))
+    S.write_json(folder / "found.json", {"game": game, "tracks": tracks, "moments": moments})
+    return moments
+
+
+def _best_at(parts, moments):
+    """Where in the finished video its best moment is, in seconds; never in a part that is blurred all over."""
+    for at in [m["at"] + 0.5 for m in moments] + [(p["start"] + p["end"]) / 2 for p in parts]:
+        before = 0
+        for p in parts:
+            if p["start"] <= at < p["end"] and not p["whole"]:
+                return before + min(at, p["end"] - 0.1) - p["start"]
+            before += p["end"] - p["start"]
+    return 0
+
+
+def finish(key, title, parts, moments, issues, root=ROOT):
+    """What the Videos page, posting and Stats want beside output/<key>.mp4. The video is done: nothing that fails here stops it."""
+    out = root / "output"
+
+    def cover():                                    # from the finished video: what is cropped away or blurred there stays so
+        r = awake.run(["ffmpeg", "-y", "-nostdin", "-v", "error", "-ss", f"{_best_at(parts, moments):.3f}", "-i", str(out / f"{key}.mp4"),
+                       "-frames:v", "1", "-q:v", "2", str(out / f"{key}_cover.jpg")],
+                      timeout=120, text=True, encoding="utf-8", errors="replace", **QUIET)
+        if r.returncode:
+            raise RuntimeError(_why(r.stderr))
+
+    def name():
+        with S.locked(out / "labels.json"):         # (the server writes it too)
+            labels = S.read_json(out / "labels.json", {}, must=True)
+            if key not in labels:
+                free, n = title, 2
+                while free in labels.values():
+                    free, n = f"{title} ({n})", n + 1
+                S.write_json(out / "labels.json", {**labels, key: free})
+
+    def check():
+        S.write_json(out / f"{key}_check.json", {"issues": [{"shots": [], **i} for i in issues]})      # the page reads `shots`
+
+    def length():
+        frames = sum(max(1, round((p["end"] - p["start"]) * FPS)) for p in parts)
+        S.write_json(root / "build" / key / "timing.json", {"total_frames": frames, "fps": FPS})
+    for do in (cover, name, check, length):
+        try:
+            do()
+        except Exception as exc:
+            print(f"  (the video is fine, but its {do.__name__} couldn't be saved: {exc})")
+
+
+def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT):
+    """recordings/<rid>/ -> output/<key>.mp4, and its path."""
+    folder = root / "recordings" / rid
+    note = folder / "recording.json"
+    report(0, "Watching the game")
+    rec = {**S.read_json(note, {}, must=True), "game": game}
+    S.write_json(note, rec)
+    moments, cfg = moments_of(folder, rec, game, tracks), S.load_settings()["ollama"]
+
+    def tick(done, of):                             # kept as it goes: a job stopped here doesn't ask again
+        S.write_json(folder / "found.json", {"game": game, "tracks": list(tracks), "moments": moments})
+        report(0.3 + 0.35 * done / of, f"Watching the game ({done}/{of})")
+    look(folder / rec["file"], moments, game, rec, cfg, tick)
+    report(0.67, "Best parts")
+    parts, how = choose(moments, length, rec["seconds"], game, cfg)
+    print("  parts: " + ", ".join(f"{p['start']:.0f}-{p['end']:.0f} s" for p in parts))
+    report(0.7, "Cutting")
+    out = root / "output" / f"{key}.mp4"
+    cut(folder / rec["file"], parts, out, rec, sound="off" if rec["silent"] else sound, tracks=tracks, work=root / "build" / key)
+    S.write_json(note, {**rec, "videos": [*(v for v in rec["videos"] if v != key), key]})      # (made again after a break: once)
+    title = f"{game}: best moments" if game else f"Gameplay, {time.localtime().tm_mday} {time.strftime('%B')}"
+    issues = [] if how == "ai" else [{"level": "info", "kind": "picked", "what": "The best parts were picked by sound and movement only."}]
+    finish(key, title, parts, sorted(moments, key=_rank, reverse=True) if how == "ai" else moments, issues, root)
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="A recording of a game becomes a vertical video")
+    m = ap.add_subparsers(required=True).add_parser("make")
+    m.add_argument("id")
+    m.add_argument("--key", required=True)
+    m.add_argument("--game", default="")
+    m.add_argument("--length", choices=LENGTHS, default="30-60")
+    m.add_argument("--sound", choices=("on", "quiet", "off"), default="on")
+    m.add_argument("--tracks", default="0")
+    a = ap.parse_args(argv)
+    make(a.id, a.key, a.game, a.length, a.sound, [int(t) for t in a.tracks.split(",") if t])
+    print(f"VIDEO={a.key}")
+
+
+if __name__ == "__main__":
+    main()
