@@ -347,7 +347,8 @@ class Making(Studio):
         super().setUp()
         for p in (mock.patch.dict(server.JOBS, clear=True), mock.patch.object(server, "OUTPUT", self.root / "output"),
                   mock.patch.object(server, "submit", lambda job: server.JOBS.setdefault(job.id, job)),
-                  mock.patch.object(server.logs, "job_created", lambda *a: None)):
+                  mock.patch.object(server.logs, "job_created", lambda *a: None), mock.patch.object(W.S, "character_ids", lambda: ["amber", "catgirl"]),
+                  mock.patch.object(W.S, "load_settings", lambda: json.loads(json.dumps(W.S.DEFAULTS)))):
             p.start()
             self.addCleanup(p.stop)
 
@@ -376,7 +377,8 @@ class Make(Making):
         self.assertEqual(job.result, {"video": key, "recording": rid})
         self.assertEqual((job.kind, server.lane_of(job)), ("gameplay", "render"))
         self.assertEqual(job.cmd, [sys.executable, "-u", str(server.PIPE / "gameplay.py"), "make", rid, "--key", key, "--game=Some Game",
-                                   "--length=15-30", "--sound=quiet", "--tracks=0"])
+                                   "--length=15-30", "--sound=quiet", "--tracks=0", "--character=catgirl", "--mode=player", "--side=right", "--size=normal"])     # (a page from before)
+        self.assertNotIn("hint", self.record(rid))
         self.assertEqual(self.list()["recordings"][0]["job"]["id"], job.id)
         self.assertEqual(self.make(rid)[0], 400)                        # a double tap
         job.status = "failed"
@@ -412,9 +414,56 @@ class Make(Making):
         self.assertEqual(server.JOBS, {})
         self.assertEqual(self.make(rid, tracks=[])[0], 200)             # every box unticked
 
+    def test_who_speaks(self):
+        rid = self.ready()
+        for b, want in (({"character": "amber", "mode": "teasing", "side": "left", "size": "small"},
+                         ["--character=amber", "--mode=teasing", "--side=left", "--size=small"]),
+                        ({"character": "none"}, ["--character=none", "--mode=player", "--side=right", "--size=normal"])):
+            job = server.JOBS[self.make(rid, **b)[1]["job"]["id"]]
+            self.assertEqual(job.cmd[-4:], want)
+            with mock.patch.object(gameplay, "make") as made, mock.patch("builtins.print"):
+                gameplay.main(job.cmd[3:])                              # the job itself takes every one of them
+            self.assertEqual([f"--{k}={v}" for k, v in made.call_args.kwargs.items()], want)
+            job.status = "done"
+        for b in ({"character": "nobody"}, {"character": "../x"}, {"character": None}, {"character": ["amber"]}, {"mode": "loud"}, {"mode": None},
+                  {"side": "top"}, {"size": ["small"]}, {"hint": 5}, {"hint": None}):
+            self.assertEqual(self.make(rid, **b)[0], 400, b)
+        self.assertIn("doesn't exist", self.make(rid, character="nobody")[1]["error"])
+
+    def test_the_hint_is_only_in_the_recording(self):
+        rid, lines = self.ready(), []
+        with mock.patch.object(server.logs, "request", lambda *a: lines.append(str(a))):
+            job = server.JOBS[self.make(rid, hint="  my first\n try\0 " + "x" * 400)[1]["job"]["id"]]
+        self.assertEqual(self.record(rid)["hint"], {"key": job.result["video"], "text": ("my first try " + "x" * 400)[:300]})
+        self.assertNotIn("hint", self.list()["recordings"][0])
+        self.assertIn("hint=***", lines[0])
+        self.assertNotIn("first", str(lines) + str(job.cmd) + json.dumps(job.to_dict()))
+        job.status = "done"
+        self.make(rid)
+        self.assertNotIn("hint", self.record(rid))                      # the next video doesn't get the old one
+
+    def test_the_hint_is_there_before_the_job_starts(self):
+        rid, seen = self.ready(), []
+        with mock.patch.object(server, "submit", lambda job: seen.append((job.result["video"], self.record(rid)["hint"])) or job):
+            self.assertEqual(self.make(rid, hint="my first try")[0], 200)
+        self.assertEqual(seen, [(seen[0][0], {"key": seen[0][0], "text": "my first try"})])
+
+    def test_what_a_job_wrote_meanwhile_stays(self):
+        rid = self.ready()
+        folder = W.recordings() / rid
+        old = self.record(rid)
+        self.at(rid, "recording.json").write_text(json.dumps({**old, "videos": ["one"]}), encoding="utf-8")
+        W.make(folder, {"length": "30-60", "sound": "on"}, old)
+        self.assertEqual(self.record(rid)["videos"], ["one"])
+        server.JOBS.clear()
+        W.remove(folder)
+        with mock.patch.object(W, "_whole", lambda *a: True), self.assertRaisesRegex(ValueError, "removed"):      # just after that look
+            W.make(folder, {"length": "30-60", "sound": "on"}, old)
+        self.assertFalse(folder.exists())
+
     def test_silent_is_said_first(self):
         rid = self.ready("q.mkv", self.quiet)
-        said = "This recording has no sound. The video is made without game sound."
+        said = "This recording has no sound. In the video you only hear the character, if you pick one."
         self.assertEqual(self.list()["recordings"][0]["note"], said)
         code, got = self.make(rid)
         self.assertEqual((code, got["note"], got["job"]["status"]), (200, said, "queued"))
@@ -581,8 +630,7 @@ class Steam(Making):
         self.home.mkdir(parents=True)
         (self.steam / "steamapps").mkdir()
         (self.steam / "steamapps" / "appmanifest_111.acf").write_text('"name" "Some Game"', "utf-8")
-        for target, name, value in ((steamrec, "steam_root", lambda: self.steam), (W, "BROKEN", set()), (W, "STEAM", {"items": []}),
-                                    (W.S, "load_settings", lambda: json.loads(json.dumps(W.S.DEFAULTS)))):
+        for target, name, value in ((steamrec, "steam_root", lambda: self.steam), (W, "BROKEN", set()), (W, "STEAM", {"items": []})):
             p = mock.patch.object(target, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -688,7 +736,8 @@ class Steam(Making):
         rid = job.result["recording"]
         self.assertRegex(rid, r"^steam_recording_[0-9a-f]{8}$")
         self.assertRegex(job.result["video"], r"^gameplay_some_game_\d{6}_\d{6}$")
-        self.assertEqual(job.cmd[3:5] + job.cmd[7:], ["make", rid, "--game=Some Game", "--length=30-60", "--sound=on", "--tracks=0"])
+        self.assertEqual(job.cmd[3:5] + job.cmd[7:], ["make", rid, "--game=Some Game", "--length=30-60", "--sound=on", "--tracks=0",
+                                                         "--character=catgirl", "--mode=player", "--side=right", "--size=normal"])
         rec = self.record(rid)
         self.assertEqual((rec["steam"], rec["game"], rec["file"], rec["silent"], rec["videos"]), (FAKE.BG, "Some Game", "source.mkv", False, []))
         self.assertNotIn("seconds", rec)
@@ -696,6 +745,15 @@ class Steam(Making):
         self.assertEqual((row["id"], row["have"], row["job"]["status"]), (rid, 0, "queued"))
         self.assertEqual(FAKE.state(self.steam), before)
         self.assertEqual(self.ask(f"/api/gameplay/upload/{rid}?at=0", b"x", "PUT")[0], 409)       # never written to from outside
+
+    def test_the_hint_for_a_steam_recording(self):
+        self.put_steam()
+        seen = []
+        with mock.patch.object(server, "submit", lambda job: seen.append((job, self.record(job.result["recording"])["hint"])) or job):
+            self.assertEqual(self.pick(hint="my first try", character="amber")[0], 200)
+        job, hint = seen[0]                                             # what is there when the job starts
+        self.assertEqual(hint, {"key": job.result["video"], "text": "my first try"})
+        self.assertNotIn("first", str(job.cmd))
 
     def test_the_typed_game_wins(self):
         self.put_steam()
@@ -771,7 +829,7 @@ class Steam(Making):
             code, got = self.pick()
         self.assertEqual(code, 400)
         self.assertIn("Not enough room", got["error"])
-        for b in ({"length": "5"}, {"sound": None}, {"tracks": [1]}, {"game": 5}):
+        for b in ({"length": "5"}, {"sound": None}, {"tracks": [1]}, {"game": 5}, {"character": "nobody"}, {"hint": 5}):
             self.assertEqual(self.pick(**b)[0], 400, b)
         self.assertEqual((self.folders(), server.JOBS), ([], {}))
         with free(5 * GB + size):
@@ -831,8 +889,9 @@ class Job(unittest.TestCase):
         with mock.patch.object(gameplay, "make", return_value=Path("x/k.mp4")) as make, mock.patch("builtins.print") as said:
             gameplay.main(["make", "run_1", "--key", "k", "--game=--Odd Game", "--length=60-90", "--sound=off", "--tracks=0,2"])
             gameplay.main(["make", "run_1", "--key", "k", "--tracks="])
-        self.assertEqual(make.call_args_list, [mock.call("run_1", "k", "--Odd Game", "60-90", "off", [0, 2]),
-                                               mock.call("run_1", "k", "", "30-60", "on", [])])
+        alone = {"character": "none", "mode": "player", "side": "right", "size": "normal"}         # a job saved before there was a character
+        self.assertEqual(make.call_args_list, [mock.call("run_1", "k", "--Odd Game", "60-90", "off", [0, 2], **alone),
+                                               mock.call("run_1", "k", "", "30-60", "on", [], **alone)])
         said.assert_called_with("VIDEO=k")
 
 

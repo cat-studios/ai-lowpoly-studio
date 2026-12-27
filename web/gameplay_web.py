@@ -5,7 +5,8 @@
     GET  /api/gameplay                    {recordings: [recording.json + have, job, note], games, free}, newest first
     GET  /api/gameplay/steam              {items: [Steam's own recordings, newest first], found: is there a folder for them, note}
     GET  /api/gameplay/steam/<id>/picture one picture of it (kept in build/gameplay_thumbs)
-    POST /api/gameplay/make               {id or steam: one of these items, game, length, sound, tracks} -> {job, note}
+    POST /api/gameplay/make               {id or steam: one of these items, game, length, sound, tracks, character (or "none"), mode, side,
+                                           size, hint} -> {job, note}
     GET  /api/gameplay/<id>/still?at=<s>  a picture of the recording to mark names on: only in this answer, never on disk
     GET  /api/gameplay/boxes?game=        {boxes: where this game shows names (pipeline/gamenames.py), usual: the studio's own places}
     PUT  /api/gameplay/boxes              {game, boxes, id}: the user's places, for every later video of this game
@@ -42,7 +43,8 @@ STEAM = {"items": []}        # the last listing: a page full of pictures doesn't
 STEAM_LOCK, PICTURE = threading.Lock(), threading.Lock()
 BROKEN = set()               # pictures that couldn't be made: not tried again before a restart
 NETWORK = "The Steam recordings folder in Settings is on another computer, so it isn't used. Pick a folder on this PC."
-NO_SOUND = "This recording has no sound. The video is made without game sound."
+NO_SOUND = "This recording has no sound. In the video you only hear the character, if you pick one."
+HOST = {"mode": ("player", "teasing"), "side": ("right", "left"), "size": ("normal", "small")}      # the character's choices, the usual one first
 
 
 def recordings():
@@ -224,6 +226,7 @@ def listing():
         if have < rec["size"]:                        # its file is gone: it can be sent again
             rec.pop("seconds", None)
         rec.pop("achievements", None)                 # (Steam's internal names)
+        rec.pop("hint", None)
         out.append({**rec, "have": have, "note": _note(rec),
                     "videos": [v for v in rec["videos"] if (SV.OUTPUT / f"{v}.mp4").exists()],
                     "job": job.to_dict(log_from=10 ** 9) if job and job.status != "done" else None})
@@ -301,11 +304,11 @@ def _query(h, name):
     return parse_qs(urlparse(h.path).query).get(name, [""])[0]
 
 
-def _game(text):
-    """A typed game's name as it is kept."""
+def _game(text, most=80):
+    """A typed game's name (or hint) as it is kept: one line."""
     if not isinstance(text, str):
-        raise ValueError("a game's name has to be text")
-    return "".join(c for c in " ".join(text.split()) if c.isprintable()).strip()[:80]
+        raise ValueError("the game's name and the hint have to be text")
+    return "".join(c for c in " ".join(text.split()) if c.isprintable()).strip()[:most]
 
 
 def places(game):
@@ -354,22 +357,33 @@ def make(folder, b, rec, one=None):
         raise ValueError("pick a length and a sound from the lists")
     if not isinstance(tracks, list) or any(type(t) is not int or t not in have for t in tracks):
         raise ValueError("this recording doesn't have that sound track")
+    active, hint = S.load_settings()["active_character"], _game(b.get("hint", ""), 300)
+    host = {"character": b.get("character", active), **{k: b.get(k, usual[0]) for k, usual in HOST.items()}}      # (a page from before sends none)
+    if host["character"] not in ["none", active, *S.character_ids()]:
+        raise ValueError("this character doesn't exist any more: reload the page and pick another one")
+    if any(host[k] not in known for k, known in HOST.items()):
+        raise ValueError("pick the mode, side and size from the lists")
     with MAKE:
         if busy(folder.name):
             raise ValueError("a video of this recording is being made already")
+        if not one and not (rec := _read(folder)):    # (read again: a job that just ended wrote in it)
+            raise ValueError("this recording was removed")
         if one:
             steamrec.clear(folder / rec["file"])      # half a copy is started over: its room counts as free
             need_room(one["size"])
             rec.pop("seconds", None)
             rec = {**rec, "size": one["size"], "listed": one["seconds"], "silent": steamrec.silent(one)}
-            S.write_json(folder / "recording.json", rec)
         taken = {j.result.get("video") for j in list(SV.JOBS.values())}
         name = SV.slug(game or Path(rec["name"]).stem)[:30].strip("_")
         while (key := f"gameplay_{name}_{_key_time()}") in taken:
             time.sleep(0.2)
+        rec.pop("hint", None)
+        if hint:                                      # of this one video; never in the command: that is logged
+            rec["hint"] = {"key": key, "text": hint}
+        S.write_json(folder / "recording.json", rec)
         job = SV.submit(SV.Job("gameplay", f"Gameplay: {game or rec['name']}", [
             sys.executable, "-u", str(SV.PIPE / "gameplay.py"), "make", folder.name, "--key", key, f"--game={game}", f"--length={length}",
-            f"--sound={sound}", f"--tracks={','.join(map(str, tracks))}"], result={"video": key, "recording": folder.name}))
+            f"--sound={sound}", f"--tracks={','.join(map(str, tracks))}", *(f"--{k}={v}" for k, v in host.items())], result={"video": key, "recording": folder.name}))
     return {"job": job.to_dict(), "note": _note(rec)}
 
 

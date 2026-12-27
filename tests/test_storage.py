@@ -77,6 +77,15 @@ class Disk(unittest.TestCase):
                                                 "build/a/frames/0001.png", "build/a/frames/sub/0002.png",
                                                 "build/a/scene1/frames/0001.png", "build/a/scene.blend"})
 
+    def test_the_cut_of_a_gameplay_video(self):
+        for name in ("build/gameplay_x/game.mp4", "build/gameplay_x/parts.json", "output/gameplay_x.mp4"):
+            (self.root / name).parent.mkdir(exist_ok=True)
+            (self.root / name).write_bytes(b"x" * 1000)
+        self.assertIn("gameplay cuts", W.group(self.root, "frames")["label"])
+        before = self.left()
+        self.assertEqual(W.clean(self.root, "frames")["freed"], 1122)
+        self.assertEqual({n for n in before - self.left() if "gameplay" in n}, {"build/gameplay_x/game.mp4"})
+
     def test_the_copies_made_for_posting(self):
         d = self.root / "build/igpost"
         for name in ("a.mp4", "previous_a.mp4", "busy.mp4", "notes.json", "sub/deep.mp4"):

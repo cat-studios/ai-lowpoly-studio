@@ -709,8 +709,11 @@ class AI(unittest.TestCase):
         self.assertTrue({300, 400} <= set(at))
         self.assertFalse([x for x in at if abs(x - 100) < 8 or abs(x - 200) < 8])
         self.asked = []
-        at, how, _ = self.choose([menu, moment(200, 8, 2)])                # nothing but dull ones
-        self.assertEqual((at, how, self.asked), ([100, 200], "measured", []))
+        at, how, _ = self.choose([menu, moment(200, 8, 2)])                # nothing but dull ones: the calm one, and no menu
+        self.assertEqual((200 in at, 100 in at, how, len(self.asked)), (True, False, "ai", 1))
+        self.asked = []
+        at, how, _ = self.choose([menu])                                   # nothing but menus
+        self.assertEqual((100 in at, how, self.asked), (True, "measured", []))
 
     def test_an_achievement_stays(self):
         self.picks = {"parts": [1, 2, 3, 4]}
@@ -919,7 +922,8 @@ class AI(unittest.TestCase):
         self.asked, self.looks, self.picks = [], list(looks), picks or {"parts": [1, 2, 3, 4]}
         with mock.patch.object(G, "cut") as cut, mock.patch.object(G, "finish") as finish, mock.patch.object(G, "crop_x", return_value=0.5), \
                 mock.patch.object(G.S, "load_settings", return_value={"ollama": self.CFG}):
-            G.make("r1", "k", game, root=self.root)
+            self.runs = getattr(self, "runs", 0) + 1       # each time another video of it (the same one again: test_gameplay_make)
+            G.make("r1", f"k{self.runs}", game, root=self.root)
         issues = [i for i in finish.call_args.args[4] if i["kind"] != "names"]
         return finish.call_args.args[1], issues, G.S.read_json(self.root / "recordings/r1/found.json", {})["moments"], \
             cut.call_args.args[1]

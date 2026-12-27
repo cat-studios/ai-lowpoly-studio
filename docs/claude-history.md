@@ -5315,3 +5315,45 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Stills miss what happens between them. A recorder with a keyframe every 10 s or more is measured coarsely. Speech: English only (`base.en`), and only with voice-venv.
 - One recording is sent at a time, and the page must stay open for it.
 - Not tried live: anything in production, a real phone upload, a recording of hours, Whisper on a real recording, posting a gameplay video.
+
+## Gameplay part 2: her in the corner (2026-12-27, `commentary.py`, `gameplay_host.py`, `gameplay.py`; plan `2026-12-27-gameplay-part2.md`)
+- What: the chosen main character stands in the bottom corner of a gameplay video and talks about what happens in it. She plays the game herself (Player) or watches the user play and teases them (Teasing). "No one" = part 1's video.
+  Now it is "upload and done"; part 3 = the editor.
+
+**The user's choices**
+- Four examples were shown: A cut-out, B in a window, C in chunky pixels, D the whole body. They took **C, at the size shown**: thighs up, at the bottom edge, fully animated.
+- They never talk in their recordings, so she is the only voice. The game's own sound stays, quieter while she talks.
+
+**How it works**
+- The finished cut is looked at again, about every 5 s: cropped and blurred, so the AI knows only what the viewer sees. All stills of a look lie inside one part.
+- About one line every 6 s: three drafts, a judge, then a check of each line (a name? backed by what was seen? clean? the right speaker?). Unsure = a reaction that is true over any game. The game's name is only said when the user gave it.
+- Blender plays her as an episode with the flag `overlay`: the set and the blob shadows are hidden, its lights stay. `glance` turns head and eyes to the game between the lines. Without the two fields the picture of other videos stays the same, but `blender_build.py` changed: the next full render of an older video draws its frames once more.
+- Every step can fail alone. The plain cut is always there first, so there is always a video, and its check says what is missing.
+- Comments, cut, voice and frames stay in `build/<key>/`: a resumed job with other comments could never use the frames it had.
+
+**Tried and dropped**
+- Rendering her at 210 pixels wide directly: speckled hair. Now 1000×1200, shrunk and enlarged again without smoothing.
+- Captions laid out at 1080×1920: the outline was a hairline. Now laid out at 216×384 like in other videos and drawn sharp on the big picture.
+- `look()` of part 1 for the finished cut: its stills span 6 s and would cross the cuts, two scenes told as one.
+- Online voices: her lines tell what was in the footage. Only voices on this PC speak; else the Windows voice, and the check says so. `run_episode` alone would have taken the online Edge voice for a missing local one.
+- `duck_mix` for the game's sound: it takes only about 5 dB off. She has her own values here, at least 6 dB.
+
+**What the reviews and tests found, and what changed**
+- A calm game: with nothing exciting the text model wasn't asked at all, and the parts were only the measured ones. Now it picks its story from the calm moments that aren't menus.
+- A line could tell what hadn't been shown yet. Each line has a `from` now: the time from which all it may talk about has been seen; it waits for that or is left out.
+- The trace kept what the AI was asked and answered. `llm.unkept` covers every AI call about a recording now, also those of part 1. The voice step's own prints and the hint are kept out of the logs too. The hint is stored with the video it was typed for, so another one never gets it.
+- Names: the AI's question alone isn't enough, so code also refuses unknown words with a capital letter, user names with digits or underscores, and other alphabets. That costs a good line now and then.
+- ffmpeg's overlay moves in steps of 2 pixels: from an odd row she stood one too high. Her colours are converted in the cut's own matrix, so the game's pixels stay as they were.
+- A silent recording: her voice alone reaches -14 LUFS. A game set to Quiet isn't raised again to get there.
+
+**Known limits**
+- A name that looks like an ordinary word, or is written in small letters, is only caught by the AI's question.
+- What shows in the last 3 s stays untold: her last line starts before that.
+- Captions keep clear of her ears in every frame, not of raised hands.
+- The bleep setting isn't applied: her swear words are said and written as they are.
+- The Windows voice is a woman's, for every character.
+- When her part failed, the video is finished without her: only "Make another video" tries again. What is kept helps a job that was stopped.
+- Changing a comment or a cut by hand is part 3.
+
+**Not tried yet**
+- Real AI lines, a real voice and anything in production. The tests use a made-up AI, voice and Blender, and small made-up videos.

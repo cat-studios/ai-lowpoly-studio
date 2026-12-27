@@ -238,8 +238,8 @@ Names that aren't one solid object ("rain", "an idea") show nothing: better noth
 
 ### Gameplay
 
-A recording of a game you played goes in, a vertical video (1080×1920) of its best parts comes out. The game stays sharp: no VHS look, no captions.
-Your character doesn't comment on it yet.
+A recording of a game you played goes in, a vertical video (1080×1920) of its best parts comes out, with your character in the corner talking about it.
+The game stays sharp: no VHS look on it.
 
 1. **Drop a recording** on the page, or press **📂 Choose a recording**. That's all: the video is made by itself. Any size works. If the connection
    breaks, it goes on by itself. If you closed the page, choose the same file again and it goes on where it stopped. Keep the studio open until the
@@ -249,10 +249,23 @@ Your character doesn't comment on it yet.
 3. The finished video is on this page and on the [Videos](#videos) page, with a cover, a name and the 📤 Post button like any other.
 
 **The choices** (the video works without touching them; set them before you drop a file or pick a recording)
+- **Character**: one of your main characters, or **No one** for a video with only the game.
+- **Mode**: **Plays the game** = it's her own gameplay, she says "I", brags and makes excuses. **Teases you** = she watches you play and teases how you play.
 - **Game (optional)**: the game's name. It helps the AI understand what it sees, and the studio knows where some games show names.
 - **Length**: 15-30, 30-60 or 60-90 seconds. A shorter recording is used whole, but menus, black and lists of names are cut out of it too (at least half stays).
 - **Game sound**: On, Quiet or Off. A recording with several sound tracks (from OBS, for example) shows a tick box for each: tick what you want and press
-  **🎬 Make another video**. When a recording has no sound, the page says so at once.
+  **🎬 Make another video**. When a recording has no sound, the page says so at once, and you only hear the character.
+- **More** (closed, never needed): a **Hint** for this one video, something true that is worth a comment ("my first try"). **Side**: right or left corner. **Size**: normal or small.
+
+**Your character in the corner** is fully animated: she watches the game, and for each comment she looks at you with a gesture and a face that fit.
+- The AI looks at the finished cut and writes a short comment about every 6 seconds. It may only talk about what it saw. A line that isn't sure, or that could hold somebody's
+  name, becomes a reaction that fits any game.
+- For example, Lavender says "I have a plan. It's a bad one." when she plays, and "Interesting choice. I'd never." when she teases you.
+- The game gets quieter while she talks. What she says is shown above her head, in your caption style (Big sentence text and Desk use the normal style here).
+- **Only voices on this PC speak here**, because her lines tell what is in your recording. A character with an online voice (Edge, ElevenLabs), or whose own voice isn't
+  installed, gets the Windows voice, and the check on the video says so.
+- **The AI is off, or its lines are no good:** she only says general reactions. **Her voice or Blender fails:** you get the video without her. The check says which one it was.
+- If the job was stopped, it goes on where it was when you resume it.
 
 **What the studio does:** it measures where it gets loud and where a lot moves. It listens for words like "no way" (English only, needs the voice tools from the
 [installation](#installing-on-a-new-pc-windows-1011)). Then the AI looks at pictures of those moments and picks parts that tell a small story. Steam
@@ -266,8 +279,9 @@ Counter-Strike 2, Call of Duty), but most of those are a first guess. When the A
 - ⚠️ **Look at the video before you post it.** Names over players' heads aren't blurred, and the AI can miss a list.
 
 **It stays on this PC.** Only the AI on this PC sees the recording, also when Cloud AI or the big model server is on. The pictures it looks at are never saved.
-Its short descriptions of them stay in the Logs for 30 days, what people said doesn't. Both also stay in the recording's own folder
-(`recordings/<id>/found.json`) until you remove the recording. Nothing is posted by itself.
+What it saw, what people said, your hint and her comments aren't in the Logs. What it saw, what people said and your last hint stay in the recording's own folder
+(`recordings/<id>/`) until you remove the recording, her comments in the video's work folder (`build/<video>/`)
+and, as sound, in the voice cache (`build/tts_cache`). Nothing is posted by itself.
 
 **Disk space:** recordings are big, and the studio never deletes one by itself. 🗑 moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
 them there; empty the trash to really free the space. Finished videos and your marked places stay. When there isn't enough room, the page says how much is needed.
@@ -707,7 +721,7 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 ## Not tested yet
 
 - In a real finished video: a prop that acts, a dressed place and the two signs of a yes-or-no question. And a little secret really sent on Instagram.
-- Gameplay: a recording of several hours, an upload from a real phone, what is said in a real recording, and leaving out lists of names in a real run (only replayed with the real AI's answers so far).
+- Gameplay: a whole video with the character in it (real comments, her own voice), a recording of several hours, an upload from a real phone, what is said in a real recording, and leaving out lists of names in a real run (only replayed with the real AI's answers so far).
 - Instagram music and token renewal, the Discord message, YouTube Analytics numbers, the ElevenLabs voice, and MDL models and `.bsp` maps from real games.
 - The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
 

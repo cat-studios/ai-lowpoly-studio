@@ -74,7 +74,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Sets | `pageSets(cached)`, `editSet`, `openRegenerate`, `openLayoutEditor`, `openThreeD`, `openHome`, `drawMissed` [sets.js] | `/api/sets` (+ `generate`, `<id>/regenerate`, `<id>/layout`, `<id>/preview`, `<id>/3d`, `from-image`, `from-map`, `pattern`, `missed`, `unhide`, `trash_made`, `starter`), `/api/home` |
 | Map spot picker | `openMapRegion({file\|set\|from_set})` [mappick.js] | `/api/sets/mapview`, `/api/sets/<id>/mapview`, `POST /api/sets/from-map-make` |
 | Assets | `pageAssets(tab)`, `assetsProps`, `assetsStock`, `assetsFx`, `assetsAnims`, `audioMusic`, `audioSfx`, `saveSettingsPatch` [assets.js]; `assetsImported` [imported.js]; `assetsActors`, `actorEditor` [actors.js] | `/api/assets/props\|fx\|stock`, `/api/props`, `/api/anims`, `/api/music`, `/api/sfx`, `/api/imported`, `/api/actors` |
-| Gameplay | `pageGameplay`, `gpUpload` (pieces of `GP_PIECE` 16 MB, asks the studio where it stands after a break, gives up after `GP_TRIES` 20 in a row), `gpSend`, `gpMake`, `gpSteam`, `gpBoxes` (mark names), `gpBox`; `GP` = the upload and the choices of this window [gameplay.js] | `/api/gameplay` (+ `/upload`, `/upload/<id>`, `/make`, `/steam`, `/boxes`, `/<id>/still`) |
+| Gameplay | `pageGameplay`, `gpUpload` (pieces of `GP_PIECE` 16 MB, asks the studio where it stands after a break, gives up after `GP_TRIES` 20 in a row), `gpSend`, `gpMake`, `gpSteam`, `gpBoxes` (mark names), `gpBox`; `GP` = the upload and the choices of this window [gameplay.js] | `/api/characters` (names), `/api/gameplay` (+ `/upload`, `/upload/<id>`, `/make`, `/steam`, `/boxes`, `/<id>/still`) |
 | Videos | `pageVideos`, `drawVideos`, `openVideoEditor`, `openCover`, `openGuests`, `openVariation`, `openRemix`, `openCompare` [videos.js] | `/api/videos`, `/api/episodes/<id>/apply`, `/api/instagram\|facebook\|youtube\|tiktok/prepare\|post`, `/api/schedule` (+ `/postall`, `/slot`), `/api/postiz/*`, `/api/zipline/link`, `/api/remix`, `/api/variation` |
 | Calendar | `pageCalendar`, `calItem`, `calDelete` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
 | TikTok | `pageTiktok`, `drawTiktok` [tiktok.js] | `GET/POST /api/tiktok/drafts` (caption, done), `/api/tiktok/prepare` |
@@ -107,7 +107,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ## Side Effects
 
-- **localStorage:** `lp_stab`, `lp_settab`, `lp_vidfilter`, `lp_edit`, `lp_brainrot` and `lp_gameplay` (length and sound).
+- **localStorage:** `lp_stab`, `lp_settab`, `lp_vidfilter`, `lp_edit`, `lp_brainrot` and `lp_gameplay` (the Gameplay choices, never the hint).
 - **sessionStorage:** `lp_intr_seen`, and the caption style Big sentence text replaced. [settings.js; sets.js; videos.js; create.js; boot.js]
 - **Timers:**
   - the queue re-polls itself;

@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import time
+import traceback
 import warnings
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -60,7 +61,8 @@ def main():
         asr = None
     print(f"[voice] models loaded on {device} in {time.time() - t0:.0f}s", flush=True)
 
-    for i, job in enumerate(jobs):
+    def one(i, job):
+        tmp = job["out"] + ".take.wav"              # `out` is only ever a whole take
         best = None
         for attempt in range(MAX_TRIES):
             torch.manual_seed(int(job.get("seed", 1)) + attempt * 1000)
@@ -74,7 +76,6 @@ def main():
             if asr is None:
                 best = (1.0, wav, "", [])
                 break
-            tmp = job["out"] + ".take.wav"
             torchaudio.save(tmp, wav, model.sr)
             segs, _ = asr.transcribe(tmp, language="en", beam_size=1, word_timestamps=True)
             segs = list(segs)
@@ -88,12 +89,23 @@ def main():
             if sc >= GOOD_ENOUGH:
                 break
         sc, wav, heard, words = best
-        torchaudio.save(job["out"], wav, model.sr)
+        torchaudio.save(tmp, wav, model.sr)
         if words:
             Path(job["out"] + ".words.json").write_text(json.dumps(words), encoding="utf-8")
+        os.replace(tmp, job["out"])
         flag = "" if sc >= GOOD_ENOUGH else "  <-- CHECK THIS LINE"
         print(f"[voice] {i + 1}/{len(jobs)} match {sc:.0%} after {attempt + 1} take(s): "
               f"{job['text'][:45]!r} heard {heard[:45]!r}{flag}", flush=True)
+
+    failed = 0
+    for i, job in enumerate(jobs):
+        try:
+            one(i, job)
+        except (SystemExit, Exception):             # the other lines are still spoken; the exit code says one is missing
+            traceback.print_exc(file=sys.stdout)
+            failed += 1
+    if failed:
+        sys.exit(f"{failed} of {len(jobs)} line(s) failed")
 
 
 if __name__ == "__main__":

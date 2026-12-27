@@ -1,7 +1,7 @@
 # Gameplay tab: design
 
 Status: approved by the user on 2026-12-26, with the gameplay exception below. The trial (part 0) is done.
-Part 1 is built (2026-12-27, not run in production yet). Next: part 2, then part 3.
+Parts 1 and 2 are built (2026-12-27, not run in production yet). Next: part 3.
 
 ## What it is and why
 
@@ -124,10 +124,12 @@ Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unl
 
 ## Her on screen
 
-- Rendered by Blender from the waist up with a see-through background, in the usual low-poly look, then laid over the game.
+- Rendered by Blender from the thighs up with a see-through background, in the usual low-poly look, then laid over the game in chunky pixels
+  (look C, the user's choice of four examples on 2026-12-27, at the size shown).
   The game itself stays sharp: no VHS filter on it.
 - She looks towards the game, plays small idle movements, and reacts with the feeling of each comment. Lip sync as today.
-- Placed a little above and in from the corner, clear of Instagram's and TikTok's buttons. Size and left / right can be changed.
+- Placed in the corner at the bottom edge of the picture (the user's choice with look C). Size and left / right can be changed.
+  The captions stay clear of Instagram's and TikTok's buttons.
 - Captions in the user's style, never over her face.
 
 ## Sound

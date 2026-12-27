@@ -10,7 +10,9 @@ never break the Chatterbox one (tools/voice-venv).
 The VOICES table is plain data (the server imports it for the dropdown without Kokoro installed).
 """
 import json
+import os
 import sys
+import traceback
 from pathlib import Path
 
 # id -> label. The first letter is the language Kokoro reads it in (a = American, b = British English), the second
@@ -40,7 +42,8 @@ def main(jobs_file):
     from kokoro import KPipeline
     jobs = json.loads(Path(jobs_file).read_text(encoding="utf-8"))
     pipes = {}
-    for i, job in enumerate(jobs, 1):
+    def one(i, job):
+        take = job["out"] + ".take.wav"             # `out` is only ever a whole take
         name = job.get("name") if job.get("name") in VOICES else DEFAULT
         lang = name[0]
         if lang not in pipes:
@@ -59,10 +62,21 @@ def main(jobs_file):
             t0 += len(audio) / RATE
         if not parts:
             raise SystemExit(f"Kokoro said nothing for: {job['text'][:60]}")
-        sf.write(job["out"], np.concatenate(parts), RATE)
+        sf.write(take, np.concatenate(parts), RATE)
         if words:
             Path(job["out"] + ".words.json").write_text(json.dumps(words), encoding="utf-8")
+        os.replace(take, job["out"])
         print(f"[voice] kokoro {i}/{len(jobs)} {name}: {job['text'][:50]}", flush=True)
+
+    failed = 0
+    for i, job in enumerate(jobs, 1):
+        try:
+            one(i, job)
+        except (SystemExit, Exception):             # the other lines are still spoken; the exit code says one is missing
+            traceback.print_exc(file=sys.stdout)
+            failed += 1
+    if failed:
+        sys.exit(f"{failed} of {len(jobs)} line(s) failed")
 
 
 if __name__ == "__main__":

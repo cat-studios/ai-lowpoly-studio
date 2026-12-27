@@ -195,6 +195,19 @@ def only_here():
         _ONLY_HERE.reset(tok)
 
 
+_UNKEPT = contextvars.ContextVar("ai_unkept", default=False)
+
+
+@contextlib.contextmanager
+def unkept():
+    """Of the calls inside the trace keeps only that they happened and their rules, not what was asked or answered (commentary.py)."""
+    tok = _UNKEPT.set(True)
+    try:
+        yield
+    finally:
+        _UNKEPT.reset(tok)
+
+
 def _stays_here():
     return _ONLY_HERE.get() or bool(_HERE_OPEN)
 
@@ -434,6 +447,10 @@ def _trace_ai(payload, caller, has_images, t0, unseen, answer=None, error=None, 
             for m in payload["messages"]:           # what people say in a recording (gameplay._story) is personal
                 m["content"], n = re.subn(r"\bSaid: .*", "Said: [not kept]", m["content"])
                 answer = "[not kept]" if n and answer else answer
+        if _UNKEPT.get():
+            payload = {**payload, "messages": [{"role": m.get("role"), "content": m.get("content") if m.get("role") == "system" else "[not kept]"}
+                                               for m in payload.get("messages") or []]}
+            answer, error = answer and "[not kept]", error and error.split(":")[0]
         msgs = studiotrace.messages_for(payload)
         user = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
         head = re.sub(r"\s+", " ", str(user))[:80]

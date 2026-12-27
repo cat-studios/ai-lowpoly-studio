@@ -2,7 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development, task by task. Steps use `- [ ]`.
 
-**Status:** approved by the user on 2026-12-27, being built.
+**Status:** approved by the user and built on 2026-12-27, not run in production yet. Ticked = in the code with its tests, or written. Open: the boxes without a tick.
+Where the code differs from this plan, the code is right (`docs/claude-history.md`, "Gameplay part 2").
 
 **Goal:** a gameplay video comes out with the chosen main character in the bottom right corner, talking about what happens in it.
 
@@ -53,11 +54,11 @@ written from that (`commentary.py`), spoken, played by Blender on an empty see-t
 
 **Produces:** episode flag `"overlay": true`; shot field `"glance"` (radians her head turns, > 0 = towards the left of the picture).
 
-- [ ] Test: the setup is one small function, called with fake objects. Flag on: `RGBA`, `film_transparent`, every mesh in `SET_OBJS` and every
+- [x] Test: the setup is one small function, called with fake objects. Flag on: `RGBA`, `film_transparent`, every mesh in `SET_OBJS` and every
   `blob_shadow*` / `shadow_*` object hidden for the whole video, her own meshes not. Flag off: `RGB`, nothing touched.
-- [ ] Implement right before `_still`, after everything that keys `hide_render` (clear that object's hide keys). Lights stay: the set is `cafe`.
-- [ ] `glance` eases in over 0.35 s like `look_at_lens`, head and eyes only: `p["turn"] -= glance` (a positive `turn` is the picture's right). Missing = 0 = today's motion.
-- [ ] Build check with `_no_render` on one existing dev episode before and after: same `timing.json`. Commit.
+- [x] Implement right before `_still`, after everything that keys `hide_render` (clear that object's hide keys). Lights stay: the set is `cafe`.
+- [x] `glance` eases in over 0.35 s like `look_at_lens`, head and eyes only: `p["turn"] -= glance` (a positive `turn` is the picture's right). Missing = 0 = today's motion.
+- [x] Build check with `_no_render` on one existing dev episode before and after: same `timing.json`. Commit.
 
 ### Task 2: What she says
 
@@ -73,7 +74,7 @@ written from that (`commentary.py`), spoken, played by Blender on an empty see-t
 - `FEELINGS`: feeling -> gestures, chosen in code, never the same gesture twice in a row. Feelings are `catalog.EXPRESSIONS`.
 - `REACTIONS[mode]`: about 25 lines that are true over any game ("okay. okay okay okay.").
 
-- [ ] Tests, AI faked:
+- [x] Tests, AI faked:
   - about one comment per 6 s, at most 12 words, first `at` <= 2.0, last one belongs to the last thing seen;
   - Player never says "you" about the player, Teasing never "I" as the player (rule in the prompt, checked by the judge question);
   - names: the per-line check also asks "is a person's or player's name in it?", and a capitalised word that isn't an ordinary word, "I" or part of the
@@ -82,7 +83,7 @@ written from that (`commentary.py`), spoken, played by Blender on an empty see-t
   - a line the check calls unbacked is replaced by a reaction; so are HATE / EXPLICIT lines and `WORN` phrases ("seriously", "oh come on");
   - no answer, half an answer or `seen` empty: all reactions, no exception;
   - the hint and what was seen are neither printed nor in the AI trace.
-- [ ] Implement: 3 whole drafts at `ollama.model` (temperature 0.9) -> a judge picks -> one yes / no question per line, "is this backed by what was seen?".
+- [x] Implement: 3 whole drafts at `ollama.model` (temperature 0.9) -> a judge picks -> one yes / no question per line, "is this backed by what was seen?".
   The prompt asks for the user's mix: short natural reactions plus one absurd excuse or running joke that returns in the last line; no example object
   in the prompt (small models copy it). A hint is taken as true. A game's name that was only guessed isn't said. Commit.
 
@@ -98,9 +99,9 @@ written from that (`commentary.py`), spoken, played by Blender on an empty see-t
 - `stage(spoken, total, character, side) -> episode dict`: `glance` goes towards the game, so its sign follows the side; comment shots with the quiet shots between them; frames add up to `round(total * 30)`.
 - `perform(episode, work) -> frames folder`: Blender as `run_episode` starts it (`FrameWatcher`, log checked for a traceback).
 
-- [ ] Tests: `fit` with a line too long for its gap, two lines at one moment, a 5 s video, silence trimmed off a take's end; `stage` frame sum exact
+- [x] Tests: `fit` with a line too long for its gap, two lines at one moment, a 5 s video, silence trimmed off a take's end; `stage` frame sum exact
   for 15.0, 30.0 and 89.97 s; quiet shots have `glance` (left of the picture when she is right, and the other way round) and an idle action, comment shots look at the viewer; `mouth` length = the take's.
-- [ ] Implement. `resolved.json`, `timing.json` and the key live in `build/<key>/her/` (`finish` writes its own `build/<key>/timing.json`); frames in
+- [x] Implement. `resolved.json`, `timing.json` and the key live in `build/<key>/her/` (`finish` writes its own `build/<key>/timing.json`); frames in
   `build/<key>/frames`, where Free up disk space finds them (90 s is about 1.7 GB). A half-done set goes on after a restart as in `run_episode`
   (`partial.key`, `_drop_last_frame`, `_resume_frames`). Commit.
 
@@ -111,16 +112,16 @@ written from that (`commentary.py`), spoken, played by Blender on an empty see-t
 **Produces:** `lay_over(cut, frames, spoken, out, side="right", size="normal", captions=...)`. On / quiet / off is applied by `cut` alone.
 `placed(box, side, size)`: a box in shares of her 1000×1200 frame -> pixels of the video (right, normal: x = 270 + 1050·fx, y = 975 + 1.05·(1200·fy - 140)).
 
-- [ ] Tests with a made-up cut and drawn RGBA frames: her pixels are 5×5 blocks at the place above, the game's own pixels beside her unchanged
+- [x] Tests with a made-up cut and drawn RGBA frames: her pixels are 5×5 blocks at the place above, the game's own pixels beside her unchanged
   (within encoding noise), `side="left"` mirrors the place, not her; size `small` = 80 %; length equals the cut's; `.part` then `os.replace`.
-- [ ] Sound: its own `sidechaincompress` values (`duck_mix` only takes about 5 dB off). Tests: game quieter by at least 6 dB while she talks and back within 0.5 s; whole mix -14 LUFS ± 1 with game sound, with a silent
+- [x] Sound: its own `sidechaincompress` values (`duck_mix` only takes about 5 dB off). Tests: game quieter by at least 6 dB while she talks and back within 0.5 s; whole mix -14 LUFS ± 1 with game sound, with a silent
   recording and with `off`; peak <= -1 dB.
-- [ ] Captions through `run_episode.write_captions` in the user's style (`build` and `desk` fall back to `phrase`), `res` (216, 384), burned onto the
+- [x] Captions through `run_episode.write_captions` in the user's style (`build` and `desk` fall back to `phrase`), `res` (216, 384), burned onto the
   1080×1920 picture: sharp text with the usual outline (at 1080×1920 the outline would be 1 pixel). The style is resolved first with `caption_look`, then
   passed as `pixel` (an empty style) with our `position`: a style's own position wins otherwise and lands on her chin. No title, overlays, watermark or
   end text. Rows at most 860 wide (clear of the app buttons), lowest one above her ears in every frame.
   Tests: `placed` with one known box; the caption box and the placed face boxes never meet, both sides, both sizes.
-- [ ] Implement as one second pass; the first cut is then made at crf 14 so nothing is visibly lost. Commit.
+- [x] Implement as one second pass; the first cut is then made at crf 14 so nothing is visibly lost. Commit.
 
 ### Task 5: One job from upload to finished
 
@@ -129,30 +130,30 @@ written from that (`commentary.py`), spoken, played by Blender on an empty see-t
 **Produces:** CLI `--character <id|none> --mode player|teasing --side right|left --size normal|small`; `recording.json` keeps them, and the hint,
 which is never on the command line (job commands are logged).
 
-- [ ] Tests: `--character none` gives exactly part 1's video; each of watch / write / speak / perform / lay_over failing, once with `RuntimeError` and
+- [x] Tests: `--character none` gives exactly part 1's video; each of watch / write / speak / perform / lay_over failing, once with `RuntimeError` and
   once with `SystemExit` (the voice code and a missing Blender leave that way), still gives a video
   in `output/`, with an issue in `_check.json` ("She is missing in this video: ..." or "Her comments are only reactions: ..."); stages report
   Cutting > Writing > Voice > Video; the check says so when the recording has no sound.
-- [ ] `build/<key>/parts.json` (with how / looked) and `comments.json` are saved and reused for the same `--key`, as is the cut: otherwise a resumed job
+- [x] `build/<key>/parts.json` (with how / looked) and `comments.json` are saved and reused for the same `--key`, as is the cut: otherwise a resumed job
   gets other parts and other comments, and her frames never fit. Test: stopped after `write`, run again: no AI call, one entry. (Part 3 edits these files.)
-- [ ] Fix found in the user's first video: with only calm moments (`exciting` <= 2) the text model isn't asked at all. Then ask it with the calm
+- [x] Fix found in the user's first video: with only calm moments (`exciting` <= 2) the text model isn't asked at all. Then ask it with the calm
   ones that aren't menus, so the parts still tell a small story. Test with 12 calm moments. Commit.
 
 ### Task 6: The page
 
 **Files:** Modify `web/gameplay_web.py`, `web/js/gameplay.js`. Test `tests/test_gameplay_web.py`.
 
-- [ ] API: `character` must be a main character or `none`, `mode`, `side`, `size` from their lists, `hint` at most 300 characters, written to
+- [x] API: `character` must be a main character or `none`, `mode`, `side`, `size` from their lists, `hint` at most 300 characters, written to
   `recording.json`; the others passed as `--name=value`. Missing fields = the active character, `player`, `right`, `normal`: an old open page keeps working.
-- [ ] Page: Character (main characters, then "No one"), Mode ("She's the player" / "She teases you"), and closed under "More": hint, side, size.
+- [x] Page: Character (main characters, then "No one"), Mode ("She's the player" / "She teases you"), and closed under "More": hint, side, size.
   Character, mode, side and size keep their last choice (`gpKeep`); the hint doesn't. Mode and More are hidden for "No one".
-- [ ] Browser check at 1280 and 375 px on the dev preview: no sideways scroll, a line icon for each new emoji. Commit.
+- [x] Browser check at 1280 and 375 px on the dev preview: no sideways scroll, a line icon for each new emoji. Commit.
 
 ### Task 7: Notes, whole check, handing over
 
-- [ ] README (Gameplay), `pipeline/EGM.md`, `web/js/EGM.md`, `docs/claude-history.md`; `CLAUDE.md` trimmed first, then its Gameplay topic changed; the spec's status and
+- [x] README (Gameplay), `pipeline/EGM.md`, `web/js/EGM.md`, `docs/claude-history.md`; `CLAUDE.md` trimmed first, then its Gameplay topic changed; the spec's status and
   its line on her place (the user's choice: at the bottom edge).
-- [ ] Whole test suite in 6 parts, 3 at a time. A fresh reviewer reads the whole change against the spec and the Review focus.
+- [x] Whole test suite in 6 parts, 3 at a time. A fresh reviewer reads the whole change against the spec and the Review focus.
 - [ ] **Ask the user** for one real try in dev (AI + Blender, no other job running): their own recording, both modes. Look at the frames, measure the sound.
   Dev has only the Windows voice: her own voice is first heard in production.
 - [ ] Privacy scan of the diff, push, tell the user to update. First production video: they watch it, the log and check are read.

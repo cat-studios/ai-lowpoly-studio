@@ -186,7 +186,8 @@ class Told(unittest.TestCase):
         self.assertIn(self.SAID, sent[0])
         self.assertNotIn("Secret", str(said.call_args_list) + str(parts))
         event.assert_called_once()
-        self.assertIn("a cave", str(event.call_args))                      # the Logs page still shows the rest
+        self.assertNotIn("a cave", str(event.call_args))                   # nor what was seen: only that it was asked, and how
+        self.assertIn("You edit a short video", str(event.call_args))
         self.assertNotIn("Secret", str(event.call_args))
         self.assertNotIn("Vilnius", str(event.call_args))
         return how

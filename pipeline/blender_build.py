@@ -4438,6 +4438,15 @@ def look_toward(p, rel, head_share=0.4):
     p["eye_side"] = p.get("eye_side", 0.0) + max(-EYE_MAX, min(EYE_MAX, rel - head))
 
 
+def look_at_game(p, shots, i, t):
+    """Shot i's "glance" (radians her head turns, > 0 = to the left of the picture; gameplay: the game is there), head
+    and eyes only. Eased from the shot before's: her camera never cuts, a jump or a dip between two shots would show."""
+    g = lerp(shots[i - 1].get("glance", 0.0) if i else 0.0, shots[i].get("glance", 0.0), smooth(min(1.0, t / 0.35)))
+    if g:
+        p["turn"] -= g
+        p["eye_side"] = p.get("eye_side", 0.0) - max(-EYE_MAX, min(EYE_MAX, g))
+
+
 def rel_angle(p, frm, to):
     """How far round `to` (x, y) is from where someone at `frm` faces (p["yaw"]; yaw 0 faces -y), > 0 = their left."""
     return (math.atan2(to[0] - frm[0], -(to[1] - frm[1])) - p["yaw"] + math.pi) % (2 * math.pi) - math.pi
@@ -5744,6 +5753,8 @@ for who, tr in TRACKS.items():
                     look_toward(p, rel_angle(p, p["loc"], sp))
                 if 0 <= ts <= float(shot.get("talk", 0.0)):
                     listening(p, ts, shot["_spans"] or None, who)
+            if who == PRIMARY:
+                look_at_game(p, SHOTS, s["shot"], (fr - sf0) / FPS)
             if was_down and not p.get("pitch"):
                 SM = Smoother()                  # on her feet at the cut: the springs would peel her off the floor
             was_down = bool(p.get("pitch"))
@@ -6723,6 +6734,20 @@ if EP.get("cast") and blender_cast.ACTS and not EP.get("_still"):
 
 with open(os.path.join(os.path.dirname(argv[0]), "timing.json"), "w", encoding="utf-8") as fh:
     json.dump({"fps": FPS, "total_frames": TOTAL, "shots": shot_info}, fh, indent=2)
+
+
+def see_through(r, objects, set_objs):
+    """Only her, on nothing (gameplay: she is laid over the game): the place and the blob shadows gone, its lights stay."""
+    r.film_transparent = True
+    r.image_settings.color_mode = "RGBA"
+    for o in objects:
+        if (o.name in set_objs and o.type == "MESH") or o.name.startswith(("blob_shadow", "shadow_")):
+            o.animation_data_clear()                # (lamps, windows: a hide_render key would bring them back)
+            o.hide_render = True
+
+
+if EP.get("overlay"):                 # after everything that keys hide_render
+    see_through(r, scene.objects, SET_OBJS)
 
 if BLEND_OUT:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND_OUT))

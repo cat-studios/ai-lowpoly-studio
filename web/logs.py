@@ -23,7 +23,7 @@ _lock = threading.Lock()
 _local = threading.local()
 QUIET_PREFIXES = ("/api/jobs", "/static/", "/media/", "/propimg/", "/fxprev/", "/setimg/", "/sfx/", "/music/",
                   "/favicon", "/apple-touch-icon", "/manifest")
-SECRET_WORDS = ("pin", "key", "password", "token", "secret", "user")     # (user: someone who asked to be forgotten)
+SECRET_WORDS = ("pin", "key", "password", "token", "secret", "user", "hint")     # (user: someone who asked to be forgotten; hint: about a recording)
 KEEP_DAYS = 90               # server-*.log; docs: the privacy page's 90 days
 
 

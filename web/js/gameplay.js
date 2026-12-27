@@ -7,15 +7,22 @@ const GP_PIECE = 16 << 20;
 const GP_TRIES = 20;
 const GP_LENGTHS = { "15-30": "15-30 seconds", "30-60": "30-60 seconds", "60-90": "60-90 seconds" };
 const GP_SOUNDS = { on: "On", quiet: "Quiet", off: "Off" };
+const GP_MODES = { player: "Plays the game", teasing: "Teases you" };
+const GP_SIDES = { right: "Right", left: "Left" };
+const GP_SIZES = { normal: "Normal", small: "Small" };
 
 function gpLast() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem("lp_gameplay")) || {}; } catch { /* the usual ones */ }
-  return { length: GP_LENGTHS[kept.length] ? kept.length : "30-60", sound: GP_SOUNDS[kept.sound] ? kept.sound : "on" };
+  const one = (key, list, usual) => (list[kept[key]] ? kept[key] : usual);
+  return { length: one("length", GP_LENGTHS, "30-60"), sound: one("sound", GP_SOUNDS, "on"), character: typeof kept.character === "string" ? kept.character : "",
+    mode: one("mode", GP_MODES, "player"), side: one("side", GP_SIDES, "right"), size: one("size", GP_SIZES, "normal") };
 }
 // up = {file, have, id, error}: the upload of this window; it lives here, so the other pages don't stop it
-const GP = { up: null, game: "", ...gpLast(), tracks: {}, jobs: {}, all: [] };
-const gpKeep = () => localStorage.setItem("lp_gameplay", JSON.stringify({ length: GP.length, sound: GP.sound }));
+const GP = { up: null, game: "", hint: "", ...gpLast(), tracks: {}, jobs: {}, all: [] };
+const gpKeep = () => localStorage.setItem("lp_gameplay", JSON.stringify(Object.fromEntries(["length", "sound", "character", "mode", "side", "size"].map((k) => [k, GP[k]]))));
+// who speaks: the last choice, else (never chosen, or deleted since) the active character
+const gpWho = () => [GP.character, META.settings.active_character, ...META.characters].find((c) => c === "none" || META.characters.includes(c)) || "none";
 const gpSending = () => !!GP.up && !GP.up.error;
 window.addEventListener("beforeunload", (e) => { if (gpSending()) e.preventDefault(); });
 
@@ -66,10 +73,11 @@ async function gpSend(file) {
 }
 
 async function gpMake(id, steam) {
-  const r = await api("POST", "/api/gameplay/make", { id, steam, game: GP.game, length: GP.length, sound: GP.sound, tracks: GP.tracks[id] });
-  if (!gpSending()) {                              // (the name typed for a file still on its way stays)
-    GP.game = "";                                  // the next recording may be another game
-    if (pageOpen("gameplay") && $("#gp-game")) $("#gp-game").value = "";
+  const r = await api("POST", "/api/gameplay/make", { id, steam, game: GP.game, length: GP.length, sound: GP.sound, tracks: GP.tracks[id],
+    character: gpWho(), mode: GP.mode, side: GP.side, size: GP.size, hint: gpSending() ? "" : GP.hint });      // (typed for the file on its way)
+  if (!gpSending()) {                              // (what was typed for a file still on its way stays)
+    GP.game = GP.hint = "";                        // the next recording may be another game
+    if (pageOpen("gameplay") && $("#gp-game")) $("#gp-game").value = $("#gp-hint").value = "";
   }
   toast(r.note || "Making the video. You can leave this page.");
   updateQueue();
@@ -305,23 +313,46 @@ async function gpReload() {
   gpDrawList();
 }
 
+// {id: the name from the Characters page}; two with the same name also show their id
+function gpNames(chars) {
+  const known = Object.fromEntries(chars.map((c) => [c.profile.id, c.profile.name])), all = Object.values(known);
+  return Object.fromEntries(META.characters.map((id) => {
+    const name = known[id] || titleCase(id);
+    return [id, all.filter((n) => n === name).length > 1 ? `${name} (${id})` : name];
+  }));
+}
+// "No one" has no mode, side or size
+const gpHost = () => $$("[data-gphost]").forEach((el) => { el.style.display = gpWho() === "none" ? "none" : ""; });
+
 async function pageGameplay() {
+  const names = gpNames(await api("GET", "/api/characters").catch(() => []));
+  if (!pageOpen("gameplay")) return;
   app.innerHTML = `<h2>Gameplay</h2>
     <div class="panel"><div class="gp-drop" id="gp-drop"></div>
       <input type="file" id="gp-file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.flv" hidden>
+      <div class="row" style="margin-bottom:12px">
+        <label>Character<select id="gp-character">${options([...META.characters, "none"], gpWho(), { ...names, none: "No one" })}</select></label>
+        <label data-gphost>Mode<select id="gp-mode">${options(Object.keys(GP_MODES), GP.mode, GP_MODES)}</select></label>
+      </div>
       <div class="row">
         <label style="flex:2 1 200px">Game (optional)<input type="text" id="gp-game" list="gp-games" maxlength="80" autocomplete="off" value="${esc(GP.game)}"></label>
         <datalist id="gp-games"></datalist>
         <label>Length<select id="gp-length">${options(Object.keys(GP_LENGTHS), GP.length, GP_LENGTHS)}</select></label>
         <label>Game sound<select id="gp-sound">${options(Object.keys(GP_SOUNDS), GP.sound, GP_SOUNDS)}</select></label>
-      </div></div>
+      </div>
+      <details class="cw-more" data-gphost><summary>More</summary><div class="row">
+        <label style="flex:2 1 200px">Hint (optional)<input type="text" id="gp-hint" maxlength="300" autocomplete="off" placeholder="Worth a comment, e.g. my first try" value="${esc(GP.hint)}"></label>
+        <label>Side<select id="gp-side">${options(Object.keys(GP_SIDES), GP.side, GP_SIDES)}</select></label>
+        <label>Size<select id="gp-size">${options(Object.keys(GP_SIZES), GP.size, GP_SIZES)}</select></label>
+      </div></details></div>
     <div id="gp-head" hidden><h3>Your recordings</h3><p class="muted small">A new video uses the choices above. <span id="gp-free"></span></p></div>
     <div id="gp-list"></div><div id="gp-pager"></div>`;
   gpDrawUp();
   $("#gp-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) gpSend(f); };
   $("#gp-game").oninput = (e) => { GP.game = e.target.value; };
-  $("#gp-length").onchange = (e) => { GP.length = e.target.value; gpKeep(); };
-  $("#gp-sound").onchange = (e) => { GP.sound = e.target.value; gpKeep(); };
+  $("#gp-hint").oninput = (e) => { GP.hint = e.target.value; };
+  for (const k of ["length", "sound", "character", "mode", "side", "size"]) $(`#gp-${k}`).onchange = (e) => { GP[k] = e.target.value; gpKeep(); gpHost(); };
+  gpHost();
   await gpReload();
 }
 

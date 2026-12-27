@@ -12,9 +12,12 @@ Gameplay: a recording of a game becomes a vertical video of its best parts (docs
     parts_of   both, and the picture model looks at single stills of them: menus, lobbies and black go, lists of names are blurred
     crop_x     which side of the picture the action is on
     cut        those stretches, other players' names blurred, cropped to 9:16, with the game's sound, in one encode
+    hosted     the character in the corner, talking about it (commentary.py, gameplay_host.py); whatever fails there, the cut is the video
     finish     cover, name, check and length, so it is a video like any other
     make       all of it for recordings/<id>/, as the web app's job:
-               gameplay.py make <id> --key <video> [--game G] [--length 30-60] [--sound on] [--tracks 0,1]   prints VIDEO=<video>
+               gameplay.py make <id> --key <video> [--game G] [--length 30-60] [--sound on] [--tracks 0,1]
+               [--character <id>] [--mode player] [--side right] [--size normal]   prints VIDEO=<video>
+               The same --key again goes on where it was stopped, with what is in build/<video>/.
 
 Every time is in seconds from the start of the recording, also when the file's own clock starts later.
 """
@@ -46,6 +49,7 @@ DARK = 20                   # light below this = a black loading screen
 SILENT = -90.0              # dB
 FPS = 30
 ROOM = 5 * 10 ** 9          # bytes that stay free to work in
+HER_BYTES = 20 * 10 ** 6    # what a second of the video takes with a character: her frames, about 0.6 MB each, and the result
 GONE = "This recording isn't in Steam's folder any more. Pick another one."
 LEVEL = ",volume={:.2f}dB,alimiter=limit=0.84:level=0:attack=5:release=60"      # as in run_episode
 RESULTS = ("won", "died", "hurt", "reward", "menu", "playing", "unclear")
@@ -54,6 +58,7 @@ WATCH_MOST = 900            # after this long the moments not looked at yet stay
 LISTEN_MOST = 300           # the same for listening to them
 CHECK_MOST = 180            # the same for the stills of the chosen parts (one a second, each under 1 s)
 ROUNDS = 5                  # so many times parts that show a menu or a list of names are replaced
+HER_FROM = 0.36             # with a character so much of the job is done after the cut: most of the rest is Blender
 LEAST = BEFORE              # what is left of a part without them is dropped when it's shorter
 EXCITED = re.compile(r"\b(no way|oh my god|what the|lets go|holy|oh no|come on|yes yes)\b")     # (without its ' and commas)
 MIC = re.compile(r"(?<!\bno[ -])\b(mic|microphone|mikrofon\w*|voice(?!\W*chat))\b", re.I)       # a sound track with only the player's voice
@@ -330,11 +335,12 @@ def seen(raw):
             "scoreboard": raw.get("scoreboard") is True}
 
 
-def _ask(cfg, model, system, user, temperature, images=None):
-    """An answer of this PC's AI and of no other: footage, and what was seen in it, never leaves this PC."""
+def _ask(cfg, model, system, user, temperature, images=None, max_tokens=600):
+    """An answer of this PC's AI and of no other: footage, and what was seen in it, never leaves this PC. The trace keeps neither what
+    was asked nor the answer."""
     import llm                                      # heavy, and only needed here
-    with llm.only_here(), llm.limit(AI_SECONDS):
-        return llm.chat_json(cfg["url"], model, system, user, temperature, images=images, max_tokens=600)
+    with llm.only_here(), llm.unkept(), llm.limit(AI_SECONDS):
+        return llm.chat_json(cfg["url"], model, system, user, temperature, images=images, max_tokens=max_tokens)
 
 
 def _failed(exc):
@@ -456,11 +462,14 @@ def _left_out(m):
     return bool(s) and "achievement" not in m and (s["scoreboard"] or s["result"] == "menu" or s["exciting"] <= 2)
 
 
+def _calm(m):
+    return _left_out(m) and not m["seen"]["scoreboard"] and m["seen"]["result"] not in ("menu", "unclear")      # (a lobby is often unclear)
+
+
 def _story(told, length, game, cfg):
     """Those of these moments the text model picks; [] = it didn't."""
     lines = [f"{k}. {m['seen']['screen']} {m['seen']['changed']} Result: {m['seen']['result']}. Exciting: {m['seen']['exciting']:g}."
              + (" The player got an achievement." if "achievement" in m else "")
-             # last on its line, and called just that: llm._trace_ai keeps it out of the logs by it
              + (f" Said: {m['said']}" if m.get("said") else "") for k, m in enumerate(told, 1)]
     if any(m.get("said") for m in told):
         lines.append("What people said was written down by a machine and can be wrong: trust what was seen more.")
@@ -491,6 +500,8 @@ def choose(moments, length, seconds, game, cfg, check=None):
     low, high = LENGTHS[length]
     out = [m for m in moments if _left_out(m)]
     good = [m for m in moments if not _left_out(m)]
+    if not any("seen" in m and m["seen"]["exciting"] > 2 for m in good):       # a calm game: its calm moments are the story
+        good, out = good + [m for m in out if _calm(m)], [m for m in out if not _calm(m)]
     told = sorted((m for m in good if "seen" in m), key=lambda m: m["at"])
     if not good:                                    # nothing but dull ones: better those than names
         good, out = [m for m in out if not m["seen"]["scoreboard"]], [m for m in out if m["seen"]["scoreboard"]]
@@ -646,14 +657,25 @@ def crop_x(path, start, end, info, boxes=()):
     return round(x / last, 4) if best >= 2 * window[last - x] else 0.5      # as much at the other side: neither
 
 
-def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.7, hi=0.97):
+def _put(made, out):
+    """A finished file to its place, at once: a stopped job never leaves half a video there."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_name(out.name + ".part")
+    try:
+        shutil.move(made, part)                     # output/ may be on another drive: then this is a copy
+        os.replace(part, out)
+    except OSError:
+        part.unlink(missing_ok=True)
+        raise
+
+
+def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.7, hi=0.97, crf=20):
     """The parts of a recording as one finished vertical video at `out`. `info` = probe(path); boxes = the places to blur
     (gamenames.boxes): without its blur no video is made; sound = on / quiet / off."""
     import run_episode as R                         # heavy, and only needed here
     out = Path(out).resolve()
     work = Path(work or ROOT / "build" / out.stem).resolve()
     work.mkdir(parents=True, exist_ok=True)
-    out.parent.mkdir(parents=True, exist_ok=True)
     have = {t["index"] for t in info["tracks"]}
     tracks = [t for t in tracks if t in have] if sound != "off" else []
     cmd, pics, sounds, total = ["ffmpeg", "-y", "-nostdin", "-loglevel", "error"], [], [], 0
@@ -684,22 +706,16 @@ def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.
         mix += LEVEL.format(gain) + (",volume=-10dB" if sound == "quiet" else "")
     else:
         mix = f"anullsrc=r=48000:cl=stereo,atrim=end={total:.4f}"
-    made = work / "cut.mp4"                         # a stopped job never leaves half a video in output/
+    made = work / "cut.mp4"
     cmd += ["-filter_complex", ";".join(pics + sounds + [mix + "[a]"]), "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
-            "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(made)]
+            "-preset", "medium", "-crf", str(crf), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(made)]
     try:
         R.encode_with_progress(cmd, work, total, lo, hi)
     except subprocess.CalledProcessError:
         made.unlink(missing_ok=True)
         log = (work / "encode.log").read_text(encoding="utf-8", errors="replace")
         raise RuntimeError(f"couldn't cut the recording: {_why(log.split('FFMPEG:', 1)[-1])}") from None
-    part = out.with_name(out.name + ".part")
-    try:
-        shutil.move(made, part)                     # output/ may be on another drive: then this is a copy
-        os.replace(part, out)
-    except OSError:
-        part.unlink(missing_ok=True)
-        raise
+    _put(made, out)
 
 
 def _percents(lo, hi, stage):
@@ -714,7 +730,7 @@ def _percents(lo, hi, stage):
     return tick
 
 
-def fetch(folder, rec):
+def fetch(folder, rec, hi=0.1):
     """A recording picked from Steam, copied into its folder once -> its record. Stopped in the middle = started over."""
     import steamrec
     source = folder / rec["file"]
@@ -732,7 +748,7 @@ def fetch(folder, rec):
         except ValueError as e:
             raise SystemExit(str(e)) from None
         try:
-            start = steamrec.join(one, source, _percents(0, 0.1, "Fetching the recording"))["start"]
+            start = steamrec.join(one, source, _percents(0, hi, "Fetching the recording"))["start"]
         except ValueError:
             raise SystemExit(GONE) from None
         info = probe(source)
@@ -753,7 +769,7 @@ def with_achievements(moments, earned):
     return sure + [m for m in moments if all(abs(m["at"] - a["at"]) >= APART for a in sure)]
 
 
-def moments_of(folder, rec, game, tracks, lo=0):
+def moments_of(folder, rec, game, tracks, lo=0, hi=0.3):
     """The recording's moments, best first. Measuring takes minutes, so they stay in found.json for the next video of it."""
     kept, tracks = S.read_json(folder / "found.json", {}), list(tracks)
     if kept.get("tracks") == tracks:
@@ -761,7 +777,7 @@ def moments_of(folder, rec, game, tracks, lo=0):
         if kept.get("game") != game:                # seen with another game in mind: looked at again
             moments = [{k: v for k, v in m.items() if k != "seen"} for m in moments]
     else:
-        moments = candidates(measure(folder / rec["file"], rec["seconds"], tracks, _percents(lo, 0.3, "Watching the game")))
+        moments = candidates(measure(folder / rec["file"], rec["seconds"], tracks, _percents(lo, hi, "Watching the game")))
         moments = with_achievements(moments, rec.get("achievements", []))
     S.write_json(folder / "found.json", {"game": game, "tracks": tracks, "moments": moments})
     return moments
@@ -776,6 +792,10 @@ def _best_at(parts, moments):
                 return before + min(at, p["end"] - 0.1) - p["start"]
             before += p["end"] - p["start"]
     return 0
+
+
+def _frames(parts):
+    return sum(max(1, round((p["end"] - p["start"]) * FPS)) for p in parts)
 
 
 def finish(key, title, parts, moments, issues, root=ROOT):
@@ -802,8 +822,7 @@ def finish(key, title, parts, moments, issues, root=ROOT):
         S.write_json(out / f"{key}_check.json", {"issues": [{"shots": [], **i} for i in issues]})      # the page reads `shots`
 
     def length():
-        frames = sum(max(1, round((p["end"] - p["start"]) * FPS)) for p in parts)
-        S.write_json(root / "build" / key / "timing.json", {"total_frames": frames, "fps": FPS})
+        S.write_json(root / "build" / key / "timing.json", {"total_frames": _frames(parts), "fps": FPS})
     for do in (cover, name, check, length):
         try:
             do()
@@ -811,44 +830,156 @@ def finish(key, title, parts, moments, issues, root=ROOT):
             print(f"  (the video is fine, but its {do.__name__} couldn't be saved: {exc})")
 
 
-def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT):
-    """recordings/<rid>/ -> output/<key>.mp4, and its path."""
-    folder = root / "recordings" / rid
+def _usable(video, parts):
+    """Is this the whole cut of these parts? Read to its end: the length at its start survives a power cut, the pictures may not."""
+    try:
+        return (abs(probe(video)["seconds"] - _frames(parts) / FPS) < 0.5
+                and subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(video), "-f", "null", "-"], capture_output=True, **QUIET).returncode == 0)
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
+        return False
+
+
+def _alone(plain, out, work, seconds):
+    """The cut as the video, without a character: its picture as small as `cut` makes it for output/, or as it is when that fails."""
+    import run_episode as R
+    made = work / "cut.mp4"
+    try:
+        R.encode_with_progress(["ffmpeg", "-y", "-nostdin", "-loglevel", "error", "-i", str(plain), "-c:v", "libx264", "-preset", "medium",
+                                "-crf", "20", "-c:a", "copy", "-movflags", "+faststart", str(made)], work, seconds, 0.96, 0.99)
+    except (OSError, subprocess.SubprocessError):
+        shutil.copyfile(plain, made)
+    _put(made, out)
+
+
+def hosted(plain, parts, out, work, choices, kept, hint, silent, cfg):
+    """The finished cut `plain` with the character over it -> `out`, and the issues for its check. Whatever fails there (the voice code and a
+    missing Blender leave with SystemExit), `plain` is the video and the check says who is missing. choices, kept: see make."""
+    name, no, issues = choices["character"], "the character couldn't be loaded", []
+    spoken, total = None, _frames(parts) / FPS
+
+    def issue(kind, what, level="info"):
+        issues.append({"level": level, "kind": kind, "what": what})
+    try:
+        import commentary                           # (these two import this file)
+        import gameplay_host
+        if name not in S.character_ids():           # (load_character would give a stand-in)
+            no = "this character was deleted"
+            raise ValueError(no)
+        profile = S.load_character(name)
+        name = profile["name"]
+        report(HER_FROM, "Writing")
+        no = "the comments couldn't be written"
+        said = kept("comments.json")
+        if not said:
+            seen = commentary.watch(plain, parts, choices["game"], cfg)
+            report(0.4, "Writing")
+            comments, how = commentary.write(seen, total, choices["mode"], profile, choices["game"], hint, cfg)
+            for c, gesture in zip(comments, commentary.gestures([c["feeling"] for c in comments])):
+                c["gesture"] = gesture
+            said = {"choices": choices, "comments": comments, "how": how}
+            S.write_json(work / "comments.json", said)
+        if said["how"] != "ai":
+            issue("comments", "The comments are only general reactions, because the AI on this PC gave none that could be used.")
+        report(0.43, "Voice")
+        no = "the comments couldn't be spoken"
+        spoken, note = gameplay_host.speak(said["comments"], choices["character"], work)
+        if note:
+            issue("voice", note)
+        spoken = gameplay_host.fit(spoken, total)
+        if not spoken:
+            no = "the video is too short for the comments"
+            raise RuntimeError(no)
+        report(0.48, "Video")
+        no = "there isn't enough room on the disk"
+        need_room(max(0, total - len(list((work / "frames").glob("f_*.png"))) / FPS) * HER_BYTES, work)
+        no = "Blender couldn't make the pictures"
+        frames = gameplay_host.perform(gameplay_host.stage(spoken, total, choices["character"], choices["side"]), work, 0.48, 0.92)
+        no = "the character couldn't be put over the game"
+        gameplay_host.lay_over(plain, frames, spoken, out, S.read_json(work / "her" / "timing.json", {}), side=choices["side"],
+                               size=choices["size"], work=work, lo=0.92, hi=0.96)
+        if silent:
+            issue("silent", f"The recording has no sound: the voice of {name} is all there is to hear.")
+    except (SystemExit, Exception) as exc:
+        # (once she has spoken the errors are gameplay_host's own words about Blender and ffmpeg)
+        print(f"  (the character is missing in this video, {no}: {exc if spoken and isinstance(exc, RuntimeError) else _failed(exc)})")
+        issues = []
+        issue("missing", f"{name} is missing in this video: {no}.", "warn")
+        if silent:
+            issue("silent", "The recording has no sound, so the video has none.")
+        _alone(plain, out, work, total)
+    return issues
+
+
+def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT, character="none", mode="player", side="right", size="normal"):
+    """recordings/<rid>/ -> output/<key>.mp4, and its path. What is done stays in build/<key>/, for the same job once more: parts.json,
+    game.mp4 (the cut, with a character), comments.json, made.json (the video is finished)."""
+    folder, work, out = root / "recordings" / rid, root / "build" / key, root / "output" / f"{key}.mp4"
+    boxes, where = gamenames.boxes(game, root)      # (places marked since then count too: no name stays in a cut made before)
+    choices = {"recording": rid, "game": game, "length": length, "sound": sound, "tracks": list(tracks), "boxes": boxes, "where": where,
+               "character": character, "mode": mode, "side": side, "size": size}
     note = folder / "recording.json"
     rec, lo = S.read_json(note, {}, must=True), 0
     if not rec:
         raise SystemExit("This recording was removed from the Gameplay page.")
     rec["game"] = game
+    share = 1 if character == "none" else HER_FROM
+
+    # what was chosen or written while the AI was off is asked for again, but not once Blender has begun with it or a video is made of it
+    settled = (work / "made.json").exists() or (work / "frames").exists()
+
+    def kept(name):                                 # made with other choices = made again
+        d = S.read_json(work / name, {})
+        if d.get("choices") != choices or d.get("how", "ai") != "ai" and not settled:
+            return {}
+        return d
     if rec.get("steam") and not (rec.get("seconds") and (folder / rec["file"]).exists()):
-        rec, lo = fetch(folder, rec), 0.1
+        rec, lo = fetch(folder, rec, 0.1 * share), 0.1 * share
     report(lo, "Watching the game")
     S.write_json(note, rec)
-    moments, cfg = moments_of(folder, rec, game, tracks, lo), S.load_settings()["ollama"]
+    cfg, plan = S.load_settings()["ollama"], kept("parts.json")
+    if not plan:
+        for old in ("made.json", "comments.json", "game.mp4"):         # they belong to other parts
+            (work / old).unlink(missing_ok=True)
+        moments = moments_of(folder, rec, game, tracks, lo, 0.3 * share)
 
-    def keep():                                     # as it goes: a job stopped here doesn't listen or ask again
-        S.write_json(folder / "found.json", {"game": game, "tracks": list(tracks), "moments": moments})
+        def keep():                                 # as it goes: a job stopped here doesn't listen or ask again
+            S.write_json(folder / "found.json", {"game": game, "tracks": list(tracks), "moments": moments})
 
-    def tick(done, of):
+        def tick(done, of):
+            keep()
+            report((0.3 + 0.35 * done / of) * share, f"Watching the game ({done}/{of})")
+        report(0.3 * share, "Listening to what is said")
+        moments = heard(folder / rec["file"], moments, rec, folder / "listen")
         keep()
-        report(0.3 + 0.35 * done / of, f"Watching the game ({done}/{of})")
-    report(0.3, "Listening to what is said")
-    moments = heard(folder / rec["file"], moments, rec, folder / "listen")
-    keep()
-    look(folder / rec["file"], moments, game, rec, cfg, tick)
-    report(0.67, "Best parts")
-    boxes, where = gamenames.boxes(game, root)
-    parts, how, looked = parts_of(folder / rec["file"], moments, length, rec, game, cfg, boxes,
-                                  lambda done, of: report(0.68, f"Best parts ({done}/{of})"))
+        look(folder / rec["file"], moments, game, rec, cfg, tick)
+        report(0.67 * share, "Best parts")
+        parts, how, looked = parts_of(folder / rec["file"], moments, length, rec, game, cfg, boxes,
+                                      lambda done, of: report(0.68 * share, f"Best parts ({done}/{of})"))
+        best = sorted(moments, key=_rank, reverse=True) if how == "ai" else moments
+        plan = {"choices": choices, "parts": parts, "how": how, "looked": looked, "best": [{"at": m["at"]} for m in best]}
+        S.write_json(work / "parts.json", plan)
+    parts = plan["parts"]
     print("  parts: " + ", ".join(f"{p['start']:.0f}-{p['end']:.0f} s" for p in parts))
-    report(0.7, "Cutting")
-    out = root / "output" / f"{key}.mp4"
-    cut(folder / rec["file"], parts, out, rec, boxes, sound="off" if rec["silent"] else sound, tracks=tracks, work=root / "build" / key)
+    made = kept("made.json") if out.exists() else {}
+    if not made or any(i["kind"] == "missing" for i in made["issues"]):        # (what is ready is used again, up to where it failed)
+        report(0.7 * share, "Cutting")
+        sounds, extra = {"sound": "off" if rec["silent"] else sound, "tracks": tracks, "work": work}, []
+        if character == "none":
+            cut(folder / rec["file"], parts, out, rec, boxes, **sounds)
+        else:
+            plain, hint = work / "game.mp4", rec.get("hint")
+            if not _usable(plain, parts):                # (encoded once more with the character: nothing is lost that can be seen)
+                cut(folder / rec["file"], parts, plain, rec, boxes, **sounds, lo=0.7 * share, hi=share, crf=14)
+            hint = hint["text"] if isinstance(hint, dict) and hint.get("key") == key else ""        # (another video's hint isn't this one's)
+            extra = hosted(plain, parts, out, work, choices, kept, hint, rec["silent"], cfg)
+        made = {"choices": choices, "issues": extra}
+        S.write_json(work / "made.json", made)
     S.write_json(note, {**rec, "videos": [*(v for v in rec["videos"] if v != key), key]})      # (made again after a break: once)
     title = f"{game}: best moments" if game else f"Gameplay, {time.localtime().tm_mday} {time.strftime('%B')}"
-    issues = [] if how == "ai" else [{"level": "info", "kind": "picked", "what": "The best parts were picked by sound and movement only."}]
-    if where != "yours" or not looked:              # ready places are partly guesses, and names over heads are never covered
+    issues = [] if plan["how"] == "ai" else [{"level": "info", "kind": "picked", "what": "The best parts were picked by sound and movement only."}]
+    if where != "yours" or not plan["looked"]:      # ready places are partly guesses, and names over heads are never covered
         issues.append({"level": "warn", "kind": "names", "what": NAMES})
-    finish(key, title, parts, sorted(moments, key=_rank, reverse=True) if how == "ai" else moments, issues, root)
+    finish(key, title, parts, plan["best"], made["issues"] + issues, root)
     return out
 
 
@@ -861,8 +992,13 @@ def main(argv=None):
     m.add_argument("--length", choices=LENGTHS, default="30-60")
     m.add_argument("--sound", choices=("on", "quiet", "off"), default="on")
     m.add_argument("--tracks", default="0")
+    m.add_argument("--character", default="none")           # (a job saved before there was one makes the video it would have made)
+    m.add_argument("--mode", choices=("player", "teasing"), default="player")
+    m.add_argument("--side", choices=("right", "left"), default="right")
+    m.add_argument("--size", choices=("normal", "small"), default="normal")
     a = ap.parse_args(argv)
-    make(a.id, a.key, a.game, a.length, a.sound, [int(t) for t in a.tracks.split(",") if t])
+    make(a.id, a.key, a.game, a.length, a.sound, [int(t) for t in a.tracks.split(",") if t],
+         character=a.character, mode=a.mode, side=a.side, size=a.size)
     print(f"VIDEO={a.key}")
 
 

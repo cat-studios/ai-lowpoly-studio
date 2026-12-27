@@ -24,6 +24,7 @@ globalThis.fetch = async (url, o) => {
 };
 const MB = 1 << 20, file = (mb, name = "run.mp4") => ({ name, size: mb * MB, lastModified: 5.5, slice: (a, b) => ({ size: Math.min(b, mb * MB) - a }) });
 const REC = { id: "a_1", name: "run.mp4", size: 5e9, added: NOW, seconds: 750, game: "", silent: false, note: "", tracks: [{ index: 0, title: "" }], videos: [], job: null };
+META = { characters: ["amber", "catgirl"], settings: { active_character: "catgirl" } };
 """
 
 
@@ -78,7 +79,8 @@ class Page(unittest.TestCase):
           const warned = () => GP.up && !GP.up.error; let during;
           bad[2] = (at) => { during = !!warned(); disk.have += 1; return stands(); };
           await gpSend(file(20)); return [calls.filter((c) => c[0] === "POST"), during, !!warned(), GP.game];""")
-        self.assertEqual(got[0], [["POST", "/api/gameplay/make", {"id": "a_1", "game": "Some Game", "length": "15-30", "sound": "quiet"}]])
+        self.assertEqual(got[0], [["POST", "/api/gameplay/make", {"id": "a_1", "game": "Some Game", "length": "15-30", "sound": "quiet",
+                                                                     "character": "catgirl", "mode": "player", "side": "right", "size": "normal", "hint": ""}]])
         self.assertEqual(got[1:], [True, False, ""])
 
     def test_a_failed_upload_can_go_on(self):
@@ -156,7 +158,43 @@ class Page(unittest.TestCase):
 
     def test_a_picked_one_becomes_a_video(self):
         got = js("""GP.game = "Mine"; GP.length = "15-30"; await gpMake(undefined, "bg_1"); return [calls.filter((c) => c[0] === "POST"), GP.game];""")
-        self.assertEqual(got, [[["POST", "/api/gameplay/make", {"steam": "bg_1", "game": "Mine", "length": "15-30", "sound": "on"}]], ""])
+        self.assertEqual(got, [[["POST", "/api/gameplay/make", {"steam": "bg_1", "game": "Mine", "length": "15-30", "sound": "on",
+                                                                      "character": "catgirl", "mode": "player", "side": "right", "size": "normal", "hint": ""}]], ""])
+
+    def test_the_character_and_the_hint_are_sent(self):
+        got = js("""Object.assign(GP, { character: "amber", mode: "teasing", side: "left", size: "small", hint: "my first try" });
+          await gpMake("a_1"); return [calls.find((c) => c[0] === "POST")[2], GP.hint, GP.character];""")
+        self.assertEqual({k: got[0][k] for k in ("character", "mode", "side", "size", "hint")},
+                         {"character": "amber", "mode": "teasing", "side": "left", "size": "small", "hint": "my first try"})
+        self.assertEqual(got[1:], ["", "amber"])
+
+    def test_a_hint_goes_with_the_upload_it_was_typed_for(self):
+        got = js("""location.hash = "#gameplay"; $("#gp-hint").value = GP.hint = "my first try"; let box;
+          const real = globalThis.fetch; let once = false;
+          globalThis.fetch = async (url, o) => {
+            if (o.method === "PUT" && !once) { once = true; await gpMake("b_2"); await gpMake(undefined, "bg_1"); box = [GP.hint, $("#gp-hint").value]; }
+            return real(url, o);
+          };
+          await gpSend(file(5)); return [calls.filter((c) => c[1] === "/api/gameplay/make").map((c) => [c[2].id || c[2].steam, c[2].hint]), box, GP.hint, $("#gp-hint").value];""")
+        self.assertEqual(got, [[["b_2", ""], ["bg_1", ""], ["a_1", "my first try"]], ["my first try", "my first try"], "", ""])
+
+    def test_a_hint_stays_when_the_studio_says_no(self):
+        got = js("""GP.hint = "my first try"; globalThis.fetch = async () => answer(400, { error: "no" });
+          return [await gpMake("a_1").catch((e) => e.message), GP.hint];""")
+        self.assertEqual(got, ["no", "my first try"])
+
+    def test_characters_go_by_their_names(self):
+        got = js("""META.characters = ["amber", "amber_2", "catgirl", "new_one"];
+          const chars = [["amber", "Amber"], ["amber_2", "Amber"], ["catgirl", "<b>Miau</b>"]].map(([id, name]) => ({ profile: { id, name } }));
+          return [gpNames(chars), gpNames([]).catgirl, options(["catgirl"], "", gpNames(chars))];""")
+        self.assertEqual(got[0], {"amber": "Amber (amber)", "amber_2": "Amber (amber_2)", "catgirl": "<b>Miau</b>", "new_one": "New One"})
+        self.assertEqual(got[1], "Catgirl")
+        self.assertIn("&lt;b&gt;Miau", got[2])
+
+    def test_who_is_picked(self):
+        got = js("""const who = (c, active = "catgirl", all = ["amber", "catgirl"]) => { GP.character = c; META = { characters: all, settings: { active_character: active } }; return gpWho(); };
+          return [who(""), who("amber"), who("none"), who("deleted"), who("", "gone"), who("", "catgirl", [])];""")
+        self.assertEqual(got, ["catgirl", "amber", "none", "catgirl", "amber", "none"])
 
     def test_a_steam_row_before_it_is_copied(self):
         got = js("""const r = { ...REC, steam: "bg_1", seconds: undefined, have: 5, tracks: undefined };
@@ -194,12 +232,13 @@ class Page(unittest.TestCase):
         self.assertEqual(got, ["popup"])
 
     def test_the_last_choices_come_back(self):
-        got = js("""const kept = {}; localStorage.setItem = (k, v) => { kept[k] = v; }; GP.length = "60-90"; GP.sound = "off"; gpKeep();
+        got = js("""const kept = {}; localStorage.setItem = (k, v) => { kept[k] = v; }; GP.length = "60-90"; GP.sound = "off"; GP.hint = "x"; gpKeep();
+          Object.assign(GP, { character: "amber", mode: "teasing", side: "left", size: "small" }); gpKeep();
           const back = (v) => { localStorage.getItem = () => v; return gpLast(); };
-          return [Object.keys(kept), back(kept.lp_gameplay), back(null), back("{broken"), back('{"length":"9","sound":"loud"}'), back("null")];""")
+          return [Object.keys(kept), back(kept.lp_gameplay), back(null), back("{broken"), back('{"length":"9","sound":"loud","character":5,"mode":"x"}'), back("null")];""")
         self.assertEqual(got[0], ["lp_gameplay"])
-        self.assertEqual(got[1], {"length": "60-90", "sound": "off"})
-        self.assertEqual(got[2:], [{"length": "30-60", "sound": "on"}] * 4)
+        self.assertEqual(got[1], {"length": "60-90", "sound": "off", "character": "amber", "mode": "teasing", "side": "left", "size": "small"})
+        self.assertEqual(got[2:], [{"length": "30-60", "sound": "on", "character": "", "mode": "player", "side": "right", "size": "normal"}] * 4)
 
 
 if __name__ == "__main__":

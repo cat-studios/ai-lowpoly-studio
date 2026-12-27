@@ -125,21 +125,31 @@ LOCAL_KEYS = ("ref", "exaggeration", "cfg_weight", "temperature", "seed")
 
 
 def _run_batch(items, jobs, kind, run):
-    """Give `jobs` to a voice engine's own process (run(job file)) and move its takes to their cache names. Job file and
-    takes carry this process's number: a voice test during a render got the render's lines, or took its files away."""
+    """Give `jobs` to a voice engine's own process (run(job file)) and move its takes to their cache names, also when it failed at
+    some lines; then its error goes on. Job file and takes carry this process's number: a voice test during a render got the render's lines, or took its files away."""
     folder = items[0][1].parent
     jf = folder / f"{kind}_jobs.{os.getpid()}.json"
     for job, (_, raw, _) in zip(jobs, items):
         job["out"] = str(raw.with_suffix(f".{os.getpid()}.src.wav"))
     try:
         jf.write_text(json.dumps(jobs), encoding="utf-8")
-        run(jf)
+        error = None
+        try:
+            run(jf)
+        except SystemExit as exc:
+            error = exc
         for (_, raw, _), job in zip(items, jobs):
-            _keep_take(Path(job["out"]), raw)
+            try:
+                _keep_take(Path(job["out"]), raw)
+            except RuntimeError as exc:                    # no sound for this line
+                error = error or exc
+        if error:
+            raise error
     finally:
         jf.unlink(missing_ok=True)
         for job in jobs:
             _drop_take(Path(job["out"]))
+            Path(job["out"] + ".take.wav").unlink(missing_ok=True)      # (the engine was stopped halfway through it)
 
 
 def _words_of(raw):
@@ -368,8 +378,9 @@ def _trace(kind, title, **data):
         pass
 
 
-def tts(text, out_wav, voice, ffmpeg, cache_dir):
-    """Speak one line -> wav, with optional extra pitch shift ("shift": 1.2). Results are cached."""
+def tts(text, out_wav, voice, ffmpeg, cache_dir, trace=True):
+    """Speak one line -> wav, with optional extra pitch shift ("shift": 1.2). Results are cached. trace=False: not a word of it
+    in the logs (gameplay)."""
     text = speakable(text)
     voice = _normalize_voice(voice)
     engine = voice.get("engine", "edge")
@@ -380,9 +391,10 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
     cached = cache_dir / f"{key}.wav"
     stale = engine == "edge" and cached.exists() and not cached.with_suffix(".words.json").exists()
     new_take = FRESH or not cached.exists() or stale
-    _trace("voice", f"{'New take' if new_take else 'From the cache'}: {text[:70]}", text=text, engine=engine,
-           voice={k: v for k, v in voice.items() if k not in ("ref",)}, ref=Path(str(voice.get("ref") or "")).name,
-           cached=not new_take, cache_file=cached.name)
+    if trace:
+        _trace("voice", f"{'New take' if new_take else 'From the cache'}: {text[:70]}", text=text, engine=engine,
+               voice={k: v for k, v in voice.items() if k not in ("ref",)}, ref=Path(str(voice.get("ref") or "")).name,
+               cached=not new_take, cache_file=cached.name)
     if new_take:     # Edge lines cached before word times existed: quick to redo
         raw = cache_dir / f"{key}.raw"
         try:
@@ -931,6 +943,14 @@ def _drop_last_frame(folder):
     if frames:
         frames[-1].unlink(missing_ok=True)
     return len(frames) - 1 if frames else 0
+
+
+def run_blender(blender, ep_json, frames_dir, log, *blend):
+    """blender_build on a resolved episode (`blend`: where the scene is saved too) -> (exit code, all it said)."""
+    with log.open("w", encoding="utf-8", errors="replace") as fh:
+        res = subprocess.run([blender, "-b", "--factory-startup", "--python", str(ROOT / "pipeline" / "blender_build.py"),
+                              "--", str(ep_json), str(frames_dir), *map(str, blend)], stdout=fh, stderr=subprocess.STDOUT)
+    return res.returncode, log.read_text(encoding="utf-8", errors="replace")
 
 
 def frames_complete(build, frames_dir):
@@ -1574,6 +1594,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     fps = timing["fps"]
     font = cap["font"].replace(",", " ")
     up = (lambda s: s.upper()) if cap.get("uppercase", True) else (lambda s: s)
+    room = res[0] - 2 * cap["side"] if cap.get("side") else res[0] * 0.92      # a row's width ("side": gameplay_host)
     outline = max(0, int(cap.get("outline", 0)))
     border = f"{outline},{0 if outline else 1}"              # Outline, Shadow
     # the title sits over the sky/back wall, often pale: it always gets a thin dark outline (a shadow alone vanished)
@@ -1592,10 +1613,10 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         "Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding",
         (f"Style: Caption,{font},{max(4, round(res[1] * cap['size']))},{col},{col},&H60100C18,&H60100C18,"
-         f"-1,0,0,0,100,100,0,0,3,{max(1, round(res[1] * 0.006))},0,2,10,10,{round(res[1] * cap['position'])},1"
+         f"-1,0,0,0,100,100,0,0,3,{max(1, round(res[1] * 0.006))},0,2,{cap.get('side', 10)},{cap.get('side', 10)},{round(res[1] * cap['position'])},1"
          if cap.get("box") else       # boxed: BorderStyle 3 = a box behind the words (its colour = OutlineColour)
          f"Style: Caption,{font},{max(4, round(res[1] * cap['size']))},{col},{col},{shadow},{shadow},"
-         f"-1,0,0,0,100,100,1,0,1,{border},2,6,6,{round(res[1] * cap['position'])},1"),
+         f"-1,0,0,0,100,100,1,0,1,{border},2,{cap.get('side', 6)},{cap.get('side', 6)},{round(res[1] * cap['position'])},1"),
         f"Style: Title,{font},{max(4, round(res[1] * cap['title_size']))},{tcol},{tcol},{shadow},{shadow},"
         f"-1,0,0,0,100,100,1,0,1,{tborder},8,8,8,{round(res[1] * (case_file.TOP_WITH_BAND if case_on else 0.06))},1",
         f"Style: Mark,{font},{small},&H40FFFFFF,&H40FFFFFF,&H80000000,&H80000000,-1,0,0,0,100,100,0,0,1,0,1,"
@@ -1690,7 +1711,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         numk = number_words(ass_text(up(shot["line"]))) if cap.get("numbers") else set()
         # (box and key styles wrap onto a second row instead; the desk's band holds one row)
         if desk_on or si in sign_shots or not cap.get("box") and not cap.get("key"):
-            chunks = fit_chunks(words, chunks, res[0] * 0.92 / (0.68 * max(4, round(res[1] * cap["size"])) * FIT))
+            chunks = fit_chunks(words, chunks, room / (0.68 * max(4, round(res[1] * cap["size"])) * FIT))
         if cap.get("key"):             # highlight style: one key word per group in yellow (not a bigger pop)
             keys = {key_word(words, list(c)) for c in chunks}
             keys.discard(None)
@@ -1715,8 +1736,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                 # too wide for the frame ("BED-SHAKER-O-MATIC 3000!" was cut off on both sides): a smaller size
                 wide = 0.68 * base * (sum(len(words[k]) * factor[k] for k in chunk) + len(chunk) - 1) \
                     * (1.15 if any(k in marks for k in chunk) else 1)
-                if wide > res[0] * 0.92:
-                    gbase = max(4, int(base * res[0] * 0.92 / wide))
+                if wide > room:
+                    gbase = max(4, int(base * room / wide))
             for k in chunk:
                 if not words[k]:       # a dash on its own: nothing to show
                     continue
@@ -1726,7 +1747,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                 if big and k == hook[1]:
                     # twice the size, kept inside the frame's width (a long word at 2x ran off a 216 px frame)
                     base = max(4, round(res[1] * cap["size"]))
-                    fs = max(base, min(base * 2, round(res[0] * 0.92 / (0.68 * max(1, len(words[k]))))))
+                    fs = max(base, min(base * 2, round(room / (0.68 * max(1, len(words[k]))))))
                     tag = "{\\fs" + str(fs) + "\\c" + (col or tcol2) + "&}"
                     parts.append(f"{tag}{words[k]}{{\\fs{base}}}")
                 elif k in marks:       # a bank word: its own colour (and a bigger pop, below)
@@ -4000,21 +4021,16 @@ def main():
                    set=sid, shots=[{k: v for k, v in s.items() if k not in ("word_t", "mouth")} for s in sub["shots"]],
                    cast=sub.get("cast"), render=f"{sub.get('render_res') or ''} @ {sub.get('fps') or ''} fps")
             bt0 = time.time()
-            with log.open("w", encoding="utf-8", errors="replace") as fh, \
-                    FrameWatcher([frames_dir, seg_frames], expected, 0.30, 0.88, label):
-                res = subprocess.run([blender, "-b", "--factory-startup", "--python",
-                                      str(ROOT / "pipeline" / "blender_build.py"), "--",
-                                      str(seg_json), str(seg_frames), str(seg_dir / "scene.blend")],
-                                     stdout=fh, stderr=subprocess.STDOUT)
-            text = log.read_text(encoding="utf-8", errors="replace")
+            with FrameWatcher([frames_dir, seg_frames], expected, 0.30, 0.88, label):
+                code, text = run_blender(blender, seg_json, seg_frames, log, seg_dir / "scene.blend")
             notes = [ln for ln in text.splitlines() if ln.startswith("[") or "warn" in ln.lower() or "Error" in ln]
-            _trace("blender", f"Blender {'built' if res.returncode == 0 else 'FAILED on'} "
+            _trace("blender", f"Blender {'built' if code == 0 else 'FAILED on'} "
                               f"{'scene ' + str(gi + 1) + ': ' if multi else ''}{sid} "
                               f"({len(list(seg_frames.glob('f_*.png')))} frames, {time.time() - bt0:.0f} s)",
-                   seconds=round(time.time() - bt0, 1), exit_code=res.returncode, log_file=str(log),
+                   seconds=round(time.time() - bt0, 1), exit_code=code, log_file=str(log),
                    notes="\n".join(notes), log=text[-20000:])
             check_only = bool(ep.get("_no_render"))      # a build check: scene + timing.json, no frames
-            if res.returncode != 0 or "Traceback" in text or (not check_only and not any(seg_frames.glob("f_*.png"))):
+            if code != 0 or "Traceback" in text or (not check_only and not any(seg_frames.glob("f_*.png"))):
                 print(text[-4000:])
                 sys.exit(f"Blender failed - full log: {log}")
             if not multi:
