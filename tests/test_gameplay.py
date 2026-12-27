@@ -230,6 +230,26 @@ class HeldPicture(Media):
     def test_black_that_is_held(self):
         self.assertEqual(G._black(self.film("dark", 9.4, 24.05, "black"), 12, 16), [[12, 16]])
 
+    def test_a_key_picture_minutes_before(self):
+        src = self.dir / "keys.mp4"
+        ff("-f", "lavfi", "-i", "color=red:s=64x36:r=5,format=yuv420p", "-t", 130, "-c:v", "libx264", "-preset", "ultrafast", "-g", 9999, src)
+        self.assertEqual(self.in_video(self.cut(src, [part(80, 81), part(120, 121)], "keys")), [True] * 8)
+        self.assertTrue(self.one(src, 120))
+        self.assertEqual(len(G._grey(src, 120, 122, 32, 18)), 8)
+
+    def test_the_start_of_a_file_is_not_skipped(self):
+        red = self.dir / "red.flv"                              # red for a second, the next key picture at 2 s
+        ff("-f", "lavfi", "-i", "color=lime:s=320x180:r=30", "-t", 6, "-vf", "drawbox=c=red:t=fill:enable='lt(t,1)',format=yuv420p",
+           "-c:v", "libx264", "-bf", 3, "-g", 60, red)
+        self.assertEqual((self.one(red, 0), self.one(red, 1.5)), (True, False))
+        self.assertEqual(sum(self.in_video(self.cut(red, [part(0, 3)], "red"))), 4)
+        self.assertNotEqual(*G._grey(red, 0, 3, 32, 18)[::11])
+        late = self.dir / "late.mkv"                            # the picture begins 1.5 s after the sound
+        ff("-itsoffset", 1.5, "-f", "lavfi", "-t", 6, "-i", "testsrc2=s=320x180:r=30,format=yuv420p", "-f", "lavfi", "-t", 7.5, "-i",
+           "sine=f=440:r=48000", "-map", 0, "-map", 1, "-c:v", "libx264", "-g", 30, "-c:a", "aac", late)
+        for start in (0, 0.5):
+            self.assertNotIn("silence_start", heard(self.cut(late, [part(start, 4)], "late"), "silencedetect=n=-40dB:d=0.2"), start)
+
     def test_the_sound_stays_in_step(self):
         src = self.dir / "beep.mkv"                             # keyframe only at 0, the tone starts at 7
         ff("-t", 12, "-i", self.mute, "-f", "lavfi", "-t", 12, "-i", "aevalsrc='sin(2764*t)*gte(t,7)':s=48000", "-g", 999, "-c:v", "libx264",

@@ -32,7 +32,7 @@ import steamrec
 
 import server as SV
 
-VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".ts", ".flv")
+VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".flv")       # no .ts: ffmpeg finds the wrong pictures in it
 RID = re.compile(r"[a-z0-9_]{1,60}")
 STALLED = 30                 # seconds without a byte = the sender is gone
 LOCKS = {}
@@ -112,6 +112,8 @@ def start(b):
         b = {}
     name, size, modified = b.get("name"), b.get("size"), b.get("modified")
     ext = Path(name).suffix.lower() if isinstance(name, str) else ""
+    if ext == ".ts":
+        raise ValueError("a .ts file can't be cut exactly: save it as .mkv or .mp4 first (in OBS: File -> Remux Recordings) and choose that one")
     if ext not in VIDEO_EXT:
         raise ValueError(f"use a video file ({' '.join(VIDEO_EXT)})")
     if type(size) is not int or size <= 0 or type(modified) is not int:

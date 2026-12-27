@@ -250,7 +250,7 @@ Your character doesn't comment on it yet.
 
 **The choices** (the video works without touching them; set them before you drop a file or pick a recording)
 - **Game (optional)**: the game's name. It helps the AI understand what it sees, and the studio knows where some games show names.
-- **Length**: 15-30, 30-60 or 60-90 seconds. A shorter recording is used whole.
+- **Length**: 15-30, 30-60 or 60-90 seconds. A shorter recording is used whole, but menus, black and lists of names are cut out of it too (at least half stays).
 - **Game sound**: On, Quiet or Off. A recording with several sound tracks (from OBS, for example) shows a tick box for each: tick what you want and press
   **🎬 Make another video**. When a recording has no sound, the page says so at once.
 
@@ -266,7 +266,8 @@ Counter-Strike 2, Call of Duty), but most of those are a first guess. When the A
 - ⚠️ **Look at the video before you post it.** Names over players' heads aren't blurred, and the AI can miss a list.
 
 **It stays on this PC.** Only the AI on this PC sees the recording, also when Cloud AI or the big model server is on. The pictures it looks at are never saved.
-Its short descriptions of them stay in the Logs for 30 days, what people said doesn't. Nothing is posted by itself.
+Its short descriptions of them stay in the Logs for 30 days, what people said doesn't. Both also stay in the recording's own folder
+(`recordings/<id>/found.json`) until you remove the recording. Nothing is posted by itself.
 
 **Disk space:** recordings are big, and the studio never deletes one by itself. 🗑 moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
 them there; empty the trash to really free the space. Finished videos and your marked places stay. When there isn't enough room, the page says how much is needed.

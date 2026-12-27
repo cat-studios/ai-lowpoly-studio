@@ -5302,7 +5302,9 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
   of the physics game were blurred all over, also the last 2 s, and one wrong "names" answer gave 2 s in the shooter. So a stretch with names is now left out like a menu, from the last still without names to the next one
   without, and only blurred when it has to stay. Every second of a part is asked now, and a rest of 3 s is enough: a victory just before the names panel stays as the ending.
 - A recorder writes no new pictures while the screen stands still. A still showed the NEXT picture, the video held the one before: a list stayed readable for 4.5 s in the reviewer's file. Now stills, measuring black, the crop and the cut all
-  start from the last picture on screen (`-noaccurate_seek` + `fps=...:start_time=0`), however long it was held. It costs nothing: ffmpeg reads from the key picture anyway.
+  start from the last picture on screen (`_from`: `-noaccurate_seek` + `fps=...:start_time=0`), however long it was held. It costs nothing: ffmpeg reads from the key picture anyway.
+  No `-t` there: it counts from the key picture, and with one more than a minute before a part its picture was black or the cut failed. In the first 10 s nothing is skipped (`-itsoffset`): a `.flv` began with the next key picture, and sound before
+  the first picture was lost. `.ts` files are refused: ffmpeg lands on a later key picture in them.
 - **These last two changes were not run with the real AI**: the first was only replayed with its recorded answers, the second tested on made-up files.
 
 **Dropped or put off**

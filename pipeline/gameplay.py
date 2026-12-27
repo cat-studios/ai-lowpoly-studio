@@ -55,7 +55,6 @@ LISTEN_MOST = 300           # the same for listening to them
 CHECK_MOST = 180            # the same for the stills of the chosen parts (one a second, each under 1 s)
 ROUNDS = 5                  # so many times parts that show a menu or a list of names are replaced
 LEAST = BEFORE              # what is left of a part without them is dropped when it's shorter
-HELD = ["-noaccurate_seek"]         # with fps=...:start_time=0: from the picture on screen at -ss, also when it has stood there for long
 EXCITED = re.compile(r"\b(no way|oh my god|what the|lets go|holy|oh no|come on|yes yes)\b")     # (without its ' and commas)
 MIC = re.compile(r"(?<!\bno[ -])\b(mic|microphone|mikrofon\w*|voice(?!\W*chat))\b", re.I)       # a sound track with only the player's voice
 LOOK = '''You watch a video game recording. You get still pictures of one moment, in order, about 1.5 seconds apart. Only say what you can really see. Never write a player's name.
@@ -294,9 +293,17 @@ def _watched(at, seconds):
     return max(0, min(at - 2, seconds - 6.2))
 
 
+def _from(path, start):
+    """ffmpeg's input options for this file from `start` on. With fps=...:start_time=0 it begins with the picture on screen then, also
+    when that has stood there for long; the sound filters drop what comes earlier (_sound). There is no -t: it would count from the key
+    picture before `start`, so the filters have to end it. Near the start nothing is skipped: ffmpeg can land on a key picture
+    after it, and the sound before the first picture would be lost."""
+    return ["-itsoffset", f"{-start:.3f}", "-i", str(path)] if start < 10 else ["-noaccurate_seek", "-ss", f"{start:.3f}", "-i", str(path)]
+
+
 def _still(path, t, chain="[in]scale=768:-2"):
     """The picture `cut` shows at this second as base64 JPEG, "" = there is none. Never written to disk (the user)."""
-    r = awake.run(["ffmpeg", "-nostdin", "-v", "error", *HELD, "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
+    r = awake.run(["ffmpeg", "-nostdin", "-v", "error", *_from(path, t), "-map", "0:V:0", "-frames:v", "1",
                    "-vf", f"[in]fps={FPS}:start_time=0[r];" + chain.replace("[in]", "[r]", 1), "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"], timeout=60, **QUIET)
     return base64.b64encode(r.stdout).decode()
 
@@ -527,7 +534,7 @@ def choose(moments, length, seconds, game, cfg, check=None):
 def _grey(path, start, end, w, h, hide=""):
     """Small grey pictures of this stretch, 4 a second; [] = it can't be read."""
     try:
-        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-reinit_filter", "0", *HELD, "-ss", f"{start:.3f}", "-i", str(path), "-map", "0:V:0",
+        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-reinit_filter", "0", *_from(path, start), "-map", "0:V:0",
                          "-vf", f"fps=4:start_time=0,trim=end_frame={round((end - start) * 4)},scale={w}:{h}{hide},format=gray", "-f", "rawvideo", "-"],
                         timeout=300, **QUIET).stdout
     except (OSError, subprocess.TimeoutExpired):
@@ -655,8 +662,7 @@ def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.
         d = frames / FPS
         total += d
         # (a recording can change its size on the way: starting the filters again for that never ends, gamenames.chain scales it)
-        # -t counts from the key picture before the part: a minute more, the filters end it
-        cmd += ["-reinit_filter", "0", *HELD, "-ss", f"{p['start']:.3f}", "-t", f"{d + 60:.3f}", "-i", str(Path(path).resolve())]
+        cmd += ["-reinit_filter", "0", *_from(Path(path).resolve(), p["start"])]
         # the last frame is held to the end: a still screen may have no new frame for seconds (no frame at all, where only the
         # sound goes on = black, so the parts behind it stay with their sound)
         places = [{"x": 0, "y": 0, "w": 1, "h": 1}] if p["whole"] else boxes

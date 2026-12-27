@@ -303,6 +303,11 @@ class Uploads(Studio):
                                      ("a.mp4", "5", 1), ("a.mp4", 5.5, 1), ("a.mp4", True, 1), ("a.mp4", 5, None), ("\ud800.mp4", 5, 1)):
             self.assertEqual(self.ask("/api/gameplay/upload", {"name": name, "size": size, "modified": modified})[0], 400, (name, size))
         self.assertEqual(self.ask("/api/gameplay/upload", [1])[0], 400)
+        code, got = self.ask("/api/gameplay/upload", {"name": "a.TS", "size": 5, "modified": 1})
+        self.assertEqual((code, "Remux Recordings" in got["error"]), (400, True))
+        page = (Path(__file__).resolve().parent.parent / "web" / "js" / "gameplay.js").read_text(encoding="utf-8")
+        accept = page.split('accept="video/*,')[1].split('"')[0].split(",")
+        self.assertEqual(sorted(accept), sorted(W.VIDEO_EXT))
         (self.root / "recording.json").write_text("{}", encoding="utf-8")
         for rid in ("../x", "..%2Fx", "..%5Cx", "..", ".trash", "UP", "a" * 61, "nobody_12345678"):
             self.assertEqual(self.put(rid, 0, b"x")[0], 404, rid)

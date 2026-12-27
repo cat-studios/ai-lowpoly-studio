@@ -144,7 +144,7 @@ No `seconds` = the upload or join isn't finished (`source.part` grows). `found.j
 - `"gameplay_web": ("gameplay",)` in `AREAS`. `RECORDINGS = SV.ROOT / "recordings"` read when called (tests patch `ROOT`).
 - `POST /api/gameplay/upload {name, size, modified}` -> `{"id", "have", "ready"}`. `PUT /api/gameplay/upload/<id>?at=<n>` (raw piece) -> the same.
 - `need_room(bytes)`: `ValueError` "Not enough room: this needs X GB, Y GB is free" when `free < bytes + 5 GB` (my call: 5 GB to work in).
-- `VIDEO_EXT = .mp4 .mov .m4v .mkv .webm .avi .ts .flv`. Ids match `[a-z0-9_]{1,60}`.
+- `VIDEO_EXT = .mp4 .mov .m4v .mkv .webm .avi .flv` (no `.ts`: ffmpeg lands on a later key picture there). Ids match `[a-z0-9_]{1,60}`.
 
 - [ ] Failing tests (server on port 0, as in `test_visuals_web.py`):
   - `test_goes_on_after_a_break`: a generated clip in pieces of 100,000 bytes; one request says `Content-Length` 100,000, sends 40,000 and closes; asking

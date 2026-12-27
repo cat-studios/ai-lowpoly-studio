@@ -308,7 +308,7 @@ async function gpReload() {
 async function pageGameplay() {
   app.innerHTML = `<h2>Gameplay</h2>
     <div class="panel"><div class="gp-drop" id="gp-drop"></div>
-      <input type="file" id="gp-file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.ts,.flv" hidden>
+      <input type="file" id="gp-file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.flv" hidden>
       <div class="row">
         <label style="flex:2 1 200px">Game (optional)<input type="text" id="gp-game" list="gp-games" maxlength="80" autocomplete="off" value="${esc(GP.game)}"></label>
         <datalist id="gp-games"></datalist>
