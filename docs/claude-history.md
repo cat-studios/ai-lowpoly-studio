@@ -5355,5 +5355,11 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - When her part failed, the video is finished without her: only "Make another video" tries again. What is kept helps a job that was stopped.
 - Changing a comment or a cut by hand is part 3.
 
+**The first real try in dev** (real AI, Blender, the Windows voice; a shooter with sound, a silent recording; 17 and 15 s, 9 and 5 minutes)
+- She said "No line": the prompt's own words for a moment she says nothing about. The AI wrote 5 to 10 lines for 3 moments too, so they landed on the wrong ones. Now each line has one row, and what came before is inside it.
+- A refused line became a general reaction although the other two tries had one for that moment: they are asked now. In 6 runs 2 of 18 lines were reactions.
+- 15 s got two lines: `round(2.5)` is 2.
+- "nya" comes in nearly every line, because the character's description asks for it; a rule in the prompt didn't change that.
+
 **Not tried yet**
-- Real AI lines, a real voice and anything in production. The tests use a made-up AI, voice and Blender, and small made-up videos.
+- Her own voice and anything in production.

@@ -186,7 +186,7 @@ JOKE = {
 }
 DRAFT = '''You write what one character says out loud over a short video of a game. {role}
 Nobody talks in the recording: never write as if the player, or anyone else, said or typed something.
-You get what was seen, in order. Write exactly one line for every numbered moment. "No line" = only for you to know.
+You get what was seen as numbered moments, in order: {n}. Write exactly {n} lines, one for each number, about what is seen there "now". What came "before" is only for you to know.
 WHAT IS TRUE
 - Only talk about what was seen in that moment or before it, never about what comes later. Never say that someone won, died, got hurt, fell or found something when it wasn't seen.
 - Many games are calm, and that is fine: she remarks on what is on screen, or just reacts. Never make it bigger than it is.
@@ -248,7 +248,7 @@ def _slots(seen, total):
     """[{"at": second, "look": the look or None, "all": whether all of it has happened by then}], when she speaks and about what, and
     after it the looks nothing is said about. A line comes when its look is done; the first (within 2 s) and a last one that can't wait
     only know what is on screen. A win, a death and the like go first, then the most exciting."""
-    n, end = max(1, round(total / EVERY)), max(1.0, total - LAST)
+    n, end = max(1, int(total / EVERY + 0.5)), max(1.0, total - LAST)      # (round(2.5) is 2: ten seconds of silence)
     first = {"at": 1.0, "look": next((m for m in seen if m["begin"] <= 1), None), "all": False}
     if n == 1:
         return [first], [m for m in seen if m["done"] <= 1]
@@ -283,13 +283,17 @@ def _slots(seen, total):
 
 
 def _told(slots, others):
-    """What was seen in the words for the AI, in order: [(second, index of its slot or None, text)]."""
+    """What was seen in the words for the AI: one text for each slot. What nothing is said about is in the text of the next one (on rows
+    of their own the AI wrote lines for them too, and every line after that was about the wrong moment)."""
     def text(m, whole):
         s = m["seen"]
         return f"On screen: {s['screen'] or 'unclear'}." + (f" What changes: {s['changed'] or 'unclear'}. Result: {s['result']}." if whole else "")
-    rows = [(s["at"], k, f"{k + 1}. (at {s['at']:.0f} s) " + (text(s["look"], s["all"]) if s["look"] else "Not seen.")) for k, s in enumerate(slots)]
-    rows += [(m["done"], None, f"- (at {m['done']:.0f} s, no line) {text(m, True)}") for m in others]
-    return sorted(rows, key=lambda r: (r[0], r[1] is not None))
+    rows, since = [], 0
+    for k, s in enumerate(slots, 1):
+        early = "".join(f"Before: {text(m, True)} " for m in others if since < m["done"] <= s["at"])
+        rows.append(f"{k}. (at {s['at']:.0f} s) {early}Now: " + (text(s["look"], s["all"]) if s["look"] else "Not seen."))
+        since = s["at"]
+    return rows
 
 
 def _words(text):
@@ -327,13 +331,14 @@ def _named(line, game, known):
 def _line(raw, game, known=frozenset()):
     """A line of the AI as it can be spoken, "" = not usable."""
     line = str(raw if isinstance(raw, str) else "").replace("’", "'").replace("‘", "'")
-    if re.search(r"[\[({<*#@]", line):              # stage directions and the like
+    line = re.sub(r"(?<=\w )\*([\w']+'\w+|\w*[^\W_s])\*", r"\1", line)      # a stressed word: "just *so* fast"
+    if re.search(r"[\[({<*#@]", line):              # stage directions and the like: "*sighs*"
         return ""
     line = re.sub(r"\b(\d+)\s*/\s*(\d+)\b", r"\1 out of \2", line).replace("…", "... ").replace("/", " ")
     line = re.sub(r"\s*[—–]\s*|\s+-+\s+", ", ", line)
     line = re.sub(r"\s+([.,!?])", r"\1", " ".join(re.sub(r"[^\w\s'.,:;!?%&-]", "", line).split())).strip(" ,-")
     if (not re.search(r"[^\W\d_]", line) or len(line.split()) > MOST_WORDS or WORN.search(line) or llm.is_hate(line) or llm.is_explicit(line)
-            or SLURS.search(line) or ideas.LOOKS_ORIGIN.search(line) or _named(line, game, known)):
+            or re.fullmatch(r"(?i)no lines?\b.*|(?:none|not seen|unclear)\W*|null\W*|n a\W*", line) or SLURS.search(line) or ideas.LOOKS_ORIGIN.search(line) or _named(line, game, known)):
         return ""
     return line
 
@@ -356,13 +361,13 @@ def _draft(raw, n, game, known):
     return out
 
 
-def _written(rows, n, mode, about, game, hint, cfg):
+def _written(told, mode, about, game, hint, cfg):
     """{index: (line, feeling)}: the best draft's lines that passed the check, {} = none."""
-    told, known = [text for _, _, text in rows], _plain(" ".join(text for _, _, text in rows))         # (not the hint: names in it may be in small letters)
+    n, known = len(told), _plain(" ".join(told))         # (not the hint: names in it may be in small letters)
     facts = [f"The game is {game}." if game else "Nobody told you the game: never name one.",
              *([f"The maker of the video adds, and it is true: {hint}"] if hint else [])]
     drafts, good = [], {}
-    system = DRAFT.format(role=ROLE[mode], joke=JOKE[mode], most=MOST_WORDS, feelings=", ".join(f'"{f}"' for f in FEELINGS))
+    system = DRAFT.format(n=n, role=ROLE[mode], joke=JOKE[mode], most=MOST_WORDS, feelings=", ".join(f'"{f}"' for f in FEELINGS))
     user = "\n".join([*([f"About the character: {about}"] if about else []), *facts, DATA_NOTE, "What was seen:", *told])
 
     def draft(_):
@@ -384,16 +389,23 @@ def _written(rows, n, mode, about, game, hint, cfg):
         except Exception as exc:
             print(f"  (the AI couldn't pick the best of its tries: {G._failed(exc)})")
 
-    def check(k):
-        here = next(i for i, row in enumerate(rows) if row[1] == k)
+    def check(k):                                   # the best try's line, else the other tries' for the same moment
+        tried, answered = {_same(line) for line, _ in good.values()}, None      # (nothing is said twice)
+        for said in [d[k] for d in [best, *(d for d in drafts if d is not best)] if k in d]:
+            if k not in good and _same(said[0]) not in tried:
+                tried.add(_same(said[0]))
+                answered = right(k, said) or bool(answered)
+        return answered
+
+    def right(k, said):
         before = [good[x][0] for x in sorted(good) if x < k]
         got = G._ask(cfg, cfg["model"], CHECK.format(speaker=SPEAKER[mode]), "\n".join(
-            [*facts, "What was seen so far:", *told[:here + 1], *([f"She said before (her jokes, not facts): {' / '.join(before)}"] if before else []),
-             f"The line: {best[k][0]}"]), 0.1)
+            [*facts, "What was seen so far:", *told[:k + 1], *([f"She said before (her jokes, not facts): {' / '.join(before)}"] if before else []),
+             f"The line: {said[0]}"]), 0.1)
         if got.get("name") is False and all(got.get(x) is True for x in ("backed", "clean", "speaker")):       # unsure = no
-            good[k] = best[k]
+            good[k] = said
         return isinstance(got.get("backed"), bool)
-    G._each(sorted(best), check, awake.clock() + CHECK_MOST, lambda k: f"whether line {k + 1} is right")
+    G._each(sorted({k for d in drafts for k in d}), check, awake.clock() + CHECK_MOST, lambda k: f"whether line {k + 1} is right")
     return good
 
 
@@ -406,7 +418,7 @@ def write(seen, total, mode, character, game, hint, cfg):
         about = character.get("about") if isinstance(character, dict) else ""
         about, hint = (" ".join(str(x or "").split())[:most] for x, most in ((about, 600), (hint, 300)))
         try:
-            lines = _written(_told(slots, others), len(slots), mode, about, game, hint, cfg)
+            lines = _written(_told(slots, others), mode, about, game, hint, cfg)
         except Exception as exc:                    # whatever it answered: she still says something
             print(f"  (her lines couldn't be written: {G._failed(exc)})")
     said = {_same(line) for line, _ in lines.values()}

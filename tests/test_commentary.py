@@ -79,7 +79,7 @@ class Case(unittest.TestCase):
 
 class Lines(Case):
     def test_as_many_as_fit(self):
-        for total, n in ((5, 1), (15, 2), (30, 5), (60, 10), (89.97, 15)):
+        for total, n in ((5, 1), (9, 2), (15, 3), (30, 5), (60, 10), (89.97, 15)):
             got, how = self.write(total)
             self.assertEqual((len(got), how), (n, "ai"), total)
             self.assertLessEqual(got[0]["at"], 2)
@@ -116,7 +116,7 @@ class Lines(Case):
     def test_what_is_never_said(self):
         for bad in ("Marko got me again.", "Well, Marko got me.", "xx_marko got me", "marko99 got me", "Žygis got me", "oh, MARKO", "Seriously?", "oh come on",
                     "you will not replace us", "nice nudes", "one two three four five six seven eight nine ten eleven twelve thirteen", "", None, 7,
-                    ["a"], "retard moment", "that's so gay", "suck my dick", "what a cunt", "nice european looks", "[waves] hi", "*sighs* fine", "...", "Minecraft is calm."):
+                    ["a"], "retard moment", "that's so gay", "suck my dick", "what a cunt", "nice european looks", "[waves] hi", "*sighs* fine", "...", "Minecraft is calm.", "No line", "(no line)", "no line needed.", "None", "null", "N/A", "Not seen."):
             self.line = lambda k, bad=bad: bad if k == 2 else f"nice {WORDS[k - 1]}"
             got, how = self.write(30)
             self.assertEqual(how, "ai", bad)
@@ -154,7 +154,9 @@ class Lines(Case):
 
     def test_signs(self):
         for raw, line in (("\u201cWait \u2014 what\u2019s that?\u201d \U0001f600", "Wait, what's that?"), ("10/10. Nice.", "10 out of 10. Nice."),
-                          ("Okay\u2026fine.", "Okay... fine."), ("Wait\u2026?", "Wait...?"), ("door/wall", "door wall")):
+                          ("Okay\u2026fine.", "Okay... fine."), ("Wait\u2026?", "Wait...?"), ("door/wall", "door wall"),
+                          ("I'm just *so* fast. *That's* skill.", ""), ("I'm just *so* fast, oh *that's* skill.", "I'm just so fast, oh that's skill."),
+                          ("oh fine *sighs*", ""), ("fine. *giggle*", "")):
             self.assertEqual(C._line(raw, ""), line)
 
     def test_the_same_line_twice(self):
@@ -208,7 +210,9 @@ class Lines(Case):
         self.assertEqual(checks[-1].count("died"), 1)
         for user in self.told("You write"):
             self.assertTrue(all(f"change{k:02}" in user for k in range(11)))        # looks without a line are told too
-            self.assertIn("no line)", user)
+            self.assertIn("Before: On screen", user)
+            self.assertEqual(len(re.findall(r"(?m)^.*\(at", user)), len(got))    # one row for each line, none for the others
+            self.assertNotIn("no line", (C.DRAFT + user).lower())    # (it said that)
             self.assertNotIn("change11", user)                      # it ends after her last line has begun
 
     def test_a_death_gets_a_line(self):
@@ -259,6 +263,20 @@ class Lines(Case):
         self.assertNotIn("She said before", checks[0])
         self.assertIn("She said before (her jokes, not facts): nice door, me. / nice walk, me.", checks[3])
         self.assertNotIn("shop", checks[-1].replace("locked shop", ""))              # what was thrown out was never said
+
+    def test_another_try_for_a_refused_line(self):
+        tries = iter(["one", "two", "three"])
+
+        def answer(system, user, plain=self.answer):
+            if system.startswith("You write"):
+                self.line = lambda k, word=next(tries): "same thing." if word == "two" and k == 3 else f"{word} {WORDS[k - 1]}"
+            return plain(system, user)
+        self.answer = answer
+        self.verdict = lambda line: {"name": False, "backed": line not in ("one walk", "one farm", "two farm", "three farm"), "clean": True, "speaker": True}
+        got = [g["line"] for g in self.write(30)[0]]
+        self.assertEqual(got[:3] + got[4:], ["one door", "one shop", "same thing.", "one grass"])
+        self.assertIn(got[3], C.REACTIONS["player"])                # all three were refused
+        self.assertEqual(len(self.told("You check")), 1 + 1 + 2 + 3 + 1)
 
     def test_not_for_ever(self):
         now = [0]
