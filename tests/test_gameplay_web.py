@@ -327,12 +327,12 @@ class Uploads(Studio):
         self.assertFalse(self.at(rid).exists())
 
     def test_who_may_send(self):
-        rid = self.start()[1]["id"]
+        rid = self.start()[1]["id"]             # (nothing is sent along: Windows aborts a refused connection with unread bytes)
         for method, path in (("POST", "/api/gameplay/upload"), ("PUT", f"/api/gameplay/upload/{rid}?at=0")):
-            self.assertEqual(self.ask(path, b"xx", method, Origin="https://evil.example")[0], 403)
+            self.assertEqual(self.ask(path, b"", method, Origin="https://evil.example")[0], 403)
         self.pin, self.client = "4711", "192.168.1.50"
         for method, path in (("POST", "/api/gameplay/upload"), ("PUT", f"/api/gameplay/upload/{rid}?at=0")):
-            self.assertEqual(self.ask(path, b"xx", method, Host="192.168.1.20:8765")[0], 401)
+            self.assertEqual(self.ask(path, b"", method, Host="192.168.1.20:8765")[0], 401)
         self.assertFalse(self.at(rid).exists())
 
 
