@@ -1,11 +1,12 @@
 """
 What the character says over a gameplay video (docs/superpowers/specs/2026-12-26-gameplay-tab-design.md, "Her comments").
 
-    watch     the finished cut, looked at again: what the viewer sees, about every 5 seconds
-    write     a line about every 6 seconds from that: three drafts, a judge, then every line is checked by itself
+    watch     the finished cut, looked at again: what the viewer sees, about every 4 seconds
+    write     a line about every 4 seconds from that: three drafts, a judge, then every line is checked by itself
     gestures  what she does with her hands for each line's feeling
 
-A line that isn't sure to be true, or that could hold a name, becomes one of REACTIONS: those are true over any game. What was seen, the
+A line that isn't sure to be true, or that could hold a name, is replaced by another draft's for that moment, else by one of REACTIONS:
+those are true over any game. What was seen, the
 hint and the lines go only to this PC's AI (gameplay._ask); they are never printed and never in the trace.
 """
 import math
@@ -20,8 +21,8 @@ import ideas
 import llm
 import llm_writer
 
-EVERY = 6                   # seconds from one line to the next, about
-LOOK_EVERY = 5              # the same for the looks at the finished cut
+EVERY = 4                   # seconds from one line to the next, about (it was 6: the user wants her to talk more)
+LOOK_EVERY = 4              # the same for the looks at the finished cut
 PICS = 4                    # stills in one look
 APART = 3                   # lines are at least this many seconds apart
 NEAR = 5                    # looks that end longer before the end of the video than this: the rest of it wasn't seen
@@ -173,6 +174,9 @@ NUMBER = re.compile(rf"(?i)\b\d+ {DOES}|\b(?:killed|shot|beaten) by \d")
 SLURS = re.compile(r"(?i)\b(?:retard\w*|fag(?:got\w*|s)?|nigg(?!l)\w*|trann(?:y|ies)|dykes?|kikes?|spics?|gooks?|wetbacks?|cunts?|whores?|sluts?|"
                    r"(?:that's|thats|this is|so|how|pretty) gay|suck(?:s|ing)? (?:my|your|his|a) (?:dick|cock|balls)|cum(?:s|ming)?)\b")
 
+STAGE = re.compile(r"(?i)\*(?:sigh|gasp|giggl|laugh|cough|yawn|wink|shrug|groan|gulp|paus|snort|chuckl|smirk|blush|scream|sniff|whisper|nod|cry|cries|"
+                   r"eye ?roll|facepalm)\w*\*")
+
 DATA_NOTE = "A machine wrote down what was seen. Big blocks hide something on purpose: never talk about them."
 LOOK = '''You watch a finished video of a video game. You get still pictures of one short stretch, in order. Only say what you can really see. Never write the name of a player or of any person. Big blocks of one colour hide something on purpose: ignore them.
 Reply with JSON only: {"screen": "what is on screen, 5-15 words", "changed": "what changes from the first picture to the last, 5-15 words", "result": one of "won", "died", "hurt", "reward", "menu", "playing" or "unclear", "scoreboard": true if a list of player names fills the screen, else false, "exciting": 0 to 10}'''
@@ -270,12 +274,12 @@ def _slots(seen, total):
     grid = [1 + (stop - 1) * k / (n - 1) for k in range(1, n - 1)]
     # the widest gaps first: there may not be a line for each
     for t in sorted(grid, key=lambda t: -min(abs(t - s["at"]) for s in slots)):
-        if len(slots) >= n or not free(t, EVERY / 2):
-            continue
-        near = [m for m in left if abs(m["done"] - t) <= EVERY / 2 and free(m["done"], APART)]
+        if len(slots) >= n:
+            break
+        near = [m for m in left if abs(m["done"] - t) <= EVERY * 0.75 and free(m["done"], APART)]
         if near:
             add(max(near, key=lambda m: (m["seen"]["exciting"], -abs(m["done"] - t))))
-        else:
+        elif free(t, APART):
             slots.append({"at": round(t, 2), "look": None, "all": False})
     slots.sort(key=lambda s: s["at"])
     told = [s["look"] for s in slots if s["all"]]
@@ -331,6 +335,8 @@ def _named(line, game, known):
 def _line(raw, game, known=frozenset()):
     """A line of the AI as it can be spoken, "" = not usable."""
     line = str(raw if isinstance(raw, str) else "").replace("’", "'").replace("‘", "'")
+    if STAGE.search(line):
+        return ""
     line = re.sub(r"(?<=\w )\*([\w']+'\w+|\w*[^\W_s])\*", r"\1", line)      # a stressed word: "just *so* fast"
     if re.search(r"[\[({<*#@]", line):              # stage directions and the like: "*sighs*"
         return ""
@@ -389,23 +395,24 @@ def _written(told, mode, about, game, hint, cfg):
         except Exception as exc:
             print(f"  (the AI couldn't pick the best of its tries: {G._failed(exc)})")
 
-    def check(k):                                   # the best try's line, else the other tries' for the same moment
-        tried, answered = {_same(line) for line, _ in good.values()}, None      # (nothing is said twice)
-        for said in [d[k] for d in [best, *(d for d in drafts if d is not best)] if k in d]:
-            if k not in good and _same(said[0]) not in tried:
-                tried.add(_same(said[0]))
-                answered = right(k, said) or bool(answered)
-        return answered
+    order, refused = [best, *(d for d in drafts if d is not best)], set()
 
-    def right(k, said):
+    def check(which):                               # all of the best try first, then the others for the moments still without a line
+        d, k = which
+        said = order[d][k]
+        if k in good or (k, _same(said[0])) in refused or _same(said[0]) in {_same(line) for line, _ in good.values()}:
+            return None
         before = [good[x][0] for x in sorted(good) if x < k]
         got = G._ask(cfg, cfg["model"], CHECK.format(speaker=SPEAKER[mode]), "\n".join(
             [*facts, "What was seen so far:", *told[:k + 1], *([f"She said before (her jokes, not facts): {' / '.join(before)}"] if before else []),
              f"The line: {said[0]}"]), 0.1)
         if got.get("name") is False and all(got.get(x) is True for x in ("backed", "clean", "speaker")):       # unsure = no
             good[k] = said
+        else:
+            refused.add((k, _same(said[0])))
         return isinstance(got.get("backed"), bool)
-    G._each(sorted({k for d in drafts for k in d}), check, awake.clock() + CHECK_MOST, lambda k: f"whether line {k + 1} is right")
+    G._each([(d, k) for d, lines in enumerate(order) for k in sorted(lines)], check, awake.clock() + CHECK_MOST,
+            lambda which: f"whether line {which[1] + 1} is right")
     return good
 
 

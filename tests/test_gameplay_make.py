@@ -120,6 +120,12 @@ class Job(Base):
         self.assertEqual((rec["videos"], rec["hint"]["text"]), ([KEY], HINT))
         self.assertEqual(G.S.read_json(self.work / "timing.json", {}), {"total_frames": 60, "fps": 30})
 
+    def test_the_player_goes_to_her_free_side(self):
+        for more, place in ((("--character=mimi", "--side=right"), 0.42), (("--character=mimi", "--side=left"), 0.58), (("--character=none",), 0.5)):
+            self.fresh()
+            self.make(*more)
+            self.assertEqual(self.fake["parts_of"].call_args.args[8], place)
+
     def test_no_one_and_an_old_command(self):
         for more in (("--sound=quiet",), ("--sound=quiet", "--character=none")):
             self.out.unlink(missing_ok=True)

@@ -375,19 +375,21 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 
 ## Gameplay (`gameplay.py`, `commentary.py`, `gameplay_host.py`, `steamrec.py`, `gamenames.py`, `listen.py`)
 - An upload (any size, goes on after a break) or a Steam recording (Steam's folders are **only read**, never one on the network) ->
-  `recordings/<id>/` -> job `gameplay.py make`: measure, hear (Whisper), look (stills), choose, crop, cut -> `output/gameplay_*.mp4`: 9:16, no VHS
+  `recordings/<id>/` -> job `gameplay.py make`: measure, hear, look (stills), choose, crop, cut -> `output/gameplay_*.mp4`: 9:16, no VHS
   filter, no episode, not in `learn.py`, post texts without AI. Any AI step may fail: then the measurements choose.
 - **Her in the corner** (`hosted`; "No one" = without): `commentary` looks at the finished cut and writes (she plays, or teases the user; 3 drafts, a judge, a check a line; unsure or
   maybe a name = one of `REACTIONS`) -> `gameplay_host`: voice, timing (never before it's shown), Blender, laid over. Whatever fails: the cut without her, the check says so.
-- **Look C (the user's choice, keep the size)**: thighs up at the bottom edge, 5×5 pixels, rendered big and shrunk (small renders: speckled hair). Episode flag `overlay` = only her,
-  see-through: nothing added after the set is built (cast, weather, pictures) would be hidden. Shot `glance` = she looks at the game.
+- **The crop follows the player in every game** (the user): `follow` asks for a box about once a second (1024 px stills: on 768 its boxes were off), `_camera` moves
+  calmly; seen through the eyes = the middle; no AI = `crop_x`. Replays aren't play. A line about every 4 s (`EVERY`; the user: talk more).
+- **Look C (the user's choice, keep the size)**: thighs up at the bottom edge, 5×5 pixels, rendered big and shrunk. Episode flag `overlay` = only her,
+  see-through: what is added after the set is built would not be hidden. Shot `glance` = she looks at the game.
 - The user never talks in recordings: she's the only voice, the game's sound stays, quieter under her. **Her lines only through voices on this PC** (`OFFLINE`, else Windows).
 - The same `--key` with the same choices goes on from `build/<key>/`: `parts.json`, `game.mp4`, `comments.json`, `her/`, `made.json`.
 - **Footage, and what was seen or said in it, goes only to this PC's own Ollama** (`llm.only_here`: no cloud, no big server; for
   jobs, not the server). **Stills are never kept** (disk, logs); what was seen or said, the hint and her lines are never logged (`llm.unkept`; the hint isn't in the job's command).
 - Other players' names: the user's places (`recordings/boxes.json`) > `READY` > the usual corners, blurred BEFORE the crop. Single
   stills of the chosen parts: menus, lobbies, black, lists of names go; what can't = blurred all over. Names over heads aren't caught:
-  the check says so unless the places are the user's and every still was answered. A help, never a promise.
+  the check says so unless the places are the user's and every still was answered.
 - The studio never deletes a recording by itself; removing = `recordings/.trash`.
 
 ## Web app, jobs, logs
@@ -468,7 +470,7 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Most
 
 ## Status and open items
 - Posting to Instagram, Facebook, YouTube and TikTok has run live in production; learning (`learn.on`) is switched off there.
-- **No live / real run on record**: Gameplay in production (her comments: nowhere yet), a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
+- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails

@@ -10,7 +10,8 @@ Gameplay: a recording of a game becomes a vertical video of its best parts (docs
     choose     its text model picks those that tell a small story; without AI the measured ones
     pick       which stretches of the recording the video shows
     parts_of   both, and the picture model looks at single stills of them: menus, lobbies and black go, lists of names are blurred
-    crop_x     which side of the picture the action is on
+    follow     where the picture model sees the player's character in them: there goes the 9:16 window, still or gliding along
+    crop_x     without an answer: which side of the picture the action is on
     cut        those stretches, other players' names blurred, cropped to 9:16, with the game's sound, in one encode
     hosted     the character in the corner, talking about it (commentary.py, gameplay_host.py); whatever fails there, the cut is the video
     finish     cover, name, check and length, so it is a video like any other
@@ -57,17 +58,23 @@ AI_SECONDS = 90             # one answer: 2-3 s, more when the model has to load
 WATCH_MOST = 900            # after this long the moments not looked at yet stay unseen
 LISTEN_MOST = 300           # the same for listening to them
 CHECK_MOST = 180            # the same for the stills of the chosen parts (one a second, each under 1 s)
+FOLLOW_MOST = 120           # the same for the stills that show where the player's character is
+FREE = {"right": 0.42, "left": 0.58}        # where the player goes in the window (0.5 = its middle) when a character covers this lower side
+FASTEST = 1.2               # the window glides at most this many of its own widths a second, on average between two stills (up to 1.5 times that halfway)
+SPIKE = 0.15                # one answer this far (of the picture) from the ones before and after it, which are both on one side, is wrong
 ROUNDS = 5                  # so many times parts that show a menu or a list of names are replaced
 HER_FROM = 0.36             # with a character so much of the job is done after the cut: most of the rest is Blender
 LEAST = BEFORE              # what is left of a part without them is dropped when it's shorter
 EXCITED = re.compile(r"\b(no way|oh my god|what the|lets go|holy|oh no|come on|yes yes)\b")     # (without its ' and commas)
 MIC = re.compile(r"(?<!\bno[ -])\b(mic|microphone|mikrofon\w*|voice(?!\W*chat))\b", re.I)       # a sound track with only the player's voice
 LOOK = '''You watch a video game recording. You get still pictures of one moment, in order, about 1.5 seconds apart. Only say what you can really see. Never write a player's name.
-Reply with JSON only: {"screen": "what is on screen, 5-15 words", "changed": "what changes from the first picture to the last, 5-15 words", "text": "the game's own big words like VICTORY, copied (empty if none)", "result": one of "won", "died", "hurt", "reward", "menu", "playing" or "unclear", "scoreboard": true if a list of player names fills the screen, else false, "exciting": 0 to 10}'''
+Reply with JSON only: {"screen": "what is on screen, 5-15 words", "changed": "what changes from the first picture to the last, 5-15 words", "text": "the game's own big words like VICTORY, copied (empty if none)", "result": one of "won", "died", "hurt", "reward", "menu", "playing" or "unclear" ("menu" also when all pictures are a replay, a killcam or another player being watched), "scoreboard": true if a list of player names fills the screen, else false, "exciting": 0 to 10}'''
 STORY = '''You edit a short video out of a game recording. You get its moments in the order they happened: what a camera saw, how it ended and how exciting it was, 0 to 10. Pick {few} to {many} of them that together tell a small story: a start, trouble, and an ending that feels like one, such as a win, a death or a big surprise. The last one you pick is the ending. Leave out moments that show the same thing again.
 Reply with JSON only: {{"parts": [the numbers of the moments you pick]}}'''
 PLAY = '''You get one still picture of a video game recording. Only say what you can really see. Never write a name. Big blocks of one colour hide something on purpose: ignore them.
-Reply with JSON only: {"play": true if the game itself is being played in this picture, also when a short message like VICTORY or GAME OVER lies over it; false if it is a menu, a results page, a shop, a lobby, a loading screen or black, "names": true if names of other players or users can be read in a list, in a table or on a card, else false}'''
+Reply with JSON only: {"play": true if the game itself is being played in this picture, also when a short message like VICTORY or GAME OVER lies over it; false if it is a menu, a results page, a shop, a lobby, a loading screen, one big title or logo that fills the picture, or black, "names": true if names of other players or users can be read in a list, in a table or on a card, else false, "replay": true if words in the picture say that it is a replay or that another player is being watched, like BEST PLAY, PLAY OF THE GAME, KILLCAM, REPLAY, SPECTATING or REPORT PLAYER, else false}'''
+PLAYER = '''You get one still picture of a video game recording. Find the one character or vehicle that the player controls. Only say what you can really see. Never write a name. Big blocks of one colour hide something on purpose: ignore them.
+Reply with JSON only: {"character": "what it looks like, 3-8 words", "view": "eyes" if the game is seen through the character's own eyes (at most its hands or a weapon are in the picture), "character" if the character itself can be seen, "unclear" if you can't tell which one it is or this is no play, "box": [left, top, right, bottom] around the character, each 0 to 1000}'''
 NAMES = ("Check for names: watch the video before you post it, and if you can read another player's name, mark its place with the "
          "Names button on the Gameplay page and make the video again.")
 QUIET = {"stdin": subprocess.DEVNULL, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
@@ -594,11 +601,13 @@ def _yes(x):
     return {"true": True, "yes": True, "false": False, "no": False}.get(str(x).strip().lower())
 
 
-def parts_of(path, moments, length, info, game, cfg, boxes, tick=None):
+def parts_of(path, moments, length, info, game, cfg, boxes, tick=None, place=0.5):
     """(the parts to cut, "ai" or "measured", True = every still of them was looked at for names). `choose`, checked: is the game
-    being played in this still, and can a list of names be read? The stills have the places in `boxes` blurred, as in the video."""
+    being played in this still, and can a list of names be read? The stills have the places in `boxes` blurred, as in the video.
+    place: see follow."""
     known, black, until, on = {}, {}, None, True      # known: second -> (play, names), None = nobody knows
-    chain = gamenames.chain("in", "b", boxes, info["w"], info["h"]) + ";[b]scale=768:-2"
+    blur = gamenames.chain("in", "b", boxes, info["w"], info["h"]) + ";[b]"
+    chain = blur + "scale=768:-2"
 
     def ask(t):
         pic = _still(path, t, chain) if t < info["seconds"] else ""
@@ -606,7 +615,7 @@ def parts_of(path, moments, length, info, game, cfg, boxes, tick=None):
             known[t] = None, False if t > info["seconds"] - 1 else None
             return None
         got = _ask(cfg, cfg.get("vision_model") or cfg["model"], PLAY, "Is this play, and can a list of names be read?", 0.1, [pic])
-        known[t] = _yes(got.get("play")), _yes(got.get("names"))
+        known[t] = False if _yes(got.get("replay")) else _yes(got.get("play")), _yes(got.get("names"))
         return known[t] != (None, None)
 
     def check(parts):
@@ -631,9 +640,136 @@ def parts_of(path, moments, length, info, game, cfg, boxes, tick=None):
                 _lists(known),
                 [p for p in parts if some and any(known[t] == (None, None) for t in _spots(p)) and not any(known[t][0] for t in _spots(p))])
     parts, how = choose(moments, length, info["seconds"], game, cfg, check)
-    for p in parts:
-        p["crop"] = 0.5 if p["whole"] else crop_x(path, p["start"], p["end"], info, boxes)
+    for p, crop in zip(parts, follow(path, parts, info, game, cfg, blur, place, tick)):
+        p["crop"] = 0.5 if p["whole"] else crop_x(path, p["start"], p["end"], info, boxes) if crop is None else crop
     return parts, how, all(known.get(t, (None, None))[1] is not None for p in parts for t in _spots(p))
+
+
+def _player(raw):
+    """Where the model saw the player's character: its middle, 0-1 of the picture's width; "eyes" = seen through its eyes; None = don't know."""
+    view = str(raw.get("view")).strip().lower() if isinstance(raw, dict) else ""
+    if view == "eyes":
+        return "eyes"
+    box = raw.get("box") if view in ("character", "unclear") else None      # (unsure what it is, its box was still right)
+    if not isinstance(box, list) or len(box) != 4 or not all(type(x) in (int, float) and 0 <= x <= 1000 for x in box):
+        return None
+    left, top, right, bottom = box
+    return (left + right) / 2000 if left < right and top < bottom and right - left < 900 else None     # (as wide as the picture says nothing)
+
+
+def _spread(n):
+    """0 to n-1: the first, the last, then always the one furthest from those before it."""
+    out = [0]
+    while len(out) < n:
+        out.append(max(range(n), key=lambda k: min(abs(k - x) for x in out)))
+    return out
+
+
+def follow(path, parts, info, game, cfg, blur, place=0.5, tick=None):
+    """The crop of each part by where the picture model sees the player's character in stills about 1 s apart: a number, or keys when it
+    has to move (_camera). None = it doesn't know, or it isn't asked. place = where in the window the character should be, 0-1."""
+    # the real model put its boxes 6 % too far right on a picture 768 wide; on this square one, padded below, they were right
+    chain = blur + r"scale=1024:-2,pad=1024:max(1024\,ih):0:0"
+    wide, seen, todo = info["h"] * 9 / 16 / info["w"], [{} for _ in parts], []
+    if wide > 0.99:                                 # upright: nothing is cut off at the sides
+        return [None] * len(parts)
+    for no, p in enumerate(parts):
+        if not p["whole"]:
+            n, last = max(2, round(p["end"] - p["start"]) + 1), max(0, p["end"] - p["start"] - 0.1)
+            todo += [(rank, no, round(last * k / (n - 1), 2)) for rank, k in enumerate(_spread(n))]
+
+    def ask(x):
+        _, no, t = x
+        pic = _still(path, parts[no]["start"] + t, chain)
+        if not pic:
+            return None
+        seen[no][t] = None
+        got = _ask(cfg, cfg.get("vision_model") or cfg["model"], PLAYER,
+                   (f"The game is {game}. " if game else "") + "Where is the character that the player controls?", 0.1, [pic])
+        seen[no][t] = _player(got)
+        return str(got.get("view")).strip().lower() in ("eyes", "character", "unclear")
+    _each(sorted(todo), ask, awake.clock() + FOLLOW_MOST, lambda x: f"where the player is at {parts[x[1]]['start'] + x[2]:.0f} s", tick)
+    return [_aim(answers, wide, place) for answers in seen]
+
+
+def _aim(answers, wide, place):
+    """The crop for these answers {second of the part: _player's}; None = too few of them say something."""
+    enough = max(2, len(answers) / 2)
+    at = sorted((t, x) for t, x in answers.items() if x not in (None, "eyes"))
+    eyes = sum(x == "eyes" for x in answers.values())
+    if eyes >= enough and eyes > len(at):
+        return 0.5                                  # the middle is where one aims
+    wrong = [b for (_, a), b, (_, c) in zip(at, at[1:], at[2:]) if min(b[1] - a, b[1] - c) > SPIKE or max(b[1] - a, b[1] - c) < -SPIKE]
+    # the first and the last have one side only, and can be a real dash: they go when they are a whole window away from two that agree
+    wrong += [a for a, b, c in (at[:3], at[:-4:-1]) if abs(a[1] - b[1]) > 2 * SPIKE and abs(b[1] - c[1]) <= SPIKE] if len(at) > 2 else []
+    at = [x for x in at if x not in wrong]
+    return _camera(at, wide, place) if len(at) >= enough else None
+
+
+def _camera(at, wide, place):
+    """The crop that keeps the player in view: at = [(second, its middle)], wide = the window, both in shares of the picture's width. One
+    number when the player stays in the middle half of a window that stands still, else [[second, crop], ...] of the calmest way there is."""
+    free = 1 - wide
+
+    def spans(low, high):
+        """For each moment how far left and right the window can be with the player between these shares of it."""
+        return [[max(0, min(free, x - share * wide)) for share in (high, low)] for _, x in at]
+    still = spans(0.25, 0.75)
+    low, high = max(a for a, _ in still), min(b for _, b in still)
+    if low <= high:
+        usual = sorted(x for _, x in at)[len(at) // 2]
+        return round(max(low, min(high, usual - place * wide)) / free, 4)
+    times = [t for t, _ in at]
+    gaps = [(b - a) * FASTEST * wide for a, b in zip(times, times[1:])]
+    for shares in ((0.25, 0.75), (0.1, 0.9)):       # too fast like that: nearly anywhere in the window will do
+        way = _taut(times, spans(*shares))
+        if all(abs(b - a) <= gap for a, b, gap in zip(way, way[1:], gaps)):
+            break
+    else:                                           # faster than the window may be: half too early, half too late
+        way = [(a + b) / 2 for a, b in zip(_slowed(way, gaps), _slowed(way[::-1], gaps[::-1])[::-1])]
+    return [[t, round(x / free, 4)] for t, x in zip(times, way)]
+
+
+def _taut(times, spans):
+    """The way through these spans like a string pulled tight: it stands still where it can and is never faster than it must be."""
+    way = [(a + b) / 2 for a, b in spans]
+    for _ in range(3000):
+        before = way[:]
+        for k, (low, high) in enumerate(spans):
+            a, b = max(0, k - 1), min(len(way) - 1, k + 1)
+            if a == k or b == k:                    # the ends hang free
+                x = way[b if a == k else a]
+            else:
+                x = way[a] + (way[b] - way[a]) * (times[k] - times[a]) / (times[b] - times[a])
+            way[k] = max(low, min(high, x))
+        if max(abs(a - b) for a, b in zip(way, before)) < 1e-5:
+            break
+    return way
+
+
+def _slowed(way, gaps):
+    out = way[:1]
+    for x, gap in zip(way[1:], gaps):
+        out.append(max(out[-1] - gap, min(out[-1] + gap, x)))
+    return out
+
+
+def _glide(keys):
+    """ffmpeg's expression in t for a crop with keys: a smooth curve through all of them that never swings past one."""
+    lines = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(keys, keys[1:])]
+    speed = [0, *(2 * a * b / (a + b) if a * b > 0 else 0 for a, b in zip(lines, lines[1:])), 0]
+
+    def piece(k):
+        (t, x), (end, to) = keys[k:k + 2]
+        d, a, b = end - t, (end - t) * speed[k], (end - t) * speed[k + 1]
+        return f"{x:.4f}+st(0,clip((t-{t:.2f})/{d:.2f},0,1))*({a:.5f}+ld(0)*({3 * (to - x) - 2 * a - b:.5f}+ld(0)*({a + b - 2 * (to - x):.5f})))"
+
+    def tree(low, high):                            # halved each time: ffmpeg allows only so many brackets inside each other
+        if high - low == 1:
+            return piece(low)
+        mid = (low + high) // 2
+        return f"if(lt(t,{keys[mid][0]:.2f}),{tree(low, mid)},{tree(mid, high)})"
+    return f"({tree(0, len(lines))})"
 
 
 def crop_x(path, start, end, info, boxes=()):
@@ -688,8 +824,10 @@ def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.
         # the last frame is held to the end: a still screen may have no new frame for seconds (no frame at all, where only the
         # sound goes on = black, so the parts behind it stay with their sound)
         places = [{"x": 0, "y": 0, "w": 1, "h": 1}] if p["whole"] else boxes
+        # (made big before a crop that moves: its steps of 2 pixels would show as a tremble)
+        big, crop = ("scale=-2:1920,", _glide(p["crop"])) if isinstance(p["crop"], list) else ("", f"{p['crop']:.4f}")
         pics.append(f"[{k}:V:0]fps={FPS}:start_time=0[r{k}];{gamenames.chain(f'r{k}', f'b{k}', places, info['w'], info['h'])};"
-                    f"[b{k}]crop='min(iw,ih*9/16)':'min(ih,iw*16/9)':'(iw-ow)*{p['crop']:.4f}':'(ih-oh)/2',"
+                    f"[b{k}]{big}crop='min(iw,ih*9/16)':'min(ih,iw*16/9)':'(iw-ow)*{crop}':'(ih-oh)/2',"
                     f"scale=1080:1920:out_range=tv,setsar=1,format=yuv420p,tpad=stop=-1:stop_mode=clone[p{k}];"
                     f"color=black:s=1080x1920:r={FPS}:d={d:.4f},setsar=1,format=yuv420p[n{k}];"
                     f"[p{k}][n{k}]concat=n=2,trim=end_frame={frames}[v{k}]")
@@ -707,7 +845,9 @@ def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.
     else:
         mix = f"anullsrc=r=48000:cl=stereo,atrim=end={total:.4f}"
     made = work / "cut.mp4"
-    cmd += ["-filter_complex", ";".join(pics + sounds + [mix + "[a]"]), "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
+    # (in a file: Windows starts no command longer than 32,767 characters, and many parts with many blurred places are)
+    (work / "cut.filter").write_text(";".join(pics + sounds + [mix + "[a]"]), encoding="utf-8")
+    cmd += ["-/filter_complex", str(work / "cut.filter"), "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
             "-preset", "medium", "-crf", str(crf), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(made)]
     try:
         R.encode_with_progress(cmd, work, total, lo, hi)
@@ -954,7 +1094,7 @@ def make(rid, key, game="", length="30-60", sound="on", tracks=(0,), root=ROOT, 
         look(folder / rec["file"], moments, game, rec, cfg, tick)
         report(0.67 * share, "Best parts")
         parts, how, looked = parts_of(folder / rec["file"], moments, length, rec, game, cfg, boxes,
-                                      lambda done, of: report(0.68 * share, f"Best parts ({done}/{of})"))
+                                      lambda done, of: report(0.68 * share, f"Best parts ({done}/{of})"), 0.5 if character == "none" else FREE[side])
         best = sorted(moments, key=_rank, reverse=True) if how == "ai" else moments
         plan = {"choices": choices, "parts": parts, "how": how, "looked": looked, "best": [{"at": m["at"]} for m in best]}
         S.write_json(work / "parts.json", plan)

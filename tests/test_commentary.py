@@ -42,7 +42,8 @@ class Case(unittest.TestCase):
         self.asked, self.sent, self.best = [], [], 1
         self.line = lambda k: f"nice {WORDS[k - 1]}, me."
         self.verdict = lambda line: {"name": False, "backed": True, "clean": True, "speaker": True}
-        for p in (mock.patch.object(llm, "_chat_routed", self.routed), mock.patch("builtins.print"), mock.patch.object(studiotrace, "event")):
+        for p in (mock.patch.object(C, "EVERY", 6), mock.patch.object(llm, "_chat_routed", self.routed),       # (the seconds here are for that)
+                  mock.patch("builtins.print"), mock.patch.object(studiotrace, "event")):
             self.last = p.start()
             self.addCleanup(p.stop)
             if p.attribute == "print":
@@ -156,7 +157,8 @@ class Lines(Case):
         for raw, line in (("\u201cWait \u2014 what\u2019s that?\u201d \U0001f600", "Wait, what's that?"), ("10/10. Nice.", "10 out of 10. Nice."),
                           ("Okay\u2026fine.", "Okay... fine."), ("Wait\u2026?", "Wait...?"), ("door/wall", "door wall"),
                           ("I'm just *so* fast. *That's* skill.", ""), ("I'm just *so* fast, oh *that's* skill.", "I'm just so fast, oh that's skill."),
-                          ("oh fine *sighs*", ""), ("fine. *giggle*", "")):
+                          ("oh fine *sighs*", ""), ("oh fine *sigh*", ""), ("well *gasp* a door", ""), ("okay *laughing* sure", ""), ("fine. *giggle*", ""),
+                          ("okay *giggling* sure", ""), ("okay *nodding* sure", ""), ("okay *eyeroll* sure", ""), ("okay *cries* sure", "")):
             self.assertEqual(C._line(raw, ""), line)
 
     def test_the_same_line_twice(self):
@@ -277,6 +279,31 @@ class Lines(Case):
         self.assertEqual(got[:3] + got[4:], ["one door", "one shop", "same thing.", "one grass"])
         self.assertIn(got[3], C.REACTIONS["player"])                # all three were refused
         self.assertEqual(len(self.told("You check")), 1 + 1 + 2 + 3 + 1)
+
+    def test_the_best_try_goes_first(self):
+        tries = iter(["one", "two", "three"])
+
+        def answer(system, user, plain=self.answer):
+            if system.startswith("You write"):
+                word = next(tries)                                  # the second try says the first one's last line at moment 2
+                self.line = lambda k: "the punchline." if (word, k) in (("one", 5), ("two", 2)) else f"{word} {WORDS[k - 1]}"
+            return plain(system, user)
+        self.answer = answer
+        self.verdict = lambda line: {"name": False, "backed": line != "one shop", "clean": True, "speaker": True}
+        with mock.patch.object(C, "DRAFTS", 2):
+            got = [g["line"] for g in self.write(30)[0]]
+        self.assertEqual((got[0], got[-1]), ("one door", "the punchline."))
+        self.assertIn(got[1], C.REACTIONS["player"])
+
+    def test_a_broken_answer_is_not_the_end(self):
+        tries = iter(["one", "two", "three"])
+
+        def answer(system, user, plain=self.answer):
+            if system.startswith("You write"):
+                self.line = lambda k, word=next(tries): f"{word} {WORDS[k - 1]}"
+            return "broken" if user.endswith("The line: one walk") else plain(system, user)
+        self.answer = answer
+        self.assertEqual([g["line"] for g in self.write(30)[0]], ["one door", "one shop", "two walk", "one farm", "one grass"])
 
     def test_not_for_ever(self):
         now = [0]
@@ -429,6 +456,23 @@ class RealStill(unittest.TestCase):
             with mock.patch.object(llm, "chat_json", ask):
                 got = C.watch(Path(tmp) / "cut.mp4", [part(5, 9)], "", CFG)
         self.assertEqual((seen, [m["at"] for m in got]), ([(4, 4, 600)], [2]))
+
+
+class Often(unittest.TestCase):
+    def test_she_talks_a_lot(self):
+        """A line about every 4 s: nowhere long silences, whatever the exciting looks are, and never two within 3 s."""
+        for total, least in ((10, 2), (15, 3), (17, 3), (20, 4), (30, 6), (45, 9), (60, 12), (90, 19)):
+            looks_ = max(1, round((total - C.LAST) / C.LOOK_EVERY))
+            span = (total - C.LAST) / looks_
+            for big in range(looks_):
+                seen = [{"at": (k + 0.5) * span, "begin": k * span, "done": C._up((k + 0.875) * span), "part": 0, "seen": {
+                    "screen": "x", "changed": "", "result": "died" if k == big else "playing", "exciting": k * 7 % 10}} for k in range(looks_)]
+                ats = [s["at"] for s in C._slots(seen, total)[0]]
+                gaps = [b - a for a, b in zip(ats, ats[1:])]
+                self.assertGreaterEqual(len(ats), least, (total, big))
+                self.assertLessEqual(len(ats), total / 4 + 0.5)
+                self.assertGreaterEqual(min(gaps), C.APART)
+                self.assertLessEqual(max(gaps), 8.2, (total, big))
 
 
 class Lists(unittest.TestCase):

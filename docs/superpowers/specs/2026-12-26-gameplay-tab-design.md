@@ -111,7 +111,9 @@ user is possible but never needed.
 4. **A choice:** the text model picks the best parts from those descriptions, so that they tell a small story: a start, trouble, an
    ending. Cuts start a little before the moment and end a little after it.
 
-Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unless the movement is clearly elsewhere.
+Without AI, step 1 alone chooses the parts. Crop: on the character the player controls, found by the picture model in stills about
+1 s apart and followed calmly (the user, 2026-12-27: "no matter the game"); seen through its eyes = the middle. Without AI: the middle, unless the movement is
+clearly elsewhere.
 
 ## Her comments
 
@@ -119,7 +121,7 @@ Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unl
 - Only what was seen (and the hint, if there is one). Unsure = a reaction that fits anything ("okay. okay okay okay."), never a claim.
 - **Style (the user's choice): a mix.** Mostly short, natural reactions, plus one absurd excuse or running joke that comes back at
   the end. Several drafts and a judge, as for scripts; worn-out phrases ("seriously", "oh come on") are not allowed.
-- Short, with gaps so the game can be watched. The first within two seconds, the last on the ending.
+- Short, about every 4 seconds (the user, 2026-12-27: she should talk more), with gaps so the game can be watched. The first within two seconds, the last on the ending.
 - The usual content rules hold: adult audience, nothing explicit, no slurs. Teasing is about the play, never the person.
 
 ## Her on screen

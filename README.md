@@ -258,7 +258,7 @@ The game stays sharp: no VHS look on it.
 - **More** (closed, never needed): a **Hint** for this one video, something true that is worth a comment ("my first try"). **Side**: right or left corner. **Size**: normal or small.
 
 **Your character in the corner** is fully animated: she watches the game, and for each comment she looks at you with a gesture and a face that fit.
-- The AI looks at the finished cut and writes a short comment about every 6 seconds. It may only talk about what it saw. A line that isn't sure, or that could hold somebody's
+- The AI looks at the finished cut and writes a short comment about every 4 seconds. It may only talk about what it saw. A line that isn't sure, or that could hold somebody's
   name, becomes a reaction that fits any game.
 - For example, Lavender says "I have a plan. It's a bad one." when she plays, and "Interesting choice. I'd never." when she teases you.
 - The game gets quieter while she talks. What she says is shown above her head, in your caption style (Big sentence text and Desk use the normal style here).
@@ -269,8 +269,9 @@ The game stays sharp: no VHS look on it.
 
 **What the studio does:** it measures where it gets loud and where a lot moves. It listens for words like "no way" (English only, needs the voice tools from the
 [installation](#installing-on-a-new-pc-windows-1011)). Then the AI looks at pictures of those moments and picks parts that tell a small story. Steam
-achievements count first. Menus, lobbies and black screens are left out where possible, and the picture is cropped to where the action is. Without the AI the
-loudest and busiest parts are used.
+achievements count first. Menus, lobbies, black screens and replays of other players are left out where possible. The picture is cropped to the player: the AI looks for the character
+you play about once a second, and the crop moves along calmly when it has to. In a game seen through the character's eyes the middle stays, where you aim.
+Without the AI the loudest and busiest parts are used, cropped to the middle, or to the side where clearly most of the movement is.
 
 **Other players' names** are blurred in the places where games usually show them. Some well-known games have their own places (Minecraft, Roblox, Fortnite, Valorant,
 Counter-Strike 2, Call of Duty), but most of those are a first guess. When the AI sees a list of names, that moment is left out, or the whole picture is blurred when it has to stay.
@@ -721,7 +722,7 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 ## Not tested yet
 
 - In a real finished video: a prop that acts, a dressed place and the two signs of a yes-or-no question. And a little secret really sent on Instagram.
-- Gameplay: a whole video with the character in it (real comments, her own voice), a recording of several hours, an upload from a real phone, what is said in a real recording, and leaving out lists of names in a real run (only replayed with the real AI's answers so far).
+- Gameplay: a recording of several hours, an upload from a real phone, what is said in a real recording, and leaving out lists of names in a real run (only replayed with the real AI's answers so far).
 - Instagram music and token renewal, the Discord message, YouTube Analytics numbers, the ElevenLabs voice, and MDL models and `.bsp` maps from real games.
 - The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
 

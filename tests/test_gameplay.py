@@ -584,6 +584,7 @@ class AI(unittest.TestCase):
     def setUp(self):
         self.asked, self.looks, self.picks = [], [], {"parts": []}         # what was asked, the answers in turn
         self.checked, self.play = [], lambda t: {"play": True, "names": False}      # the single stills: their seconds, the answers
+        self.followed, self.where = [], lambda t: {"view": "unclear"}               # the same for those that look for the player
         for p in (mock.patch.object(llm, "chat_json", self.answer), mock.patch.object(G, "stills", return_value=["cGlj"] * 5),
                   mock.patch.object(G, "_still", lambda path, t, chain="": str(t)), mock.patch.object(G, "_grey", return_value=[]),
                   mock.patch("builtins.print")):
@@ -597,6 +598,12 @@ class AI(unittest.TestCase):
             self.assertNotIn("Some Game", user)                            # asked blind
             self.checked.append(int(*images))
             got = self.play(self.checked[-1])
+            if isinstance(got, Exception):
+                raise got
+            return got
+        if system == G.PLAYER:
+            self.followed.append(float(*images))
+            got = self.where(self.followed[-1])
             if isinstance(got, Exception):
                 raise got
             return got
@@ -908,6 +915,62 @@ class AI(unittest.TestCase):
                 self.assertTrue(whole or not any(a <= t < b and any(x <= t <= y for x, y in names) for t in self.checked), got)
             self.assertTrue(got[0][0] >= 0 and got[-1][1] <= seconds, got)
 
+    def test_a_replay_is_not_play(self):
+        """The game's own BEST PLAY of someone else, and the title before it."""
+        self.play = lambda t: {"play": t != 201, "names": False, "replay": 201 < t < 210}
+        self.play.__name__ = "replay"
+        self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(97, 105, False), (197, 200, False), (297, 305, False)])
+        for odd in (None, "maybe", False):                                 # not said, or no: as before
+            self.play = lambda t: {"play": True, "names": False, "replay": odd}
+            self.play.__name__ = "odd"
+            self.assertEqual(self.parts([moment(100, 5), moment(200, 4)]), [(97, 105, False), (197, 205, False)])
+        self.play = lambda t: {"play": True, "names": False, "replay": True}       # nothing else there: still a video
+        self.play.__name__ = "all"
+        self.parts([moment(100, 5), moment(200, 4)])
+
+    # ---- where the player is
+    def crops(self, where, place=0.5, moments=((100, 5), (200, 4)), info=None):
+        self.followed, self.where = [], where
+        with mock.patch.object(G, "crop_x", return_value=0.123) as self.moved:
+            parts, _, _ = G.parts_of("x.mp4", [moment(*m) for m in moments], "15-30", info or {"seconds": 600, "w": 1920, "h": 1080}, "", self.CFG, [],
+                                     None, place)
+        return [p["crop"] for p in parts]
+
+    def test_the_window_goes_to_the_player(self):
+        left, right = self.crops(lambda t: seen_at(0.3 if t < 150 else 0.8))
+        self.assertEqual((left, right), (round((0.3 - WIDE / 2) / (1 - WIDE), 4), round((0.8 - WIDE / 2) / (1 - WIDE), 4)))
+        self.assertFalse(self.moved.called)
+        self.assertEqual((len(self.followed), len(set(self.followed))), (18, 18))
+        self.assertEqual({round(t, 1) for t in self.followed[:4]}, {97, 104.9, 197, 204.9})        # the ends first
+        self.assertLess(self.crops(lambda t: seen_at(0.5), G.FREE["left"])[0], self.crops(lambda t: seen_at(0.5), G.FREE["right"])[0])
+        self.assertEqual(self.crops(lambda t: {"view": "eyes", "box": None}, G.FREE["left"]), [0.5, 0.5])
+
+    def test_no_answer_is_as_before(self):
+        for bad, most in ((llm.LocalOff("off"), 2), ({"view": "unclear"}, 18), ({}, 2), ([], 2), (TimeoutError("timed out"), 36)):
+            self.assertEqual(self.crops(lambda t: bad), [0.123, 0.123], bad)
+            self.assertLessEqual(len(self.followed), most, bad)
+        few = self.crops(lambda t: seen_at(0.3) if t < 99 or 199 < t < 205 else {"view": "unclear"})       # 2 of 9, 5 of 9
+        self.assertEqual(few[0], 0.123)
+        self.assertNotEqual(few[1], 0.123)
+        self.assertEqual(self.crops(lambda t: seen_at(0.3), info={"seconds": 600, "w": 1080, "h": 1920}), [0.123, 0.123])
+        self.assertEqual(self.followed, [])                                # upright: nothing to ask
+
+    def test_following_does_not_take_forever(self):
+        now = [0]
+
+        def clock():
+            now[0] += 10
+            return now[0]
+        with mock.patch.object(G.awake, "clock", clock):
+            self.crops(lambda t: seen_at(0.3))
+        self.assertLess(len(self.followed), 13)
+
+    def test_blurred_parts_are_not_followed(self):
+        with mock.patch.object(G, "choose", return_value=([part(0, 5), {**part(5, 9), "whole": True}], "ai")):
+            got = self.crops(lambda t: seen_at(0.3))
+        self.assertEqual(got[1], 0.5)
+        self.assertLess(max(self.followed), 5)
+
     # ---- the whole job
     def job(self, game="", looks=(), picks=None, moments=None):
         """One run of make; (labels, issues, moments kept, the parts that were cut)."""
@@ -961,6 +1024,183 @@ class AI(unittest.TestCase):
             self.job()
         kept = G.S.read_json(self.root / "recordings/r1/found.json", {})["moments"]
         self.assertEqual(sum("seen" in m for m in kept), 2)
+
+
+WIDE = 1080 * 9 / 16 / 1920         # the 9:16 window, as a share of a 16:9 picture
+
+
+def seen_at(x):
+    return {"character": "a red square", "view": "character", "box": [x * 1000 - 40, 300, x * 1000 + 40, 600]}
+
+
+class Follow(unittest.TestCase):
+    """From the picture model's answers to the way of the 9:16 window."""
+
+    def inside(self, keys, at):
+        """Where in the window the player is at each known moment."""
+        crops = dict(keys) if isinstance(keys, list) else dict.fromkeys((t for t, _ in at), keys)
+        self.assertTrue(all(0 <= c <= 1 for c in crops.values()), crops)
+        return [(x - crops[t] * (1 - WIDE)) / WIDE for t, x in at]
+
+    def fastest(self, keys):
+        return max(abs(b[1] - a[1]) * (1 - WIDE) / WIDE / (b[0] - a[0]) for a, b in zip(keys, keys[1:]))
+
+    def test_odd_answers(self):
+        good = {"character": "a man", "view": " Character", "box": [100, 200, 300, 400.5]}
+        self.assertEqual((G._player(good), G._player({"view": "Eyes"}), G._player({**good, "view": "unclear"})), (0.2, "eyes", 0.2))
+        for raw in (None, [good], "eyes", {}, {"view": ["character"]}, {"box": good["box"]}):
+            self.assertIsNone(G._player(raw), raw)
+        for box in (None, "1,2,3,4", [1, 2, 3], [1, 2, 3, 4, 5], [300, 200, 100, 400], [100, 400, 300, 200], [100, 200, 100, 400], [-5, 0, 50, 50],
+                    [0, 0, 1001, 50], [float("nan"), 0, 50, 50], [0, 0, float("inf"), 50], ["100", 200, 300, 400], [True, 200, 300, 400],
+                    [0, 0, 1000, 1000], [20, 0, 980, 500], {"left": 1}):
+            self.assertIsNone(G._player({**good, "box": box}), box)
+
+    def test_the_ends_first(self):
+        self.assertEqual([G._spread(n) for n in (1, 2, 5)], [[0], [0, 1], [0, 4, 2, 1, 3]])
+        self.assertEqual(sorted(G._spread(91)), list(range(91)))
+
+    def test_what_the_answers_say(self):
+        def aim(*answers):
+            return G._aim(dict(enumerate(answers)), WIDE, 0.5)
+        self.assertEqual(aim("eyes", "eyes", 0.2, None), 0.5)
+        for few in ((), (0.2,), (0.2, None, None), (0.2, 0.2, None, None, None), ("eyes", None, None), ("eyes", "eyes", 0.2, 0.2, None)):
+            self.assertIsNone(aim(*few), few)
+        self.assertEqual(aim(0.3, 0.3, 0.9, 0.3, 0.3), aim(0.3, 0.3, 0.3))         # one wrong answer
+        self.assertEqual({aim(0.9, 0.3, 0.3, 0.3), aim(0.3, 0.3, 0.3, 0.9)}, {aim(0.3, 0.3, 0.3)})     # nor one at an end
+        self.assertIsInstance(aim(0.3, 0.3, 0.3, 0.55), list)                      # a dash at the end is followed
+        self.assertIsNone(aim(0.2, 0.8, 0.2, 0.8, 0.2, 0.8))                       # nothing but jumps
+        self.assertIsInstance(aim(0.1, 0.35, 0.6, 0.85), list)                     # a run isn't one
+
+    def test_still_when_it_can(self):
+        for place in (0.42, 0.5, 0.58):
+            at = [(t, 0.5 + 0.07 * (-1) ** t) for t in range(9)]
+            crop = G._camera(at, WIDE, place)
+            self.assertIsInstance(crop, float)
+            self.assertTrue(all(0.25 <= x <= 0.75 for x in self.inside(crop, at)))
+        self.assertAlmostEqual(self.inside(G._camera([(0, 0.5), (1, 0.5)], WIDE, 0.42), [(0, 0.5)])[0], 0.42, places=2)
+        self.assertEqual((G._camera([(0, 0.02), (1, 0.05)], WIDE, 0.5), G._camera([(0, 0.99), (1, 0.97)], WIDE, 0.5)), (0, 1))
+
+    def test_stands_glides_stands(self):
+        at = [(t, 0.3) for t in range(5)] + [(t, 0.7) for t in range(5, 10)]
+        keys = G._camera(at, WIDE, 0.5)
+        self.assertTrue(all(0.05 <= x <= 0.95 for x in self.inside(keys, at)))
+        self.assertLessEqual(self.fastest(keys), G.FASTEST + 0.01)
+        at = [(t, 0.3 if t < 12 else 0.5) for t in range(24)]
+        crops = [c for _, c in G._camera(at, WIDE, 0.5)]
+        self.assertLess(max(crops[:12]) - min(crops[:12]), 0.01)
+        self.assertLess(max(crops[12:]) - min(crops[12:]), 0.01)
+        self.assertEqual(crops, sorted(crops))
+
+    def test_a_swing_hardly_moves_it(self):
+        at = [(t, 0.5 + 0.27 * WIDE * (-1) ** t) for t in range(12)]                # a bit too wide for a window that stands still
+        crops = [c for _, c in G._camera(at, WIDE, 0.42)]
+        self.assertLess((max(crops) - min(crops)) * (1 - WIDE) / WIDE, 0.06)
+
+    def test_the_glide_between_the_keys(self):
+        """The expression for ffmpeg, worked out here: through every key, on without a stop at them, never past one."""
+        keys, kept = [[0.0, 0.1], [1.0, 0.2], [2.0, 0.3], [3.0, 0.8], [4.0, 0.8]], {}
+        names = {"st": lambda k, x: kept.__setitem__(k, x) or x, "ld": kept.get, "clip": lambda x, a, b: max(a, min(b, x)), "lt": lambda a, b: a < b,
+                 "when": lambda test, a, b: a() if test else b()}
+        def lazy(text):                                                             # if(a,b,c): only the branch that counts may use st and ld
+            if not text.startswith("if("):
+                return text
+            depth, cuts = 0, []
+            for i, c in enumerate(text[3:-1], 3):
+                depth += (c == "(") - (c == ")")
+                if c == "," and not depth:
+                    cuts.append(i)
+            return f"when({text[3:cuts[0]]},lambda:{lazy(text[cuts[0] + 1:cuts[1]])},lambda:{lazy(text[cuts[1] + 1:-1])})"
+        code = lazy(G._glide(keys)[1:-1])
+        at = lambda t: eval(code, {**names, "t": t})
+        for t, x in keys:
+            self.assertAlmostEqual(at(t), x, places=3)
+        self.assertAlmostEqual((at(1.05) - at(0.95)) / 0.1, 0.1, places=2)
+        way = [at(k / 50) for k in range(201)]
+        self.assertTrue(all(b >= a - 1e-4 for a, b in zip(way, way[1:])) and max(way) <= 0.8001)
+
+    def test_whatever_the_player_does(self):
+        dice = random.Random(3)
+        for _ in range(120):
+            x, at = dice.random(), []
+            for t in range(dice.randint(2, 40)):
+                x = max(0, min(1, x + dice.uniform(-0.25, 0.25)))
+                at.append((t * 0.99, x))
+            keys = G._camera(at, WIDE, dice.choice((0.42, 0.5, 0.58)))
+            self.assertTrue(all(-0.001 <= x <= 1.001 for x in self.inside(keys, at)))
+            if isinstance(keys, list):
+                self.assertLessEqual(self.fastest(keys), G.FASTEST + 0.01)
+        self.assertLessEqual(G.FASTEST, 1.5)
+        keys = G._camera([(0, 0), (1, 1), (2, 1)], WIDE, 0.5)              # faster than any calm window
+        self.assertLessEqual(self.fastest(keys), G.FASTEST + 0.01)
+
+
+class Glide(Media):
+    """The cut with a window that moves: a red square runs through a drawn recording, 6 s from 10 % to 90 % of its width, with stops."""
+    X = "0.1+0.4*clip((t-S-1)/2,0,1)+0.4*clip((t-S-4)/1.5,0,1)"
+
+    def film(self, name, start, *out, size="640x360"):
+        src = self.dir / f"{name}.mp4"
+        ff("-f", "lavfi", "-i", f"color=gray:s={size}:r=30", "-f", "lavfi", "-i", "color=red:s=20x40:r=30", "-t", start + 6.5, "-filter_complex",
+           f"[0][1]overlay=x='W*({self.X.replace('S', str(start))})-10':y=160,format=yuv420p[v]", "-map", "[v]", "-c:v", "libx264", "-preset", "ultrafast",
+           "-g", 60, *out, src)
+        return src
+
+    def at(self, t):
+        return 0.1 + 0.4 * max(0, min(1, (t - 1) / 2)) + 0.4 * max(0, min(1, (t - 4) / 1.5))
+
+    def keys(self):
+        keys = G._camera([(t, self.at(t)) for t in range(7)], WIDE, 0.5)
+        self.assertIsInstance(keys, list)
+        return keys
+
+    def red(self, out, t):
+        """The middle of the red in the finished video at t, 0-1 of its width; None = not there."""
+        raw = pixels(out, t, "scale=108:192,format=rgb24")
+        xs = [k // 3 % 108 for k in range(0, len(raw), 3) if raw[k] > 180 and raw[k + 1] < 70]
+        return (sum(xs) / len(xs) + 0.5) / 108 if xs else None
+
+    def follows(self, out, keys, before=0.0):
+        for t, crop in keys[:-1]:
+            self.assertAlmostEqual(self.red(out, before + t), (self.at(t) - crop * (1 - WIDE)) / WIDE, delta=0.03, msg=t)
+        for t in range(1, 24):                                             # and between them
+            self.assertTrue(0.05 < self.red(out, before + t / 4) < 0.95, t / 4)
+
+    def test_the_square_stays_in_the_window(self):
+        keys = self.keys()
+        for start in (0, 3, 14):                                           # near the start of a file it is read in another way
+            out = self.cut(self.film(f"run{start}", start), [part(start, start + 6, keys)], f"run{start}")
+            self.follows(out, keys)
+            v = streams(out)[0]
+            self.assertEqual((v["width"], v["height"], int(v["nb_frames"])), (1080, 1920, 180))
+        out = self.cut(self.film("run3", 3), [part(0, 1), {**part(1, 2), "whole": True}, part(3, 9, keys), part(4, 5, 0.2)], "four",
+                       boxes=[{"x": 0, "y": 0, "w": 0.3, "h": 0.2}])       # t is each part's own, also behind the blur
+        self.follows(out, keys, 2)
+        self.assertEqual(int(streams(out)[0]["nb_frames"]), 270)
+
+    def test_a_recording_that_changes_its_size(self):
+        a, b, both, keys = self.film("a", 0), self.film("b", 0, size="960x540"), self.dir / "both.ts", self.keys()
+        halves = []
+        for k, src in enumerate((a, b)):
+            halves.append(self.dir / f"half{k}.ts")
+            ff("-ss", 3 * k, "-i", src, "-t", 3 + k / 2, "-c:v", "libx264", "-preset", "ultrafast", halves[-1])
+        both.write_bytes(b"".join(x.read_bytes() for x in halves))
+        with mock.patch.object(G, "probe", return_value={"seconds": 6.5, "w": 640, "h": 360, "tracks": []}):
+            out = self.cut(both, [part(0, 6, keys)], "both")
+        self.follows(out, keys)
+        self.assertEqual(int(streams(out)[0]["nb_frames"]), 180)
+
+    def test_many_keys(self):
+        keys = [[k / 30, 0.5 + 0.3 * (-1) ** k] for k in range(91)]        # as many as a part of 90 s has
+        self.assertEqual(int(streams(self.cut(self.film("run0", 0), [part(0, 3, keys)], "many"))[0]["nb_frames"]), 90)
+
+    def test_a_command_windows_can_start(self):
+        """18 moving parts with 12 blurred places: longer than the 32,767 characters Windows allows, so it goes in a file."""
+        film, boxes = self.film("run0", 0), [{"x": k / 13, "y": 0.9, "w": 0.05, "h": 0.05} for k in range(12)]
+        parts = [part(k / 5, k / 5 + 0.2, [[j / 60, 0.3 + j / 90] for j in range(12)]) for k in range(18)]
+        self.assertEqual(int(streams(self.cut(film, parts, "long", boxes=boxes))[0]["nb_frames"]), 108)
+        graph = (self.dir / "work/cut.filter").read_text(encoding="utf-8")
+        self.assertGreater(len(graph), 32767)
+        self.assertIn("scale=-2:1920,crop=", graph)                        # else a slow glide trembles
 
 
 class Stills(Media):
@@ -1087,7 +1327,7 @@ class Names(Media):
         shown = []
 
         def look(url, model, system, user, temperature, images=None, max_tokens=None):
-            r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", "-", "-vf", "crop=200:100:545:25,format=gray", "-f", "rawvideo", "-"],
+            r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", "-", "-vf", "crop=iw*200/768:iw*100/768:iw*545/768:iw*25/768,format=gray", "-f", "rawvideo", "-"],
                                input=base64.b64decode(images[0]), capture_output=True, check=True)
             shown.append(max(r.stdout) - min(r.stdout))
             return {"play": True, "names": False}

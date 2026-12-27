@@ -5363,3 +5363,12 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 
 **Not tried yet**
 - Her own voice and anything in production.
+
+## 2026-12-27: Gameplay: the crop follows the player, she talks more, no replays
+
+- **She talks more** (the user's girlfriend): a line about every 4 s instead of 6, looks at the cut as often. About 7 lines in 30 s (5 before), 14 in 60 s (10). Lines stay 3 s apart, the longest silence is usually about 5 s, at worst about 12.
+- **The crop** was the middle in every part of both real tries: in a side view everything moves, so movement says nothing about the player. Now the picture model gives a box around the player's character about once a second.
+- What the real model did: on stills 768 wide its boxes were 6 % of the width too far right (worst 12 %), on 1024 wide and padded to a square 0.4 % (worst 1 %), in the same time. A first or last answer more than 0.3 of the picture away from the next two is dropped: a real dash that far in the last second is missed. Its "unclear" boxes were right too. Shooter: "eyes", so the middle.
+- One fixed place when the player stays in the middle half of the window, else a slow eased move. 24 s of looking for 15 s of video. Real recording, 15 pictures 1 s apart: the player is in all of them.
+- **Replays**: a shooter video ended with the game's "best play" of somebody else, and she said "I". `PLAY` asks for replays now; on 4 stills of that one it said yes 4 times, on 6 others never.
+- A stage direction (`*sigh*`) is refused, and all lines of the best try are checked before other tries are asked.
