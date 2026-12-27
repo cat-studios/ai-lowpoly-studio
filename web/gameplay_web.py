@@ -316,7 +316,7 @@ def mark(b):
     gamenames.save(game, b.get("boxes"), SV.ROOT)
     with MAKE:
         folder = _find(b.get("id"))
-        if folder and not busy(folder.name) and not (rec := _read(folder))["game"]:
+        if folder and not busy(folder.name) and (rec := _read(folder)) and not rec["game"]:       # (damaged = left alone)
             S.write_json(folder / "recording.json", {**rec, "game": game})
     return places(game)
 

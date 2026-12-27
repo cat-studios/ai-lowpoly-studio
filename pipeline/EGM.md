@@ -14,7 +14,7 @@ The pipeline is a set of plain Python modules, Python standard library only (plu
    - makes the cover and runs the check.
 4. **Posting modules** publish the video or make drafts: Instagram, Facebook, YouTube, TikTok and Postiz.
 
-Modules that run inside Blender (`blender_*.py`, `prepare_character.py`, `*_preview.py`, `imported_probe.py`, `stock_preview.py`) import `bpy`. Every other module runs under the system Python 3. `local_tts.py`, `sprite_cut.py` and `picture_colors.py` run in the separate `tools/voice-venv` Python, `kokoro_tts.py` in `tools/kokoro-venv`.
+Modules that run inside Blender (`blender_*.py`, `prepare_character.py`, `*_preview.py`, `imported_probe.py`, `stock_preview.py`) import `bpy`. Every other module runs under the system Python 3. `local_tts.py`, `sprite_cut.py`, `picture_colors.py` and `listen.py` run in the separate `tools/voice-venv` Python, `kokoro_tts.py` in `tools/kokoro-venv`.
 
 The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports these modules and starts their command-line scripts as jobs.
 
@@ -64,7 +64,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 | Module | Entry points |
 |---|---|
-| `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096; `NUM_CTX` 16,384, sent with every call to this PC's Ollama and to no other server. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
+| `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096; `NUM_CTX` 16,384, sent with every call to this PC's Ollama and to no other server. `only_here()`: calls inside go to this PC's own Ollama or raise `LocalOff`; use it in a job, not in the server. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
 | `llm_writer.py` | `story_script` = Story mode (the default): a plan, drafts judged in pairs, a cold read (`story_editor`). Else `generate_script(..., source=None)` runs in this order: the source (given, or `research`: a Wikipedia article picked from a list) → plan → 2 scored drafts → cold read → review → `grounded.fix`; it reports the source it really used. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
 | `method.py` | The method (part 4): `SHAPES`, `SHAPE_KIND` (the old kind underneath), `SHAPE_RULES`, `pick_shape` (a counted title = list, a co-star = conversation, else one AI call; anything wrong = story), `tools_for`, `cap_places`, `one_status`, `keep_shows`. `generate_script(kind="method")` uses it and reports `shape`. Directing: `stage` (jobs, `score`, `pick_staging` over `READY`: stage, on location, face to face, together, desk), `finish`, `drift`, `void`, `at_desk`; the editor's `apply_job`, approvals `approve` / `ready` [method.py:pick_shape,stage,finish, llm_writer.py:_shaped] Endings: `scare_end` (a mystery's scare), `CLAIM_RULE` / `claim_rule` / `own_question` (a claim's verdict and question). `finish` also adds the prop that acts. |
 | `act.py`, `stock_act.py` | Props that act (part 7). `plan(shots, shape, staging, title, set_id, cast, asked, pics)` picks at most one prop and its moves, in code; `def_for`, `moves_of`, `in_place`, `stand` make it for the render; `check` / `mend` for a save; `CAMS` = the stagings that may have one, `ROW_LOOK`. The six models are stock props in `stock_act.py` [act.py:plan,def_for,moves_of,mend] |
@@ -114,9 +114,18 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `actors.py` | `all_actors`, `get`, `pick`, `regulars`, `side_character`, `role_voice`, `save`, `remove`, `from_cast`, `remember`, `writer_note`; `GENERIC_ID` `generic_human` [actors.py:pick] |
 | `castcards.py` | `cards(ep)` and `card_for`: what plays each cast member. Makes no AI calls [castcards.py:cards] |
 | `pet.py` | `cat_def`, `add_to_episode(ep, cfg)` [pet.py:add_to_episode] |
-| `settings.py` | Settings and character profiles:<br>• `load_settings`, `save_settings`, `public_settings`, `write_json` (atomic)<br>• `load_character`, `save_character`, `speaker_names`, `valid_id`<br>• `LOOK_PRESETS`, `SECRETS`, `SERVER_OWNED`<br>[settings.py:load_settings,public_settings] `glance(path, pick, st)`: a file's JSON, kept until the file changes. Never change what it returns; missing or broken = `None`. |
+| `settings.py` | Settings and character profiles:<br>• `load_settings`, `save_settings`, `public_settings`, `write_json` (atomic)<br>• `load_character`, `save_character`, `speaker_names`, `valid_id`<br>• `LOOK_PRESETS`, `SECRETS`, `SERVER_OWNED`<br>[settings.py:load_settings,public_settings] `glance(path, pick, st)`: a file's JSON, kept until the file changes. Never change what it returns; missing or broken = `None`. `locked(path)`: one process at a time reads, changes and writes a shared list. |
 | `prepare_character.py` / `character_preview.py` | Blender `-- <vrm> [--tex 128] [--decimate 0.5] [--out x.blend]`. Character pictures: `character_preview.py <id>… \| --actor <id>` [prepare_character.py, character_preview.py:preview] |
 | `fonts.py` | `list_fonts` [fonts.py:list_fonts] |
+
+### Gameplay
+
+| Module | Entry points |
+|---|---|
+| `gameplay.py` | A recording becomes a 9:16 video of its best parts. CLI `gameplay.py make <recording id> --key <video> [--game G] [--length 15-30\|30-60\|60-90] [--sound on\|quiet\|off] [--tracks 0,1]` prints `VIDEO=`. Importable, in the order of the work: `fetch` (from Steam), `probe`, `silent`, `measure`, `candidates`, `heard`, `look`, `choose`, `pick`, `parts_of`, `crop_x`, `cut`, `finish`, `make`; `LENGTHS`, `need_room` [gameplay.py:make,parts_of,cut] |
+| `steamrec.py` | Steam's own recordings, only read: `found(extra)`, `folders`, `listing`, `network`, `still`, `silent`, `join` (its 3 s pieces as one `.mkv`, nothing encoded again), `clear`, `achievements` [steamrec.py:found,join] |
+| `gamenames.py` | Where a game shows other players' names: `boxes(game, root)` returns the places and `yours\|ready\|usual`, `known`, `save`, `chain` (the ffmpeg filters of the blur); `READY`, `USUAL`, `MOST` 12 [gamenames.py:boxes,chain] |
+| `listen.py` | voice-venv CLI `listen.py jobs.json`: what is said in short pieces of sound (faster-whisper `base.en`, English) [listen.py:main] |
 
 ### Making several videos
 
@@ -172,6 +181,17 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - The prop moves only in its own shot, on its spoken word. The word isn't said = it stands still, and the check says so [blender_cast.py:move_frames, review.py:act_issues].
 - What the user removed (`taken_off`) stays off in a remix [method.py:finish].
 - `act` and `dress` are in the picture key, `taken_off` isn't [run_episode.py:PICTURE_SKIP].
+
+**Gameplay**
+
+- Stills, and what was seen or said in a recording, go only to this PC's own Ollama, also with cloud AI or the big server on [gameplay.py:_ask, llm.py:only_here].
+- Stills are never written to disk or into the trace; what was said is left out of every log and its sound is deleted after listening [gameplay.py:_still,heard, llm.py:_trace_ai].
+- Steam's folders are only read, and a folder on the network is never opened [steamrec.py:_ours,network].
+- Without any AI there is still a video: the measured parts, and the check says so. A recording without sound gets a silent track [gameplay.py:choose,make,cut].
+- Names are blurred on the full picture, before the crop. A place that can't be used stops the video. An empty list of the user's own = nothing is blurred [gamenames.py:chain,boxes].
+- A stretch where a list of names was seen is left out; it is blurred all over when it has to stay (an achievement, nothing else left, no time left, a short recording). The check says "Check for names", except when the places are the user's own and every still was answered [gameplay.py:choose,_hide_names,make].
+- A stopped job leaves no half video in `output/`; the recording itself is never changed [gameplay.py:cut].
+- Gameplay videos have no episode: post texts are made without AI, and learning leaves them out [postiz.py:captions, learn.py:scores].
 
 **Source and facts**
 
@@ -277,6 +297,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `build/` | Renders: `build/<name>[__preview]/` (frames, audio, `resolved.json`, `timing.json`, `captions.ass`, `facts.json`, `cover.json`), `tts_cache/`, `translations.json`.<br>AI and tools: `research/`, `remote_down.json`, `cloud_spend.json`, `missed_places.json`.<br>Posting: `youtube_quota.json`, `tiktok_token.json`, `postiz_slots.json`, `weekly_plan.json`, `igpost/`, `schedule/`. |
 | `output/` | Video files: `<name>.mp4`, `_shots.png`, `_cover.jpg`/`_cover_b.jpg`, `_check.json`, `_nokw.mp4`, `previews/`, `gifs/`.<br>Post records: `instagram.json`, `facebook.json`, `youtube.json`, `tiktok.json` (+ `tiktok_notes.json`: the TikTok page's captions and ticks), `schedule.json`, `zipline.json`. |
 | `assets/` | `props/`, `anims/`, `actors/`, `imported/` (`index.json`, backups, snapshots, previews), `visuals/` (drawn and uploaded pictures, `index.json`), `ideas/ideas.json`, `stats/` (`stats.json`, `replies.json`, `token.json`), `sfx/`, `music/`, `frames/`, `fx_previews/`, `characters/`.<br>Repo-tracked, rebuilt only by their CLIs: `stock/` (previews, art) and `ready_sets/`. |
+| `recordings/` | Gitignored. `<id>/`: `source.<ext>` (`source.part` until it is whole), `recording.json`, `found.json` (the measured and watched moments, used again for the next video), `listen/` (sound, only while listening).<br>`boxes.json`: the user's places for names, by game. `.trash/`. |
 | `sets/` | `<id>.json`, `.png`, `.glb`, texture folders, `themes/`, `.hidden.json`, `home.json`, `.trash/`. |
 | `config/settings.json` | Settings saves. The posting modules write only their own tokens there [ytpost.py:_store, ttpost.py:_store, igreply.py:_store_token]. |
 | `logs/trace/` | Trace events and their pictures, pruned after 30 days by `prune` [studiotrace.py:event,prune]. |

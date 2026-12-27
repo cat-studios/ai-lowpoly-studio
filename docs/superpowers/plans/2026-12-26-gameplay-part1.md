@@ -2,6 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development, task by task. Steps use `- [ ]`.
 
+**Status 2026-12-27:** the code of tasks 1-13 is in, in fewer commits than planned; the boxes below weren't ticked along the way. Still open: the update
+and the tries in production. Where this plan and the code differ, the code and the `EGM.md` tables win ("Gameplay part 1" in `docs/claude-history.md` says why).
+
 **Goal:** the user uploads a raw recording, or picks a Steam recording, and by itself gets a finished vertical video of its best
 parts, with names blurred and game sound, as an ordinary entry on the Videos page. No character yet.
 
@@ -231,7 +234,7 @@ Title: "`<game>`: best moments" or "Gameplay, 26 December".
 - [ ] Run `python -m unittest tests.test_steamrec`: fails (`ModuleNotFoundError`).
 - [ ] Implement. `join`: sound pieces into a small temporary mp4 on disk, then `ffmpeg -i pipe:0 -i <sound> -c copy -avoid_negative_ts make_zero -f matroska` with the
   picture's pieces written to stdin one after the other (no second 7 GB copy, no long command line, one file open at a time). Only numbers both streams have, the last run without a gap.
-  Times: both names carry local time, so `at = ms / 1000 - (recording's name - timeline's name) - start`.
+  Times: both names carry the same clock (UTC, seen while building), so `at = ms / 1000 - (recording's name - timeline's name) - start`.
 - [ ] Run: OK. Commit `🎮 Gameplay: reads Steam's own recordings and joins a working copy`.
 
 ## Task 6: pick a Steam recording on the page

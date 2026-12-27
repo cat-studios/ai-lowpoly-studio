@@ -1,6 +1,7 @@
 # Gameplay tab: design
 
-Status: approved by the user on 2026-12-26, with the gameplay exception below. The trial (part 0) is done. Next: the build plan.
+Status: approved by the user on 2026-12-26, with the gameplay exception below. The trial (part 0) is done.
+Part 1 is built (2026-12-27, not run in production yet). Next: part 2, then part 3.
 
 ## What it is and why
 
@@ -92,7 +93,8 @@ user is possible but never needed.
 - Online games show other people's names (chat, kill list, scoreboard, over their heads). They are blurred before anything is posted.
 - Blurred areas belong to a game: a ready list for well-known games, and boxes the user can draw once and that are kept for
   the next recording of that game. The vertical crop already cuts off part of them.
-- On by default. For a game without areas the usual corners are blurred, and the finished video says "check for names".
+- On by default. For a game without areas the usual corners are blurred, and the finished video says "check for names"
+  (as built: for the ready list too, most of its places are guesses).
 - The limit: names that move (over a player's head) or a full-screen scoreboard aren't caught by fixed boxes. A part where the picture
   model reads a scoreboard is left out or blurred whole. It is a help, not a promise: the user looks before posting.
 - The comments never say another player's name.
@@ -137,7 +139,7 @@ Without AI, step 1 alone chooses the parts. Crop: the middle of the picture, unl
 ## Constraints
 
 - **Exception to a content rule, approved by the user:** games show copyrighted characters, which the studio otherwise never
-  shows. The exception covers only gameplay recordings the user uploads. The studio still never draws or models them.
+  shows. The exception covers only gameplay recordings the user uploads or picks from Steam. The studio still never draws or models them.
 - Footage stays on this PC: only the local AI sees it, also when cloud AI is switched on.
 - Recordings are personal data: their own folder, in `.gitignore`. Never deleted by the studio itself; they get their own entry
   under Free up disk space.

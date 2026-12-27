@@ -20,7 +20,7 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 🌙 **Auto-make** can do steps 1-4 by itself.
 
 **On this page:** [Install](#installing-on-a-new-pc-windows-1011) · [Start and update](#starting-it) ·
-[Create](#create) · [Ideas](#ideas) · [Auto-make](#auto-make) · [Sets](#sets) · [Assets](#assets) · [Videos](#videos) ·
+[Create](#create) · [Ideas](#ideas) · [Auto-make](#auto-make) · [Sets](#sets) · [Assets](#assets) · [Gameplay](#gameplay) · [Videos](#videos) ·
 [Characters](#characters) · [Settings](#settings) · [Writing scripts](#writing-scripts) · [Kinds of video](#kinds-of-video) ·
 [Words in brackets](#words-in-brackets) · [Look, captions, sound](#look) · [Posting](#posting) · [AI tools](#optional-ai-tools) ·
 [Command line](#command-line) · [Licence](#licence)
@@ -236,6 +236,43 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 a close imported model (an ambulance for a van), a prop from the library, a new real 3D model, shapes made by the AI. New ones are looked at by the picture model.
 Names that aren't one solid object ("rain", "an idea") show nothing: better nothing than something wrong.
 
+### Gameplay
+
+A recording of a game you played goes in, a vertical video (1080×1920) of its best parts comes out. The game stays sharp: no VHS look, no captions.
+Your character doesn't comment on it yet.
+
+1. **Drop a recording** on the page, or press **📂 Choose a recording**. That's all: the video is made by itself. Any size works. If the connection
+   breaks, it goes on by itself. If you closed the page, choose the same file again and it goes on where it stopped. Keep the studio open until the
+   file is sent (on a phone the screen too), after that you can leave.
+2. Or press **🎮 Pick a Steam recording** and tap one of the recordings and clips Steam saved on this PC. The studio works on its own copy, nothing in
+   Steam's folder is changed. The game's name fills itself in.
+3. The finished video is on this page and on the [Videos](#videos) page, with a cover, a name and the 📤 Post button like any other.
+
+**The choices** (the video works without touching them; set them before you drop a file or pick a recording)
+- **Game (optional)**: the game's name. It helps the AI understand what it sees, and the studio knows where some games show names.
+- **Length**: 15-30, 30-60 or 60-90 seconds. A shorter recording is used whole.
+- **Game sound**: On, Quiet or Off. A recording with several sound tracks (from OBS, for example) shows a tick box for each: tick what you want and press
+  **🎬 Make another video**. When a recording has no sound, the page says so at once.
+
+**What the studio does:** it measures where it gets loud and where a lot moves. It listens for words like "no way" (English only, needs the voice tools from the
+[installation](#installing-on-a-new-pc-windows-1011)). Then the AI looks at pictures of those moments and picks parts that tell a small story. Steam
+achievements count first. Menus, lobbies and black screens are left out where possible, and the picture is cropped to where the action is. Without the AI the
+loudest and busiest parts are used.
+
+**Other players' names** are blurred in the places where games usually show them. Some well-known games have their own places (Minecraft, Roblox, Fortnite, Valorant,
+Counter-Strike 2, Call of Duty), but most of those are a first guess. When the AI sees a list of names, that moment is left out, or the whole picture is blurred when it has to stay.
+- **🙈 Names** on a recording: draw a box over each place where this game shows names, tap a box to remove it, **Save**. At most 12. They are kept for every new
+  video of that game. For the same recording, make the video again.
+- ⚠️ **Look at the video before you post it.** Names over players' heads aren't blurred, and the AI can miss a list.
+
+**It stays on this PC.** Only the AI on this PC sees the recording, also when Cloud AI or the big model server is on. The pictures it looks at are never saved.
+Its short descriptions of them stay in the Logs for 30 days, what people said doesn't. Nothing is posted by itself.
+
+**Disk space:** recordings are big, and the studio never deletes one by itself. 🗑 moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
+them there; empty the trash to really free the space. Finished videos and your marked places stay. When there isn't enough room, the page says how much is needed.
+
+**Steam recordings not found?** Settings → 🎮 Gameplay → *Steam recordings folder*. Empty = Steam's own setting. It has to be a folder on this PC, not on the network.
+
 ### Videos
 
 Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **More**:
@@ -299,13 +336,13 @@ The server's own log files are in `logs/` (90 days).
 
 One tab at a time, with *Find a setting* on top. Press **💾 Save settings**; only what you changed is saved.
 - **Your videos:** 🎨 Look · 💬 Captions & title · 🎮 On-screen extras · 🔊 Sound & timing · 🗣 Default voice · 📼 Video file & branding · 🧠 Brain rot mode
-- **Making videos:** ✍ Example scripts (scripts the AI writer copies its voice from) · 🏠 Sets, props & her room · 💡 Ideas & fact check · 🌙 Auto-make · 🎮 Gaming mode
+- **Making videos:** ✍ Example scripts (scripts the AI writer copies its voice from) · 🏠 Sets, props & her room · 💡 Ideas & fact check · 🌙 Auto-make · 🎮 Gameplay (the Steam folder) · 🎮 Gaming mode
 - **AI & services:** 🧠 AI models · ☁️ Cloud AI · 🖼 ComfyUI · 📤 Postiz & Zipline · 📸 Instagram · 📘 Facebook · ▶ YouTube · 🎵 TikTok
 - **This app:** 📱 Phone & PIN · 🛠 Maintenance
 
 *Try it on a video* re-applies your look, captions and branding to a finished video without a 3D render.
 
-**Free up disk space** (🛠 Maintenance) deletes render frames (all, only of older videos, or only of removed ones), logs older than 7 days and the copies made for posting for good, moves earlier versions to the trash, and empties the trash. **Everything the
+**Free up disk space** (🛠 Maintenance) deletes render frames (all, only of older videos, or only of removed ones), logs older than 7 days and the copies made for posting for good, moves earlier versions and [Gameplay](#gameplay) recordings to the trash, and empties the trash. **Everything the
 AI made** moves generated sets and props to the trash. Finished videos and the voice cache are never touched. **↩ Reset** puts every
 setting back, except your active character, logins, keys, AI addresses and PIN; a copy of the old settings is kept.
 
@@ -669,6 +706,7 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 ## Not tested yet
 
 - In a real finished video: a prop that acts, a dressed place and the two signs of a yes-or-no question. And a little secret really sent on Instagram.
+- Gameplay: a recording of several hours, an upload from a real phone, what is said in a real recording, and leaving out lists of names in a real run (only replayed with the real AI's answers so far).
 - Instagram music and token renewal, the Discord message, YouTube Analytics numbers, the ElevenLabs voice, and MDL models and `.bsp` maps from real games.
 - The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
 

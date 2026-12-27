@@ -184,6 +184,61 @@ class ChangedSize(Media):
         self.assertTrue(0 <= G.crop_x(self.src, 1, 8, info) <= 1)
 
 
+class HeldPicture(Media):
+    """Recorders write no new pictures while the screen stands still: the AI has to judge the one the video shows."""
+    def film(self, name, a, b, colour="red"):
+        src = self.dir / f"{name}.mkv"                          # a red "list" on one picture from a to b, green after it
+        ff("-f", "lavfi", "-i", "color=gray:s=640x360:r=30", "-f", "lavfi", "-i", "sine=f=440:r=48000", "-t", 40, "-vf",
+           f"drawbox=c={colour}:t=fill:enable='between(t,{a},{b})',drawbox=c=green:t=fill:enable='gt(t,{b})',select='lt(t,{a + 0.02})+gt(t,{b})'",
+           "-fps_mode", "vfr", "-c:v", "libx264", "-preset", "ultrafast", "-g", 30, src)
+        return src
+
+    @staticmethod
+    def red(raw):
+        return [raw[k] > 200 and raw[k + 1] < 60 for k in range(0, len(raw), 3)]
+
+    def one(self, src, t):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-vf", "scale=1:1,format=rgb24", "-f", "rawvideo", "-"],
+                           input=base64.b64decode(G._still(src, t)), capture_output=True, check=True)
+        return self.red(r.stdout)[0]
+
+    def in_video(self, out):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-vf", "fps=4,scale=1:1,format=rgb24", "-f", "rawvideo", "-"],
+                           capture_output=True, check=True)
+        return self.red(r.stdout)
+
+    def test_the_ai_sees_what_the_video_shows(self):
+        for name, a, b in (("short", 9.4, 14.05), ("long", 9.4, 24.05)):
+            src = self.film(name, a, b)
+            self.assertEqual([t for t in range(6, 28) if self.one(src, t)], [t for t in range(6, 28) if a <= t <= b])
+            shown = self.in_video(self.cut(src, [part(8, 11), part(12, 16)], name))
+            for k, red in enumerate(shown):                     # a part that begins inside the hold begins with that picture
+                t = 8 + k / 4 if k < 12 else 9 + k / 4
+                if min(abs(t - a), abs(t - b)) > 0.3:
+                    self.assertEqual(red, a <= t <= b, (name, t))
+
+            def ask(url, model, system, user, temperature, images=None, max_tokens=None):
+                r = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-vf", "scale=1:1,format=rgb24", "-f", "rawvideo", "-"],
+                                   input=base64.b64decode(images[0]), capture_output=True, check=True)
+                return {"play": True, "names": self.red(r.stdout)[0]}
+            with mock.patch.object(llm, "chat_json", ask), mock.patch("builtins.print"):
+                parts, _, looked = G.parts_of(src, [{"at": 10, "score": 5}, {"at": 30, "score": 3}], "15-30", G.probe(src), "", AI.CFG, [])
+            self.assertTrue(looked)
+            self.assertFalse(any(p["whole"] for p in parts))
+            self.assertFalse(any(self.in_video(self.cut(src, parts, name))), (name, parts))
+
+    def test_black_that_is_held(self):
+        self.assertEqual(G._black(self.film("dark", 9.4, 24.05, "black"), 12, 16), [[12, 16]])
+
+    def test_the_sound_stays_in_step(self):
+        src = self.dir / "beep.mkv"                             # keyframe only at 0, the tone starts at 7
+        ff("-t", 12, "-i", self.mute, "-f", "lavfi", "-t", 12, "-i", "aevalsrc='sin(2764*t)*gte(t,7)':s=48000", "-g", 999, "-c:v", "libx264",
+           "-preset", "ultrafast", "-c:a", "aac", src)
+        out = self.cut(src, [part(6, 10)], "beep")
+        self.assertAlmostEqual(float(re.search(r"silence_end: ([\d.]+)", heard(out, "silencedetect=n=-40dB:d=0.3")).group(1)), 1, delta=0.06)
+        self.assertEqual([round(float(s["duration"]), 1) for s in streams(out)], [4, 4])
+
+
 class Black(Media):
     def test_at_the_start_and_the_end(self):
         for (a, b), want in (((40, 48), [(45, 48)]), ((52, 60), [(52, 55)]), ((46, 54), [(46, 54)]), ((40, 45.3), []), ((43, 57), []), ((20, 28), [])):
@@ -651,10 +706,12 @@ class AI(unittest.TestCase):
         self.assertNotIn(10, self.choose([board, moment(100, 1, 5), moment(200, 1, 5)])[0])
         self.assertNotIn(10, self.choose([board])[0])
         parts = self.choose([board], "30-60", 25)[2]                       # shorter than the video: used whole
-        self.assertEqual([(p["start"], p["end"], p["whole"]) for p in parts], [(0, 7, False), (7, 15, True), (15, 25, False)])
-        for at, hidden in ((0, (0, 6.2)), (24, (18.8, 25))):               # at the ends all that was looked at is hidden too
+        self.assertEqual([(p["start"], p["end"], p["whole"]) for p in parts], [(0, 7, False), (15, 25, False)])
+        for at, left in ((0, (6.2, 25)), (24, (0, 18.8))):                 # at the ends all that was looked at goes too
             parts = self.choose([{**board, "at": at}], "30-60", 25)[2]
-            self.assertEqual([(p["start"], p["end"]) for p in parts if p["whole"]], [hidden])
+            self.assertEqual([(p["start"], p["end"], p["whole"]) for p in parts], [(*left, False)])
+        parts = self.choose([board], "30-60", 12)[2]                       # too little would be left: hidden
+        self.assertEqual([(p["start"], p["end"], p["whole"]) for p in parts], [(0, 5.8, False), (5.8, 12, True)])
 
     def test_without_an_answer_the_measured_ones(self):
         moments = [moment(100, 1, 9), moment(200, 5, 3), moment(300, 4, 3)]
@@ -686,15 +743,15 @@ class AI(unittest.TestCase):
     def test_play_stays_as_it_is(self):
         self.assertEqual(self.parts([moment(100, 5), moment(200, 4), moment(300, 3)]), [(97, 105, False), (197, 205, False)])
         self.assertTrue(self.looked)
-        self.assertEqual(sorted(self.checked), [97, 98, 99, 100, 102, 103, 104, 105, 197, 198, 199, 200, 202, 203, 204, 205])
+        self.assertEqual(sorted(self.checked), [*range(97, 106), *range(197, 206)])
         self.assertEqual(set(self.checked[:4]), {97, 105, 197, 205})       # the ends first
 
     def test_a_menu_at_an_end_is_cut_off(self):
         moments = [moment(100, 5), moment(200, 4), moment(300, 3)]
         self.assertEqual(self.parts(moments, menu=[(103, 110)]), [(97, 102, False), (197, 205, False), (297, 305, False)])
         self.assertEqual(self.parts(moments, menu=[(190, 198)]), [(97, 105, False), (199, 205, False), (297, 305, False)])
-        # 101 is only looked at when it is near the new end
-        self.assertEqual(self.parts(moments, menu=[(101, 110)])[0], (197, 205, False))
+        self.assertEqual(self.parts(moments, menu=[(101, 110)])[0], (97, 100, False))      # 3 s is enough
+        self.assertEqual(self.parts(moments, menu=[(100, 110)])[0], (197, 205, False))
 
     def test_mostly_menu_is_replaced_by_the_next_best(self):
         moments = [moment(100, 5), moment(200, 4), moment(300, 3), moment(400, 2)]
@@ -703,12 +760,33 @@ class AI(unittest.TestCase):
     def test_one_odd_answer_in_the_middle_changes_nothing(self):
         self.assertEqual(self.parts([moment(100, 5), moment(200, 4)], menu=[(102, 102)])[0], (97, 105, False))
         long = [moment(at, 5) for at in range(100, 140, 8)]                # a long one is cut in two
-        self.assertEqual(self.parts([*long, moment(300, 1)], menu=[(110, 118)], length="30-60"), [(97, 108, False), (120, 137, False), (297, 305, False)])
+        self.assertEqual(self.parts([*long, moment(300, 1)], menu=[(110, 118)], length="30-60"), [(97, 109, False), (119, 137, False)])
 
-    def test_a_list_of_names_in_play_is_blurred_with_a_margin(self):
-        self.assertEqual(self.parts([moment(100, 5), moment(200, 4)], names=[(100, 100)]),
-                         [(97, 98, False), (98, 102, True), (102, 105, False), (197, 205, False)])
+    def test_a_list_of_names_is_left_out_like_a_menu(self):
+        moments = [moment(100, 5), moment(200, 4), moment(300, 3)]
+        self.assertEqual(self.parts(moments, names=[(98, 104)]), [(197, 205, False), (297, 305, False)])
+        # a banner before the names panel stays: up to the last still without names, no crumbs, and no blur at the end
+        self.assertEqual(self.parts(moments, names=[(302, 306), (203, 203)]), [(97, 105, False), (197, 202, False), (297, 301, False)])
         self.assertTrue(self.looked)
+
+    def test_unanswered_stills_beside_a_list_go_too(self):
+        clean, names, nobody = (True, False), (True, True), (None, None)
+        self.assertEqual(G._lists({10: clean, 11: nobody, 12: names, 13: nobody, 14: clean}), [[10, 14]])
+        self.assertEqual(G._lists({12: names, 13: names, 40: clean}), [[11, 14], [11, 14]])         # not all the way to 40
+
+    def test_no_crumbs(self):
+        parts = G._hide_names([part(0, 20)], [[1, 5], [8, 10], [11, 19.5]])
+        self.assertEqual([(p["start"], p["end"]) for p in parts if not p["whole"]], [(5, 8)])
+        bad = [[20, 21], [5, 15]]                                           # longer pieces come back first
+        self.assertEqual([(p["start"], p["end"]) for p in G.pick([], "15-30", 60, bad=bad, only=[part(30, 40)])], [(5, 10), (30, 40)])
+
+    def test_no_blurred_ending_without_need(self):
+        moments = [moment(100, 5), moment(200, 4), moment(300, 3)]
+        parts, _ = G.choose(moments, "15-30", 600, "", self.CFG, lambda parts: ([], [[290, 310]], []))
+        self.assertFalse(any(p["whole"] for p in parts))
+        won = {**moment(300, 9), "achievement": "First"}                   # what has to stay is blurred, also at the end
+        parts, _ = G.choose([won, *moments[:2]], "15-30", 600, "", self.CFG, lambda parts: ([], [[290, 310]], []))
+        self.assertEqual([(p["start"], p["whole"]) for p in parts], [(97, False), (297, True)])
 
     def test_a_short_recording_loses_its_menus_too(self):
         self.assertEqual(self.parts([], menu=[(0, 5)], seconds=14), [(6, 14, False)])
@@ -720,7 +798,8 @@ class AI(unittest.TestCase):
                 for names in ([(0, 999)], []):
                     got = self.parts([moment(at, 1) for at in range(5, int(seconds), 40)], menu=[(0, 999)], names=names, length=length, seconds=seconds)
                     self.assertTrue(all(whole is bool(names) for _, _, whole in got), (length, seconds, got))
-                    self.assertTrue(self.looked)
+                    self.assertTrue(got[0][0] >= 0 and got[-1][1] <= seconds, got)
+                    self.assertTrue(self.looked or names)
 
     def test_out_of_time_shows_no_new_menu(self):
         """What came in instead of a menu and couldn't be looked at any more isn't shown."""
@@ -803,7 +882,8 @@ class AI(unittest.TestCase):
             moments = [moment(at, dice.random()) for at in range(dice.randint(0, 9), int(seconds), dice.randint(9, 60))]
             got = self.parts(moments, menu, names, dice.choice(list(G.LENGTHS)), seconds)
             for a, b, whole in got:                                        # no name that was looked at is shown
-                self.assertTrue(whole or not any(a < t < b and any(x <= t <= y for x, y in names) for t in self.checked), got)
+                self.assertTrue(whole or not any(a <= t < b and any(x <= t <= y for x, y in names) for t in self.checked), got)
+            self.assertTrue(got[0][0] >= 0 and got[-1][1] <= seconds, got)
 
     # ---- the whole job
     def job(self, game="", looks=(), picks=None, moments=None):

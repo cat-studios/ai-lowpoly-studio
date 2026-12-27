@@ -528,6 +528,11 @@ class Make(Making):
         long = "x" * 200                                                # cut like the name of the video's game
         self.assertEqual(self.ask("/api/gameplay/boxes", {"game": long, "boxes": mine}, "PUT")[0], 200)
         self.assertEqual(W.gamenames.boxes(long[:80], self.root)[1], "yours")
+        note = self.root / "recordings" / rid / "recording.json"           # a damaged one: the places are saved, it's left alone
+        whole = note.read_bytes()
+        note.write_text("{broken", encoding="utf-8")
+        self.assertEqual(self.ask("/api/gameplay/boxes", {"game": "Third", "boxes": mine, "id": rid}, "PUT")[0], 200)
+        note.write_bytes(whole)
         kept = (self.root / "recordings/boxes.json").read_bytes()
         for b in ({"game": "a", "boxes": mine * 13}, {"game": "a", "boxes": "x"}, {"game": "a"}, {"game": "", "boxes": mine}, {"game": 5, "boxes": mine},
                   {"boxes": mine}, {"game": "a", "boxes": [{**mine[0], "x": float("nan")}]}, {"game": "a", "boxes": [{**mine[0], "x": "0"}]}, [1]):

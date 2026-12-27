@@ -52,10 +52,10 @@ RESULTS = ("won", "died", "hurt", "reward", "menu", "playing", "unclear")
 AI_SECONDS = 90             # one answer: 2-3 s, more when the model has to load first or the PC is busy
 WATCH_MOST = 900            # after this long the moments not looked at yet stay unseen
 LISTEN_MOST = 300           # the same for listening to them
-CHECK_MOST = 180            # the same for the stills of the chosen parts (about 8 a part, 2 s each)
-ROUNDS = 5                  # so many times parts that show a menu are replaced
-STEP = 2                    # seconds between two of these stills, 1 at a part's ends
-LEAST = (BEFORE + AFTER) / 2        # what is left of a part without its menus is dropped when it's shorter
+CHECK_MOST = 180            # the same for the stills of the chosen parts (one a second, each under 1 s)
+ROUNDS = 5                  # so many times parts that show a menu or a list of names are replaced
+LEAST = BEFORE              # what is left of a part without them is dropped when it's shorter
+HELD = ["-noaccurate_seek"]         # with fps=...:start_time=0: from the picture on screen at -ss, also when it has stood there for long
 EXCITED = re.compile(r"\b(no way|oh my god|what the|lets go|holy|oh no|come on|yes yes)\b")     # (without its ' and commas)
 MIC = re.compile(r"(?<!\bno[ -])\b(mic|microphone|mikrofon\w*|voice(?!\W*chat))\b", re.I)       # a sound track with only the player's voice
 LOOK = '''You watch a video game recording. You get still pictures of one moment, in order, about 1.5 seconds apart. Only say what you can really see. Never write a player's name.
@@ -278,12 +278,14 @@ def pick(moments, length, seconds, sure=(), avoid=(), bad=(), only=None):
         else:
             spans = shown([[p["start"], p["end"]] for p in only],
                           [m for m in [*sure, *moments] if any(p["start"] <= m["at"] <= p["end"] for p in only)])
-        # nothing better is left: from the bad ones what isn't shown yet
-        for a, b in (gap for piece in [*bad, [0, seconds]] for gap in _without([piece], spans, 0)):
+        # nothing better is left: from the bad ones what isn't shown yet, crumbs last
+        for least, a, b in ((least, *gap) for least in (LEAST, 0) for piece in [*bad, [0, seconds]] for gap in _without([piece], spans, 0)):
             missing = want - _length(spans)
             if missing <= 0:
                 break
-            spans = _joined(spans + [[a, min(b, a + max(missing, STEP))]])
+            if b - a < least and not any(a == e or b == s for s, e in spans):
+                continue
+            spans = _joined(spans + [[a, min(b, a + max(missing, LEAST))]])
     return [{"start": a, "end": b, "crop": 0.5, "whole": False} for a, b in spans]
 
 
@@ -292,10 +294,10 @@ def _watched(at, seconds):
     return max(0, min(at - 2, seconds - 6.2))
 
 
-def _still(path, t, chain="scale=768:-2"):
-    """The picture at this second as base64 JPEG, "" = there is none. Never written to disk (the user)."""
-    r = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
-                   "-vf", chain, "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"], timeout=60, **QUIET)
+def _still(path, t, chain="[in]scale=768:-2"):
+    """The picture `cut` shows at this second as base64 JPEG, "" = there is none. Never written to disk (the user)."""
+    r = awake.run(["ffmpeg", "-nostdin", "-v", "error", *HELD, "-ss", f"{t:.3f}", "-i", str(path), "-map", "0:V:0", "-frames:v", "1",
+                   "-vf", f"[in]fps={FPS}:start_time=0[r];" + chain.replace("[in]", "[r]", 1), "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"], timeout=60, **QUIET)
     return base64.b64encode(r.stdout).decode()
 
 
@@ -466,22 +468,19 @@ def _story(told, length, game, cfg):
     return [m for k, m in enumerate(told, 1) if str(k) in want]
 
 
-def _hide_names(parts, moments, seconds, names=()):
-    """Where a list of player names was seen (in a moment, or in the stretches `names`), the picture is blurred all over: that piece
-    of a part, not the rest of it."""
-    first = [(m["at"], _watched(m["at"], seconds)) for m in moments if m.get("seen", {}).get("scoreboard")]
-    # at the very start or end the pictures reach further than the part
-    for a, b in _joined([*names, *([min(at - BEFORE, f), max(at + AFTER, f + 6.2)] for at, f in first)]):
+def _hide_names(parts, names):
+    """In the stretches `names` the picture is blurred all over: that piece of a part, not the rest of it, unless that is a crumb."""
+    for a, b in _joined(names):
         cuts = [(p, sorted({p["start"], p["end"], *(x for x in (a, b) if p["start"] < x < p["end"])})) for p in parts]
-        parts = [{**p, "start": s, "end": e, "whole": p["whole"] or a <= s and e <= b} for p, at in cuts for s, e in zip(at, at[1:])]
+        parts = [{**p, "start": s, "end": e, "whole": p["whole"] or a <= s and e <= b or len(at) > 2 and e - s < LEAST / 2} for p, at in cuts for s, e in zip(at, at[1:])]
     return parts
 
 
 def choose(moments, length, seconds, game, cfg, check=None):
     """(the parts to show, "ai" or "measured"). The text model picks a small story from what was seen; it is filled up with the most
     exciting others, before its ending when there are any. No answer = the best by measuring. Achievements always count first.
-    check(parts) = (stretches that aren't play, stretches with names, parts it couldn't look at): the first are taken out and the
-    next best comes in, a few times."""
+    check(parts) = (stretches that aren't play, stretches with a list of names, parts it couldn't look at): the first two are taken
+    out and the next best comes in, a few times. Names that can't be left out are blurred all over."""
     low, high = LENGTHS[length]
     out = [m for m in moments if _left_out(m)]
     good = [m for m in moments if not _left_out(m)]
@@ -497,31 +496,39 @@ def choose(moments, length, seconds, game, cfg, check=None):
             story.remove(min((m for m in story if m is not ending), key=_rank))
     else:
         good = sorted(good, key=lambda m: ("achievement" not in m, -m["score"]))
-    parts = pick(good, length, seconds, sure=story, avoid=out)
-    first, bad, names = parts, [], []
+    # at the very start or end the pictures of a moment reach further than its part
+    boards = [[max(0, min(m["at"] - BEFORE, first)), min(seconds, max(m["at"] + AFTER, first + 6.2))] for m in moments if m.get("seen", {}).get("scoreboard")
+              for first in [_watched(m["at"], seconds)]]
+    menus, names, bad = [], boards, boards
+    first = parts = pick(good, length, seconds, sure=story, avoid=out, bad=bad)
     for k in range(ROUNDS if check else 0):
-        wrong, names, unseen = check(parts)
-        fresh = [s for s in wrong if s not in bad]
+        wrong, lists, unseen = check(parts)
+        fresh = [s for s in wrong + lists if _without([s], bad, 0)]
         # came in later, and the AI had no time for it any more
         late = [p for p in unseen if not any(f["start"] <= p["start"] and p["end"] <= f["end"] for f in first)]
         if not fresh and not late:
             break
-        bad += fresh
+        menus, names = menus + wrong, boards + [[max(0, a), min(seconds, b)] for a, b in lists]
+        bad = _without(menus, names, 0) + names     # the first ones come back first: names only when nothing else is left
         last = late or k == ROUNDS - 1              # only what was looked at: a recording full of menus never shows a name unseen
         parts = pick(good, length, seconds, sure=story, avoid=out, bad=bad, only=[p for p in parts if p not in late] if last else None)
         if last:
             break
     if bad:
-        print("  not play, so left out where possible: " + ", ".join(f"{a:.0f}-{b:.0f} s" for a, b in _joined(bad)))
-    parts = _hide_names(parts, moments, seconds, names)
+        print("  not play, or a list of names, so left out where possible: " + ", ".join(f"{a:.0f}-{b:.0f} s" for a, b in _joined(bad)))
+    parts = _hide_names(parts, names)
+    least = low if seconds > low else seconds / 2
+    while (parts[-1]["whole"] and _length((p["start"], p["end"]) for p in parts[:-1]) >= least        # no blurred ending without need
+           and not any("achievement" in m and parts[-1]["start"] <= m["at"] <= parts[-1]["end"] for m in moments)):
+        parts.pop()
     return parts, "ai" if story or seconds <= low else "measured"       # (a short recording is used whole: nothing was picked)
 
 
 def _grey(path, start, end, w, h, hide=""):
     """Small grey pictures of this stretch, 4 a second; [] = it can't be read."""
     try:
-        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-reinit_filter", "0", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}",
-                         "-i", str(path), "-map", "0:V:0", "-vf", f"fps=4,scale={w}:{h}{hide},format=gray", "-f", "rawvideo", "-"],
+        raw = awake.run(["ffmpeg", "-nostdin", "-v", "error", "-reinit_filter", "0", *HELD, "-ss", f"{start:.3f}", "-i", str(path), "-map", "0:V:0",
+                         "-vf", f"fps=4:start_time=0,trim=end_frame={round((end - start) * 4)},scale={w}:{h}{hide},format=gray", "-f", "rawvideo", "-"],
                         timeout=300, **QUIET).stdout
     except (OSError, subprocess.TimeoutExpired):
         return []
@@ -539,9 +546,8 @@ def _black(path, start, end):
 
 
 def _spots(part):
-    """The seconds of a part that are looked at one by one: all near its ends, every other one between."""
-    a, b = part["start"], part["end"]
-    return [t for t in range(math.ceil(a), int(b) + 1) if t % STEP == 0 or min(t - a, b - t) <= STEP]
+    """The seconds of a part that are looked at one by one."""
+    return list(range(math.ceil(part["start"]), int(part["end"]) + 1))
 
 
 def _no_play(part, known):
@@ -553,6 +559,16 @@ def _no_play(part, known):
         if no and (run[0] == 0 or run[-1] == len(at) - 1 or len(run) > 2):
             out.append([at[run[0] - 1] if run[0] else part["start"], at[run[-1] + 1] if run[-1] < len(at) - 1 else part["end"]])
     return out
+
+
+def _lists(known):
+    """The stretches where a list of names was seen: from the still before it that has none to the next one that has none, or one
+    that wasn't asked for (then that second isn't shown)."""
+    def edge(t, way):
+        while known.get(t, (None, False))[1] is not False:
+            t += way
+        return t
+    return [[edge(t, -1), edge(t, 1)] for t, (_, names) in sorted(known.items()) if names]
 
 
 def _yes(x):
@@ -594,14 +610,12 @@ def parts_of(path, moments, length, info, game, cfg, boxes, tick=None):
             known.setdefault(t, (None, None))
         some = any(play is not None for play, _ in known.values())
         return ([s for p in parts for s in _no_play(p, known)] + [s for p in parts for s in black[p["start"], p["end"]]],
-                [[t - STEP, t + STEP] for t, (_, names) in sorted(known.items()) if names],
+                _lists(known),
                 [p for p in parts if some and any(known[t] == (None, None) for t in _spots(p)) and not any(known[t][0] for t in _spots(p))])
     parts, how = choose(moments, length, info["seconds"], game, cfg, check)
     for p in parts:
         p["crop"] = 0.5 if p["whole"] else crop_x(path, p["start"], p["end"], info, boxes)
-    # (a part that was cut in two has new ends: there every STEP is enough)
-    return parts, how, all(known.get(t, (None, None if t % STEP == 0 else False))[1] is not None
-                           for p in parts for t in range(math.ceil(p["start"]), int(p["end"]) + 1) if t < info["seconds"])
+    return parts, how, all(known.get(t, (None, None))[1] is not None for p in parts for t in _spots(p))
 
 
 def crop_x(path, start, end, info, boxes=()):
@@ -641,7 +655,8 @@ def cut(path, parts, out, info, boxes, sound="on", tracks=(0,), work=None, lo=0.
         d = frames / FPS
         total += d
         # (a recording can change its size on the way: starting the filters again for that never ends, gamenames.chain scales it)
-        cmd += ["-reinit_filter", "0", "-ss", f"{p['start']:.3f}", "-t", f"{d:.3f}", "-i", str(Path(path).resolve())]
+        # -t counts from the key picture before the part: a minute more, the filters end it
+        cmd += ["-reinit_filter", "0", *HELD, "-ss", f"{p['start']:.3f}", "-t", f"{d + 60:.3f}", "-i", str(Path(path).resolve())]
         # the last frame is held to the end: a still screen may have no new frame for seconds (no frame at all, where only the
         # sound goes on = black, so the parts behind it stay with their sound)
         places = [{"x": 0, "y": 0, "w": 1, "h": 1}] if p["whole"] else boxes

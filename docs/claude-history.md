@@ -5271,3 +5271,45 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Side shots: a talking guest is whole, judged where the wall lets the camera stand (`off_walls`), dropped when it would cut the speaker. One person behind another, or a guest filmed from behind: the smallest turn where all are seen (`turned_apart`), 0.75 m apart, 0.5 m
   with three. Left: an orbit round three close people; silent imported guests; she looks past the lens in turned shots (`LENS_LOOK` aims at the old camera); turned shots are nearly straight-on but count as "side".
 - Not seen in a real full render: all of it but the held box (dev renders without a voice) and the check of the drawings.
+
+## Gameplay part 1: upload and cut (2026-12-27, `gameplay.py`, `steamrec.py`, `gamenames.py`, `listen.py`, `gameplay_web.py`; spec and plan `2026-12-26-gameplay-*`)
+- What: a recording goes in (upload or Steam), a 9:16 video of its best parts comes out by itself, names blurred, game sound at -14 LUFS, no VHS filter. She isn't in it yet:
+  part 2 = her in the corner with comments, part 3 = the editor. The user approved one exception to the content rule: games are shown only in their own recordings.
+
+**Why it is built this way**
+- The server only stores files and starts one job; a Steam recording is first joined into the same folder, so everything after that is one path. The job is in the render lane: "other" would wait behind a whole auto-make batch.
+- ffmpeg measures first (sound, movement, light a second), the AI only looks at what stands out. Each AI step can fail alone, then the measurements choose and the check says so.
+- `llm.only_here` instead of a parameter: text goes to the cloud or the big server by Settings, and the descriptions of footage are as private as the stills. It also stops Windows' proxy, other addresses in `ollama.url` and
+  Ollama's own online models (`/api/show`, `remote_host`). A new thread doesn't inherit the flag, so while a block is open it holds for the whole process: right for a job, wrong in the server.
+- Stills go through a pipe and are never written; the log says how many were seen. What people said is cut out of the log, and the choice made from it too. The AI's descriptions of the pictures do stay in the logs.
+- Steam: pieces are fed to ffmpeg through stdin (no second copy of several GB, no long command line). Files are opened so that Steam can still delete them. It deletes the oldest pieces while it records: near the end the copy ends there,
+  else it starts again 10 pieces later. The times in Steam's file names are UTC (the plan said local). A network folder in Settings is refused: opening one would send this PC's Windows login there.
+- The size of `source.part` is the only truth about how far an upload is.
+- Blur on the full picture, before the crop; places that can't be used stop the video instead of leaving names readable. Blocks are 1/22 of the height: at 24 pixels of 1080 a name in big letters could still be read. No `boxblur` (refuses small boxes).
+- The parts stay in the recording's order. Post texts without AI and no row in learning: there is no script, the AI would make things up.
+
+**Measured**
+- Trial before building (12 moments, two games, `qwen3.5:4b`): with the game's name the main thing was right in 12 of 12, the result label in 9 of 12, 2-3 s a moment; menus scored 0-2 of 10. Without the name it invented wrong names, so a guessed name is never used.
+- Two 10-minute HEVC recordings, CPU only: keyframes 5-8 s (20 s on a busy PC), every frame 7-14 s for only 2 minutes, sound 1-2 s. So only keyframes. Of the 8 best moments of the slow method the fast one found 8 and 5: that's why up to 40 are looked at.
+  Target, not measured: 2 hours in under 4 minutes on a busy PC. Three parts (18 s) with a blurred box, crop and scale: 14 s.
+- Whole job with the real AI (2026-12-27, `gemma3:12b` + `qwen3.5:4b`, a shooter and a physics game, about 10 minutes each): measuring 18 s and 8 s, 3-5 s a moment looked at, choosing 20-42 s, cutting 32 s of video 22-35 s, 533 s in all.
+
+**Found in that trial, changed after it**
+- One question over 5 stills missed a level list with its authors' names, and a lobby. Now single stills of the chosen parts are asked (is this play, can a list of names be read): menus go, the next best moment comes in, lists were blurred all over.
+- Two answers timed out because another program loaded its own model into Ollama. A time-out no longer counts as "the AI is off"; that moment gets one more try at the end.
+- About 2 s of black at a part's end: black ends are measured and cut off.
+- **Second trial with the real AI** (same day, same recordings and models): 44 + 46 stills, about 0.4 s an answer (0.35 s more to cut each out), 517 s in all. No menu, lobby, level list or black left in either video. But 10 of the 36 s
+  of the physics game were blurred all over, also the last 2 s, and one wrong "names" answer gave 2 s in the shooter. So a stretch with names is now left out like a menu, from the last still without names to the next one
+  without, and only blurred when it has to stay. Every second of a part is asked now, and a rest of 3 s is enough: a victory just before the names panel stays as the ending.
+- A recorder writes no new pictures while the screen stands still. A still showed the NEXT picture, the video held the one before: a list stayed readable for 4.5 s in the reviewer's file. Now stills, measuring black, the crop and the cut all
+  start from the last picture on screen (`-noaccurate_seek` + `fps=...:start_time=0`), however long it was held. It costs nothing: ffmpeg reads from the key picture anyway.
+- **These last two changes were not run with the real AI**: the first was only replayed with its recorded answers, the second tested on made-up files.
+
+**Dropped or put off**
+- Panning crops (one crop a part), decoding every frame, the ending first (a game that jumps back in time confuses), a "check for names" only for unknown games: it is said for the ready places too, because most are guesses.
+
+**Known limits**
+- Names over heads, and any name outside the marked places that isn't in a list, stay readable: the user looks before posting. Only one game's ready places were checked on real frames. The still check asks at most 3 minutes; what it had no time for is said in the check.
+- Stills miss what happens between them. A recorder with a keyframe every 10 s or more is measured coarsely. Speech: English only (`base.en`), and only with voice-venv.
+- One recording is sent at a time, and the page must stay open for it.
+- Not tried live: anything in production, a real phone upload, a recording of hours, Whisper on a real recording, posting a gameplay video.

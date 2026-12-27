@@ -87,10 +87,11 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 | `autoreply_web.py` | autoreply | `GET /api/autoreply[/check]`, `POST /api/autoreply/renew\|forget\|retry\|run`; `run`, `loop`, `state` [autoreply_web.py:handle] |
 | `cloud_web.py` | cloud | `GET /api/cloud/models[?fresh]`, `GET /api/cloud/check` [cloud_web.py:handle] |
 | `status_web.py` | status | `GET /api/status` → `{level, checks[]}` [status_web.py:handle,checks] |
-| `storage_web.py` | storage | `GET /api/storage` (the groups), `GET /api/storage/<group>` (one group's size), `POST /api/storage/clean {what: frames\|old\|leftover\|logs\|previous\|posting\|trash\|generated}` [storage_web.py:handle,clean] |
+| `storage_web.py` | storage | `GET /api/storage` (the groups), `GET /api/storage/<group>` (one group's size), `POST /api/storage/clean {what: frames\|old\|leftover\|logs\|previous\|posting\|recordings\|trash\|generated}` [storage_web.py:handle,clean] |
 | `trace_web.py` | trace | `GET /api/trace`, `GET /api/trace/job/<id>?after=N`, `GET /api/trace/app/<day>?after=N` (read-only) [trace_web.py:handle] |
 | `method_web.py` | method | `GET /api/method[/<id>]` (approvals, stagings, jobs), `POST /api/method/job` (a clip's job), `POST /api/method/desk {shots, title, source, desk_news, mood\|ticker}` (a Desk video's mood or ticker; nothing asked = is the topic serious), `POST /api/method/case` (a Case File on / off, number, a line's chapter, sign words; nothing asked = may it be one), `POST /api/method/approve`; job, desk and case write nothing [method_web.py:handle,desk_edit,case_edit] |
 | `visuals_web.py` | visuals | `POST /api/visuals/choose {title, shots, captions}`, `POST /api/visuals/draw {visual, line, set, title, set_variant}` (job), `POST /api/visuals/upload` (raw body) [visuals_web.py:handle] |
+| `gameplay_web.py` | gameplay | `GET /api/gameplay` (recordings, games, free space), `POST /api/gameplay/upload {name, size, modified}` and `PUT /api/gameplay/upload/<id>?at=N` (raw piece; 409 = the file ends elsewhere, ask again), `GET /api/gameplay/steam[/<id>/picture]`, `POST /api/gameplay/make {id\|steam, game, length, sound, tracks}` (job; `note` = no sound), `GET /api/gameplay/<id>/still?at=S`, `GET/PUT /api/gameplay/boxes` (places of names), `DELETE /api/gameplay/<id>` [gameplay_web.py:handle] |
 | `gif_web.py` | gif | `GET /api/gif[/file/<name>.gif]`, `POST /api/gif/upload\|convert` [gif_web.py:handle] |
 
 ### Helper modules (no routes)
@@ -107,7 +108,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 
 ### Job queue
 
-- **Lanes:** `render` (kinds render and preview), `scene` (kind set), `post` (`gaming.LIGHT`: posting, covers and stats) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
+- **Lanes:** `render` (kinds render, preview and gameplay), `scene` (kind set), `post` (`gaming.LIGHT`: posting, covers and stats) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
 - **Statuses:** `queued`, `running`, `done` and `failed`. There are also two flags, `stopped` and `paused`. [server.py:Job,run_job]
 - **Progress:** progress comes from stdout lines `PROGRESS <0-1> <stage>`. [server.py:run_job]
 - **`around`:** a job may carry a context manager that gives it its own temporary files (the fact check of shots that aren't saved). Such a job is not saved for a restart and never offered again. [server.py:Job,submit]
@@ -123,6 +124,12 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
   - Set ids match `[a-z0-9_]{1,80}`. [sets_web.py:handle]
   - Video keys match `[\w.-]+` (an optional `previous/` prefix is allowed). [videos_web.py:video_file]
 - **Uploads:** uploads must be 1 byte to 300 MB. Sets take `.png/.jpg/.jpeg/.webp` or `.bsp`, characters `.vrm`, and imported packs `.zip`. A picture on cue is a PNG or JPG of at most 20 MB, made into a PNG by ffmpeg; one that can't be checked is refused. [server.py:MAX_UPLOAD; sets_web.py; characters_web.py; imported_web.py; visuals_web.py]
+- **Gameplay recordings:**
+  - No limit for the file, only for one piece (300 MB). The size of `source.part` says how far an upload is; a piece for another place gets 409 and changes nothing.
+  - A recording is refused when less than its size + 5 GB is free, with both numbers. One that can't be read as a video goes to `recordings/.trash`.
+  - A Steam id from the browser is only compared with the listing, never made into a path, and no answer holds a folder.
+  - One job a recording. While it is queued or running, the recording can't be removed.
+  - The still for marking names is only in the answer, never on disk (`no-store`). [gameplay_web.py:piece,need_room,make,remove,still]
 - **PIN:**
   - The `lp_auth` cookie is an HMAC of the PIN with the secret in `config/cookie.key`; another PIN = log in again.
   - 10 wrong tries (`MAX_GUESSES`) from one device lock it out for 10 minutes.
@@ -130,7 +137,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
   - Requests with a foreign Origin or Host are refused.
   - Without the cookie, `/api` answers 401 and other paths redirect with 303 to `/login`. [server.py:Handler.authorised,pin_token]
 - **Deletes are never permanent:**
-  - Episodes go to `episodes/.trash`, videos to `output/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
+  - Episodes go to `episodes/.trash`, videos to `output/.trash`, gameplay recordings to `recordings/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
   - Built-in and ready sets are only hidden.
   - The exception is `POST /api/storage/clean` with `frames`, `old`, `leftover`, `logs`, `posting` (copies older than an hour) or `trash`, which deletes files for good. [videos_web.py:delete_video; sets_web.py:handle; storage_web.py:clean]
 - **Source:**
@@ -153,9 +160,10 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 - **Writes:**
   - `episodes/<id>.json`, `output/labels.json` and `build/series/*.json` (batch specs);
   - `build/facts_<id>/` while a fact check of unsaved shots runs;
-  - `build/thumbs/` (small covers);
+  - `build/thumbs/` (small covers) and `build/gameplay_thumbs/` (pictures of Steam recordings);
+  - `recordings/<id>/` (uploads and `recording.json`) and `recordings/boxes.json`;
   - `build/<platform>_<key>.json` (post specs) and `build/jobs_open.json` / `build/jobs_interrupted.json`;
-  - uploads into `build/set_refs/`, `build/maps/`, `assets/...` and `output/gifs/`. [videos_web.py; make_web.py; jobsave.py; sets_web.py]
+  - uploads into `build/set_refs/`, `build/maps/`, `assets/...` and `output/gifs/`. [videos_web.py; make_web.py; jobsave.py; sets_web.py; gameplay_web.py]
 - **Before a re-render:** the old mp4, shot sheet and cover are copied to `output/previous/`. [server.py:queue_render]
 - **First render:** the look is saved into the episode. [server.py:remember_look]
 - **Logs:**
