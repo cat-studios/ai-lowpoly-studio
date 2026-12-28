@@ -92,7 +92,8 @@ class Unchanged(unittest.TestCase):
 
     def test_without_dress_byte_for_byte(self):
         self.maxDiff = None
-        self.assertEqual(snapshots(), self.SNAPSHOT)
+        with TM.moods_as_before():
+            self.assertEqual(snapshots(), self.SNAPSHOT)
 
     def test_only_on_location(self):
         for st in ("stage", "face_to_face", "together", "desk"):

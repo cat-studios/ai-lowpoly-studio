@@ -88,6 +88,7 @@ never run `git clean` there: that WOULD delete your personal files.
 
 The Create page is the video editor. At the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New**,
 **📂 Open**, **💾 Save** (Ctrl+S) and **🎬 Render**. Below it: the player, a column of panels and the timeline.
+At most about half of the titles the studio makes are questions, the others are statements like "I never knew why cats purr". A title you typed or picked never changes.
 
 **✍ Script**
 - **Advanced: force a kind** picks one of the 21 old kinds. Left alone, **the method** decides the style from the script.
@@ -382,7 +383,9 @@ words** (Settings → 🔊 Sound & timing, off by default) puts a beep over them
 **Story mode** (Settings → 🧠 AI models, on by default) makes simple, calm videos.
 - **The writer** plans one small story with one problem, writes 4 drafts (you choose how many), picks the best in pairs, reads it like a
   viewer who knows nothing, and fixes lines that don't follow. Your own ✍ Example scripts teach it your voice.
-- **The director** adds only what the script asks for in brackets.
+- **The director** adds only what the script asks for in brackets. Her moves and faces follow the mood of each line and vary, and a video
+  opens with another move than the last ones when it can (your brackets, and words like "Hi!" = a wave, come first). One line about
+  death, illness or an accident keeps the whole video calm.
 
 **Story mode off** brings the automatic extras back (some only in kinds of video that use them): she holds up or stands next to what she talks about and points at it, words become
 gestures ("huge" = arms wide), emotes, name and place signs, a framed picture when a line says a year, drinks and cigarettes in her hand, a magnifying glass for germs (your own `[magnify: germs]` always works),

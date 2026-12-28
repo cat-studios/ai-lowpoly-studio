@@ -436,8 +436,8 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
         "[hug] = she hugs whoever is in the scene with her (or [hug +name]); alone, she hugs the viewer. "
         "Never write camera words, never invent other bracket words, never put directions in the middle or at the "
         "end of a line.",
-        "Example line: [surprised] Wait... the toast is still cold?!\n"
-        "Example line: Fine. I'll do it myself!",
+        "Example line: Fine. I'll do it myself!\n"
+        "Example line, never the first one: [surprised] Wait... it did WHAT?!",
     ]
     t = f"{title} {extra}"
     if others or re.search(r"\+\w|\bMom\b|someone|friend|visitor|guest", t):
@@ -921,6 +921,29 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
         head, said = _BRACKETS.match(out[-1]).groups()
         out[-1] = f"{head} [{', '.join(left)}] {said}".strip()
     return out, bad
+
+
+def free_opening(lines, note=""):
+    """A script the AI just wrote, without its bare feeling word on the first spoken line ("[closeup, surprised]" ->
+    "[closeup]"): half the videos opened on the same pose that way, now the director picks one (direct_story.vary_moves).
+    Never for a script the user typed; a word their note asks for in brackets ("open with [angry]") stays."""
+    import direct_lines as DL
+    def felt(word):
+        k = word.strip().lower().replace(" ", "_")
+        return DL.MOOD_WORDS.get(k, DL.ANIM_WORDS.get(k, k))
+    feelings = {*catalog.EXPRESSIONS, "think", "laugh"} - {felt(w) for b in re.findall(r"\[([^\]]*)\]", note) for w in _bsplit(b)}
+    out = list(lines)
+    for i, ln in enumerate(out):
+        head, said = re.match(r"^((?:\s*\[[^\]]*\])*)\s*(.*)$", ln, re.S).groups()
+        if not said:
+            continue
+        groups = []
+        for inner in re.findall(r"\[([^\]]*)\]", head):
+            words = [p.strip() for p in _bsplit(inner)]
+            groups.append(", ".join(w for w in words if w and felt(w) not in feelings))
+        out[i] = " ".join([f"[{g}]" for g in groups if g] + [said])
+        break
+    return out
 
 
 # "Number 3: ...", "Clue two: ...": dropping one breaks the count

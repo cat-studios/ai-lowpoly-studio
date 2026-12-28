@@ -15,10 +15,11 @@ import direct_lines
 import llm
 import propwords
 import source
+import title_forms
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
     name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, drop_flat_bars, out_of_ten,
-    shorten, hook_rule,
+    shorten, hook_rule, free_opening,
     AUDIENCE_RULE, MOVES_NOTE, STATUS_NOTE, is_explicit)
 
 
@@ -998,7 +999,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
                     kind="", drafts=4, log=print, report=None, source=None, sentences=False,
-                    source_idea=False, idea="", idea_where="", learned=False):
+                    source_idea=False, idea="", idea_where="", learned=False, note=""):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
@@ -1019,6 +1020,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     idea, idea_where: the idea it came from ("topic - angle") and its subreddit: a method story they make a mystery
     (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra; a claim ends on
     method.CLAIM_RULE's question.
+    note: the user's own note, also inside extra (a feeling it asks for in brackets may open the video: free_opening).
     learned: a video made without you - your best scripts may be among its examples (report["examples"] = their titles)."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
@@ -1114,7 +1116,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
                                     tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
-                                    example_kind=shape_examples, shape=shape, own=own, answer=answer or ""), shape, alone, claim)
+                                    example_kind=shape_examples, shape=shape, own=own, answer=answer or ""), shape, alone, claim, note)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     bare = ("walk_off",) if shape == "fakeout" else ()
     plan = None
@@ -1233,7 +1235,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
     out = drop_off_overlays(limit_cutaways(drop_repeats(out, claim, own)), off)
-    return _shaped(stay_put(out) if scenes == "stay" else out, shape, alone, claim)
+    return _shaped(stay_put(out) if scenes == "stay" else out, shape, alone, claim, note)
 
 
 def told_alone(lines, character):
@@ -1278,12 +1280,13 @@ def told_alone(lines, character):
     return [ln for ln in out if ln.strip()]
 
 
-def _shaped(lines, shape, alone=None, claim=False):
-    """The finished script without bars that never change, in its method shape (shape "" = an old kind: as it is):
+def _shaped(lines, shape, alone=None, claim=False, note=""):
+    """The finished script without bars that never change or its own feeling word on the first line, in its method shape
+    (shape "" = an old kind: as it is):
     two place changes at most, one status tag a line, no straight-on view (its staging picks those, a small model copies them
     from the examples), an explainer's model only when the studio has one.
     alone: the character who tells a mystery by herself (told_alone). claim: its question gets the last line for itself."""
-    lines = drop_flat_bars(out_of_ten(lines))
+    lines = free_opening(drop_flat_bars(out_of_ten(lines)), note)
     if not shape:
         return lines
     import method
@@ -1416,20 +1419,33 @@ def clean_title(t):
     t = TITLE_JUNK.sub("", t)
     t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)          # no emoji
     t = re.sub(r"\s{2,}", " ", t).strip(" -~,.!")
-    if t and not t.endswith("?") and re.match(r"(what|how|why|is|can|does|do|would|will|when|where|who)\b", t, re.I):
+    if t and not t.endswith("?") and title_forms.ASKS.match(t):          # ("When your computer freezes" asks nothing)
         t += "?"
     return t[:1].upper() + t[1:]
+
+
+def _asks(starts):
+    """Are titles with these starts questions? (No starts = TITLE_STARTS: yes.)"""
+    return not starts or any(title_forms.ASKS.match(s) for s in starts)
+
+
+def _unasked(t):
+    """A statement the AI put a question mark behind: without it."""
+    return t if title_forms.ASKS.match(t) else t.rstrip("?")
 
 
 def generate_titles(url, model, character, theme="", count=8, temperature=1.0, starts=None, hint=""):
     """Curiosity titles like the reference channel: plain questions about the world ("What if every ant
     vanished?", "How heavy is a cloud?"). The character presents them, so she isn't in the title, and there's no
     "nya", cat words or emoji."""
+    asks = _asks(starts)
     system = ("You write titles for short educational-but-funny Reels that answer one curious question about the "
               "world (science, nature, space, the body, history, everyday things). Each title is a simple, "
               "plain-English question that makes people want to know the answer, for example:\n"
               "What if every ant on Earth vanished?\nHow heavy is a cloud?\nWhy is the sky blue?\n"
-              "What does the inside of a volcano look like?\nHow can a plane stay in the air?\n"
+              "What does the inside of a volcano look like?\nHow can a plane stay in the air?\n" if asks else
+              "You write titles for short funny Reels. Each title is a simple, plain-English statement that makes people "
+              "curious, never a question.\n") + (
               f"Start each title with one of: {', '.join(starts or TITLE_STARTS)} (mix them"
               + (", don't only use 'What if').\n" if not starts else ").\n")
               + (f"Each title is about {hint}.\n" if hint else "")
@@ -1441,7 +1457,7 @@ def generate_titles(url, model, character, theme="", count=8, temperature=1.0, s
     # a list of short titles is ~20 tokens each: a cap well above that ends a run-on answer in seconds
     for t in _clean_lines(llm.chat(url, model, system, user, temperature, max_tokens=60 * int(count) + 200),
                           people=False):
-        t = clean_title(t)
+        t = clean_title(t) if asks else _unasked(clean_title(t))
         if 8 < len(t) < 90 and t.lower() not in (x.lower() for x in out):
             out.append(t)
     return rank_titles(url, model, out[: int(count)])
@@ -1566,6 +1582,7 @@ def title_from_script(url, model, character, script, old_title="", starts=None, 
     opening, secret = split_ending(old_title, lines)
     spoken = " ".join(opening)[:1500]
     rest = " ".join(ln for ln in lines if ln not in opening)[:1200]
+    asks = _asks(starts)
     system = ("You write the title for a short funny Reel whose script is below. The title must say what THIS script "
               "is about - its subject, its main thing or its big claim - so a viewer who reads the title and then "
               "watches gets what was promised. "
@@ -1573,13 +1590,13 @@ def title_from_script(url, model, character, script, old_title="", starts=None, 
               "'something strange'). Never tell how it ends or what the answer is. "
               + (f"Start it with one of: {', '.join(starts)}. " if starts else "")
               + (f"The kind of video: {hint}. " if hint else "")
-              + "Rules: under 10 words, a question or a 'What if', plain English, no character names, no cat sounds, "
+              + f"Rules: under 10 words, {'a question or a ' + repr('What if') if asks else 'a statement, never a question'}, plain English, no character names, no cat sounds, "
               "no emoji, no hashtags, no quotes. Give 4 different titles, one per line, nothing else.")
     user = (f"The old title (it doesn't fit the script well): {old_title}\n\n" if old_title else "") + (
         f"How it starts:\n{spoken}\n\nHow it goes on (SECRET, only so you know what it's about; nothing from here may be in "
         f"a title):\n{rest}")
     try:
-        got = [clean_title(t) for t in _clean_lines(llm.chat(url, model, system, user, 0.7, max_tokens=400), people=False)]
+        got = [clean_title(t) if asks else _unasked(clean_title(t)) for t in _clean_lines(llm.chat(url, model, system, user, 0.7, max_tokens=400), people=False)]
     except Exception:
         return ""
     words = {w[:5] for w in _re.findall(r"[a-z]{4,}", f"{spoken} {rest}".lower())}
@@ -1593,13 +1610,13 @@ def title_from_script(url, model, character, script, old_title="", starts=None, 
 
 
 def rank_titles(url, model, titles):
-    """The titles best first: a second look scores each one (makes you curious, clear, correct English, a real
+    """The titles best first: a second look scores each one (makes you curious, clear, correct English, a
     question with a real answer). A title with broken grammar is fixed when the fix is small. Any problem -> as
     they were."""
     if len(titles) < 2:
         return titles
     system = ("You judge titles for short educational-but-funny Reels. For each title give a score from 1 to 10: "
-              "how much it makes people curious, how clear and short it is, and whether it is a real question with "
+              "how much it makes people curious, how clear and short it is, and, only for a question, whether it has "
               "a real answer. Fix its English if it is wrong (keep the meaning). Reply with JSON only: "
               '{"titles": [{"title": "the title (fixed if needed)", "score": 1-10}, ...]} - same order, same number.')
     try:

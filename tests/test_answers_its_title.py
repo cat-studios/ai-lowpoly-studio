@@ -227,14 +227,14 @@ class Views(unittest.TestCase):
 
     def test_the_method_neither_offers_nor_keeps_the_straight_on_views(self):
         out, _, sent = write("The bell that rang", (self.DRAFT,), "story")
-        self.assertEqual(out, ["[surprised] A bell rang.", "It was mine.", "[point] Look at it.", "[low, think] So I looked.", "[wide] Ada did it."])
+        self.assertEqual(out, ["A bell rang.", "It was mine.", "[point] Look at it.", "[low, think] So I looked.", "[wide] Ada did it."])
         rules = [s for s, _ in sent if s.startswith("You write short scripts")][0]
         self.assertNotRegex(rules, "medium|closeup")
         self.assertIn("(wide, low, high)", rules)
 
     def test_other_kinds_as_they_were(self):
         out, _, sent = write("The bell that rang", (self.DRAFT,), kind="mini_story", src=None)
-        self.assertEqual(out[:2], self.DRAFT[:2])
+        self.assertEqual(out[:2], ["[closeup] A bell rang.", self.DRAFT[1]])      # (llm_lines.free_opening)
         self.assertIn("(wide, medium, closeup, low, high)", [s for s, _ in sent if s.startswith("You write short scripts")][0])
 
     def better(self, old, new, note="funnier", kind="method"):

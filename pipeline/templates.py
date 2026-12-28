@@ -1,7 +1,7 @@
 """Video templates: the KIND of video and its pacing - never its look (the N64/VHS look is the same for all).
 
 A template steers three steps:
-- titles  (llm.generate_titles: which question starts fit, plus a hint)
+- titles  (llm.generate_titles: which starts fit, plus a hint; when a statement is due only those that don't ask: title_forms)
 - script  (llm.generate_script: extra rules for the writer, a default tone and length)
 - shots   (autodirect.direct: how often it cuts, walks, moves the camera, wipes)
 Used by the video editor's Script panel (the kind), batches and auto-make (pipeline/batch.py).
@@ -148,7 +148,8 @@ TEMPLATES = {
         "icon": "🤳",
         "about": "She talks straight to you through her phone camera - comfort, a pep talk, a little challenge - "
                  "with a meter on screen that changes as she helps.",
-        "title_starts": ["Are you", "Is your", "Do you", "How tired", "How stressed", "Feeling"],
+        "title_starts": ["Are you", "Is your", "Do you", "How tired", "How stressed", "Feeling",
+                         "For everyone who's", "This one is for"],
         "title_hint": "something the viewer feels right now (stressed, tired, bored, nervous, sad) that she helps with",
         "script": ("She talks TO THE VIEWER (\"you\") the whole time, like a video call on her phone: warm, calm, "
                    "kind and a little playful. Pick ONE feeling to track and show it with a meter that really MOVES, from 0 to "

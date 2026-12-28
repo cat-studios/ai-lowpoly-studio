@@ -204,8 +204,8 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `llm.NUM_CTX` 16,384 goes with EVERY call to this PC's Ollama (else it reloads the model), **never to the big server**.
 - Cleanup: `llm_lines` (`tidy_writer_lines`, `fix_label`...), `llm_writer.first_person` (only lines about herself), `drop_repeats`;
   `HATE` / `EXPLICIT` lines dropped.
-- Titles: an auto-made video's title stays (`batch.title_fits`) or `title_from_script` names it from the script; a typed title is
-  never changed. 🪄 Make it better = `script_fix.improve`; `keep_brackets` puts back lost directions.
+- Titles: auto-made: kept when it fits (`batch.title_fits`), else `title_from_script`; at most half ask: `title_forms` turns the
+  question after directing. A typed title is never changed. 🪄 Make it better = `script_fix.improve`; `keep_brackets` puts back lost directions.
 - Auto-made: `story_editor.CANDIDATES` 3 scripts per video wanted, weak ones never rendered, the judge picks (`batch.choose`).
 - AI routing (`llm._chat`): cloud (OpenRouter, `ai.cloud`, off by default, per job text / vision / design, `openrouter.daily_limit`
   $2) > big server (3D design; writing only with `ollama.design_scope` "text"; **never pictures, ComfyUI or voices**: the user) >
@@ -216,16 +216,18 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   (`body_danger.to_her`, code, unsure = no; `templates.for_writer`). What the user typed stays.
 
 ## Director (`autodirect.direct`, re-exports `direct_lines`, `direct_places`, `direct_story`: import `autodirect`)
-- Line -> beats of ~4 words -> passes in a fixed order. `simple` (Story mode) sets `auto_fx` off: no automatic extras (weather only when
-  said), no AI scene / cast steps, sound cues or cat shots. What the script's brackets ask always runs, as do
+- Line -> beats of ~4 words -> passes in order. `simple` (Story mode) = `auto_fx` off: no automatic extras (weather only when
+  said), AI scene / cast steps, sound cues or cat shots. The script's brackets always run, as do
   `steady_cameras`, `eye_contact`, `gadgets`, `big_events`, `grow_shrink`, `trips` (a fall filmed whole), POV lock.
 - Things: `limit_things` (`MAX_VIDEO_THINGS` 3, `MAX_CUTAWAYS` 5, named in its line: `named_in`; exceptions `KEEP_THINGS`),
-  `only_full_screen` (a building is one cutaway, never small beside her, in every kind), `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. Junk, wrong senses,
-  metaphors and the set's own furniture stay out (`visual_plan`).
-- People: only who the script brings on or labels (`bring_labelled`, `enter_before_talking`). Others speak for themselves.
-- At most `MAX_WALKS` 2 walks. First line = a hook close-up with push-in. Conversations turn to each other (`talk_to`).
-- Big events named by a line really happen (`BIG_EVENTS` -> `blender_events.py`); figures of speech don't (`_figure`).
-- Sit / lie only on real furniture (`run_episode.furniture_poses`, else floor only if said).
+  `only_full_screen` (a building = one cutaway), `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. Junk, wrong senses,
+  metaphors, the set's furniture stay out (`visual_plan`).
+- People: only who the script brings on or labels (`bring_labelled`, `enter_before_talking`).
+- `MAX_WALKS` 2. First line = a hook close-up with push-in. Talkers face each other (`talk_to`).
+- **Moves and faces vary** (`vary_moves`): a pool per mood, a new opening; a grim line (`is_grim`) = all calm. Typed
+  ones win; the AI's feeling word on line 1 goes (`free_opening`).
+- Big events a line names happen (`BIG_EVENTS` -> `blender_events.py`), figures of speech don't (`_figure`).
+- Sit / lie only on furniture (`run_episode.furniture_poses`; floor if said).
 
 ## Cameras (`blender_build`: `CAMS`, director: `steady_cameras`)
 - Default talking shot = `waist`. One punch in / out after `HOLD_WORDS` 8; `FAR` cameras open a line for one
@@ -415,7 +417,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout there.
 
 ## File map
-What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Most are named in their topic above. The others:
+What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not named above:
 - `llm.py` (AI routing; re-exports `llm_lines` rules + cleanup, `llm_sets` plans, `llm_writer` scripts, titles), `examples.py`
   (`assets/examples/starters.json`; the user's own list wins). `blender_*.py` run inside Blender.
 - **web/** `server.py`, `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render, videos, posting), else a `<page>_web.py`;

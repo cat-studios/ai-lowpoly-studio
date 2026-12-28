@@ -27,6 +27,7 @@ import randomvid  # noqa: E402
 import settings as S  # noqa: E402
 import story_editor  # noqa: E402
 import templates  # noqa: E402
+import title_forms  # noqa: E402
 from progress import report  # noqa: E402
 
 MAX_IDEAS = 10
@@ -93,6 +94,17 @@ def title_ok(title, idea, src=None, was="", log=print):
     return not why
 
 
+def last_titles(n=30, folder=None):
+    """The titles of the newest videos, newest first, yours too."""
+    out = []
+    for f in sorted((folder or ROOT / "episodes").glob("*.json"), key=autopick._made, reverse=True)[:n]:
+        try:
+            out.append(str(json.loads(f.read_text(encoding="utf-8-sig"))["title"]))
+        except Exception:                # no title, or no video
+            continue
+    return out
+
+
 def title_for(idea, o, model, char, src=None):
     """The idea's first fitting title if it has some, else the best new one for its kind of video."""
     for t in idea.get("titles") or []:
@@ -100,7 +112,8 @@ def title_for(idea, o, model, char, src=None):
             return t
     tpl = templates.get(idea.get("template"))
     theme = idea["topic"] + (f" - {idea['angle']}" if idea.get("angle") else "")
-    got = [t for t in llm.generate_titles(o["url"], model, char, theme, 4, starts=tpl["title_starts"],
+    starts = title_forms.starts(tpl, last_titles())
+    got = [t for t in llm.generate_titles(o["url"], model, char, theme, 4, starts=starts,
                                           hint=tpl["title_hint"]) or [] if title_ok(t, idea, src)]
     # a title must keep the idea's subject: "Exoplanet Atmosphere - a giant hydrogen bubble" became "What happens
     # when your fur gets wet?" (2026-11-28) - the first title sharing a word with the idea, else the idea itself
@@ -112,7 +125,7 @@ def title_for(idea, o, model, char, src=None):
     topic = str(idea.get("topic") or "").strip()
     try:
         again = llm.generate_titles(o["url"], model, char, f"{theme}. EVERY title must name {topic} in its words.", 4,
-                                    starts=tpl["title_starts"], hint=tpl["title_hint"])
+                                    starts=starts, hint=tpl["title_hint"])
     except Exception:
         again = []
     again = [t for t in again or [] if title_ok(t, idea, src)]
@@ -142,7 +155,7 @@ def title_fits(title, script):
     """The script says most of the title's real words (Paris ... hug): keep it. "Every Character Was a Puppy" over a
     script about pickled gnomes shares one word of three - a new title from the script."""
     spoken = re.sub(r"\[[^\]]*\]", " ", str(script or ""))
-    want = _stems(title) - {"every", "thing", "thing", "maybe", "really"}
+    want = _stems(title_forms.subject(title)) - {"every", "thing", "thing", "maybe", "really"}
     have = want & _stems(spoken)
     return bool(want) and len(have) >= max(min(2, len(want)), -(-len(want) * 3 // 5))
 
@@ -293,7 +306,7 @@ def main(spec_path):
         # One that gives the ending away always goes (a part 2 keeps its video's title, which may be typed by hand).
         tells = not spec.get("variation_of") and llm.title_tells(title, r["script"])
         better = "" if title_fits(title, r["script"]) and not tells else llm.title_from_script(
-            o["url"], model, char, r["script"], "" if tells else title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
+            o["url"], model, char, r["script"], "" if tells else title, starts=title_forms.starts(tpl, last_titles()), hint=tpl.get("title_hint", ""))
         if better and not title_ok(better, idea, src, title):
             better = ""
         if tells and not better:                      # a plain title beats one that tells the ending
@@ -339,15 +352,24 @@ def main(spec_path):
             direct_req["source_idea"] = bool(r["source"].get("idea") or r["source"].get("how") == "found")
         d = call(base, "POST", "/api/autodirect", direct_req)
         script = r["script"]
+        # at most half of the titles ask (title_forms): changed only now, everything before and the fact check go by the question
+        asked, last = title, last_titles()
+        if title_forms.wanted(last) and tpl_id not in title_forms.ASKING_KINDS and not d.get("case_file") \
+                and not autopick.by_hand(idea) and not spec.get("variation_of"):
+            title = title_forms.restate(asked, last, lambda system, user: llm.chat(o["url"], model, system, user, 0.2, max_tokens=80),
+                                        lambda t: title_ok(t, idea) and not llm.title_tells(t, script))
+            if title != asked:
+                title_forms.remember(title, asked)
+                print(f"  title as a statement: {title} (was: {asked})")
         eid = f"{slug(title)[:40]}_{stamp}{i}"
         facts_cfg = S.load_settings()
         src = r.get("source")
         if spec.get("render", True) and FC.applies({"template": tpl_id, "source": src}, facts_cfg):
             # nobody reads the check before a video made without you renders: wrong facts are fixed first
             step(0.6, "checking the facts")
-            res = FC.check_episode({"title": title, "shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
-            script2, n_fixed = FC.fix_lines(script, res, o, model, ep={"title": title, "source": src})
-            script2, n_guess = FC.guess_lines(script2, res, o, model, {"title": title, "source": src})
+            res = FC.check_episode({"title": asked, "shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
+            script2, n_fixed = FC.fix_lines(script, res, o, model, ep={"title": asked, "source": src})
+            script2, n_guess = FC.guess_lines(script2, res, o, model, {"title": asked, "source": src})
             n_fixed += n_guess
             if n_fixed:
                 script = "\n".join(llm_lines.drop_flat_bars(script2.split("\n")))      # (a line with a value may be gone)

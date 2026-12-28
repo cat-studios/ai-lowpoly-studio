@@ -751,7 +751,9 @@ class Finish(unittest.TestCase):
         import test_method_direct as TM
         for key, want in self.SNAPSHOT.items():
             st, shape, title = key.split("|")
-            res, pace = TM.run(staging=st, shape=shape, title=title)
+            with TM.moods_as_before():
+                res, pace = TM.run(staging=st, shape=shape, title=title)
+            pace.pop("avoid")                        # (how the last videos on this PC opened)
             self.assertNotIn("case_file", res)
             res.pop("dress", None)                   # (part 7: things in her room On location, all else stays: test_dress.py)
             got = hashlib.sha256(json.dumps([res, pace], sort_keys=True, default=str).encode()).hexdigest()[:16]

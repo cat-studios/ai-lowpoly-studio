@@ -122,6 +122,7 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         import llm
         import settings as S
         import templates
+        import title_forms
         cfg = S.load_settings()
         o = cfg["ollama"]
         b = h.body_json() or {}
@@ -132,6 +133,7 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         titles = llm.generate_titles(o["url"], b.get("model") or o["model"], char, theme, 6,
                                      starts=tpl["title_starts"], hint=tpl["title_hint"])
         titles = [t for t in titles if case_file.strip_names(t) == t] if mine else titles     # (a named one: dropped)
+        titles = title_forms.mix(titles, b.get("template") or it.get("template"))
         db = ideas.load()                                # (as above: the AI took its time)
         it = ideas.find(db, arg) or it
         it["titles"] = titles

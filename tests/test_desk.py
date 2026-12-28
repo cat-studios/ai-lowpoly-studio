@@ -187,12 +187,14 @@ class Unchanged(unittest.TestCase):
         for key, want in self.SNAPSHOT.items():
             st, shape = key.split("|")
             for src in (None, SRC):
-                res = run(DUO if st == "together" else TD.SCRIPT, staging=st, src=src, shape=shape)
+                with TD.moods_as_before():
+                    res = run(DUO if st == "together" else TD.SCRIPT, staging=st, src=src, shape=shape)
                 self.assertEqual(digest(res), want, (key, bool(src)))
 
     def test_no_source_picks_as_before(self):
         for (shape, last), want in self.PICKED.items():
-            res = run(TD.SCRIPT, shape=shape, last=last)
+            with TD.moods_as_before():
+                res = run(TD.SCRIPT, shape=shape, last=last)
             self.assertEqual(res["staging"], want)
             self.assertEqual(digest(res), self.SNAPSHOT[f"{want}|{shape}"])
             self.assertEqual(res["staging_scores"]["desk"], 0)

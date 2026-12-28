@@ -224,7 +224,7 @@ class Status(unittest.TestCase):
             self.assertNotIn(self.TAG, "\n".join(asked))
             if not off:                    # (switched off in Settings: listed with the others never to write, as always)
                 self.assertNotIn("status", "\n".join(asked).lower())
-            self.assertEqual(out[0], "[happy] Number 3: the bathtub.")
+            self.assertEqual(out[0], "Number 3: the bathtub.")
 
 
 class Asked(unittest.TestCase):

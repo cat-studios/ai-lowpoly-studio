@@ -1500,6 +1500,173 @@ def gestures(shots):
         prev = g or None
 
 
+# ---- moves and faces that change (the user, 2026-12-28: "we need more variation of our videos"): each mood used to be one
+# pose, so 48 % of the videos opened on the same one. Built-ins only, none that brings a hand before her face
+# (catalog.FACE_HANDS) but the moods' own "think" and "scared"; impatient, huff (arms like an X), hand_on_heart and
+# point_self (the hand lands on her shoulder) looked wrong in stills: only by bracket or a line's own words
+MOVES = {      # a mood's own pose (autodirect.MOOD) first
+    "scared": ("scared", "shiver", "look_around", "dodge", "peek", "hold_up", "overwhelmed", "shake_head"),
+    "surprised": ("surprised", "hold_up", "look_around", "dodge", "peek", "shake_head", "nod", "overwhelmed"),
+    "angry": ("angry", "shoo", "shake_head", "sigh", "hands_on_hips", "shake_fist", "nod", "bored"),
+    "sad": ("sad", "sigh", "shake_head", "bored", "look_around", "nod"),
+    "laugh": ("laugh", "belly_laugh", "knee_slap", "clap", "nod"),
+    "win": ("celebrate", "fist_pump", "ta_da", "hands_on_hips", "clap", "jazz_hands", "nod"),
+    "question": ("think", "shrug", "look_around", "peek", "beckon", "hands_on_hips"),
+    "smug": ("hands_on_hips", "rub_hands", "nod", "dust_off", "beckon"),
+    "happy": ("nod", "clap", "fist_pump", "hands_on_hips", "ta_da", "laugh", "celebrate", "groove"),
+    "neutral": ("nod", "hands_on_hips", "beckon", "look_around", "rub_hands", "ta_da"),
+}
+QUIET_MOVES = ("look_around", "nod", "shake_head", "sigh", "think")     # light moods, told quietly
+CREEPY = re.compile(r"\b(haunt\w*|creep\w*|spooky|eerie|scream\w*|whisper\w*|footsteps?|knock(s|ed|ing)?|shadows?|curs(e|ed)|demons?|"
+                    r"(empty|abandoned|dark) (room|house|hallway|building|street)s?|in the dark|(nobody|no one) (was|is) there|something moved)\b", re.I)
+OPENINGS = {   # the hook is close to her face, so only what reads there: pose: (face on a question, face on a statement; None = doesn't fit)
+    "think": ("smug", None), "look_around": ("surprised", "smug"), "shake_head": ("smug", None), "surprised": ("surprised", "surprised"),
+    "peek": ("surprised", "smug"), "beckon": ("smug", "smug"),
+    "rub_hands": ("smug", "smug"), "nod": (None, "smug"),
+}
+FELT = ("scared", "surprised", "angry", "sad")       # strong moods: their face stays, whatever the pose
+FACES = ("smug", "neutral")      # plain lines and questions, in turn ("smug" = a soft smile, eyes open; "happy" shuts them: happy lines only)
+# with a thing or her phone in her hand, sitting, walking, or this close, only the head and body move
+STILL_MOVES = {"idle", "nod", "shake_head", "look_around", "laugh", "surprised", "sad", "angry", "scared", "shiver", "think"}
+STILL_CAMS = ("selfie", "macro", "fisheye")
+MOVE_BEATS = 2         # a move carries on over this many beats of its line (~8 words), then she just stands for one: calm
+
+
+def _reads(move, s, still, calm, framed):
+    """Can this move be seen, and done, in this shot as it's filmed? (The camera never changes for it.)"""
+    cam = s.get("camera")
+    if still:
+        return move in STILL_MOVES
+    if calm and (move in ROOMY or move == "dodge"):
+        return False
+    if move in ROOMY:
+        return framed and cam in ("medium", "wide", "low")
+    if move in FRAMED:
+        return framed and cam == FRAMED[move]
+    return not (move == "hands_on_hips" and cam in HOLD_CLOSE)      # (her hands are under the frame)
+
+
+def vary_moves(shots, seed="", avoid=(), calm=False, framed=True):
+    """Another move and face for every shot that only had its mood's one (its mark "_auto": [move, face, mood], from
+    autodirect.direct): the one of the mood's pool used longest ago, never the same on two lines running. What the script or
+    its words asked for stays, and so does every camera. The first shot takes an opening none of `avoid` had (the last
+    videos', newest first); seed (the title) = where the pools start. framed = False: no move that needs a camera of its own
+    (a method video has its own cameras)."""
+    import autopick
+    import hashlib
+    start = int(hashlib.md5(str(seed).encode()).hexdigest(), 16)
+    turn = lambda pool: pool[start % len(pool):] + pool[:start % len(pool)]      # noqa: E731
+    groups = _groups(shots)
+    said = [" ".join(str(shots[k].get("line") or "") for k in g) for g in groups]
+    serious = calm or autopick.is_grim(seed) or any(map(autopick.is_grim, said))      # one such line: no smile in all of it
+    scary = {i for i, g in enumerate(groups) if CREEPY.search(said[i]) or any("scared" in (s.get("expression"), *(s.get("_auto") or ())[2:])
+                                                                              for s in (shots[k] for k in g))}
+    used, holding, felt, faces = {}, set(), None, 0
+    quiet = start % 2                                # every second plain line she just stands (calm videos: two of three)
+    done = 0                                         # shots before the line at hand
+    for i, line in enumerate(groups):
+        beats = [shots[k] for k in line]
+        dark = serious or 2 * len(scary) >= len(groups) or bool(scary & {i - 1, i, i + 1})
+        moods = [s["_auto"][2] for s in beats if s.get("_auto")]
+        plain = set(moods) <= {"neutral", "smug"}
+        quiet += plain
+        stands = plain and quiet % (3 if dark else 2) != 0
+        after = next((s.get("action") for s in shots[line[-1] + 1:line[-1] + 2] if not s.get("_auto")), None)
+        before, move, left = max(used, key=used.get, default=None), None, -1      # left: beats the move has, 0 = now she stands
+        light = next((m for m in moods if m not in ("neutral", *FELT)), "neutral")
+        asked = at = None                            # the line's own face so far, when the script gave one; the move's mood
+        for n, s in enumerate(beats):
+            held = set(holding)
+            for e in s.get("events") or []:
+                (holding.add if e.get("do") == "hold" else holding.discard)(e.get("who"))
+            own, face, mood = s.get("_auto") or (None, None, None)
+            opens = not done and not n
+            if mood == "neutral" and light == "question":      # (only its last beat has the "?")
+                mood = light
+            if opens and own:                        # the hook: what the whole line is about
+                mood = next((m for m in moods if m in FELT), mood)
+            turned = mood in FELT and mood != at
+            pool = QUIET_MOVES if dark and mood not in FELT or serious and mood == "surprised" else MOVES[mood] if mood else ()
+            still = bool(held | holding or s.get("seat") or s.get("stroll") or s.get("phone") or s.get("desk")
+                         or s.get("camera") in STILL_CAMS)
+            seen = not (s.get("cutaway") or s.get("big") or s.get("void") or s.get("walk_off") or s.get("flash"))
+            # filmed from further back for its own wide move (steady_cameras): a wide one again, or that cut has no reason
+            wide = own in ROOMY and _reads(own, s, still, dark, framed)
+            free = seen and own and s.get("action") == own and not s.get("visual")      # (a picture on a board: she points at it)
+            if free and opens:
+                q = mood == "question"
+                pool = ([m for m in pool if m not in ROOMY and m not in FRAMED] if dark or mood in FELT
+                        else [m for m, f in OPENINGS.items() if f[not q]])
+                fit = [m for m in turn(pool) if _reads(m, s, still, False, False)] or [own]
+                move = next((m for m in fit if m not in avoid), None) or max(fit, key=list(avoid).index)
+                if face == s.get("expression"):
+                    s["expression"] = (mood if mood in FELT else "neutral" if dark else "happy" if mood in ("happy", "laugh", "win")
+                                       else OPENINGS.get(move, ("smug", "smug"))[not q] or "smug")
+                left, at = MOVE_BEATS - 1, mood
+            elif free and not wide and not turned and (stands or not left):
+                move, left = "idle", -1
+            elif free and not wide and not turned and left > 0 and _reads(move, s, still, dark, framed):
+                left -= 1
+            elif free:
+                pool = tuple(m for m in pool if m in ROOMY) if wide else pool
+                fit = [m for m in turn(pool) if m not in (before, move, after) and _reads(m, s, still, dark, framed)]
+                move = min(fit, key=lambda m: used.get(m, -1)) if fit else own if own != before else "idle"
+                left, at = MOVE_BEATS - 1, mood
+            else:
+                move, left = s.get("action"), -1
+            if free and move != own:
+                _resound(s, own, move, not n)
+                s["action"] = move
+            if move != "idle":
+                used[move] = done + n
+            if face is None or face != s.get("expression"):
+                asked = s.get("expression") if not s.get("cutaway") and s.get("expression") != "neutral" else asked
+            elif not (opens and free) and mood not in FELT:
+                if dark or felt:                     # never a smile on it, nor right after something sad or scary
+                    s["expression"] = "neutral"
+                elif asked:
+                    s["expression"] = asked          # "[smug] ..." keeps it to the end of the line
+                elif face == "neutral":
+                    s["expression"] = FACES[(start + faces) % len(FACES)] if light in ("neutral", "question") else "smug"
+        faces += 1
+        felt = beats[-1].get("expression") in ("scared", "sad", "angry") and not felt      # (one line, not the rest of the video)
+        done += len(beats)
+    for s in shots:
+        s.pop("_auto", None)
+
+
+def _resound(s, was, move, first):
+    """The sound of a move that changed goes with it ("boing" on a nod); one the script or a word of the line asked for stays."""
+    import sfx
+    if not (was in sfx.ACTION_SFX or move in sfx.ACTION_SFX) or "sfx" in s and not s.get("sfx_auto") or sfx.trigger(s.get("line")):
+        return
+    s["sfx"], s["sfx_auto"] = sfx.ACTION_SFX.get(move, "") if first else "", True
+
+
+def _opening(ep):
+    """What used_openings needs of a video: its title, its first script line (all its beats) and that one's move."""
+    s = next(s for s in ep["shots"] if s.get("line") and not s.get("aside"))
+    g = s.get("beat_group")
+    said = " ".join(x["line"] for x in ep["shots"] if x is s or g is not None and x.get("beat_group") == g and x.get("line"))
+    return ep.get("title"), " ".join(said.split()), s.get("action")
+
+
+def used_openings(title="", script="", folder=None, most=5):
+    """The opening moves of the newest videos (newest first), without this one: by its title, or its first line when it
+    was renamed. Only names and dates are read of the others. A later save doesn't make an old one new (autopick._made)."""
+    import autopick
+    import settings
+    files = sorted((folder or settings.ROOT / "episodes").glob("*.json"), key=autopick._made, reverse=True)
+    out, script = [], " ".join(str(script or "").split())
+    for path in files:
+        if len(out) == most:
+            break
+        got = settings.glance(path, _opening)
+        if got and not (title and got[0] == title) and got[1] not in script:
+            out.append(got[2])
+    return out
+
+
 AWAY_CAMS = {"side": "dramatic", "high": "medium", "tiny": "wide", "back": "medium", "silhouette": "closeup"}
 AWAY_EVERY = 6     # at most one of her talking shots in this many from a camera she isn't facing
 

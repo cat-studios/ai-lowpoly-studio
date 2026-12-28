@@ -13,7 +13,15 @@ import method  # noqa: E402
 
 # tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
 _NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
-setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+_NO_TITLES = mock.patch.object(batch, "last_titles", return_value=[])        # nor your episodes: they decide what a title looks like
+
+
+def setUpModule():
+    _NO_OK.start(), _NO_TITLES.start()
+
+
+def tearDownModule():
+    _NO_OK.stop(), _NO_TITLES.stop()
 
 
 

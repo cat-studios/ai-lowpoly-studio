@@ -21,6 +21,7 @@ import llm
 import settings as S
 import source
 import templates
+import title_forms
 import visuals
 
 import server as SV
@@ -109,6 +110,8 @@ def direct_script(b, policy, simple):
         pace["beat_words"] = max(1, int(br.get("beat_words", 2)))
         pace["move_every"] = min(pace.get("move_every") or 2, 2)
 
+    pace["avoid"] = autodirect.used_openings(b.get("title"), b.get("script"))      # (the last videos' first moves)
+
     def run_direct():
         return autodirect.direct(b.get("script", ""), b.get("set", "cafe"), b.get("start"), b.get("cast"),
                                  policy, speakers=speakers, title=b.get("title") or "",
@@ -148,6 +151,7 @@ def handle(h, method, parts):
 
     if head == "ai" and method == "POST":
         b, cfg = h.body_json(), S.load_settings()
+        b = {**b, "title": title_forms.question(b.get("title"))}      # (what is written and looked up goes by the question)
         o = cfg["ollama"]
         model = b.get("model") or o["model"]
         char = S.load_character(b.get("character") or cfg["active_character"])
@@ -216,6 +220,7 @@ def handle(h, method, parts):
                                         source=src,
                                         sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build",
                                         source_idea=bool(b.get("source_idea")),
+                                        note=str(b.get("extra") or ""),
                                         learned=bool(b.get("learn")),      # made without you (batch.py)
                                         idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
@@ -235,7 +240,7 @@ def handle(h, method, parts):
             tpl = templates.get(b.get("template")) if b.get("template") else None
             titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),
                                          starts=tpl and tpl["title_starts"], hint=tpl["title_hint"] if tpl else "")
-            return h.send_json({"titles": titles, "model": model})
+            return h.send_json({"titles": title_forms.mix(titles, b.get("template")), "model": model})
 
     if head == "batch" and method == "POST":       # Ideas page: several ideas -> one video each, queued to render
         import ideas as IDB
@@ -259,6 +264,7 @@ def handle(h, method, parts):
 
     if head == "autodirect" and method == "POST":
         b = h.body_json()
+        b = {**b, "title": title_forms.question(b.get("title"))}
         policy = "new" if b.get("scene_policy") == "new" else "reuse"
         if b.get("set") == "auto" and b.get("template") != "method":   # pick where it starts from the title (the method: its staging)
             b["set"], _place = autodirect.auto_set(b.get("title"), policy, template=b.get("template"))

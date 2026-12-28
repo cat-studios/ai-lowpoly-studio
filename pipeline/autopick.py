@@ -221,6 +221,31 @@ SERIOUS = re.compile(
     r"murder\w*|crimes?|criminals?|prisons?|executions?|kidnap\w*|impost[eo]rs?|abuse\w*|suicid\w*|shootings?|terror\w*|"
     r"massacre|genocide|slave\w*|refugees?|skeletal|remains|disease\w*|illness\w*|cancer|seizures?|epilepsy|"
     r"disabilit\w*|healthcare|hospitals?|covid|pandemic|epidemic|plague|despair|crisis|protests?|politic\w*|president)\b", re.I)
+# death, illness and accidents SERIOUS doesn't name (it also picks kinds, so it stays as it is), and what only sounds like it
+GRIM = re.compile(
+    r"\b(drown\w*|bur(y|ied|ials?|ying)|funerals?|graves?|graveyards?|cemeter\w*|coffins?|corpses?|(pass(ed|es|ing)?|gone) away|"
+    r"strokes?|heart attacks?|victims?|blood\w*|bleed\w*|bled|crash\w*|shipwreck\w*|fatal\w*|lethal|injur\w*|wound(s|ed)|amputat\w*|"
+    r"paraly[sz]ed|coma|tumou?rs?|chemo\w*|dementia|alzheimer\w*|overdos\w*|starved|stabb\w*|strangl\w*|gunshots?|assassinat\w*|"
+    r"mourn\w*|grie(f|v\w*)|widow\w*|orphan\w*|miscarriages?|put (him|her) to sleep|life support|didn['\u2019]?t survive)\b", re.I)
+_GADGET = r"(batter(y|ies)|phones?|laptops?|computers?|pc|wi-?fi|controllers?|cars?|engines?|toasters?|consoles?|apps?|servers?|internet|tablets?)"
+HARMLESS = re.compile(
+    rf"\bdead {_GADGET}\b|\b{_GADGET}\W+((is|are|was|just|has|had|already|suddenly|totally)\W+){{0,2}}(died|dead|dies|dying|crash(es|ed|ing)?)\b|"
+    r"\b(died|dying|dead|dies|die)\W+(of |from )?(laugh\w*|embarrassment|boredom|cringe)|"
+    r"\b(i['\u2019]?m|i am)( \w+)? (dead|dying)\b(?! (of|from)\b)|\bdying to\b|\bto die for\b|"
+    r"\bdead (serious|end|ends|tired|inside|weight|simple|easy|wrong|silen\w+|pixels?|skin|center|centre)\b|\bover my dead body\b|\bdrop dead\b|"
+    r"\bkill(ing|ed|s)? (it|time|the (vibe|mood)|me)\b|\bkiller (outfit|look|move|deal|app|heels|smile)\b|\b(would|['\u2019]d) kill for\b|"
+    r"\bcrash (course|diet)s?\b|\bcrash\w* (on|at) (my|his|her|the|your|a) (\w+['\u2019]s )?(couch|sofa|place|bed|floor)\b|\b(waves?|sugar) crash\w*|"
+    r"\bstrokes? of (luck|genius)\b|\bbrush ?strokes?\b|\bgrave mistakes?\b|\bblood (oranges?|moons?)\b|\bbloody (hell|mary)\b|\bburied treasure\b|"
+    r"\b(drown\w*|buried) (in|under) (my |the |a |all )*(\w+ )?(laundry|homework|emails?|work|paperwork|dishes|debt|chores|plushies|blankets?|sauce|syrup|cheese)\b|"
+    r"\b(pillow|snowball|console|star|flame) wars?\b|\b(question|mystery|it|that|this) remains\b|\bremains (a|an|the|to|un\w+)\b", re.I)
+
+
+def is_grim(text):
+    """Death, illness, war, accidents: nothing to smile at, whatever the kind of video. When unsure: yes."""
+    text = HARMLESS.sub(" ", str(text or ""))
+    return bool(SERIOUS.search(text) or GRIM.search(text))
+
+
 SERIOUS_FITS = {"quick_facts", "how_it_works", "deep_theory"}       # nothing funny or made up about those
 _FOOD = (r"foods?|snacks?|coffee|pizza|paninis?|sandwich(es)?|cakes?|cookies?|rice|tofu|cheese|noodles?|"
          r"soup|bread|candy|ice cream|breakfast|dinners?|")

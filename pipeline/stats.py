@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings as S  # noqa: E402
+import title_forms  # noqa: E402
 
 STORE = ROOT / "assets" / "stats" / "stats.json"
 GRAPH = "https://graph.facebook.com/v27.0"
@@ -135,7 +136,7 @@ def match(post, titles):
     cap = " ".join(_words(post.get("caption") or ""))
     best, n = None, 0
     for key, title in titles.items():
-        w = [x for x in _words(title) if len(x) > 2][:6]
+        w = [x for x in _words(title_forms.subject(title)) if len(x) > 2][:6]        # (many titles share an opener)
         if len(w) >= 2 and all(x in cap.split() for x in w) and len(w) > n:
             best, n = key, len(w)
     return best

@@ -150,7 +150,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
            beat_sets=None, walk_every=0, wipe_every=0, move_every=0, opening="hook", title="", story_fx=True,
            camera=None, weather=None, light=None, line_voice=None, loop_end=False, calm=False, topic=True,
            stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False, cams=None,
-           extras=None, teaser=False, deadpan=False, simple=False, party=False, cams_first=False):
+           extras=None, teaser=False, deadpan=False, simple=False, party=False, cams_first=False, avoid=()):
     """weather / light / line_voice / loop_end / calm: a template's mood ("Deep theory": rain, night, a slower calm
     voice on every line, the last line back in the opening's place and framing, no gasps or comic face close-ups).
     walk_every: every Nth beat she walks, with the camera following her (0 = never), never within WALK_GAP shots
@@ -161,6 +161,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     explain.", and a silent deadpan look after the biggest line.
     cams_first (the method): the cycle in cams wins over the camera a line's mood would pick; a gesture that needs the
     front takes the cycle's next front view.
+    avoid: how the last videos opened (direct_story.used_openings): this one opens another way.
     extras: the on-screen extras this kind of video may use (templates.EXTRAS) - None = all of them (old videos).
     places: [[place, light], ...] - a new place for every script line, each with its own mood light (Fake lore:
     a lamp-lit study, a backstage, a ruin with sun shafts...); the first is where it starts. fisheye: her comic face
@@ -326,10 +327,11 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                     show_now = {"who": shown["who"], "open": shown["open"], **({"part": part} if part else {})}
         mood = mood_of(text)
         action, expr, cam, move = MOOD[mood]
+        own = True                                   # the mood's one pose, not words: direct_story.vary_moves picks another
         if pose_of(text) and mood not in ("angry", "scared"):
-            action = pose_of(text)                   # "at her grave", "lie down on the bed": whatever the mood
+            action, own = pose_of(text), False       # "at her grave", "lie down on the bed": whatever the mood
         elif mood in ("neutral", "happy", "question", "smug") and action_of(text):
-            action = action_of(text)                 # the words say what she does
+            action, own = action_of(text), False     # the words say what she does
         elif mood in ("neutral", "happy") and not starts_line and shots \
                 and shots[-1].get("beat_group") == line_groups[i] \
                 and (shots[-1].get("expression") in ("angry", "surprised", "scared", "sad")
@@ -341,6 +343,10 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                 expr = action
             if action in catalog.MOVE_ANIMS:
                 action = "idle"
+            mood = expr if expr in MOOD else action if action in MOOD else mood
+            own = action in ("idle", MOOD[mood][0])  # (a "[point]" she carries on with stays)
+        if action == "wave" and GREETING.search(text):
+            own = False
         if mood == "happy" and action == "wave" and not GREETING.search(text):
             # a wave is a greeting (hi/bye words are caught by action_of above); other happy lines get an upbeat
             # move that changes from shot to shot - every "nya!" used to be a wave
@@ -552,6 +558,10 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             if fx or sfxlib.suggest(text, shot.get("action")):
                 shot["sfx"], shot["sfx_auto"] = fx or "", True      # not asked for: a fall still thuds beside it
         prev_cam = shot["camera"]
+        if not airborne and shot.get("action") != "land" and not (
+                AIR_WORDS.search(cur_set) if str(cur_set).startswith("new:") else (sets.get(cur_set) or {}).get("air")):
+            shot["_auto"] = [action if own and "action" not in d and "want" not in d else None,
+                             None if "expression" in d else shot.get("expression"), mood]
         me = list(pos) if isinstance(pos, (list, tuple)) else _xy(sets, cur_set, pos)
         shot["_xy"] = [float(me[0]), float(me[1])] if me else None       # where she ends this shot (show_topic)
         shots.append(shot)
@@ -685,6 +695,11 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                 s.pop(k, None)
             if s.get("action") in JUMPS:   # (from this low a jump shows up her skirt: Blender lifts the camera)
                 s["action"] = "celebrate"
+    if vibe or party:                      # (they dance)
+        for s in shots:
+            s.pop("_auto", None)
+    elif not cams_first:                   # (a method video: method.finish, when its cameras and pictures are there)
+        direct_story.vary_moves(shots, title or script, avoid, calm)
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)

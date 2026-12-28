@@ -5372,3 +5372,27 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - One fixed place when the player stays in the middle half of the window, else a slow eased move. 24 s of looking for 15 s of video. Real recording, 15 pictures 1 s apart: the player is in all of them.
 - **Replays**: a shooter video ended with the game's "best play" of somebody else, and she said "I". `PLAY` asks for replays now; on 4 stills of that one it said yes 4 times, on 6 others never.
 - A stage direction (`*sigh*`) is refused, and all lines of the best try are checked before other tries are asked.
+
+## 2026-12-28: At most half of the titles are questions
+
+- 56 of the last 60 titles were questions, 186 of 200. The title prompts asked for nothing else, also for kinds whose own starts don't ask ("When your bestie..."), and `clean_title` put a "?" behind every "When ..." and "Why ancient people ...".
+- **`title_forms.py`**: when a third or more of the last 10 titles ask, the next one becomes an opener + the same question inside the sentence ("I never knew why cats purr"). 5 forms, 15 openers, the least used first. Nothing new can get in: the same words in the same order, only the helping verb moves ("why does it purr" -> "why it purrs").
+- Plain rules turn "Why do", "What if", "What happens"; the AI the rest, two tries, then the question stays. From a third and not from half: some kinds have to ask and some tries fail (in a simulation with 44 % of them staying questions, half ended at 54 %).
+- **Only the saved title changes**, after directing: the writer, Wikipedia search, claims, places and fact check read the question. On the page `title_forms.question` gives it back to them, from a list of the titles made (`build/title_questions.json`): a typed title may begin the same.
+- A "What if" is only turned in a clear past ("every ant vanished"): "what would happen if dogs can talk" is wrong. `stats.match` compares the first 6 words without the opener, else two videos were taken for each other (also for the DM).
+- Stay questions: guess what, this or that, myth or fact, talk to you and talk show (those two get their own statement starts), Case Files, "A or B", questions to the viewer, grim topics (`autopick.is_grim`), a part 2, the user's own ideas and titles.
+- Not tried with the real model yet.
+
+## 2026-12-28: Her moves, faces and openings vary
+
+- Of the 60 newest videos 30 opened on `surprised`, 11 on `think`; idle + think + surprised were 68 % of all shots, 59 % had the neutral face. Each mood had one pose.
+- **`direct_story.vary_moves`**: a pool of 5-8 built-in moves per mood, the one used longest ago, never one on two lines running. Cameras stay: a move is only picked if it reads in the shot as filmed. Every second plain line she just stands (calm videos: two of three).
+- **Openings**: 8 that read close up, more by mood; none of the last 5 videos' (`used_openings`, newest by `autopick._made`: an auto-reply saved in an old episode doesn't make it new). A selfie or the Desk has fewer to pick from, so those can repeat.
+- 35 of the 60 first lines had a move in brackets, nearly all `[surprised]`: the prompt's own example. `llm_lines.free_opening` takes the AI's bare feeling word off the first line at the end of `generate_script` (`_shaped`); scripts you type, 🪄 Make it better and `tidy_writer_lines` keep theirs, and so does a word your note asks for in brackets. The example is no longer a first line.
+- Faces: "happy" shuts her eyes, so plain lines get the soft smile ("smug") or neutral. Sad, scary and serious lines never smile.
+- **Grim videos** (a review: "My dog passed away" opened on a nod and a smile): `autopick.is_grim` = `SERIOUS` plus drowned, buried, crash... minus harmless ones ("dead battery", "crash course"). One such line or title keeps the whole video on the quiet pool without smiles, a scary line the lines beside it. 7 of the 60 are grim, 7 more have a scary line.
+- Same 60 scripts directed again in memory: idle + think + surprised 38 %, neutral 37 %, 13 different moves in videos of 25+ shots (8 before). No opening above 15 %, 3 repeated within 5 videos (42 of 60 before).
+- **Stills of all 35 moves in the pools**: `impatient` and `huff` (arms like an X), `hand_on_heart` and `point_self` (the hand lands on her shoulder) looked wrong and are out of the pools. A bracket or a line's own words still bring them. To do: better arm poses for the four.
+- Some "boing" sounds went with the poses they belonged to (218 -> 193 shots with a sound).
+- Snapshot tests of older features run without `vary_moves` (`moods_as_before`), so their stored results still hold.
+- Only stills so far, no video, and no script written by the real model with the new example.

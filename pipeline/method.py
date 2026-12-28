@@ -570,6 +570,12 @@ def finish(res, st, title, ollama, log=print, character=None):
     if void(shots, jobs, st["shape"], st["staging"]):
         res["captions"] = {"style": "phrase"}        # quiet: plain white captions (the editor can tick Big sentence text again)
         log("  [method] the Void on line " + str(next(k for k, s in enumerate(shots) if s.get("void")) + 1))
+    if st["staging"] == "desk":                      # (her hands stay on it: desk.plan's gossip lean is its one move)
+        for s in shots:
+            s.pop("_auto", None)
+    else:
+        import direct_story
+        direct_story.vary_moves(shots, title, st["kwargs"].get("avoid", ()), bool(st["kwargs"].get("calm")), framed=False)
     if st.get("case") == "mystery":
         res["captions"] = {"style": "phrase"}        # a mystery is quiet too (Q4)
         clear_face(shots, ask)                       # (again: the close cameras are known now, a feeling's came with apply)

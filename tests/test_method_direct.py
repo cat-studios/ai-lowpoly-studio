@@ -37,6 +37,11 @@ def old_direct(kind, simple):
     return hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def moods_as_before():
+    """Each mood its one move and face, as before 2026-12-28 (direct_story.vary_moves): the snapshots pin everything else."""
+    return mock.patch("direct_story.vary_moves", lambda shots, *a, **k: [s.pop("_auto", None) for s in shots])
+
+
 class OldKinds(unittest.TestCase):
     # taken before sub-part B (20a278b): three old kinds, Story mode on and off
     SNAPSHOT = {("mini_story", True): "0bdd2456e759b61a", ("mini_story", False): "0bdd2456e759b61a",
@@ -45,7 +50,8 @@ class OldKinds(unittest.TestCase):
 
     def test_direct_unchanged(self):
         for (kind, simple), want in self.SNAPSHOT.items():
-            self.assertEqual(old_direct(kind, simple), want, (kind, simple))
+            with moods_as_before():
+                self.assertEqual(old_direct(kind, simple), want, (kind, simple))
 
 
 STRAIGHT = {"waist", "medium", "closeup"}
