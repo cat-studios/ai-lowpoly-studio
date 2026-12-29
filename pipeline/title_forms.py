@@ -91,7 +91,10 @@ def _clause(q):
     m = re.fullmatch(r"(?i)(why|where|what|how(?: (?:much|many|long|often|far|fast)(?: \w+)?)?) do (.+)", q)
     if m and not re.search(r"(?i)\b(?:do|does|and (?:why|how|what))\b", m[2]):
         return f"{m[1].lower()} {m[2]}"
-    return q[0].lower() + q[1:] if re.match(r"(?i)what(?:'s so special| happens| would happen| makes)\b", q) else ""
+    if re.search(rf"(?i)\b(?:and|or|but) (?:why|how|what|who|where|when|{_AUX})\b|\b(?:called|made of|doing|about|like|for)$", q):
+        return ""                        # a second question, or a verb that belongs at the end
+    # "what is inside a hump": what is the subject, so nothing moves
+    return q[0].lower() + q[1:] if re.match(r"(?i)what(?:(?: is|'s) (?:really |actually )?(?:inside|under|behind|below|beyond)|'s so special| happens| would happen| makes)\b", q) else ""
 
 
 def _past(said):

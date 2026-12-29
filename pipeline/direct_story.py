@@ -1502,27 +1502,26 @@ def gestures(shots):
 
 # ---- moves and faces that change (the user, 2026-12-28: "we need more variation of our videos"): each mood used to be one
 # pose, so 48 % of the videos opened on the same one. Built-ins only, none that brings a hand before her face
-# (catalog.FACE_HANDS) but the moods' own "think" and "scared"; impatient, huff (arms like an X), hand_on_heart and
-# point_self (the hand lands on her shoulder) looked wrong in stills: only by bracket or a line's own words
+# (catalog.FACE_HANDS) but the moods' own "think" and "scared"
 MOVES = {      # a mood's own pose (autodirect.MOOD) first
     "scared": ("scared", "shiver", "look_around", "dodge", "peek", "hold_up", "overwhelmed", "shake_head"),
-    "surprised": ("surprised", "hold_up", "look_around", "dodge", "peek", "shake_head", "nod", "overwhelmed"),
-    "angry": ("angry", "shoo", "shake_head", "sigh", "hands_on_hips", "shake_fist", "nod", "bored"),
-    "sad": ("sad", "sigh", "shake_head", "bored", "look_around", "nod"),
+    "surprised": ("surprised", "hold_up", "look_around", "dodge", "peek", "point_self", "shake_head", "nod", "overwhelmed"),
+    "angry": ("angry", "impatient", "huff", "shoo", "shake_head", "sigh", "hands_on_hips", "shake_fist"),
+    "sad": ("sad", "sigh", "shake_head", "bored", "look_around", "hand_on_heart"),
     "laugh": ("laugh", "belly_laugh", "knee_slap", "clap", "nod"),
     "win": ("celebrate", "fist_pump", "ta_da", "hands_on_hips", "clap", "jazz_hands", "nod"),
-    "question": ("think", "shrug", "look_around", "peek", "beckon", "hands_on_hips"),
-    "smug": ("hands_on_hips", "rub_hands", "nod", "dust_off", "beckon"),
+    "question": ("think", "shrug", "look_around", "peek", "point_self", "beckon", "hands_on_hips"),
+    "smug": ("hands_on_hips", "rub_hands", "nod", "impatient", "dust_off", "beckon"),
     "happy": ("nod", "clap", "fist_pump", "hands_on_hips", "ta_da", "laugh", "celebrate", "groove"),
-    "neutral": ("nod", "hands_on_hips", "beckon", "look_around", "rub_hands", "ta_da"),
+    "neutral": ("nod", "hands_on_hips", "beckon", "look_around", "hand_on_heart", "rub_hands", "ta_da"),
 }
-QUIET_MOVES = ("look_around", "nod", "shake_head", "sigh", "think")     # light moods, told quietly
+QUIET_MOVES = ("look_around", "nod", "shake_head", "sigh", "think", "hand_on_heart")     # light moods, told quietly
 CREEPY = re.compile(r"\b(haunt\w*|creep\w*|spooky|eerie|scream\w*|whisper\w*|footsteps?|knock(s|ed|ing)?|shadows?|curs(e|ed)|demons?|"
                     r"(empty|abandoned|dark) (room|house|hallway|building|street)s?|in the dark|(nobody|no one) (was|is) there|something moved)\b", re.I)
 OPENINGS = {   # the hook is close to her face, so only what reads there: pose: (face on a question, face on a statement; None = doesn't fit)
     "think": ("smug", None), "look_around": ("surprised", "smug"), "shake_head": ("smug", None), "surprised": ("surprised", "surprised"),
     "peek": ("surprised", "smug"), "beckon": ("smug", "smug"),
-    "rub_hands": ("smug", "smug"), "nod": (None, "smug"),
+    "rub_hands": ("smug", "smug"), "nod": (None, "smug"), "impatient": ("smug", "smug"), "hand_on_heart": (None, "smug"),
 }
 FELT = ("scared", "surprised", "angry", "sad")       # strong moods: their face stays, whatever the pose
 FACES = ("smug", "neutral")      # plain lines and questions, in turn ("smug" = a soft smile, eyes open; "happy" shuts them: happy lines only)
@@ -1586,7 +1585,7 @@ def vary_moves(shots, seed="", avoid=(), calm=False, framed=True):
             if opens and own:                        # the hook: what the whole line is about
                 mood = next((m for m in moods if m in FELT), mood)
             turned = mood in FELT and mood != at
-            pool = QUIET_MOVES if dark and mood not in FELT or serious and mood == "surprised" else MOVES[mood] if mood else ()
+            pool = QUIET_MOVES if dark and mood not in ("scared", "angry", "sad") or serious and mood == "angry" else MOVES[mood] if mood else ()
             still = bool(held | holding or s.get("seat") or s.get("stroll") or s.get("phone") or s.get("desk")
                          or s.get("camera") in STILL_CAMS)
             seen = not (s.get("cutaway") or s.get("big") or s.get("void") or s.get("walk_off") or s.get("flash"))
@@ -1595,7 +1594,7 @@ def vary_moves(shots, seed="", avoid=(), calm=False, framed=True):
             free = seen and own and s.get("action") == own and not s.get("visual")      # (a picture on a board: she points at it)
             if free and opens:
                 q = mood == "question"
-                pool = ([m for m in pool if m not in ROOMY and m not in FRAMED] if dark or mood in FELT
+                pool = ([m for m in pool if m not in ROOMY and m not in FRAMED and m != "point_self"] if dark or mood in FELT      # (its raised hand is at the edge)
                         else [m for m, f in OPENINGS.items() if f[not q]])
                 fit = [m for m in turn(pool) if _reads(m, s, still, False, False)] or [own]
                 move = next((m for m in fit if m not in avoid), None) or max(fit, key=list(avoid).index)

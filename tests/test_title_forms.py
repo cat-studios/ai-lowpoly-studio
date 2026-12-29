@@ -61,6 +61,12 @@ class Forms(unittest.TestCase):
             self.assertEqual(self.tail(q, chat), clause)
         chat.assert_not_called()
 
+    def test_what_is_inside_stays_in_order(self):
+        self.assertEqual(F._clause("What is inside a camel's hump"), "what is inside a camel's hump")
+        for q in ("What is the loudest animal", "What is inside my toaster and why does it glow", "What is inside a golf ball and is it safe",
+                  "What is inside the box called", "What is inside a tennis ball made of", "What is under a volcano doing", "What is behind the wall for"):
+            self.assertEqual(F._clause(q), "", q)                                 # (the verb has to move: the AI's)
+
     def test_the_ai_turns_the_others(self):
         for q, clause in (("Why is the sky blue?", "why the sky is blue"), ("How does a toaster work?", "how a toaster works"),
                           ("Can fish blink?", "whether fish can blink"), ("Why does Mars look red?", "why Mars looks red"),
@@ -140,6 +146,7 @@ class Forms(unittest.TestCase):
         self.assertLessEqual(sum(map(F.is_question, last[:380])), 190)
 
     def test_only_our_own_titles_go_back_to_their_question(self):
+        F.MADE.unlink(missing_ok=True)               # (other tests make the same titles)
         F.remember("I never knew whether fish can blink", "Can fish blink?")
         self.assertEqual(F.question("I never knew whether fish can blink"), "Can fish blink?")
         for t in ("I never knew what love was until I met toast", "I never knew whether to laugh or cry", "I never knew why cats purr",

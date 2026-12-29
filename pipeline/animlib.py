@@ -58,7 +58,7 @@ ARM = {
     # both arms (use "both"), each picked from rendered variants (2026-11-25):
     "hands_on_head":   (-0.45, 1.9, 1.7, 2.4),      # hands behind/on the head, elbows out (relaxed, "oh no", stunned)
     "praying_hands":   (-0.75, 0.15, -0.5, 2.0),    # hands together under the chin (please, pleading, hoping)
-    "arms_crossed":    (-0.85, 0.15, -1.2, 1.9),    # arms folded low, hands tucked (grumpy, "no", stubborn) - clipcheck: 2 cm contact (was 3.6 cm in; clean versions read as an "X")
+    "arms_crossed":    (-0.85, 0.15, -1.2, 1.9),    # arms folded low, hands tucked (grumpy, "no", stubborn) - both arms alike read as an "X": her own gestures use blender_build.FOLDED
     "cover_ears":      (-0.15, 1.0, 1.0, 2.6),      # hands over the ears (too loud, "la la la", not listening)
     "hug_self":        (-0.95, 0.55, -1.0, 2.1),    # hands to the other shoulders (cold, scared, cosy, shy)
     # gestures for "show it, don't just say it" (a viewer, 2026-12-03), each picked from 2-3 rendered variants:

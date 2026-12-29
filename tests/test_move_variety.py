@@ -48,20 +48,16 @@ class Pools(unittest.TestCase):
         self.assertEqual(set(DS.MOVES), set(autodirect.MOOD))
 
     def test_openings_that_read_close_up(self):
-        odd = {"impatient", "huff", "hand_on_heart", "point_self"}         # looked wrong in stills (2026-12-28)
-        self.assertFalse(odd & {*DS.OPENINGS, *DS.QUIET_MOVES, *(m for p in DS.MOVES.values() for m in p)})
         self.assertFalse(set(DS.OPENINGS) & {*DS.ROOMY, *DS.FRAMED, "hands_on_hips"})
         close = lambda pool: [m for m in pool if DS._reads(m, {"camera": "closeup"}, False, False, False)]      # noqa: E731
-        for pool in (*(close(DS.MOVES[m]) for m in DS.FELT),
+        for pool in (close(DS.QUIET_MOVES), *(close(DS.MOVES[m]) for m in DS.FELT),
                      *([m for m, f in DS.OPENINGS.items() if f[k]] for k in (0, 1))):
             self.assertGreater(len(pool), 5, pool)                 # five taken: one is always left
-        self.assertEqual(len(close(DS.QUIET_MOVES)), 5)            # (a calm video: none of the last four)
 
 
 class Openings(unittest.TestCase):
     HOOKS = ("Why does my toaster hate me?", "I bought a cursed toaster.", "THIS toaster is alive!", "I hate this toaster.",
              "I am so alone with this toaster.", "There is a ghost in my toaster.")
-    QUIET = ("I bought a cursed toaster.",)      # a creepy word: the quiet pool, which has five
 
     def test_never_one_of_the_last_five(self):
         for hook in self.HOOKS:
@@ -69,9 +65,9 @@ class Openings(unittest.TestCase):
                 last = []
                 for n in range(12):
                     s = direct(hook + "\nIt is fine.", f"Toaster {n}", avoid=last, calm=calm)[0]
-                    self.assertNotIn(s["action"], last, hook)
+                    self.assertNotIn(s["action"], [*last, "point_self"], hook)          # (its raised hand is at the edge up close)
                     self.assertEqual((s["camera"], s["move"]), ("closeup", "push_in"))
-                    last = [s["action"], *last][:4 if calm or hook in self.QUIET else 5]
+                    last = [s["action"], *last][:5]
 
     def test_the_same_input_the_same_shots(self):
         self.assertEqual(direct(avoid=["think"]), direct(avoid=["think"]))
@@ -180,7 +176,7 @@ class Faces(unittest.TestCase):
 
 class Grim(unittest.TestCase):
     """Nothing to smile at: death, illness and accidents make the whole video calm, a scary line the ones around it."""
-    CHEEKY = {"rub_hands", "ta_da", "hands_on_hips", "clap", "celebrate", "fist_pump", "beckon", "point_self", "groove", "laugh", "peek", "impatient"}
+    CHEEKY = {"rub_hands", "ta_da", "hands_on_hips", "clap", "celebrate", "fist_pump", "beckon", "point_self", "groove", "laugh", "peek", "impatient", "huff"}
 
     def test_the_words(self):
         for yes in ("My dog passed away", "The crash took both his legs.", "More than 1,500 people drowned.", "She had a stroke.",
@@ -203,6 +199,12 @@ class Grim(unittest.TestCase):
                            "It was a normal day.\nThe crash took both his legs.\nHe learned to swim!\nI finally did it too.",
                            "The ship was new.\nMore than 1,500 people drowned.\nThe band played on!\nWOW they were brave."):
                 self.calm(direct(script, f"A day {n}"))
+
+    def test_no_sulking_on_a_grim_line(self):
+        for n in range(24):
+            self.calm(direct("My dog was killed by a drunk driver.\nI hate that man so much!", f"A day {n}"))
+            self.calm(direct("I hate the man who killed my dog.\nHe never said sorry.", f"A day {n}"))
+            self.calm(direct("There was a knock from the empty room.\nWOW, the shadow moved!\nWhat?!", f"My room {n}"))
 
     def test_around_a_scary_line(self):
         script = ("There was a knock from the empty room.\nI live there by myself.\nThe door was open.\nSo I went to bed.\nI like my bed.\n"

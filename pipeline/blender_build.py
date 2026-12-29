@@ -491,7 +491,7 @@ FIST_ANIMS = {"angry", "scared", "fist_pump", "tantrum", "boxing", "shake_fist",
 GRIP_ANIMS = {"air_drums", "golf", "kayak", "climb", "tug", "hammer", "fishing", "drive", "ride_horse",
               "lift_weights", "dig", "tennis", "pom_poms", "jump_rope", "lasso", "brush_teeth", "stir", "sweep",
               "air_violin", "air_guitar", "bow_arrow", "throw", "wipe", "surf"}
-POINT_ANIMS = {"point", "point_self", "disco", "count_off", "shush"}
+POINT_ANIMS = {"point", "disco", "count_off", "shush"}
 
 
 def hand_shapes(p, anim, holding):
@@ -2342,13 +2342,16 @@ def a_hands_on_hips(p, t, T, seg):
     p["kneeL" if side > 0 else "kneeR"] += 0.12 * e        # the other knee relaxes
 
 
+# arms folded: the right forearm lies level over the left one, a little higher and further out, so it doesn't read as an "X"
+FOLDED = {**arm("R", (-0.68, 0.47, -0.95, 1.32)), **arm("L", (-0.43, 0.45, -1.14, 1.49))}
+
+
 def a_impatient(p, t, T, seg):
     """Arms crossed, weight on one leg, the other foot tapping, head tilted and turned a little away."""
     v = vary(seg)
     e = env(t, T, seg, 0.25)
     rest(p, t, T, seg, 1.0)
-    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", "arms_crossed"), **arm("L", "arms_crossed"),
-                                         "shift": 0.02, "tilt": 0.1, "turn": -0.15 if v[4] < 0.5 else 0.15,
+    put(p, keyed(t, [(0.0, REST), (0.4, {**FOLDED, "shift": 0.02, "tilt": 0.1, "turn": -0.15 if v[4] < 0.5 else 0.15,
                                          "nod": -0.04, "lean": -0.03})]), e)
     tap = max(0.0, math.sin(max(0.0, t - 0.5) * math.tau * 2.2)) ** 2      # front of the foot up and down
     p["legR"] -= 0.1 * tap * e
@@ -2455,7 +2458,7 @@ def a_hand_on_heart(p, t, T, seg):
     """Touched / sincere: a hand over her heart, head tilted, a slow breath in. Held for the shot."""
     e = env(t, T, seg, 0.3)
     rest(p, t, T, seg, 1.0)
-    put(p, keyed(t, [(0.0, REST), (0.45, {**arm("R", (-0.9, 0.2, -1.0, 1.8)), "nod": 0.08, "tilt": 0.1,
+    put(p, keyed(t, [(0.0, REST), (0.45, {**arm("R", (-0.49, 0.65, -0.6, 1.9)), "nod": 0.08, "tilt": 0.1,
                                           "earL": 0.25, "earR": 0.25})]), e)
     b = smooth(min(1.0, max(0.0, (t - 0.4) / 0.9))) * (1 - smooth(min(1.0, max(0.0, (t - 1.5) / 1.0))))
     p["bob"] += 0.012 * b * e          # the breath: up, then it lets go
@@ -3637,20 +3640,19 @@ def a_huff(p, t, T, seg):
     """Hmph: arms folded, she turns her head away with her nose up, a little stamp."""
     e = env(t, T, seg, 0.3)
     rest(p, t, T, seg, 1.0)
-    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", (-1.0, 0.25, -1.1, 1.8)), **arm("L", (-1.0, 0.25, -1.1, 1.8))}),
-                     (0.55, {**arm("R", (-1.0, 0.25, -1.1, 1.8)), **arm("L", (-1.0, 0.25, -1.1, 1.8)), "turn": 0.55,
-                             "nod": -0.14, "tilt": 0.05, "earL": -0.5, "earR": -0.5, "bob": -0.015})]), e)
+    put(p, keyed(t, [(0.0, REST), (0.4, FOLDED),
+                     (0.55, {**FOLDED, "turn": 0.55, "nod": -0.14, "tilt": 0.05, "earL": -0.5, "earR": -0.5, "bob": -0.015})]), e)
     p["bob"] += 0.01 * max(0.0, 1 - abs(t - 0.6) / 0.1) * e
 
 
 def a_point_self(p, t, T, seg):
-    """Who, me? Both hands to her chest, leaning back a little, head tilted."""
+    """Who, me? A hand on her chest, the other palm up, leaning back a little, head tilted."""
     v = vary(seg)
     k = settle(t, 1.6 + 0.4 * v[3], 0.5)
     e = env(t, T, seg, 0.12) * k
     rest(p, t, T, seg, k)
-    me = {**arm("R", (-0.9, 0.2, -1.0, 1.8)), **arm("L", "palm_up_out"), "lean": -0.08, "tilt": 0.15,
-          "nod": 0.04, "earL": 0.4, "earR": 0.4}
+    me = {**arm("R", (-0.45, 0.72, -0.64, 1.91)), **arm("L", (-0.55, 0.2, 0.55, 1.35)), "lean": -0.08, "tilt": 0.15,
+          "nod": -0.04, "earL": 0.4, "earR": 0.4}
     put(p, keyed(t, [(0.0, REST), (0.35, me)]), e)
 
 
