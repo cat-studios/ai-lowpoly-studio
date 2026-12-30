@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import skit_beats as B  # noqa: E402
+import skit_story  # noqa: E402
 
 PY = Path(os.environ.get("STUDIO_VOICE_PY") or ROOT / "tools" / "voice-venv" / "Scripts" / "python.exe")
 RATE = 48000
@@ -142,6 +143,53 @@ class SoundTest(unittest.TestCase):
                     self.assertIn(name, done.stderr)
                     self.assertNotIn("Traceback", done.stderr)
                     self.assertFalse((folder / "mix.wav").exists())
+
+    def song(self, name, seconds=30, **other):
+        """Only the music of a story's song."""
+        with tempfile.TemporaryDirectory() as folder:
+            done = run(Path(folder), {"seconds": seconds, "song": name, "cues": [], "voices": [], **other})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return samples(Path(folder) / "mix.wav")
+
+    def test_story_songs_play_from_start_to_end(self):
+        for name in skit_story.SONGS:
+            with self.subTest(name):
+                mix = self.song(name, seed=3, turn=17)      # not at the start of a bar
+                self.assertEqual(silences(mix, floor=-36, least=.5), [])
+                self.assertGreater(level(mix, 0, .5), .05)
+                self.assertGreater(level(mix, 29, 29.4), .04)       # the last chord
+                before, after = level(mix, 9, 17), level(mix, 17, 25)
+                self.assertLess(abs(20 * math.log10(after / before)), 2.5)
+
+    def test_a_story_song_without_a_turn_or_with_an_odd_one(self):
+        for turn in (None, 0, .5, 29.9, 40):
+            with self.subTest(turn):
+                self.assertEqual(silences(self.song("dreamy", turn=turn), floor=-36, least=.5), [])
+
+    def test_the_seed_decides_the_song(self):
+        one, again, other = (self.song("happy", seconds=10, turn=5, seed=seed) for seed in (1, 1, 2))
+        self.assertEqual(one, again)
+        self.assertNotEqual(one, other)
+
+    def test_story_sounds(self):
+        """Each one alone, by the script's own makers: heard, never too loud, no click at its ends, as long as asked."""
+        code = ("import json, skit_sound as K\n"
+                "made = {n: abs(m(*a, *([2] if n in K.LASTS else []))) for n, (m, *a) in K.SOUNDS.items() if n.startswith('s_')}\n"
+                "print(json.dumps({n: [float(x.max()), float(max(x[0], x[-1])), len(x) / K.SR, n in K.LASTS] for n, x in made.items()}))")
+        done = subprocess.run([str(PY), "-B", "-c", code], cwd=ROOT / "pipeline", capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        made = json.loads(done.stdout)
+        self.assertEqual(sorted(made), sorted(skit_story.STORY_SOUNDS))
+        for name, (peak, ends, seconds, lasts) in made.items():
+            with self.subTest(name):
+                self.assertTrue(.3 < peak < 3.5, peak)
+                self.assertLess(ends, .001)
+                if lasts:
+                    self.assertAlmostEqual(seconds, 2, delta=.05)
+
+    def test_every_story_sound_in_a_story_song(self):
+        cues = [{"sound": s, "t": 1 + i * .2, "loud": .1, "side": 0, "long": 1} for i, s in enumerate(skit_story.STORY_SOUNDS)]
+        self.assertGreater(level(self.song("grand", seconds=10, seed=4, cues=cues), 1, 6), .05)
 
 
 if __name__ == "__main__":
