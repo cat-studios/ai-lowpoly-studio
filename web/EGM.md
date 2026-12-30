@@ -138,7 +138,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
   - Requests with a foreign Origin or Host are refused.
   - Without the cookie, `/api` answers 401 and other paths redirect with 303 to `/login`. [server.py:Handler.authorised,pin_token]
 - **Deletes are never permanent:**
-  - Episodes go to `episodes/.trash`, videos to `output/.trash`, gameplay recordings to `recordings/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
+  - Episodes go to `episodes/.trash`, videos to `output/.trash`, gameplay recordings to `recordings/.trash`, a deleted skit's lines to `skits/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
   - Built-in and ready sets are only hidden.
   - The exception is `POST /api/storage/clean` with `frames`, `old`, `leftover`, `logs`, `posting` (copies older than an hour) or `trash`, which deletes files for good. [videos_web.py:delete_video; sets_web.py:handle; storage_web.py:clean]
 - **Source:**

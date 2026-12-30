@@ -160,12 +160,13 @@ def posted(key):
     return recs[-1] if recs else None
 
 
-def defaults():
+def defaults(key):
+    """What a new post of this video starts with. A skit (skits/<key>.json) has its own music: no song."""
     c = igreply.cfg()
     g = str(c.get("graduation") or "SS_PERFORMANCE").upper()
     return {"trial": bool(c.get("trial_reels", True)), "graduation": g if g in GRADUATION else "SS_PERFORMANCE",
             "share_to_feed": bool(c.get("share_to_feed", True)), "first_comment": bool(c.get("first_comment", True)),
-            "cover": str(c.get("cover") or "a"), "music": igaudio.default()}
+            "cover": str(c.get("cover") or "a"), "music": "" if (ROOT / "skits" / f"{key}.json").exists() else igaudio.default()}
 
 
 def caption(video, log=print):
@@ -297,7 +298,7 @@ def post(key, spec, log=print, sleep=time.sleep):
     reel = reels_copy(key, mp4, log)
     # the cover: the picture with the title (A / B) as cover_url when it can be linked, else its frame's moment
     import postiz
-    pic, ms, which = postiz.cover_for(key, mp4, {"cover": spec.get("cover") or defaults()["cover"]})
+    pic, ms, which = postiz.cover_for(key, mp4, {"cover": spec.get("cover") or defaults(key)["cover"]})
     if ms is not None:
         spec["thumb_offset"] = ms
     ig_login = token.startswith("IG")

@@ -34,7 +34,7 @@ import gameplay_web as G
 TRASH_DIRS = [".trash", "output/.trash", "episodes/.trash", "sets/.trash", "assets/props/.trash",
               "assets/music/.trash", "assets/sfx/custom/.trash", "assets/actors/.trash",
               "assets/imported/packs/.trash", "assets/characters/.trash", "output/gifs/.trash", "assets/anims/.trash",
-              "assets/ideas/.trash", "recordings/.trash"]
+              "assets/ideas/.trash", "recordings/.trash", "skits/.trash"]
 OLD_DAYS, LOG_DAYS = 3, 7
 LOG_GLOBS = ["logs/trace/app-*.jsonl", "logs/trace/jobs/*.jsonl", "logs/trace/img/*.*", "logs/jobs/*.log", "logs/server-*.log"]
 FRAME_GLOBS = ["build/*/frames", "build/*/scene*/frames", "build/*/scene.blend", "build/*/scene*/scene.blend",

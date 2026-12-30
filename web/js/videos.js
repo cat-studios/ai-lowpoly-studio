@@ -730,8 +730,8 @@ document.addEventListener("click", async (e) => {
   }
   if (del) {
     const name = del.dataset.title || del.dataset.delete;
-    const game = del.dataset.delete.startsWith("gameplay_") && !VID_ALL.find((v) => v.key === del.dataset.delete)?.episode;
-    if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its ${game ?"recording stays" : "script stays, so you can render it again"}.`,
+    const kind = !VID_ALL.find((v) => v.key === del.dataset.delete)?.episode && /^(gameplay|skit)_/.exec(del.dataset.delete)?.[1];
+    if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its ${kind === "gameplay" ? "recording stays" : kind ? "lines go to skits/.trash" : "script stays, so you can render it again"}.`,
       { title: "Delete video", ok: "Delete", danger: true }))) return;
     try { await api("DELETE", `/api/videos/${encodeURIComponent(del.dataset.delete)}`); }
     catch (err) { return toast(err.message, true); }

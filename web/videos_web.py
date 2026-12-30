@@ -209,7 +209,7 @@ def video_title(key):
 
 
 def delete_video(key):
-    """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept."""
+    """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept; a skit's lines go to skits/.trash."""
     mp4 = video_file(key)
     if not mp4.exists():
         raise ValueError("no such video")
@@ -225,6 +225,10 @@ def delete_video(key):
               mp4.with_name(mp4.stem + "_nokw.mp4")):
         if f.exists():
             f.replace(trash / f"{f.stem}-{SV.stamp()}{f.suffix}")
+    skit = SV.ROOT / "skits" / f"{key}.json"
+    if skit.exists():
+        (skit.parent / ".trash").mkdir(exist_ok=True)
+        skit.replace(skit.parent / ".trash" / f"{key}-{SV.stamp()}.json")
     with S.locked(LABELS_FILE):
         labels = load_labels()
         if labels.pop(key, None) is not None:
@@ -489,7 +493,7 @@ def handle(h, method, parts):
             if "/" in key or not mp4.exists():
                 raise ValueError("no such video")
             import igaudio
-            out = {"ok": True, "defaults": igpost.defaults(), "posted": igpost.posted(key), "songs": igaudio.songs()}
+            out = {"ok": True, "defaults": igpost.defaults(key), "posted": igpost.posted(key), "songs": igaudio.songs()}
             try:
                 info = igpost.probe(mp4)
                 out["problems"] = igpost.spec_problems(info, mp4.stat().st_size)

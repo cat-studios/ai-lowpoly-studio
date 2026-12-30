@@ -75,8 +75,8 @@ def _watched(r):
 
 
 def scores(rows):
-    """[(row, score)] for rows with a post that counts; 0 = your usual video. Not gameplay: it has no script to learn from."""
-    rows = [(r, p) for r, p in ((r, _posts(r)) for r in rows if r.get("template") != "gameplay") if p]
+    """[(row, score)] for rows with a post that counts; 0 = your usual video. Not gameplay or skits: no script to learn from."""
+    rows = [(r, p) for r, p in ((r, _posts(r)) for r in rows if r.get("template") not in stats.NO_SCRIPT) if p]
     usual = {}
     for name in {n for _, p in rows for n in p}:
         mine = [p[name] for _, p in rows if name in p]
@@ -184,5 +184,5 @@ def report(rows):
         if vals:
             dims.append({"dim": d, "label": label, "values": vals})
     return {"videos": n, "active": active, "on": c["on"], "explore": c["explore"], "min_videos": c["min_videos"],
-            "waiting": sum(1 for r in rows if r.get("template") != "gameplay" and stats.post_views(r) and not _posts(r)),
+            "waiting": sum(1 for r in rows if r.get("template") not in stats.NO_SCRIPT and stats.post_views(r) and not _posts(r)),
             "dims": dims}

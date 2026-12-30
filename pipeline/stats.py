@@ -484,6 +484,9 @@ def _scripts():
     return out
 
 
+NO_SCRIPT = ("gameplay", "skit")          # kinds without an episode: not compared with the others, not learned from
+
+
 def _seconds(timing):
     return round(timing["total_frames"] / timing["fps"], 1)
 
@@ -495,6 +498,8 @@ def facts(key, scripts=None):
     about = (S.glance(p, _about) if p else None) or _about({})
     if not p and key.startswith("gameplay_"):                 # cut from a recording (gameplay.py): no episode, only a name
         about = {**about, "template": "gameplay", "title": S.read_json(ROOT / "output" / "labels.json", {}).get(key)}
+    if not p and key.startswith("skit_"):                     # (skit.py; still one when its lines are in the trash)
+        about = {**(S.glance(ROOT / "skits" / f"{key}.json", _about) or about), "template": "skit"}
     return {**about, "title": about["title"] or key, "seconds": S.glance(ROOT / "build" / key / "timing.json", _seconds)}
 
 
@@ -568,7 +573,7 @@ def summary():
         rows.append(row)
     yt = db.get("youtube") or {}
     return {"rows": sorted(rows, key=lambda r: -sum(post_views(r).values())), "keyword": keyword_counts(scripts),
-            "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by([r for r in rows if r.get("template") != "gameplay"], "hook_style"),
+            "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by([r for r in rows if r.get("template") not in NO_SCRIPT], "hook_style"),
             "youtube": {"channel": yt.get("channel"), "subscribers": yt.get("subscribers"),
                         "history": (yt.get("history") or [])[-60:]},
             "posts": [{k: p.get(k) for k in ("id", "caption", "permalink", "timestamp")} for p in db.get("posts") or []],

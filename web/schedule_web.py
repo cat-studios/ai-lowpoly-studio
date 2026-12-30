@@ -110,7 +110,7 @@ def spec_for(key, platform):
                 "comment": cap.get("comment") if d["first_comment"] else "", "cover": d["cover"], "as": d["as"],
                 "auto": True}
     import igpost
-    d = igpost.defaults()
+    d = igpost.defaults(key)
     try:
         cap = igpost.caption(key, log=lambda *a: None)
     except Exception:

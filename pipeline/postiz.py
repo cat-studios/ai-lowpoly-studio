@@ -183,10 +183,11 @@ def first_comment(c, ai, title):
 
 
 def episode_for(video):
-    """The episode JSON behind output/<video>.mp4 (title + lines feed the captions). None (a gameplay video) = its name."""
-    ep = ROOT / "episodes" / f"{video}.json"
-    if ep.exists():
-        return json.loads(ep.read_text(encoding="utf-8-sig"))
+    """The episode (or skit) JSON behind output/<video>.mp4 (title + lines feed the captions). None (a gameplay video) = its name."""
+    for folder in ("episodes", "skits"):
+        ep = ROOT / folder / f"{video}.json"
+        if ep.exists():
+            return json.loads(ep.read_text(encoding="utf-8-sig"))
     name = S.read_json(ROOT / "output" / "labels.json", {}).get(video)
     return {"title": name or video.replace("_", " "), "shots": []}
 
