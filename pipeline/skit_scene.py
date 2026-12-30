@@ -52,7 +52,7 @@ OUT = (1, .5, -.6)                                                       # an el
 _HANG, _HIP, _BACK = ((.21, -.03, .84), None), ((.165, -.05, .99), OUT), ((.04, .15, .95), (1, .5, -.4))
 REST = {
     "hang": (_HANG, _HANG), "hip": (_HIP, _HANG), "hips": (_HIP, _HIP), "behind": (_BACK, _BACK),
-    "clasped": (((.02, -.26, .98), None),) * 2,
+    "clasped": (((-.03, -.25, 1.12), (.7, .3, -.8)), ((-.03, -.23, 1.12), (.7, .3, -.8))),        # one hand on the other, before the tummy
     "arm": (_HANG, ((-.15, -.13, 1.03), None)),                           # the inner hand holds the other arm
     "crossed": (((-.10, -.20, 1.13), None), ((-.10, -.25, 1.09), None)),
     "open": (((.29, -.20, 1.13), None),) * 2, "chest": (((.075, -.235, 1.26), None),) * 2, "begging": (((-.004, -.25, 1.30), None),) * 2,
@@ -206,7 +206,9 @@ class Actor:
         self.blinks = list(itertools.accumulate(rng.uniform(1.7, 3.4) for _ in range(12)))
         ways = REST[rest] if side > 0 else REST[rest][::-1]               # the left hand's first
         self.rest = [self._rest(e, rest, way[0]) for e, way in zip((1, -1), ways)]
-        low = rest in LOW and self.pose in LAP or self.act == "hold"
+        if rest == "clasped":                                             # the fingers to each other, not down
+            self.curl = .12
+        low = self._low(rest) or self.act == "hold"
         self.elbows = [elbow and not low and V((e * elbow[0], *elbow[1:])) for e, (_, elbow) in zip((1, -1), ways)]
         self.eyes = V((self.x, self.y - .06, self.z + who.rest["J_Bip_C_Head"].translation.z + .06))
         self.focus = []                                                   # [(second, where to: a function of t)]
@@ -218,8 +220,11 @@ class Actor:
             p.z = max(p.z, self.rim - self.z)
         return p
 
+    def _low(self, name):
+        return name in LOW and self.pose in LAP and (name, self.pose) != ("clasped", "counter")
+
     def _rest(self, e, name, usual):
-        if name in LOW and self.pose in LAP:                              # on the blanket, the edge of the box, the table
+        if self._low(name):                                               # on the blanket, the edge of the box, the table
             x, y = LAP[self.pose]
             return self.hand(e, (x + LOW[name], y, 0))
         return self.hand(e, usual)
@@ -403,7 +408,8 @@ def _places(story, poses, room, things):
     gap = max((.20 + it.wide / 2 for it in things if it.at == "between" and (beds or low or it.high > .9) or it.at == "table" and it.high > .22), default=0)
     if "behind" in at or story["event"] in DOOR_EVENTS | {"grow"} or list(poses.values()).count("in_box") == 2:
         gap = max(gap, .46 if story["event"] == "grow" else .42)
-    apart = min(.46, max(gap, .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
+    cuddle = len(poses) == 2 and not low and all(story[p]["mood"] == "cuddly" for p in poses)             # shoulder to shoulder
+    apart = min(.46, max(gap, .21 if cuddle else .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
     places = {p: (SIDE[p] * apart, .15 if set(poses.values()) == {"stand", "sit"} else 0) for p in poses}
     table = "counter" in poses.values() or "table" in at and not low and not beds
     room.table(table)
