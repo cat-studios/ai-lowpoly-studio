@@ -1434,7 +1434,7 @@ def _merge_more():
     import importlib
     for mod in ("stock_home", "stock_town", "stock_nature", "stock_fantasy", "stock_more",
                 "stock_food", "stock_house", "stock_work", "stock_street", "stock_wild", "stock_play", "stock_myth", "stock_dream",
-                "stock_act"):
+                "stock_act", "stock_story"):
         try:
             more = getattr(importlib.import_module(mod), "MORE", None)
         except ModuleNotFoundError as exc:

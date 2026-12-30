@@ -616,6 +616,16 @@ def p_model(r, p, d):
     return holder
 
 
+def _taper(o, part):
+    """A stock part's `top` = how wide its far end (+z) is, [x, y] as a share of its foot: a cup, a hat, a gable roof ([0, 1])."""
+    tx, ty = part["top"]
+    for v in o.data.vertices:                    # (each part has a mesh of its own: blender_build.prim)
+        if v.co.z > 0:
+            v.co.x *= tx
+            v.co.y *= ty
+    o.data.update()
+
+
 def p_custom(r, p, d):
     """An AI-designed prop (propgen): its drawn sprite if it has one, else a list of primitive parts.
     Each copy of a shape prop gets a slight colour/size wobble. Real imported models come first."""
@@ -648,6 +658,8 @@ def p_custom(r, p, d):
         col = part.get("color", "#9a9180")
         o = P(kind, f"{p['kind']}_{i}", tuple(part.get("pos", (0, 0, sz))), (sx, sy, sz), col if glow else shade(col, f),
               r, unlit=glow, rot=(rx, ry, rz), **kw)
+        if part.get("top"):
+            _taper(o, part)
         if part.get("mat") and not glow and o is not None:     # a stock prop's soft part: woven fabric (blender_detail)
             import blender_detail
             blender_detail.apply(o, part["mat"], H.add_fog)
@@ -807,6 +819,8 @@ def p_explainer(r, p, d):
             loc = tuple(a - b for a, b in zip(part.get("pos", (0, 0, sz)), piv))
             o = P(kind, f"{p['kind']}__{name}_{i}", loc, (sx, sy, sz), part.get("color", "#9a9180"), e,
                   unlit=bool(part.get("glow")), rot=(rx, ry, rz), **kw)
+            if part.get("top"):
+                _taper(o, part)
             if part.get("half") in ("back", "front"):
                 _half(o, part["half"], shade(part.get("color", "#9a9180"), 0.62))
             if part.get("text"):
