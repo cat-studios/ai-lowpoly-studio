@@ -298,7 +298,7 @@ A skit is a short joke story told in pictures: two characters, many quick scenes
 python pipeline/skit.py make --key skit_cake_heist_1 --shape cake_heist --with puppygirl
 ```
 
-- `--with` is the second character's id (its folder name in `assets/characters`). Both need their `.vrm` beside the model.
+- `--with` is the second character's id (the name of its `.json` in `assets/characters`). Both need their `.vrm` beside the model.
 - The same command again goes on where it was stopped. `--stills` makes only a sheet of pictures, no video.
 - The video lands on the Videos page. Instagram gets no extra song on top of its own music.
 
