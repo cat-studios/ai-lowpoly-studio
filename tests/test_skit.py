@@ -140,6 +140,18 @@ out["smile"] = p.face({"Fcl_MTH_Fun": 1})["Fcl_MTH_Fun"]
 p.show(False); out["hidden"] = all(o.hide_render for o in p.objects)
 p.show(True); out["shown"] = not any(o.hide_render for o in p.objects)
 ''',
+    "glass": '''
+person()
+bpy.ops.wm.open_mainfile(filepath=str(next(WORK.glob("person*.blend"))))
+bpy.data.materials["HAIR"].vrm_addon_extension.mtoon1.enabled = True
+bpy.data.materials["HAIR"].vrm_addon_extension.mtoon1.alpha_mode = "BLEND"
+blend = WORK / "glass.blend"
+bpy.ops.wm.save_as_mainfile(filepath=str(blend), copy=True)
+K.setup()
+two = [P.Person(blend), P.Person(blend)]
+hair = [next(o for o in p.objects if o.name.startswith("Hair")).data.materials[0] for p in two]
+out = [m.surface_render_method for m in hair]
+''',
     "gags": '''
 from skit_gags import GAGS
 out = list(GAGS)
@@ -229,6 +241,9 @@ class People(unittest.TestCase):
         self.assertEqual(r["skin"], ["Body_00_SKIN leg", "Shoes_01"])     # the foot in the shoe is gone
         self.assertEqual(r["barefoot"], [None, 2])                        # without shoes she keeps her feet
         self.assertEqual(r["given"], .4)
+
+    def test_the_second_character_stays_see_through_too(self):
+        self.assertEqual(blender("glass"), ["BLENDED", "BLENDED"])
 
     def test_face_and_things_on_it(self):
         r = blender("face")

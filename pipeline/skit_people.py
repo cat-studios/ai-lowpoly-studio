@@ -75,6 +75,8 @@ class Person:
     """One character on the stage, hidden until `show`. `loud` (0 to 1) = how loud their voice is in this picture."""
 
     def __init__(self, blend, body=None):
+        for g in bpy.data.node_groups:                                    # the VRM add-on finds its groups by name: without the plain names
+            g.name = "used " + g.name[:40]                                # the next character's glasses and lashes would not be see-through
         with bpy.data.libraries.load(str(Path(blend).resolve())) as (there, here):
             here.objects = [n for n in there.objects if n in ("Armature", "Body", "Face", "Hair")]
         self.objects = list(here.objects)

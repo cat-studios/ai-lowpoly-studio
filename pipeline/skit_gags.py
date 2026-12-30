@@ -161,7 +161,7 @@ def clock(stage):
     rays = [box(.05, .02, 3.4, (0, 1.8, 1.25), mat("#4a3f86", emit=.35), show) for _ in range(9)]
 
     def step(t, dur, v):
-        target = v[0][0] + stage.at[0][1] - B.TARGET_EARLY
+        target = v[0][0] + stage.at[0][-1] - B.TARGET_EARLY
         second_hand.rotation_euler.y = TURN * (.9 + int(t / B.TICK) / 60)
         if t < target:
             stage.mood(.12)
@@ -218,7 +218,7 @@ def me(stage):
 
     def step(t, dur, v):
         stage.mood(0)
-        up = v[0][0] + stage.at[0][1] - B.HAND_EARLY
+        up = v[0][0] + stage.at[0][-1] - B.HAND_EARLY
         a = S(t, up, up + .2)
         stage.a.rise(-.27, 0, 1, t, head=(.3, 0), gaze=(.3, 0), keys=stage.a.face(DEAD))
         stage.b.rise(.27, 0, 1 + .12 * a, t, R=V((-.12, -.25, .96)).lerp(V((-.27, -.14, 1.46)), a), head=(-.12, 0), tilt=.1 * a,
@@ -284,7 +284,7 @@ def laser(stage):
         stage.b.walk(.36, 1.05 - gone, steps + .5, t, A=stride, lift=.1, bob=.02, m=walks, up=up, L=(.21 + .18 * out, -.12, high),
                      R=(-.21 - .12 * out, -.12, high), keys=stage.b.face(JOY if walks < .5 else FUN))
 
-        if 1 <= t < 2.5:                                                  # all of them, only while a is down
+        if B.LASER_CUTS[0] <= t < B.LASER_CUTS[1]:                                                  # all of them, only while a is down
             back = -.36 * max(0, t - 2.2)
             cam((0, back - 3.0, 1.5), (0, back, 1.0))
         else:                                                             # waist up: a skirt opens on the way down and up

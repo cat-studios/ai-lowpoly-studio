@@ -33,6 +33,7 @@ def _line(say, *show, seed=1):
 SHAPES = {
     "cake_heist": {
         "name": "The 3 AM cake heist", "place": "kitchen", "roles": ("a", "b"),
+        "cover": ("peek", 2),                     # the gag and its second that become the cover
         "gags": [
             _gag("clock", ("a1", .5), tail=.6, least=3),
             _gag("peek", ("b1", .9), tail=.4, least=3),
@@ -76,6 +77,7 @@ HAND_EARLY = .12            # me: b's hand starts to go up this long before the 
 STEP = BEAT                 # laser: a foot lands (a whole walk cycle = 2 steps)
 HOP_AT = 1.875              # laser: b is at the top of the jump over the beam ...
 HOP_HALF = .34              # laser: ... and leaves / touches the floor this long before / after it
+LASER_CUTS = (1, 2.5)       # laser: the camera shows all of them from here to here, only while a is down
 DOT_AT = .10                # dot: the red dot flies in
 JUMPS = 6                   # pounce: so many jumps ...
 JUMP = BEAT                 # pounce: ... one each
@@ -188,8 +190,8 @@ def cues(shot, at):
     def put(sound, t, loud, side=0, **long):
         out.append({"sound": sound, "t": round(t, 3), "loud": loud, "side": side, **long})
 
-    def second():           # when the first line's second caption comes
-        return v[0][0] + at[shot["keys"][0]][1]
+    def second():           # when the first line's last caption comes
+        return v[0][0] + at[shot["keys"][0]][-1]
     if id == "clock":
         target = second() - TARGET_EARLY
         for k in range(math.ceil(target / TICK)):
