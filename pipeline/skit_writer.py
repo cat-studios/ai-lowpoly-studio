@@ -883,7 +883,7 @@ def _get(answer, key, kind):
 
 
 def _words(text):
-    return re.findall(r"[a-z0-9]+", str(text).lower())
+    return re.findall(r"[^\W_]+", str(text).lower())       # of any alphabet
 
 
 # ---- a sketch = rows: ("place", "kitchen", "night") | ("see", "shake"), ("see", "drop", "big piano"), "none" = they only look | ("a" or "b", line)
@@ -933,8 +933,8 @@ def _marks(text):
 
 
 def _names(idea, lines):
-    """Do the lines name what the idea is about?"""
-    return bool(_marks(idea) & _marks(" ".join(lines)))
+    """Do the lines name what the idea is about? (Yes when it has no words to look for.)"""
+    return not _marks(idea) or bool(_marks(idea) & _marks(" ".join(lines)))
 
 
 def problem(rows, old, idea):
@@ -1075,6 +1075,7 @@ def _retold(idea, people, find, log):
     it = S._thing({"name": r.get("it")})["name"]
     chosen = [int(n) for n in dict.fromkeys(map(str, _get(r, "choose", list))) if n.isdigit() and 0 < int(n) <= len(offer)][:ENGINES] or [1, 2, 3]
     rule = RETELL.format(who="\n".join(f"{k}: {p}" for k, p in zip("ab", people)), places=", ".join(p.replace("_", " ") for p in S.PLACES), lights=", ".join(S.LIGHTS))
+    words = f"{idea} {it}" if idea.isascii() else f"{idea} {it} {S.clean(r.get('about'))}"          # the lines are English, the idea may not be
     out = []
     for n in chosen:
         engine, who, what, old = offer[n - 1]
@@ -1084,11 +1085,11 @@ def _retold(idea, people, find, log):
         for _ in range(DRAFTS):
             new = _get(_ask(llm.chat_json, rule, question, .8, max_tokens=900), "rows", dict)
             rows = _aligned(old, new)
-            why = problem(rows, old, f"{idea} {it}")
+            why = problem(rows, old, words)
             log(f"  [skit] like '{who} {what}' " + (f"- out: {why}" if why else f"... {rows[-1][1]}"))
             if not why:
                 out.append((engine, it if it and find(it, "") else "", idea, rows))
-    clear = [x for x in out if _names(f"{idea} {it}", [r[1] for r in said(x[3])[:4]])]          # a viewer knows at once what it is about
+    clear = [x for x in out if _names(words, [r[1] for r in said(x[3])[:4]])]          # a viewer knows at once what it is about
     return clear or out, r.get("alive") is not False
 
 
@@ -1238,7 +1239,7 @@ def write(idea, people, avoid, find, log=print):
              .6, max_tokens=600)
     size = _known(r.get("size"), S.SIZES, "small")
     scenes = pictures(rows, thing, alive, size, _get(r, "faces", dict), _get(r, "props", dict), find)
-    story, notes = S.mend({"title": r.get("title") or premise, "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
+    story, notes = S.mend({"title": r.get("title") or ("" if idea else premise), "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
     for note in notes:
         log(f"  [skit] {note}")
     for key, p in zip("ab", people):

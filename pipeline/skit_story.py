@@ -448,8 +448,10 @@ def _views(scenes, typed, say):
                 other = [v for v in _allowed(s) if v != view]
             if not other and (len(scenes) < SCENES[1] and _length(scenes) + 2 <= SECONDS[1] or not typed):
                 first = s["lines"][0]["who"]
-                k = next(k for k, line in enumerate(s["lines"]) if line["who"] != first)
-                if len(scenes) < SCENES[1] and _length(scenes) + 2 <= SECONDS[1]:
+                k = next((k for k, line in enumerate(s["lines"]) if line["who"] != first), None)
+                if k is None:                       # only one speaks: it stays a third time
+                    pass
+                elif len(scenes) < SCENES[1] and _length(scenes) + 2 <= SECONDS[1]:
                     rest = _after(s)
                     s["lines"], rest["lines"] = s["lines"][:k], s["lines"][k:]
                     if {line["who"] for line in rest["lines"]} != {"a", "b"}:
@@ -580,7 +582,7 @@ def mend(story, characters, find):
         cover = next((s for s in scenes if s["event"] in THING_EVENTS and seen(s)), next((s for s in scenes if s["view"] == "both"), scenes[0]))
     idea, why, filled = story.get("idea"), story.get("why"), FILLED in notes
     idea = " ".join(idea.split()) if isinstance(idea, str) else ""
-    out = {"title": _label(story.get("title"), 60) or _label(idea, 60) or "A small problem", "idea": idea,
+    out = {"title": _label(story.get("title"), 60) or "A small problem", "idea": idea,
            "song": _pick(story.get("song"), SONGS, "silly"), "seed": story["seed"] if type(story.get("seed")) is int else 1,
            "characters": list(characters), "cover": _at(scenes, cover) + 1, "scenes": scenes,
            "weak": story.get("weak") is True or filled,

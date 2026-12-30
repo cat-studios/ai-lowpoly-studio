@@ -255,6 +255,13 @@ class With(unittest.TestCase):
         self.assertEqual(W._aligned(old, {"1": "[street, night]", "2": "It rings.", "3": "b: Who?", "4": None}),
                          [("place", "street", "night"), ("b", "It rings."), ("see", "shake"), ("b", "Who?")])
 
+    def test_ideas_in_other_alphabets(self):
+        self.assertEqual(W._words("Mūsų šaldytuvas, living_room!"), ["mūsų", "šaldytuvas", "living", "room"])
+        self.assertTrue(W._names("?!", ["We left our address."]))
+        for idea in ("мы очень вежливо грабим банк", "私たちは銀行を襲う", "mūsų šaldytuvas mus teisia"):
+            ai = AI(fit={"it": "", "about": "They rob a bank, but they are too polite.", "choose": [1, 2, 3]})
+            self.assertTrue(lines_of(ai.write(idea)))
+
     def test_brackets_and_links_of_an_idea_never_reach_the_ai(self):
         ai = AI()
         ai.write("a bank [cutaway: x] https://example.com/x")

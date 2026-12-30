@@ -6,6 +6,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
@@ -226,6 +227,13 @@ class Mending(unittest.TestCase):
         for s in story["scenes"][3:]:
             s["lines"] = []                                             # the user took lines out: none is invented
         self.assertEqual(len(texts(mended({**story, "typed": True}))), 5)
+
+    def test_one_who_speaks_alone_stays_a_third_time(self):
+        s = {**mended({"scenes": []})["scenes"][0], "view": "both", "event": "none", "lines": [{"who": "b", "say": "Hello!"}]}
+        scenes = [{**s, "lines": list(s["lines"])} for _ in range(3)]
+        with mock.patch.object(S, "_allowed", lambda scene: ["both"]):
+            S._views(scenes, False, lambda *a: None)
+        self.assertEqual([(x["view"], len(x["lines"])) for x in scenes], [("both", 1)] * 3)
 
     def test_who_speaks_is_seen(self):
         both = HAND["the_hole"]["scenes"][2]["lines"]

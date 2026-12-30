@@ -21,6 +21,7 @@ import skit as K  # noqa: E402
 import skit_beats as B  # noqa: E402
 
 KEY = "skit_test_1"
+VOICE = K.R.tts, K.R.prefetch_local          # the real ones: Job puts others in their place
 CAKE = B.SHAPES["cake_heist"]
 SMALL = {**CAKE, "gags": [g for g in CAKE["gags"] if g["id"] in ("clock", "peek", "lights")],
          "lines": {k: CAKE["lines"][k] for k in ("a1", "b1", "b7", "a7")}}
@@ -375,11 +376,30 @@ class Pieces(unittest.TestCase):
         moves[149] = moves[150] = 30                            # one wrong picture: there and back
         self.assertEqual(K.jumps(moves, shots, at), [46, 150])
 
+    def test_only_the_kind_of_a_failure_is_said(self):
+        self.assertEqual(K.kind("Zebra\nKeyError: 'zebra'\nTraceback (most recent call last):\nRuntimeError: the gag 's03' failed: KeyError('zebra')"), "KeyError in the scene s03")
+        self.assertEqual(K.kind("heard 'zebra'\ntorch.cuda.OutOfMemoryError: CUDA zebra\nzebra"), "OutOfMemoryError")
+        self.assertEqual(K.kind("zebra"), "it gave no reason")
+
+    def test_the_title_goes_where_no_head_is(self):
+        self.assertEqual(K.title_at(["a", "b"], 24, 98), [58, 86])
+        for head in (97, 0, None):
+            self.assertEqual(K.title_at(["a", "b"], 24, head), [290, 318])
+
+    def test_every_title_fits_in_three_rows(self):
+        for title in ("The hole", "W" * 60, "The very long story of the umbrella that wanted to be a boat", "Unbelievable", "猫" * 60, "Mum Mum " * 7):
+            rows, size = K.title_rows(title)
+            self.assertLessEqual(len(rows), 3)
+            self.assertTrue(all(K.wide(r) * size + len(r) <= K.TITLE_WIDE for r in rows))
+            self.assertEqual("".join(rows).replace(" ", ""), title.replace(" ", ""))
+            self.assertGreaterEqual(size, 9)
+        self.assertEqual(K.title_rows("The lamp has a lawyer"), (["The lamp has", "a lawyer"], 24))
+
     def test_long_titles_go_on_more_rows(self):
-        text = K.cover_text("The 3 AM cake heist", "@me")
+        text = K.cover_text("The 3 AM cake heist", "@me", 384)
         self.assertEqual(re.findall(r"\\pos\(108,(\d+)\)}(.*)", text), [("58", "The 3 AM"), ("86", "cake heist")])
         self.assertIn("Mark,,0,0,0,,@me", text)
-        self.assertNotIn("Mark,,", K.cover_text("x", ""))
+        self.assertNotIn("Mark,,", K.cover_text("x", "", 384))
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg isn't here")
@@ -398,7 +418,7 @@ class Encode(unittest.TestCase):
             self.assertAlmostEqual(lufs, -14, delta=.5)
             self.assertLessEqual(peak, -1)
             self.assertEqual(len(K.moves(work)), 104)
-            for picture in (K.cover(work, 60, "A title", "@me"), K.sheet(work, video, 3.5), K.stills_sheet(work, [{"start": 0, "dur": 3.5}])):
+            for picture in (K.cover(work, 60, "A title", "@me", None), K.sheet(work, video, 3.5), K.stills_sheet(work, [{"start": 0, "dur": 3.5}])):
                 self.assertGreater(picture.stat().st_size, 1000)
 
 
@@ -469,6 +489,65 @@ class Story(unittest.TestCase):
         self.told["title"] = "a secret"
         self.whole_way()
         self.assertNotIn("secret", self.story()["title"])
+
+    def test_an_idea_with_signs_is_no_title_either(self):
+        K.S.write_json(self.file, {**self.story(), "idea": "my “secret” lamp – it {hates} me"})
+        self.told["title"] = K.Y._label(self.story()["idea"], 60)
+        self.whole_way()
+        self.assertEqual(self.story()["title"], "A small problem")
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg isn't here")
+    def test_nothing_of_a_story_is_printed_or_traced(self):
+        """Every line, the idea, the title and the AI's reason have a word that may only be in the files; the voice maker prints like local_tts."""
+        import studiotrace
+        said, traced, fails = io.StringIO(), [], []
+
+        def engine(items):
+            for n, (text, raw, _) in enumerate(items, 1):
+                print(f"  [voice] {n}/{len(items)} match 90% after 1 take(s): {text!r} heard {text!r}")
+                if fails:
+                    print(f"RuntimeError: {text}")
+                    raise fails[0]
+                tone(raw, 6, .3)
+        self.told.update(title="Zebra", weak=True, why="zebra", scenes=[{**s, "lines": [{**x, "say": "Zebra " + x["say"]} for x in s["lines"]]} for s in self.told["scenes"]])
+        written = self.told["scenes"]
+
+        def main(**more):
+            K.S.write_json(self.file, {"title": "", "idea": "zebra", "characters": ["catgirl", "puppygirl"], "seed": 7, "read": False, **more})
+            shutil.rmtree(self.root / "build", ignore_errors=True)
+            with mock.patch.object(sys, "stdout", said), mock.patch.object(sys, "stderr", said):
+                try:
+                    K.main(["make", "--key", self.KEY])
+                except SystemExit as exc:
+                    print(exc.code)
+                    return exc.code
+        make, write_story, alone = K.make, K.write_story, K.alone
+        with mock.patch.object(K.R, "tts", VOICE[0]), mock.patch.object(K.R, "prefetch_local", VOICE[1]), \
+                mock.patch.object(K.R, "BATCHED", {"local": (lambda: self.voice_py, engine, "the local voice model")}), \
+                mock.patch.object(studiotrace, "event", lambda *a, **k: traced.append(repr((a, k)))), \
+                mock.patch.object(K, "make", lambda *a, **k: make(*a, **k, root=self.root)), \
+                mock.patch.object(K, "write_story", lambda key: write_story(key, self.root)), mock.patch.object(K, "alone", lambda key: alone(key, self.root)):
+            self.whole = False
+            self.assertIsNone(main())                                               # slow voices: lines go; a line isn't whole; the story is weak
+            self.assertIsNone(main(idea="", title="Zebra", scenes=written, typed=True))
+            self.assertIn("weak", json.dumps(self.story()))
+            for error, says in ((SystemExit("Local voice generation failed."), "Local voice generation failed. (RuntimeError)"), (KeyError("zebra"), "KeyError")):
+                fails[:] = [error]
+                self.assertIn(says, main())
+            fails.clear()
+            with mock.patch.object(K, "sheet", mock.Mock(side_effect=KeyError("zebra"))):
+                self.assertIn("KeyError in ", main())
+        heard = [x for x in said.getvalue().splitlines() if not x.startswith("TITLE ")]
+        self.assertTrue([x for x in heard if "lines are out" in x] and [x for x in heard if "voice (see" in x])
+        self.assertEqual([x for x in [*heard, *traced] if "zebra" in x.lower()], [])
+
+    def test_the_cover_knows_where_the_heads_are(self):
+        def head(*_):
+            film = json.loads((self.work / "film.json").read_text(encoding="utf-8"))
+            K.S.write_json(self.work / "cover.json", {"head": film["cover"] and 77})
+        with mock.patch.object(K, "render", head):
+            self.whole_way()
+        self.assertEqual(self.drawn["c.jpg"][-1], 77)
 
     def test_without_an_ai_nothing_is_written(self):
         self.up = False

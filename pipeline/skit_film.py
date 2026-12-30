@@ -9,6 +9,8 @@ Reads work/film.json, writes work/frames/<number>.png (the number in the whole v
 A story (skit_story.shape_of) has a "scene" in every shot, and also "things": {name: definition of skit_things.find} and "seed".
 Its shots are played by skit_scene, each in its own place ("place" is not read); the others by their gag in skit_gags.
 A picture has the name <number>.png.part until it's whole. Pictures that exist stay, so a stopped run goes on.
+A film with "cover" (the number of a picture) also gives work/cover.json: {"head": the row in that picture where the highest head begins,
+ears and hair included; 384 = nobody is in it}.
 Part 0, 1 and 2 of 3 can run side by side: each takes every third picture of every shot.
 --stills: only the pictures at these places of each shot, 0 = its first, 1 = its last.
 """
@@ -19,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 
 import skit_kit as K
 import skit_rooms
@@ -36,6 +39,20 @@ def loud(film, shot, role, t):
         if key[0] == role and 0 <= i < len(film["loud"][key]):
             return film["loud"][key][i]
     return 0
+
+
+def head_row():
+    """The picture's row where the highest head on it begins."""
+    scene, rows = K.stage.scene, [384]
+    bpy.context.view_layer.update()
+    for person in (K.stage.a, K.stage.b):
+        bone = person.arm.pose.bones["J_Bip_C_Head"]
+        there = person.arm.matrix_world @ bone.matrix @ person.rest[bone.name].inverted()
+        for o in person.objects:
+            if o.type == "MESH" and not o.hide_render:
+                seen = (world_to_camera_view(scene, K.stage.camera, there @ v.co) for v in o.data.vertices if v.co.z > person.rest[bone.name].translation.z)
+                rows += [384 * (1 - p.y) for p in seen if p.z > 0 and 0 < p.x < 1]
+    return max(0, round(min(rows)))
 
 
 def picture(path):
@@ -57,6 +74,8 @@ def play(film, shot, frames):
     for path, t in frames.items():
         stage.a.loud, stage.b.loud = loud(film, shot, "a", t), loud(film, shot, "b", t)
         step(t, shot["dur"], shot["v"])
+        if int(path.stem) == film.get("cover"):
+            (Path(path).parents[1] / "cover.json").write_text(json.dumps({"head": head_row()}), encoding="utf-8")
         picture(path)
         print("FRAME", int(path.stem), flush=True)
     for o in list(things.objects):

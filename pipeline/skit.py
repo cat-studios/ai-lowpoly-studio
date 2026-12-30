@@ -13,6 +13,9 @@ The steps: characters -> their voices -> the clock (skit_beats) -> three Blender
 the video. The main character is the active one, --with is the other. The same --key again goes on where it was stopped; pictures of
 other lines, characters or picture code are thrown away first. --stills: only three pictures of every gag, on one sheet, no video.
 
+The idea and the lines are personal: they stay in the files. What is printed, traced or said when something fails has only numbers and
+kinds of them (the title may be seen); the page shows more, from the check file.
+
 Needs tools/voice-venv, Blender and ffmpeg. Whatever is missing is said in a plain message before anything slow starts.
 It writes build/<key>/ (all the work), build/skit_people/ (the characters for Blender), skits/<key>.json (the story, title and lines)
 and, only when everything is finished, output/<key>.mp4 with its _cover.jpg, _shots.png, _check.json and name in labels.json.
@@ -21,6 +24,7 @@ import argparse
 import array
 import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -30,6 +34,8 @@ import subprocess
 import sys
 import textwrap
 import time
+import traceback
+import unicodedata
 import wave
 from pathlib import Path
 
@@ -57,6 +63,7 @@ PATIENCE = 5                # seconds to wait for a video that is open somewhere
 STUCK = 600                 # so many seconds without a new picture = Blender hangs
 STILLS = ".1,.5,.9"         # where in a gag its three pictures are
 CLEAR = 9                   # dB a voice must stand above the rest
+TITLE_WIDE = 204            # of the picture's 216 pixels may the cover's title take
 LIMITER = "alimiter=limit=.84:attack=4:release=250:level=0:asc=1"      # slow: it doesn't pump
 SPARE = 5                   # seconds: so much longer than planned may the voices make a story before a line goes
 REMEMBERED = 30             # so many of the newest skits aren't told again
@@ -135,6 +142,14 @@ def last(text):
     return "\n".join(lines[-3:]) or "(it stopped without a message)"
 
 
+def kind(text):
+    """What failed in a program's output, by name: the rest of it may repeat the story."""
+    if gag := re.search(r"the gag '(\w+)' failed: (\w+)", text):
+        return f"{gag[2]} in the scene {gag[1]}"
+    found = re.findall(r"^\s*(?:[\w.]+\.)?(\w+(?:Error|Exception|Exit)|EXCEPTION_\w+)\b", text, re.M)
+    return found[-1] if found else "it gave no reason"
+
+
 # ---- the story
 def finder():
     """(find for `mend`, {name: definition} of everything it found)"""
@@ -150,8 +165,8 @@ def finder():
 def mended(story, find):
     """The story as it can be filmed; what isn't the story's (who asked for it, its lines for posting) stays beside it."""
     good, notes = Y.mend(story, story["characters"], find)
-    for note in notes:
-        print(f"  (story: {note})")
+    if notes:
+        print(f"  (story: {len(notes)} things were mended)")
     return {**story, **good, "seed": abs(good["seed"])}         # (the sound takes no negative one)
 
 
@@ -162,7 +177,7 @@ def told(root, key):
 
 
 def write_story(key, root=ROOT):
-    """The story in skits/<key>.json, written by the AI when it isn't there yet. The idea is only in that file: not printed, not in the trace."""
+    """The story in skits/<key>.json, written by the AI when it isn't there yet. The idea and the lines are only in that file."""
     import llm
     import skit_writer
     root = Path(root).resolve()
@@ -178,11 +193,10 @@ def write_story(key, root=ROOT):
         sys.exit(NO_AI)
     report(.01, "Writing the story")
     find, _ = finder()
-    with llm.unkept():
-        written = skit_writer.write(story["idea"], [{"name": p["name"], "about": p.get("about") or ""} for p in people], told(root, key), find,
-                                    (lambda *_: None) if story["idea"] else print)       # (its notes repeat the idea)
-    # (a story without a title gets the idea as one, and titles are in the logs)
-    title = "" if story["idea"].startswith(written["title"]) else written["title"]
+    with llm.unkept(), contextlib.redirect_stdout(io.StringIO()):               # (what is said about an answer may repeat it)
+        written = skit_writer.write(story["idea"], [{"name": p["name"], "about": p.get("about") or ""} for p in people], told(root, key), find, lambda *_: None)
+    # (titles are in the logs: the idea never becomes one, as it was typed or cleaned)
+    title = "" if Y._label(story["idea"], 300).casefold().startswith(written["title"].casefold()) else written["title"]
     story = {**mended({**written, "title": title, "idea": "", "seed": story["seed"], "characters": story["characters"]}, find),
              "idea": story["idea"], "read": bool(story.get("read"))}
     S.write_json(file, story)
@@ -210,6 +224,10 @@ def shorter(story, long):
 
 
 # ---- what they say
+class Silent(RuntimeError):
+    """A recording without a voice. Its text is for the user."""
+
+
 def trimmed(wav):
     """Cuts the silence after a line, all but TAIL seconds. The seconds that are left."""
     with wave.open(str(wav), "rb") as f:
@@ -217,7 +235,7 @@ def trimmed(wav):
     step = how.framerate // 50                      # a mono file, 16 bit: what R.tts makes
     loud = [sum(x * x for x in a[i:i + step]) for i in range(0, len(a), step)]
     if not any(loud):
-        raise RuntimeError("there is no sound in this recording, and every new try would use it again. Give this line another seed in "
+        raise Silent("there is no sound in this recording, and every new try would use it again. Give this line another seed in "
                            "pipeline/skit_beats.py, or other words when the story is your own")
     heard = max(i for i, x in enumerate(loud) if x > max(loud) * .012 ** 2)
     end = (heard + 1) * step + round(TAIL * how.framerate)
@@ -255,17 +273,20 @@ def speak(shape, people, cfg, work, root):
     folder.mkdir(parents=True, exist_ok=True)
     voices = dict(zip(shape["roles"], (voice_of(p, cfg) for p in people)))
     lines = {k: (x["say"], {**voices[k[0]], "seed": x["seed"]}) for k, x in shape["lines"].items()}
-    seconds, at, loud, said = {}, {}, {}, ""
+    seconds, at, loud, which, heard = {}, {}, {}, "the lines", io.StringIO()
     try:
-        R.prefetch_local(list(lines.values()), cache)
-        for key, (said, voice) in lines.items():
-            wav = folder / f"{key}.wav"
-            R.tts(said, wav, voice, "ffmpeg", cache)
+        with contextlib.redirect_stdout(heard):                         # the engines print the lines: not into the job's log
+            R.prefetch_local(list(lines.values()), cache)
+        for n, (key, (said, voice)) in enumerate(lines.items(), 1):
+            wav, which = folder / f"{key}.wav", f"line {n} of {len(lines)}"
+            with contextlib.redirect_stdout(heard):
+                R.tts(said, wav, voice, "ffmpeg", cache, trace=False)
             seconds[key] = trimmed(wav)
             at[key] = B.pieces_at(shape["lines"][key]["show"], R.word_starts(said, wav, seconds[key]), seconds[key], sounds(wav))
             loud[key] = [x / 100 for x in R.mouth_track(wav)]
-    except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
-        sys.exit(f"The voice couldn't say {f'“{said}”' if said else 'the lines'}: {exc}")
+    except (SystemExit, Exception) as exc:                              # (the voice code leaves with SystemExit, in the studio's own words)
+        why = f"{exc} ({kind(heard.getvalue())})" if isinstance(exc, SystemExit) else f"{exc} ({type(exc).__name__})" if isinstance(exc, Silent) else type(exc).__name__
+        sys.exit(f"The voice couldn't say {which}: {why}")
     return seconds, at, loud
 
 
@@ -287,8 +308,8 @@ def fresh(work, film):
     mark.write_text(key)
 
 
-def render(work, count, stills=""):
-    """Three Blenders make the pictures that aren't there yet. One fails or hangs, or the job is stopped: all stop."""
+def render(work, count, stills="", kept=last):
+    """kept: what may be said of a Blender's output when it fails. Three Blenders make the pictures that aren't there yet. One fails or hangs, or the job is stopped: all stop."""
     frames = work / "frames"
 
     def there():
@@ -306,7 +327,7 @@ def render(work, count, stills=""):
             codes, done = [p.poll() for p in running], there()
             for log, code in zip(logs, codes):
                 if code:
-                    sys.exit(f"Blender stopped while it made the pictures:\n{last(log.read_text(encoding='utf-8', errors='replace'))}\n"
+                    sys.exit(f"Blender stopped while it made the pictures:\n{kept(log.read_text(encoding='utf-8', errors='replace'))}\n"
                              f"The whole log: {log}")
             if done != seen:
                 seen, since = done, awake.clock()
@@ -341,7 +362,7 @@ def ffmpeg(work, *args, timeout=600):
     """Runs in the work folder: ffmpeg's subtitle filter can't read every Windows path. Everything it said."""
     r = awake.run(["ffmpeg", "-y", "-nostdin", "-hide_banner", *map(str, args)], timeout=timeout, cwd=work, **TEXT, **QUIET)
     if r.returncode:
-        raise RuntimeError(f"ffmpeg: {_why(r.stderr)}")
+        raise RuntimeError(f"ffmpeg: {_why(re.sub(r'(?m)^.*Parsed_ass.*$', '', r.stderr))}")       # (the subtitle filter may repeat a line)
     return r.stdout + r.stderr
 
 
@@ -365,15 +386,41 @@ def encode(work, count):
     return work / "video.mp4"
 
 
-def cover_text(title, watermark):
+def wide(row):
+    """How wide a row of Arial Black is, in times its size, about."""
+    return .7 * sum(.38 if c in " .,:;!'|()-ijlIftr" else 1 if c in "mwMW@%&" or unicodedata.east_asian_width(c) in "WF" else .82 if not c.islower() else .69 for c in row)
+
+
+def title_rows(title):
+    """(the title in at most three rows, the size of its letters): as large as it fits between the sides. A short one has rows of 12 letters."""
+    def size(rows):
+        return min([24, *(int((TITLE_WIDE - len(row)) / wide(row)) for row in rows)])        # (a pixel between the letters)
+    title = B._plain(title)
+    cut = any(len(w) > 20 for w in title.split())
+    ways = [textwrap.wrap(title, n, break_long_words=cut) for n in range(12, max(len(title), 12) + 1)]
+    rows = max((rows for rows in ways if len(rows) <= 3), key=size)
+    return rows, size(rows)
+
+
+def title_at(rows, size, head):
+    """The middle of each row: at the top when they end above the highest head (its row in the picture; None = not known), else low. Instagram's
+    grid shows the rows 48 to 336."""
+    step = round(size * 28 / 24)
+    if head is None or 58 + step * (len(rows) - 1) + size / 2 > head:
+        return [round(330 - size / 2) - step * i for i in reversed(range(len(rows)))]
+    return [58 + step * i for i in range(len(rows))]
+
+
+def cover_text(title, watermark, head):
     """The subtitle file with the title over the cover."""
-    rows = [f"Dialogue: 0,0:00:00.00,0:00:09.00,C,,0,0,0,,{{\\an5\\pos(108,{58 + 28 * i})}}{B._plain(row)}\n" for i, row in enumerate(textwrap.wrap(title, 12))]
+    lines, size = title_rows(title)
+    rows = [f"Dialogue: 0,0:00:00.00,0:00:09.00,C,,0,0,0,,{{\\an5\\pos(108,{y})}}{row}\n" for y, row in zip(title_at(lines, size, head), lines)]
     mark = f"Dialogue: 2,0:00:00.00,0:00:09.00,Mark,,0,0,0,,{B._plain(watermark)}\n" if watermark else ""
-    return B.HEAD.replace("Style: C,Arial Black,19", "Style: C,Arial Black,24") + "".join(rows) + mark
+    return B.HEAD.replace("Style: C,Arial Black,19", f"Style: C,Arial Black,{size}") + "".join(rows) + mark
 
 
-def cover(work, frame, title, watermark):
-    (work / "cover.ass").write_text(cover_text(title, watermark), encoding="utf-8")
+def cover(work, frame, title, watermark, head):
+    (work / "cover.ass").write_text(cover_text(title, watermark, head), encoding="utf-8")
     ffmpeg(work, "-i", f"frames/{frame:04d}.png", "-vf", "eq=gamma=1.25:saturation=1.15,format=rgb24,ass=cover.ass,scale=1080:1920:flags=neighbor",
            "-frames:v", 1, "-q:v", 2, "cover.jpg")
     return work / "cover.jpg"
@@ -545,16 +592,18 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     report(.03, "Recording the voices")
     seconds, at, loud = speak(play, people, cfg, work, root)
     if story and (gone := shorter(story, {line["say"]: seconds[k] for g in play["gags"] for (k, _), line in zip(g["lines"], g["scene"]["lines"])})):
-        print(f"  (the voices made it too long, so these lines are out: {' / '.join(gone)})")
+        print(f"  (the voices made it too long: {len(gone)} lines are out)")
         story = mended(story, find)
         play = filled()
         seconds, at, loud = speak(play, people, cfg, work, root)            # the same takes under their new numbers
     shots = B.clock(play, seconds)
+    gag, second = play["cover"]
+    frame = next(round((s["start"] + second) * B.FPS) for s in shots if s["id"] == gag)
     film, music = {}, {"turn": None, "song": "sneak"}
     if story:
         for shot, gag in zip(shots, play["gags"]):
             shot["scene"] = gag["scene"]
-        film = {"things": {t["name"]: found[t["name"]] for s in story["scenes"] for t in s["things"]}, "seed": story["seed"]}
+        film = {"things": {t["name"]: found[t["name"]] for s in story["scenes"] for t in s["things"]}, "seed": story["seed"], "cover": frame}
         music = {"turn": Y.turn_of(shots), "song": story["song"], "seed": story["seed"]}
     else:
         music["turn"] = B.turn(shots)
@@ -562,7 +611,7 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     count, watermark = round(total * B.FPS), cfg["branding"]["watermark"]
     fresh(work, {"shots": shots, "at": at, "people": blends, "place": play["place"], "loud": loud, **film})
     (work / "captions.ass").write_text(B.ass(shots, play, at, seconds, watermark, COLOURS), encoding="utf-8")
-    render(work, count, STILLS if stills else "")
+    render(work, count, STILLS if stills else "", kind if story else last)
     if stills:
         return stills_sheet(work, shots)
 
@@ -581,13 +630,12 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
         issues.append({"level": "info", "kind": "length", "what": f"This skit is long: {total:.0f} seconds. Shorter lines make it quicker.", "shots": []})
     if story and story["weak"]:
         issues.append({"level": "warn", "kind": "story", "what": f"The AI wasn't happy with this story: {story['why'] or 'no reason given'}", "shots": []})
-    gag, second = play["cover"]
-    frame = next(round((s["start"] + second) * B.FPS) for s in shots if s["id"] == gag)
-    pictures = {"_cover.jpg": cover(work, frame, play["name"], watermark), "_shots.png": sheet(work, video, total)}
+    head = S.read_json(work / "cover.json", {}).get("head") if story else 384           # (a built-in one has its title at the top)
+    pictures = {"_cover.jpg": cover(work, frame, play["name"], watermark, head), "_shots.png": sheet(work, video, total)}
     about = story or {"title": play["name"], "shape": shape, "characters": [p["id"] for p in people]}
     final = finish(key, about, play, people, count, video, pictures, issues, root)
     for i in issues:
-        print(f"  ⚠ {i['what']}")
+        print(f"  ⚠ {i['kind'] + ' (see the check)' if i['kind'] in ('voice', 'story') else i['what']}")
     report(1, "Done")
     return final
 
@@ -631,8 +679,11 @@ def main(argv=None):
         sys.exit("Stopped. The same command goes on from here.")
     except SystemExit as exc:               # in one line: the page shows a job's last one
         sys.exit(" ".join(exc.code.split()) if isinstance(exc.code, str) else exc.code)
-    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+    except (OSError, RuntimeError, S.BrokenFile, subprocess.SubprocessError) as exc:
         sys.exit(f"The skit couldn't be made: {' '.join(str(exc).split())} (Start it again: what is done is kept.)")
+    except Exception as exc:                # a mistake in the code: Python would print it with the words it stopped at
+        at = traceback.extract_tb(exc.__traceback__)[-1]
+        sys.exit(f"The skit couldn't be made: {type(exc).__name__} in {Path(at.filename).name}, line {at.lineno}. (Start it again: what is done is kept.)")
     print(f"PICTURES={made}" if a.stills else f"VIDEO={a.key}")
 
 
