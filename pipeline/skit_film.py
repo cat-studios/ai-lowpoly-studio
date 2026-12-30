@@ -6,6 +6,8 @@ Reads work/film.json, writes work/frames/<number>.png (the number in the whole v
     {"shots": skit_beats.clock's, "at": {line's key: when each caption piece begins, in the line}, "people": [blend of a, blend of b],
      "place": a name in PLACES, "loud": {line's key: [0 to 1 for each picture of the line]}, "bodies": "fixed" only to compare
      with the video made by hand}
+A story (skit_story.shape_of) has a "scene" in every shot, and also "things": {name: definition of skit_things.find} and "seed".
+Its shots are played by skit_scene, each in its own place ("place" is not read); the others by their gag in skit_gags.
 A picture has the name <number>.png.part until it's whole. Pictures that exist stay, so a stopped run goes on.
 Part 0, 1 and 2 of 3 can run side by side: each takes every third picture of every shot.
 --stills: only the pictures at these places of each shot, 0 = its first, 1 = its last.
@@ -19,6 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 
 import skit_kit as K
+import skit_rooms
+import skit_scene
 from skit_beats import FPS
 from skit_gags import GAGS
 from skit_people import FIXED, Person
@@ -43,13 +47,13 @@ def picture(path):
 
 
 def play(film, shot, frames):
-    """Builds one gag, renders {number: seconds in the shot}, and clears its things away."""
+    """Builds one gag or scene, renders {number: seconds in the shot}, and clears its things away."""
     stage = K.stage
     things = bpy.data.collections.new(shot["id"])
     stage.scene.collection.children.link(things)
     K.into(things)
     stage.at = [film["at"][k] for k in shot["keys"]]
-    step = GAGS[shot["id"]](stage)
+    step = skit_scene.scene(stage, shot) if "scene" in shot else GAGS[shot["id"]](stage)
     for path, t in frames.items():
         stage.a.loud, stage.b.loud = loud(film, shot, "a", t), loud(film, shot, "b", t)
         step(t, shot["dur"], shot["v"])
@@ -68,7 +72,12 @@ def main(work, part, of, stills=()):
     K.stage.scene.render.use_file_extension = False                       # the name stays .png.part
     bodies = (FIXED, {**FIXED, "shoe_cut": None}) if film.get("bodies") == "fixed" else (None, None)
     K.stage.a, K.stage.b = (Person(blend, body) for blend, body in zip(film["people"], bodies))
-    K.stage.mood = PLACES[film["place"]](K.stage)
+    if "things" in film:
+        K.stage.light, K.stage.rooms = skit_rooms.lights(K.stage), {}
+        K.stage.things, K.stage.seed = film["things"], film["seed"]
+        skit_scene.doors(film["shots"])
+    else:
+        K.stage.mood = PLACES[film["place"]](K.stage)
     for shot in film["shots"]:
         first, count = round(shot["start"] * FPS), round(shot["dur"] * FPS)
         wanted = [int((count - 1) * x) for x in stills] or range(count)

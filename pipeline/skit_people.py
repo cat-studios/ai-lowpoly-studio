@@ -4,8 +4,10 @@ A pose is given as places in the world: hands, ankles, where she looks. The arms
 Whatever belongs to one body stands in one table, `body`: `measured` takes it from the character itself, so hands and
 feet reach their places whoever plays. `FIXED` is the table of the video made by hand: with it the poses are exactly its own.
 
-She faces -y, her left is +x. Moves (`stand`, `walk`, `loaf`, `rise`) take the spot she's at; hands given to them count
+She faces -y, her left is +x. Moves (`stand`, `walk`, `loaf`, `rise`, `put`) take the spot she's at; hands given to them count
 from that spot, hands left out hang or lie where they belong on her. Angles are radians, t is seconds.
+`put` is for stories: turned any way, walking, or sunk into a blanket (z = sunk(SEAT)), a bed or a box (sunk(IN_BED)). There
+hands count from the floor she stands on, which is under the real one when she sits.
 
 For the camera: going down on the knees and getting up again only from the waist up, kneeling jumps only from above.
 There is no crouched walk, on purpose.
@@ -22,6 +24,7 @@ from skit_kit import S, V, stage
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 WIRE, WIRE_LONG = .004, .1                                                # thinner and longer than this (metres) = a wire, as of glasses
+SEAT, IN_BED = .28, .40                                                   # how high the hips are: in a blanket on the floor, and in a bed or box
 GROWN = .01                                                               # the shape key "wires" makes them this much wider on each side
 
 # Lengths and heights in metres. `hand` = wrist to where the middle fingertip is meant to be. `loaf`, `rise` = how far the
@@ -146,6 +149,7 @@ class Person:
         self.body_mesh = next(o for o in self.objects if o.name.startswith("Body"))
         bpy.context.view_layer.update()
         self.body = body or measured(self.arm, self.body_mesh, self.face_mesh)
+        self.tall = max(v.co.z for o in self.objects if o.type == "MESH" for v in o.data.vertices)      # up to the tips of the ears
         self.loud = 0
         self._take_off_foot_skin()
         self.wires = _wires(self.body_mesh.data)
@@ -283,7 +287,7 @@ class Person:
 
     # ---- moves
 
-    def _hand(self, side, usual, kneel=0):
+    def hand(self, side, usual, kneel=0):
         """Where a hand belongs that nobody gave a place: `usual` is the left one's on the body of FIXED, moved to hers."""
         down = V((0, 0, kneel))
         shoulder, own = V(FIXED["shoulder"]) - down * FIXED["loaf"], V(self.body["shoulder"]) - down * self.body["loaf"]
@@ -293,33 +297,57 @@ class Person:
     def stand(self, x, y, t, z=0, L=None, R=None, bend=0, **more):
         """Stands there; z = off the floor (a hop), bend = into the knees."""
         spot, ankle = V((x, y, 0)), self.body["ankle"] + z * .9
-        hand = lambda given, side: spot + (V(given) if given is not None else self._hand(side, (.21, -.03, .83)) + V((0, 0, z)))
+        hand = lambda given, side: spot + (V(given) if given is not None else self.hand(side, (.21, -.03, .83)) + V((0, 0, z)))
         self.pose((x, y, z), L=hand(L, 1), R=hand(R, -1), hip=bend + .004,
                   feet=((x + .085, y + .03, ankle), (x - .085, y + .03, ankle)), t=t, **more)
+
+    @staticmethod
+    def _steps(ph, A, lift, m):
+        """Where each foot is in its step: (forward, up, toes) of the left and the right one."""
+        steps = []
+        for o in (0, .5):
+            p = (ph + o) % 1
+            air = math.sin(math.pi * (p - .5) * 2)
+            steps.append((-A + 4 * A * p, 0, 0) if p < .5 else (A - 4 * A * (p - .5), lift * air, .5 * m * air))
+        return steps
 
     def walk(self, x, y, ph, t, A=.16, lift=.09, bob=.02, m=1, up=0, L=None, R=None, **more):
         """Walks: ph = steps in pairs (0 to 1 = left and right), A = half a step's length, m = 0 stands to 1 walks, up = a jump.
 
         The feet stay on their place when the spot moves 4 * A for every 1 of ph."""
         A, lift, apart, spot = A * m, lift * m, .085 - .025 * m, V((x, y, 0))
-        steps = []                                                        # of each foot: forward, up, toes
-        for o in (0, .5):
-            p = (ph + o) % 1
-            air = math.sin(math.pi * (p - .5) * 2)
-            steps.append((-A + 4 * A * p, 0, 0) if p < .5 else (A - 4 * A * (p - .5), lift * air, .5 * m * air))
-        (l_y, l_z, l_toe), (r_y, r_z, r_toe) = steps
+        (l_y, l_z, l_toe), (r_y, r_z, r_toe) = self._steps(ph, A, lift, m)
         sink = .004 + (.031 + bob * math.cos(ph * 4 * math.pi)) * m
         swing = .13 * math.sin(ph * 2 * math.pi) * m
-        hand = lambda given, side: spot + (V(given) if given is not None else self._hand(side, (.2, -.05 + side * swing, .86)))
+        hand = lambda given, side: spot + (V(given) if given is not None else self.hand(side, (.2, -.05 + side * swing, .86)))
         floor = self.body["ankle"] + up
         self.pose((x, y, 0), hip=sink - up, feet=((x + apart, y + .03 + l_y, floor + l_z), (x - apart, y + .03 + r_y, floor + r_z)),
                   toes=(l_toe, r_toe), L=hand(L, 1), R=hand(R, -1), t=t, **more)
+
+    def put(self, x, y, t, yaw=0, ph=0, m=0, z=0, L=None, R=None, bend=0, up=0, A=.16, lift=.09, **more):
+        """Stands or walks, turned any way (yaw 0 = to the camera); ph, m, A as in `walk`.
+
+        z below 0 sinks her into a blanket, box or bed: her legs go through the floor, so nobody sees under a skirt.
+        bend = into the knees, up = a small hop with the toes pointing down. Hands count from her own floor and turn with her."""
+        turned = Matrix.Rotation(yaw, 3, "Z")
+        at = lambda p: turned @ V(p) + V((x, y, z))
+        apart, swing = .085 - .025 * m, .13 * math.sin(ph * 2 * math.pi) * m
+        (l_y, l_z, l_toe), (r_y, r_z, r_toe) = self._steps(ph, A * m, lift * m, m)
+        hand = lambda given, side: at(V(given) if given is not None else self.hand(side, (.21, -.03 + side * swing, .83)))
+        floor = self.body["ankle"] + up
+        self.pose((x, y, z), yaw=yaw, hip=.004 + (.031 + .02 * math.cos(ph * 4 * math.pi)) * m + bend - up,
+                  feet=(at((apart, .03 + l_y, floor + l_z)), at((-apart, .03 + r_y, floor + r_z))), toes=(l_toe + 6 * up, r_toe + 6 * up),
+                  L=hand(L, 1), R=hand(R, -1), t=t, **more)
+
+    def sunk(self, hips):
+        """The z of `put` that has her hips this high."""
+        return hips - self.body["ankle"] - self.body["shin"] - self.body["thigh"]
 
     def loaf(self, x, y, t, k=1, h=0, L=None, R=None, **more):
         """Sits on her heels like a cat, hands tucked in: k = 0 stands to 1 sits, h = off the floor (a hop)."""
         spot, legs = V((x, y, 0)), _legs(self.body)
         usual = V((.2, -.05, .86)).lerp(V((.075, -.24, .50)), S(k, 0, .7))
-        hand = lambda given, side: spot + (V(given) if given is not None else self._hand(side, usual, k))
+        hand = lambda given, side: spot + (V(given) if given is not None else self.hand(side, usual, k))
         ankle = self.body["ankle"] - .03 * k * legs + .10 * math.sin(math.pi * k) * legs + h
         back = y + .03 + .08 * k * legs
         self.pose((x, y, 0), hip=.004 + self.body["loaf"] * k - h, feet=((x + .085, back, ankle), (x - .085, back, ankle)),
