@@ -290,6 +290,18 @@ them there; empty the trash to really free the space. Finished videos and your m
 
 **Steam recordings not found?** Settings → 🎮 Gameplay → *Steam recordings folder*. Empty = Steam's own setting. It has to be a folder on this PC, not on the network.
 
+### Skits
+
+A skit is a short joke story told in pictures: two characters, many quick scenes, few lines, music on the beat. It has no page yet, a command makes it. Do it while no other video renders and no game runs, and don't use *Free up disk space* until it's done:
+
+```powershell
+python pipeline/skit.py make --key skit_cake_heist_1 --shape cake_heist --with puppygirl
+```
+
+- `--with` is the second character's id (its folder name in `assets/characters`). Both need their `.vrm` beside the model.
+- The same command again goes on where it was stopped. `--stills` makes only a sheet of pictures, no video.
+- The video lands on the Videos page. Instagram gets no extra song on top of its own music.
+
 ### Videos
 
 Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **More**:

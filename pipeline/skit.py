@@ -1,0 +1,474 @@
+"""
+Skits: a short joke story told in pictures by two characters becomes a finished video.
+
+    python pipeline/skit.py make --key skit_<name>_<stamp> --shape cake_heist [--with <character id>] [--stills]
+
+The steps: characters -> their voices -> the clock (skit_beats) -> three Blenders side by side (skit_film) -> the sound (skit_sound) ->
+the video. The main character is the active one, --with is the other. The same --key again goes on where it was stopped; pictures of
+other lines, characters or picture code are thrown away first. --stills: only three pictures of every gag, on one sheet, no video.
+
+Needs tools/voice-venv, Blender and ffmpeg. Whatever is missing is said in a plain message before anything slow starts.
+It writes build/<key>/ (all the work), build/skit_people/ (the characters for Blender), skits/<key>.json (title and lines, for posting)
+and, only when everything is finished, output/<key>.mp4 with its _cover.jpg, _shots.png, _check.json and name in labels.json.
+"""
+import argparse
+import array
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import textwrap
+import time
+import wave
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import awake  # noqa: E402
+import run_episode as R  # noqa: E402
+import settings as S  # noqa: E402
+import skit_beats as B  # noqa: E402
+from gameplay import QUIET, _put, _why  # noqa: E402
+from progress import report  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+PICTURE_FILES = ("skit_beats.py", "skit_kit.py", "skit_people.py", "skit_places.py", "skit_gags.py", "skit_film.py")
+COLOURS = {"a": "#d2a8ff", "b": "#ff8fd0"}
+TAIL = .14                  # seconds left after a line; the sound's check needs them
+BLENDERS = 3
+PATIENCE = 5                # seconds to wait for a video that is open somewhere
+STUCK = 600                 # so many seconds without a new picture = Blender hangs
+STILLS = ".1,.5,.9"         # where in a gag its three pictures are
+CLEAR = 9                   # dB a voice must stand above the rest
+LIMITER = "alimiter=limit=.84:attack=4:release=250:level=0:asc=1"      # slow: it doesn't pump
+JUMP, SMALL = 4, 1          # a jump: so many times the usual change between two pictures, and at least this much (of 255)
+TEXT = {"text": True, "encoding": "utf-8", "errors": "replace"}
+
+
+# ---- who plays
+def voice_of(profile, cfg):
+    """The character's voice over the global one: her pitch is only in the global one."""
+    return S.layered_voice(cfg["voice"], profile["voice"])
+
+
+def vrm_of(profile):
+    vrm = Path(profile["model"]).with_suffix(".vrm")
+    if not vrm.is_file():
+        sys.exit(f"{profile['name']} can't play in a skit: there is no VRM file beside the model ({vrm.name}). Import the character "
+                 "again from its .vrm on the Characters page.")
+    return vrm
+
+
+def players(other, cfg):
+    """The two profiles, after everything about them that would stop the job later was looked at."""
+    ids, people = [cfg["active_character"], other], []
+    if other == ids[0]:
+        sys.exit(f"'{other}' is the main character already: pick another character with --with.")
+    for id in ids:
+        if id not in S.character_ids():             # (resolve_character would give a stand-in)
+            sys.exit(f"There is no character called '{id}'. There are: {', '.join(S.character_ids()) or 'none'}.")
+        p = R.resolve_character({"character": id}, cfg)
+        if p["model"] == "placeholder":
+            sys.exit(f"{p['name']} can't play in a skit: this character has no model.")
+        vrm_of(p)
+        engine = voice_of(p, cfg).get("engine")
+        if engine in R.BATCHED and not R.BATCHED[engine][0]().exists():     # (tts would take the online Edge voice)
+            sys.exit(f"The voice of {p['name']} isn't installed on this PC ({R.BATCHED[engine][2]}). See README 'Voice'.")
+        people.append(p)
+    return people
+
+
+def fetch(profile, root=ROOT):
+    """The character as a .blend for skit_people, made from its .vrm once, and again when that file changes."""
+    vrm = vrm_of(profile)
+    st, folder = vrm.stat(), Path(root) / "build" / "skit_people"
+    blend = folder / f"{profile['id']}-{st.st_size}-{time.strftime('%Y%m%d%H%M%S', time.localtime(st.st_mtime))}.blend"
+    if blend.exists():
+        return blend
+    folder.mkdir(parents=True, exist_ok=True)
+    part = folder / f"{blend.stem}.{os.getpid()}.part.blend"
+    try:
+        r = awake.run([R.tool("blender", "BLENDER", R.BLENDER_DEFAULT), "-b", "--factory-startup", "--python-exit-code", "1", "-P",
+                       str(HERE / "skit_import.py"), "--", str(vrm), str(part)], timeout=600, **TEXT, **QUIET)
+        if r.returncode or not part.exists():
+            sys.exit(f"Blender couldn't open {profile['name']} ({vrm.name}):\n{last(r.stdout + r.stderr)}")
+        os.replace(part, blend)
+    finally:
+        part.unlink(missing_ok=True)
+    return blend
+
+
+def last(text):
+    """The last things a program said, without the code lines of an error and Blender's goodbyes."""
+    lines = [x.rstrip() for x in text.splitlines() if x.strip() and not re.search(r"^\s|^Blender|^Location:|Not freed|script failed", x)]
+    return "\n".join(lines[-3:]) or "(it stopped without a message)"
+
+
+# ---- what they say
+def trimmed(wav):
+    """Cuts the silence after a line, all but TAIL seconds. The seconds that are left."""
+    with wave.open(str(wav), "rb") as f:
+        how, a = f.getparams(), array.array("h", f.readframes(f.getnframes()))
+    step = how.framerate // 50                      # a mono file, 16 bit: what R.tts makes
+    loud = [sum(x * x for x in a[i:i + step]) for i in range(0, len(a), step)]
+    if not any(loud):
+        raise RuntimeError("there is no sound in this recording, and every new try would use it again. Give this line another seed in "
+                           "pipeline/skit_beats.py")
+    heard = max(i for i, x in enumerate(loud) if x > max(loud) * .012 ** 2)
+    end = (heard + 1) * step + round(TAIL * how.framerate)
+    a = a[:end]
+    a.extend([0] * (end - len(a)))
+    with wave.open(str(wav), "wb") as f:
+        f.setparams(how)
+        f.writeframes(a.tobytes())
+    return len(a) / how.framerate
+
+
+def speak(shape, people, cfg, work, root):
+    """Every line as work/voice/<key>.wav -> {key: seconds}, {key: when its caption pieces begin}, {key: loudness, a number a picture}."""
+    folder, cache = work / "voice", root / "build" / "tts_cache"
+    folder.mkdir(parents=True, exist_ok=True)
+    voices = dict(zip(shape["roles"], (voice_of(p, cfg) for p in people)))
+    lines = {k: (x["say"], {**voices[k[0]], "seed": x["seed"]}) for k, x in shape["lines"].items()}
+    seconds, at, loud, said = {}, {}, {}, ""
+    try:
+        R.prefetch_local(list(lines.values()), cache)
+        for key, (said, voice) in lines.items():
+            wav = folder / f"{key}.wav"
+            R.tts(said, wav, voice, "ffmpeg", cache)
+            seconds[key] = trimmed(wav)
+            at[key] = B.pieces_at(shape["lines"][key]["show"], R.word_starts(said, wav, seconds[key]), seconds[key])
+            loud[key] = [x / 100 for x in R.mouth_track(wav)]
+    except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+        sys.exit(f"The voice couldn't say {f'“{said}”' if said else 'the lines'}: {exc}")
+    return seconds, at, loud
+
+
+# ---- the pictures
+def film_command(blender, work, part, of, stills):
+    return [blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "skit_film.py"), "--", str(work), str(part), str(of),
+            *(["--stills", stills] if stills else [])]
+
+
+def fresh(work, film):
+    """Writes film.json. Pictures of another film, or made by other code, go: no old one stays in the new video."""
+    data = json.dumps(film, indent=1).encode()
+    key = hashlib.sha256(data + b"".join((HERE / f).read_bytes() for f in PICTURE_FILES)).hexdigest()
+    mark, frames = work / "film.key", work / "frames"
+    if frames.exists() and not (mark.exists() and mark.read_text() == key):
+        print("  (something changed: all pictures are made again)")
+        shutil.rmtree(frames)
+    (work / "film.json").write_bytes(data)
+    mark.write_text(key)
+
+
+def render(work, count, stills=""):
+    """Three Blenders make the pictures that aren't there yet. One fails or hangs, or the job is stopped: all stop."""
+    frames = work / "frames"
+
+    def there():
+        return sum(1 for _ in frames.glob("*.png"))
+    if there() == count and not stills:
+        return
+    blender = R.tool("blender", "BLENDER", R.BLENDER_DEFAULT)
+    logs, running, seen, since = [work / f"blender_{k}.log" for k in range(BLENDERS)], [], -1, awake.clock()
+    try:
+        for k, log in enumerate(logs):
+            with log.open("wb") as fh:              # no NO_WINDOW: in this job's console they stop with it when its window is closed
+                running.append(subprocess.Popen(film_command(blender, work, k, BLENDERS, stills), stdin=subprocess.DEVNULL, stdout=fh,
+                                                stderr=subprocess.STDOUT))
+        while True:
+            codes, done = [p.poll() for p in running], there()
+            for log, code in zip(logs, codes):
+                if code:
+                    sys.exit(f"Blender stopped while it made the pictures:\n{last(log.read_text(encoding='utf-8', errors='replace'))}\n"
+                             f"The whole log: {log}")
+            if done != seen:
+                seen, since = done, awake.clock()
+                report(.12 + .72 * done / count, f"Rendering frames ({done}/{count})")
+            if None not in codes:
+                break
+            if awake.clock() - since > STUCK:
+                sys.exit(f"Blender made no new picture for {STUCK // 60} minutes, so it was stopped. Start the same command again to go on.")
+            time.sleep(.3)
+    finally:
+        for p in running:
+            p.kill()
+            p.wait()
+    if there() < count and not stills:
+        sys.exit(f"Blender made only {there()} of {count} pictures. The logs: {work}")
+
+
+# ---- the sound
+def sound(work):
+    """work/sound.json -> work/mix.wav; what its check says about every line."""
+    check = work / "sound_check.json"
+    check.unlink(missing_ok=True)
+    r = awake.run([str(R.VOICE_PY), str(HERE / "skit_sound.py"), str(work)], timeout=900, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                  **TEXT, **QUIET)
+    if r.returncode or not check.exists():
+        sys.exit(f"The sound couldn't be made:\n{last(r.stdout + r.stderr)}")
+    return json.loads(check.read_text(encoding="utf-8"))["lines"]
+
+
+# ---- the video
+def ffmpeg(work, *args, timeout=600):
+    """Runs in the work folder: ffmpeg's subtitle filter can't read every Windows path. Everything it said."""
+    r = awake.run(["ffmpeg", "-y", "-nostdin", "-hide_banner", *map(str, args)], timeout=timeout, cwd=work, **TEXT, **QUIET)
+    if r.returncode:
+        raise RuntimeError(f"ffmpeg: {_why(r.stderr)}")
+    return r.stdout + r.stderr
+
+
+def encode(work, count):
+    """Pictures, captions and sound -> work/video.mp4, the sound at -14 LUFS by one fixed gain."""
+    gain = 0.0
+    for _ in range(4):                              # (the limiter takes some of it back)
+        lufs = R.measure_lufs(["ffmpeg", "-nostdin", "-i", "mix.wav"], [], f"[0:a]volume={gain:.2f}dB,{LIMITER}", "ffmpeg", work)
+        if lufs is None:
+            raise RuntimeError("the loudness of the sound can't be measured")
+        gain += -14 - lufs
+    command = [
+        "ffmpeg", "-y", "-nostdin", "-loglevel", "error", "-framerate", str(B.FPS), "-start_number", "0", "-i", "frames/%04d.png", "-i", "mix.wav",
+        "-map", "0:v", "-map", "1:a", "-vf", "format=rgb24,ass=captions.ass,scale=1080:1920:flags=neighbor,format=yuv420p",
+        "-frames:v", str(count), "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-af", f"volume={gain:.2f}dB,{LIMITER}",
+        "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "video.mp4"]
+    try:
+        R.encode_with_progress(command, work, count / B.FPS, .87, .96)
+    except subprocess.CalledProcessError:
+        raise RuntimeError(f"ffmpeg couldn't make the video file. The reason stands at the end of {work / 'encode.log'}") from None
+    return work / "video.mp4"
+
+
+def cover_text(title, watermark):
+    """The subtitle file with the title over the cover."""
+    rows = [f"Dialogue: 0,0:00:00.00,0:00:09.00,C,,0,0,0,,{{\\an5\\pos(108,{58 + 28 * i})}}{B._plain(row)}\n" for i, row in enumerate(textwrap.wrap(title, 12))]
+    mark = f"Dialogue: 2,0:00:00.00,0:00:09.00,Mark,,0,0,0,,{B._plain(watermark)}\n" if watermark else ""
+    return B.HEAD.replace("Style: C,Arial Black,19", "Style: C,Arial Black,24") + "".join(rows) + mark
+
+
+def cover(work, frame, title, watermark):
+    (work / "cover.ass").write_text(cover_text(title, watermark), encoding="utf-8")
+    ffmpeg(work, "-i", f"frames/{frame:04d}.png", "-vf", "eq=gamma=1.25:saturation=1.15,format=rgb24,ass=cover.ass,scale=1080:1920:flags=neighbor",
+           "-frames:v", 1, "-q:v", 2, "cover.jpg")
+    return work / "cover.jpg"
+
+
+def sheet(work, video, seconds):
+    """15 moments of the finished video."""
+    ffmpeg(work, "-i", video, "-vf", f"fps=15/{seconds},scale=216:384:flags=neighbor,tile=5x3:padding=6:color=white", "-frames:v", 1, "shots.png")
+    return work / "shots.png"
+
+
+def stills_sheet(work, shots):
+    """The pictures skit_film picks for --stills (a full run may have made all of them), with their captions, three gags a row -> work/stills.png."""
+    numbers = [round(s["start"] * B.FPS) + int((round(s["dur"] * B.FPS) - 1) * float(x)) for s in shots for x in STILLS.split(",")]
+    (work / "stills.txt").write_text("".join(f"file 'frames/{a:04d}.png'\nduration {(b - a) / B.FPS:.4f}\n"
+                                             for a, b in zip(numbers, [*numbers[1:], numbers[-1] + 1])), encoding="utf-8")
+    ffmpeg(work, "-f", "concat", "-i", "stills.txt", "-vf", f"setpts=PTS+{numbers[0] / B.FPS}/TB,format=rgb24,ass=captions.ass,"
+           f"tile=9x{-(-len(numbers) // 9)}:padding=6:color=white", "-fps_mode", "passthrough", "-frames:v", 1, "stills.png")
+    return work / "stills.png"
+
+
+# ---- the check
+def levels(video):
+    """Loudness (LUFS), true peak (dBFS), length of the picture and of the sound (seconds) of the finished file."""
+    said = ffmpeg(video.parent, "-i", video.name, "-map", "0:a", "-af", "ebur128=peak=true", "-f", "null", "-")
+    r = awake.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", str(video)], timeout=60, **TEXT, **QUIET)
+    long = {s["codec_type"]: float(s["duration"]) for s in json.loads(r.stdout)["streams"]}
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", said)[-1]), float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", said)[-1]), long["video"], long["audio"]
+
+
+def moves(work):
+    """How much changes from each picture to the next, 0 to 255."""
+    said = ffmpeg(work, "-v", "error", "-framerate", B.FPS, "-start_number", 0, "-i", "frames/%04d.png", "-vf",
+                  "format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-")
+    return [float(x) for x in re.findall(r"YAVG=([\d.]+)", said)]
+
+
+def cuts(shot, at):
+    """The seconds in a shot where its picture changes at once on purpose."""
+    if shot["id"] == "laser":
+        return list(B.LASER_CUTS)
+    return [c["t"] for c in B.cues(shot, at) if c["sound"] in ("target_1", "click_high")]
+
+
+def jumps(moves, shots, at):
+    """The pictures where something snaps: JUMP times more changes there than usual in its gag AND than just before and after it (a quick
+    move swells and fades). Also a single wrong picture, there and back. Cuts don't count."""
+    out = []
+    for shot in shots:
+        first, count = round(shot["start"] * B.FPS), round(shot["dur"] * B.FPS)
+        own = moves[first:first + count - 1]        # own[i] = from the gag's picture i to i + 1
+        usual, planned = statistics.median(own), cuts(shot, at)
+        for i in range(len(own)):
+            if any(abs((i + 1) / B.FPS - t) < 2.5 / B.FPS for t in planned):
+                continue
+            for long in (1, 2):
+                here, around = own[i:i + long], own[max(0, i - 1):i] + own[i + long:i + long + 1]
+                if len(here) == long and min(here) > max(SMALL, JUMP * max(usual, *around)) and max(here) < 1.5 * min(here):
+                    out.append(first + i + 1)
+    return out
+
+
+def look(work, video, shots, shape, at, lines):
+    """The issues for _check.json."""
+    out = []
+
+    def issue(kind, what):
+        out.append({"level": "warn", "kind": kind, "what": what, "shots": []})
+    for x in lines:
+        said = shape["lines"][x["key"]]["say"]
+        if not x["whole"]:
+            issue("voice", f"“{said}” isn't whole in the finished sound.")
+        elif x["above_db"] < CLEAR:
+            issue("voice", f"“{said}” is hard to hear: only {x['above_db']:.0f} dB louder than the music and effects.")
+    lufs, peak, pictures, heard = levels(video)
+    print(f"  loudness {lufs} LUFS, peak {peak} dB, picture {pictures} s, sound {heard} s")
+    if abs(lufs + 14) > .5 or peak > -1:
+        issue("loudness", f"The loudness is off: {lufs} LUFS (should be -14), peak {peak} dB (should be under -1).")
+    if abs(pictures - heard) > .5 / B.FPS:
+        issue("length", f"Picture and sound aren't equally long: {pictures:.2f} and {heard:.2f} seconds.")
+    for n in jumps(moves(work), shots, at):
+        issue("jump", f"The picture jumps at {n / B.FPS:.1f} seconds. Look there.")
+    return out
+
+
+# ---- all of it
+def replace_video(video, out, key):
+    """video -> output/<key>.mp4. One made before goes to previous/ with its sheet and cover, as the server does it."""
+    final = out / f"{key}.mp4"
+    if final.exists():
+        old, stamp, until = out / "previous", time.strftime("%Y%m%d-%H%M%S"), awake.clock() + PATIENCE
+        old.mkdir(exist_ok=True)
+        while True:                                 # moved, not copied: while it's open nothing changes and no copies pile up
+            try:
+                os.replace(final, old / f"{key}-{stamp}.mp4")
+                break
+            except PermissionError:
+                if awake.clock() > until:
+                    sys.exit("The new video is ready, but the one before it is still open somewhere, maybe it's playing in the browser. "
+                             "Close it and start the same command again: the voices and pictures are kept.")
+                time.sleep(.2)
+        for end in ("_shots.png", "_cover.jpg"):
+            if (out / f"{key}{end}").exists():
+                shutil.copy2(out / f"{key}{end}", old / f"{key}{end[:-4]}-{stamp}{end[-4:]}")
+    _put(video, final)
+    return final
+
+
+def finish(key, shape_id, shape, people, count, video, pictures, issues, root):
+    """The video to its place, then what the Videos page and posting want beside it: nothing that fails there stops it."""
+    out = root / "output"
+    final = replace_video(video, out, key)
+
+    def lines():
+        S.write_json(root / "skits" / f"{key}.json", {
+            "title": shape["name"], "shape": shape_id, "characters": [p["id"] for p in people],
+            "shots": [{"line": shape["lines"][k]["say"], "speaker": people[shape["roles"].index(k[0])]["name"]}
+                      for g in shape["gags"] for k, _ in g["lines"]]})
+
+    def length():
+        S.write_json(root / "build" / key / "timing.json", {"total_frames": count, "fps": B.FPS})
+
+    def check():
+        S.write_json(out / f"{key}_check.json", {"issues": issues})
+
+    def cover():
+        _put(pictures["_cover.jpg"], out / f"{key}_cover.jpg")
+
+    def sheet():
+        _put(pictures["_shots.png"], out / f"{key}_shots.png")
+
+    def name():
+        with S.locked(out / "labels.json"):         # (the server writes it too)
+            labels, title, n = S.read_json(out / "labels.json", {}, must=True), shape["name"], 2
+            if key not in labels:
+                while title in labels.values():
+                    title, n = f"{shape['name']} ({n})", n + 1
+                S.write_json(out / "labels.json", {**labels, key: title})
+    for do in (lines, length, check, cover, sheet, name):
+        try:
+            do()
+        except Exception as exc:
+            print(f"  (the video is fine, but its {do.__name__} couldn't be saved: {exc})")
+    return final
+
+
+def make(key, shape, other, root=ROOT, stills=False):
+    """The whole video -> output/<key>.mp4 (with stills: only build/<key>/stills.png)."""
+    if not re.fullmatch(r"skit_[a-z0-9_]+", key):
+        sys.exit(f"'{key}' is no good name for a skit: skit_ and then only small letters, numbers and _.")
+    if shape not in B.SHAPES:
+        sys.exit(f"There is no story called '{shape}'. There are: {', '.join(B.SHAPES)}.")
+    root, cfg = Path(root).resolve(), S.load_settings()
+    people = players(other, cfg)
+    if not R.VOICE_PY.exists():
+        sys.exit("A skit needs the studio's voice maker (tools/voice-venv), and it isn't installed here. See README 'Voice'.")
+    for args in (("blender", "BLENDER", R.BLENDER_DEFAULT), ("ffmpeg", "FFMPEG"), ("ffprobe", "FFPROBE")):
+        R.tool(*args)
+
+    work, shape_id = root / "build" / key, shape
+    work.mkdir(parents=True, exist_ok=True)
+    story = B.filled(B.SHAPES[shape], dict(zip(B.SHAPES[shape]["roles"], (p["name"] for p in people))))
+    report(.01, "Getting the characters")
+    blends = [str(fetch(p, root)) for p in people]
+    report(.03, "Recording the voices")
+    seconds, at, loud = speak(story, people, cfg, work, root)
+    shots = B.clock(story, seconds)
+    total = shots[-1]["start"] + shots[-1]["dur"]
+    count, watermark = round(total * B.FPS), cfg["branding"]["watermark"]
+    fresh(work, {"shots": shots, "at": at, "people": blends, "place": story["place"], "loud": loud})
+    (work / "captions.ass").write_text(B.ass(shots, story, at, seconds, watermark, COLOURS), encoding="utf-8")
+    render(work, count, STILLS if stills else "")
+    if stills:
+        return stills_sheet(work, shots)
+
+    report(.85, "Making the sound")
+    starts = {k: shot["start"] + v[0] for shot in shots for k, v in zip(shot["keys"], shot["v"])}
+    S.write_json(work / "sound.json", {
+        "seconds": total, "turn": B.turn(shots), "song": "sneak",
+        "cues": [{**c, "t": round(shot["start"] + c["t"], 3)} for shot in shots for c in B.cues(shot, at)],
+        "voices": [[k, str(work / "voice" / f"{k}.wav"), round(t, 3)] for k, t in starts.items()]})
+    lines = sound(work)
+    report(.87, "Encoding the video")
+    video = encode(work, count)
+    report(.96, "Checking the video")
+    issues = look(work, video, shots, story, at, lines)
+    gag, second = story["cover"]
+    frame = next(round((s["start"] + second) * B.FPS) for s in shots if s["id"] == gag)
+    pictures = {"_cover.jpg": cover(work, frame, story["name"], watermark), "_shots.png": sheet(work, video, total)}
+    final = finish(key, shape_id, story, people, count, video, pictures, issues, root)
+    for i in issues:
+        print(f"  ⚠ {i['what']}")
+    report(1, "Done")
+    return final
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="A short joke story with two characters becomes a video")
+    m = ap.add_subparsers(required=True).add_parser("make")
+    m.add_argument("--key", required=True, help="the video's file name: skit_<name>_<stamp>")
+    m.add_argument("--shape", required=True, choices=B.SHAPES)
+    m.add_argument("--with", dest="other", default="puppygirl", help="the id of the second character")
+    m.add_argument("--stills", action="store_true", help="only a few pictures of every gag, no video")
+    a = ap.parse_args(argv)
+    try:
+        made = make(a.key, a.shape, a.other, stills=a.stills)
+    except KeyboardInterrupt:
+        sys.exit("Stopped. The same command goes on from here.")
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        sys.exit(f"The skit couldn't be made: {exc}\nThe same command tries again and keeps what is done.")
+    print(f"PICTURES={made}" if a.stills else f"VIDEO={a.key}")
+
+
+if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    main()

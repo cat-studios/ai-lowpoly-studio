@@ -129,6 +129,17 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `gamenames.py` | Where a game shows other players' names: `boxes(game, root)` returns the places and `yours\|ready\|usual`, `known`, `save`, `chain` (the ffmpeg filters of the blur); `READY`, `USUAL`, `MOST` 12 [gamenames.py:boxes,chain] |
 | `listen.py` | voice-venv CLI `listen.py jobs.json`: what is said in short pieces of sound (faster-whisper `base.en`, English) [listen.py:main] |
 
+### Skits
+
+| Module | Entry points |
+|---|---|
+| `skit.py` | One command makes a skit: `make(key, shape, other, root, stills)`; `fetch` (a character's `.vrm` as a `.blend`, kept), `voice_of` (own voice over the global one), `trimmed`. The same `--key` again goes on where it stopped [skit.py:make] |
+| `skit_beats.py` | The stories (`SHAPES`) and when everything happens: `filled`, `clock`, `pieces_at`, `cues`, `turn`, `ass`; `SOUNDS` says what each sound is. No Blender, no numpy [skit_beats.py:clock,cues] |
+| `skit_film.py` | Blender: renders the pictures, in parts side by side, `--stills` only some [skit_film.py:main] |
+| `skit_gags.py`, `skit_places.py` | Blender: `GAGS[id](stage)` → `step(t, dur, v)`; `PLACES[name](stage)` → `mood(light, fridge)` |
+| `skit_people.py`, `skit_kit.py`, `skit_import.py` | Blender: `Person` (pose, stand, walk, loaf, rise, face), `measured`; simple shapes, camera, colours; `.vrm` → `.blend` |
+| `skit_sound.py` | voice-venv: `sound.json` → `mix.wav` and `sound_check.json`: music, effects and voices made in code [skit_sound.py:main] |
+
 ### Making several videos
 
 | Module | Entry points |
@@ -202,6 +213,14 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - The character is laid over the cut in chunky pixels, the game beside it stays sharp. Lines never overlap, captions stay above the ears, the game is quieter under the voice, the whole is at -14 LUFS (a game made quiet on purpose stays quiet) [gameplay_host.py:fit,lay_over].
 - Work kept in `build/<video>/` is used again only for the same choices [gameplay.py:make].
 - Gameplay videos have no episode: post texts are made without AI, and learning leaves them out [postiz.py:captions, learn.py:scores].
+
+**Skits**
+
+- Every cut lands on a beat; a longer line makes its shot longer, never the moves in it [skit_beats.py:clock, skit_gags.py:drift].
+- What is seen and heard at once has one moment, in `skit_beats`.
+- A character's voice is laid over the global one, never used alone; an engine that isn't installed stops the job instead of taking an online voice [skit.py:voice_of,players].
+- Pictures of other lines, characters or picture code are thrown away before new ones are made; a half-written picture is never taken for a whole one [skit.py:fresh, skit_film.py:picture].
+- Nothing is written to `output/` before the video is whole; the one before goes to `output/previous/` [skit.py:finish].
 
 **Source and facts**
 

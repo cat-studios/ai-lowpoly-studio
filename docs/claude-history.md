@@ -5396,3 +5396,16 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Some "boing" sounds went with the poses they belonged to (218 -> 193 shots with a sound).
 - Snapshot tests of older features run without `vary_moves` (`moods_as_before`), so their stored results still hold.
 - Only stills so far, no video, and no script written by the real model with the new example.
+
+## 2026-12-30: Skits part 1: one hand-made story, made by the studio (`skit*.py`; plan `2026-12-30-skits.md`)
+
+- The user asked why the studio's videos look the same while the ones made by hand don't. Of the 40 newest: 34 had at most one speaker marked, 39 no silent shot, 38 one place, `idle` in 26 % of the shots, 88 % still cameras. The hand-made ones are the other way round: pictures tell the joke, lines only help.
+- So: **shapes** of fixed **gags**. Part 1 only proves the engine, with "The 3 AM cake heist" and its hand-written lines. The real test is part 2 (lines by the AI, more stories).
+- Ported and compared: 39 pictures pixel for pixel the same (with the hand-made body numbers), 68 sounds at the same moment, the same caption file, the mix within 0.011 dB per half second.
+- **Bodies**: the hand-made film used one set of limb lengths for both; the catgirl's shoes hung 5 cm over the floor. `measured` takes them from the bones, the shoes and the mouth.
+- **Skirts**: kneeling towards the camera shows too much, even sitting still. The last gag got a low table (lap blankets hid it too, but looked like barrels).
+- Voices: the catgirl's pitch (`shift`) is only in the global voice, so profile and global are always layered.
+- `whole` in the sound check measures how much of the voice is in every tenth of a second: a plain correlation called good lines broken, because quiet "s" sounds drown in the music. It can't see a hole that is already in the take.
+- The jump check only reports a picture that differs 4 times more than its neighbours in time: against the gag's middle alone, normal quick moves were reported.
+- Not a queue job yet: "Free up disk space" and gaming mode don't know a skit that was started by hand.
+- Posting: `episode_for` also reads `skits/`, a new Instagram post starts without a song, `NO_SCRIPT` keeps skits out of learning.

@@ -1,0 +1,382 @@
+"""Skits: the job (pipeline/skit.py). Blender, the voices and the sound are stand-ins that write small files; ffmpeg is real where it's tested."""
+import array
+import contextlib
+import io
+import json
+import math
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import skit as K  # noqa: E402
+import skit_beats as B  # noqa: E402
+
+KEY = "skit_test_1"
+CAKE = B.SHAPES["cake_heist"]
+SMALL = {**CAKE, "gags": [g for g in CAKE["gags"] if g["id"] in ("clock", "peek", "lights")],
+         "lines": {k: CAKE["lines"][k] for k in ("a1", "b1", "b7", "a7")}}
+# stands in for Blender: <work> <part> <of>, as skit_film.py. work/limit: it hangs before that picture; work/broken: that part fails; work/lazy: one picture less
+FAKE = '''
+import json, sys, time
+from pathlib import Path
+work, part, of = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+last = json.loads((work / "film.json").read_text(encoding="utf-8"))["shots"][-1]
+limit, broken = work / "limit", work / "broken"
+if broken.exists():
+    if broken.read_text() == str(part):
+        sys.exit("the gag 'peek' failed: no such cup")
+    time.sleep(60)
+(work / "frames").mkdir(exist_ok=True)
+numbers = range(round((last["start"] + last["dur"]) * 30))
+if (work / "lazy").exists():
+    numbers = numbers[1:]
+if "--stills" in sys.argv:
+    numbers = (0, 5, 10)
+with open(work / f"rendered{part}.txt", "a") as log:
+    for n in numbers[part::of]:
+        file = work / "frames" / f"{n:04d}.png"
+        if limit.exists() and n >= int(limit.read_text()):
+            time.sleep(60)
+        if not file.exists():
+            file.write_bytes(b"png")
+            print(n, file=log, flush=True)
+'''
+
+
+def tone(path, seconds, silence=0.0, rate=44100):
+    a = array.array("h", (int(9000 * math.sin(i * .05)) for i in range(round(seconds * rate))))
+    a.extend(array.array("h", bytes(2 * round(silence * rate))))
+    with wave.open(str(path), "wb") as f:
+        f.setparams((1, 2, rate, 0, "NONE", ""))
+        f.writeframes(a.tobytes())
+    return path
+
+
+class Job(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.work, self.shape, self.whole = self.root / "build" / KEY, json.loads(json.dumps(SMALL)), True
+        (self.root / "fake.py").write_text(FAKE, encoding="utf-8")
+        self.voice_py = self.root / "python.exe"
+        self.voice_py.write_bytes(b"")
+        self.said, self.out = [], io.StringIO()
+
+        def who(ep, cfg):
+            id = ep["character"]
+            return {"id": id, "name": id.title(), "model": self.model, "voice": {"engine": "local", "ref": f"{id}.wav"}}
+
+        def tts(text, wav, voice, *_, **__):
+            self.said.append((text, voice))
+            tone(wav, 1.2, .8)
+            wav.with_suffix(".words.json").write_text(json.dumps([[w, .15 * k, .15 * k + .1] for k, w in enumerate(text.split())]))
+
+        def sound(work, *_):
+            keys = [k for k, *_ in json.loads((work / "sound.json").read_text(encoding="utf-8"))["voices"]]
+            return [{"key": k, "above_db": 14.0, "whole": self.whole or k != "a1"} for k in keys]
+
+        def encode(work, *_):
+            (work / "video.mp4").write_bytes(self.take)
+            return work / "video.mp4"
+
+        def picture(name):
+            def make(work, *args):
+                self.drawn[name] = args
+                (work / name).write_bytes(self.take)
+                return work / name
+            return make
+        self.model, self.take, self.drawn = "her.blend", b"first", {}
+        cfg = {"active_character": "catgirl", "voice": {"engine": "local", "shift": 1.2}, "branding": {"watermark": "@me"}}
+        for thing, name, new in ((K.S, "load_settings", lambda: cfg), (K.S, "character_ids", lambda: ["catgirl", "puppygirl"]),
+                                 (K.R, "resolve_character", who), (K.R, "prefetch_local", lambda *a: None), (K.R, "tts", tts),
+                                 (K.R, "tool", lambda name, *a: name), (K, "vrm_of", lambda p: p["model"]),
+                                 (K, "fetch", lambda p, root: Path(p["id"] + ".blend")), (K, "sound", sound), (K, "encode", encode),
+                                 (K, "cover", picture("c.jpg")), (K, "sheet", picture("s.png")), (K, "stills_sheet", picture("t.png")),
+                                 (K, "levels", lambda f: (-14.0, -1.4, 12.0, 12.0)), (K, "moves", lambda w: [1.0] * 359),
+                                 (K, "film_command", lambda b, w, p, of, s: [sys.executable, str(self.root / "fake.py"), str(w), str(p), str(of)]
+                                  + (["--stills", s] if s else []))):
+            p = mock.patch.object(thing, name, new)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_make(self, stop_after=0, voice=True, whole=True, other="puppygirl", **more):
+        self.whole = whole
+        self.work.mkdir(parents=True, exist_ok=True)
+        limit = self.work / "limit"
+
+        def report(share, stage=""):
+            if stop_after and len(list(self.work.glob("frames/*.png"))) >= stop_after:
+                raise KeyboardInterrupt
+        limit.write_text(str(stop_after)) if stop_after else limit.unlink(missing_ok=True)
+        with mock.patch.dict(B.SHAPES, {"cake_heist": self.shape}), mock.patch.object(K, "report", report), \
+                mock.patch.object(K.R, "VOICE_PY", self.voice_py if voice else self.root / "nothing.exe"), contextlib.redirect_stdout(self.out):
+            if stop_after:
+                with self.assertRaises(KeyboardInterrupt):
+                    K.make(KEY, "cake_heist", other, self.root, **more)
+            else:
+                return K.make(KEY, "cake_heist", other, self.root, **more)
+
+    @property
+    def rendered(self):
+        return [int(n) for f in self.work.glob("rendered*.txt") for n in f.read_text().split()]
+
+    def check(self):
+        return json.loads((self.root / "output" / f"{KEY}_check.json").read_text(encoding="utf-8"))
+
+    def test_stopped_and_started_again_keeps_finished_frames(self):
+        self.run_make(stop_after=40)
+        self.assertEqual(self.rendered.count(10), 1)
+        self.assertFalse((self.root / "output").exists())
+        self.run_make()
+        self.assertEqual(sorted(self.rendered), list(range(360)))
+
+    def test_changed_line_throws_old_frames_away(self):
+        self.run_make(stop_after=40)
+        self.shape["lines"]["a1"]["show"] = ["Four", "in the morning One target"]
+        self.run_make()
+        self.assertEqual(self.rendered.count(10), 2)
+
+    def test_changed_picture_code_throws_old_frames_away(self):
+        self.run_make(stop_after=40)
+        with mock.patch.object(K, "PICTURE_FILES", ("skit_beats.py",)):
+            self.run_make()
+        self.assertEqual(self.rendered.count(10), 2)
+
+    def test_all_frames_there_starts_no_blender(self):
+        self.run_make()
+        with mock.patch.object(K, "film_command", side_effect=AssertionError("Blender was started")):
+            self.run_make()
+
+    def test_one_blender_that_fails_stops_the_others_and_says_why(self):
+        self.work.mkdir(parents=True)
+        (self.work / "broken").write_text("1")
+        made, popen = [], subprocess.Popen
+
+        def start(*a, **kw):
+            made.append(popen(*a, **kw))
+            return made[-1]
+        with mock.patch.object(subprocess, "Popen", start), self.assertRaisesRegex(SystemExit, "no such cup"):
+            self.run_make()
+        self.assertEqual(len(made), 3)
+        self.assertTrue(all(p.poll() is not None for p in made))
+        self.assertFalse((self.root / "output" / f"{KEY}.mp4").exists())
+
+    def test_no_voice_maker_stops_before_blender(self):
+        with self.assertRaisesRegex(SystemExit, "voice"):
+            self.run_make(voice=False)
+        self.assertEqual((self.rendered, self.said), ([], []))
+        self.assertFalse((self.root / "output" / f"{KEY}.mp4").exists())
+
+    def test_a_voice_that_is_not_installed_never_becomes_the_online_one(self):
+        batched = {"local": (lambda: self.root / "nothing.exe", None, "the local voice model")}
+        with mock.patch.object(K.R, "BATCHED", batched), self.assertRaisesRegex(SystemExit, "voice"):
+            self.run_make()
+        self.assertEqual(self.said, [])
+
+    def test_unknown_character_says_so(self):
+        for other in ("nobody", "catgirl"):             # (she can't play both)
+            with self.assertRaisesRegex(SystemExit, "character"):
+                self.run_make(other=other)
+
+    def test_a_character_without_a_model_says_so(self):
+        self.model = "placeholder"
+        with self.assertRaisesRegex(SystemExit, "model"):
+            self.run_make()
+        self.assertEqual(self.said, [])
+
+    def test_a_key_that_is_no_file_name_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "name"):
+            K.make("skit_../x", "cake_heist", "puppygirl", self.root)
+
+    def test_bad_line_in_the_mix_is_in_the_check(self):
+        self.run_make(whole=False)
+        self.assertEqual([(i["kind"], i["shots"]) for i in self.check()["issues"]], [("voice", [])])
+        self.assertIn("Three in the morning", self.check()["issues"][0]["what"])
+
+    def test_voices_have_the_global_pitch_their_take_and_no_silence(self):
+        self.run_make()
+        voices = {text: v for text, v in self.said}
+        self.assertEqual(voices["The last slice of cake!"], {"engine": "local", "shift": 1.2, "ref": "puppygirl.wav", "seed": 3})
+        shots = json.loads((self.work / "film.json").read_text(encoding="utf-8"))["shots"]
+        self.assertAlmostEqual(shots[0]["v"][0][1] - .5, 1.34, delta=.03)
+
+    def test_the_finished_files(self):
+        self.assertEqual(self.run_make(), self.root / "output" / f"{KEY}.mp4")
+        self.take = b"second"
+        self.run_make()                                 # again: the same name, the old video is kept with its pictures
+        out = self.root / "output"
+        self.assertEqual({f.name for f in out.iterdir() if not f.name.startswith(".")},
+                         {KEY + x for x in (".mp4", "_shots.png", "_cover.jpg", "_check.json")} | {"labels.json", "previous"})
+        self.assertEqual(json.loads((out / "labels.json").read_text(encoding="utf-8")), {KEY: "The 3 AM cake heist"})
+        kept = {re.sub(r"-\d{8}-\d{6}", "", f.name): f.read_bytes() for f in (out / "previous").iterdir()}
+        self.assertEqual(kept, {KEY + x: b"first" for x in (".mp4", "_shots.png", "_cover.jpg")})
+        self.assertEqual(len({re.search(r"-(\d{8}-\d{6})", f.name)[1] for f in (out / "previous").iterdir()}), 1)
+        self.assertEqual((out / f"{KEY}.mp4").read_bytes(), b"second")
+        self.assertEqual(self.check(), {"issues": []})
+        self.assertEqual(json.loads((self.work / "timing.json").read_text()), {"total_frames": 360, "fps": 30})
+        self.assertEqual(json.loads((self.root / "skits" / f"{KEY}.json").read_text(encoding="utf-8")), {
+            "title": "The 3 AM cake heist", "shape": "cake_heist", "characters": ["catgirl", "puppygirl"],
+            "shots": [{"line": "Three in the morning. One target.", "speaker": "Catgirl"}, {"line": "The last slice of cake!", "speaker": "Puppygirl"},
+                      {"line": "Why are we sneaking? We live here!", "speaker": "Puppygirl"}, {"line": "It's more fun this way.", "speaker": "Catgirl"}]})
+
+    def test_an_open_video_changes_nothing_until_it_is_closed(self):
+        self.run_make()
+        out, self.take = self.root / "output", b"second"
+        with (out / f"{KEY}.mp4").open("rb"), mock.patch.object(K, "PATIENCE", .3):
+            for _ in range(2):
+                with self.assertRaisesRegex(SystemExit, "Close it"):
+                    self.run_make(whole=False)
+        self.assertEqual({(out / f"{KEY}{x}").read_bytes() for x in (".mp4", "_shots.png", "_cover.jpg")}, {b"first"})
+        self.assertEqual((self.check()["issues"], list((out / "previous").iterdir())), ([], []))
+        self.assertEqual((self.work / "video.mp4").read_bytes(), b"second")
+        self.run_make()
+        self.assertEqual((out / f"{KEY}.mp4").read_bytes(), b"second")
+
+    def test_a_damaged_list_of_names_does_not_spoil_the_video(self):
+        (self.root / "output").mkdir()
+        (self.root / "output" / "labels.json").write_text("{broken")
+        self.assertTrue(self.run_make().exists())
+        self.assertIn("the video is fine, but its name", self.out.getvalue())
+        self.assertEqual((self.root / "output" / "labels.json").read_text(), "{broken")
+
+    def test_a_missing_picture_stops_before_the_sound(self):
+        self.work.mkdir(parents=True)
+        (self.work / "lazy").write_text("")
+        with self.assertRaisesRegex(SystemExit, "359 of 360"):
+            self.run_make()
+        self.assertFalse((self.work / "sound.json").exists())
+
+    def test_what_blender_gets_follows_the_voice(self):
+        self.run_make()
+        film = json.loads((self.work / "film.json").read_text(encoding="utf-8"))
+        self.assertEqual(film["at"]["a1"], [0, .6])     # "One" is the fifth word
+        self.assertTrue(all(0 < max(x) <= 1 for x in film["loud"].values()))
+
+    def test_the_cover_is_a_picture_of_its_own_gag(self):
+        self.run_make()
+        self.assertEqual(self.drawn["c.jpg"][0], 150)   # second 2 of the gag that starts at 3
+
+    def test_stills_make_no_video(self):
+        self.run_make(stills=True)
+        self.assertEqual(sorted(self.rendered), [0, 5, 10])
+        self.assertFalse((self.root / "output").exists() or (self.root / "skits").exists())
+
+    def test_cues_and_voices_count_from_the_start_of_the_video(self):
+        self.run_make()
+        job = json.loads((self.work / "sound.json").read_text(encoding="utf-8"))
+        self.assertEqual((job["seconds"], job["turn"]), (12, 6.5))
+        self.assertIn(("click_high", 6.5), [(c["sound"], c["t"]) for c in job["cues"]])
+        self.assertEqual([v[2] for v in job["voices"]], [.5, 3.9, 7.2, 9.04])
+
+
+class Pieces(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def test_the_global_pitch_reaches_her(self):
+        v = K.voice_of({"voice": {"engine": "local", "ref": "a.wav"}}, {"voice": {"engine": "local", "shift": 1.2}})
+        self.assertEqual((v["shift"], v["ref"]), (1.2, "a.wav"))
+
+    def test_silence_after_a_line_does_not_count(self):
+        self.assertAlmostEqual(K.trimmed(tone(self.root / "a.wav", 1.0, 1.5)), 1.14, delta=.03)
+        self.assertAlmostEqual(K.trimmed(tone(self.root / "b.wav", 1.0)), 1.14, delta=.03)      # (the sound's check needs that tail)
+        self.assertAlmostEqual(K.R.wav_seconds(self.root / "a.wav"), 1.14, delta=.03)
+
+    def test_the_check_warns_about_the_sound(self):
+        def kinds(levels=(-14.0, -1.4, 12.0, 12.0), db=14.0):
+            with mock.patch.object(K, "levels", lambda f: levels), mock.patch.object(K, "moves", lambda w: []), mock.patch("builtins.print"):
+                return [i["kind"] for i in K.look(self.root, None, [], SMALL, {}, [{"key": "a1", "above_db": db, "whole": True}])]
+        self.assertEqual((kinds(), kinds(db=9.0), kinds(db=8.9)), ([], [], ["voice"]))
+        self.assertEqual((kinds((-13.4, -1.4, 12.0, 12.0)), kinds((-14.6, -1.4, 12.0, 12.0)), kinds((-14.0, -.9, 12.0, 12.0))), (["loudness"],) * 3)
+        self.assertEqual(kinds((-14.0, -1.4, 12.0, 11.95)), ["length"])
+
+    def test_stills_after_a_full_run_show_only_the_picked_pictures(self):
+        shots = [{"start": 0, "dur": 1}, {"start": 1, "dur": 2}]
+        with mock.patch.object(K, "ffmpeg") as ffmpeg:
+            K.stills_sheet(self.root, shots)
+        self.assertEqual(re.findall(r"frames/(\d+)\.png", (self.root / "stills.txt").read_text()), ["0002", "0014", "0026", "0035", "0059", "0083"])
+        self.assertIn("tile=9x1:", str(ffmpeg.call_args))
+
+    def test_a_failed_encode_says_where_the_reason_stands(self):
+        failed = subprocess.CalledProcessError(1, ["ffmpeg", "-y"])
+        with mock.patch.object(K.R, "measure_lufs", return_value=-14.0), mock.patch.object(K.R, "encode_with_progress", side_effect=failed), \
+                self.assertRaisesRegex(RuntimeError, r"encode\.log"):
+            K.encode(self.root, 30)
+
+    def test_a_take_without_sound_is_an_error(self):
+        with self.assertRaisesRegex(RuntimeError, "no sound.*seed"):
+            K.trimmed(tone(self.root / "a.wav", 0, 1))
+
+    def test_only_what_went_wrong_is_shown(self):
+        said = "Fra:1\nTraceback (most recent call last):\n  File x, line 7\n    ~~^^\nKeyError: 'moon'\nLocation: x\nError: script failed, file: 'x'\nBlender quit\n"
+        self.assertEqual(K.last(said).splitlines()[-1], "KeyError: 'moon'")
+
+    def test_no_vrm_says_so(self):
+        with self.assertRaisesRegex(SystemExit, "no VRM"):
+            K.fetch({"id": "nobody", "name": "Nobody", "model": str(self.root / "nobody.blend")}, self.root)
+
+    def test_a_character_is_made_once_and_again_when_it_changes(self):
+        vrm, made = self.root / "her.vrm", []
+
+        def run(args, **_):
+            made.append(args)
+            Path(args[-1]).write_bytes(b"blend")
+            return subprocess.CompletedProcess(args, 0, "", "")
+        her = {"id": "her", "name": "Her", "model": str(self.root / "her.blend")}
+        with mock.patch.object(K.awake, "run", run), mock.patch.object(K.R, "tool", lambda *a: "blender"):
+            vrm.write_bytes(b"one")
+            first = K.fetch(her, self.root)
+            self.assertEqual((K.fetch(her, self.root), len(made)), (first, 1))
+            vrm.write_bytes(b"other")
+            self.assertNotEqual(K.fetch(her, self.root), first)
+        self.assertEqual([f.name for f in first.parent.glob("*.part*")], [])
+
+    def test_only_a_jump_that_is_not_a_cut_is_reported(self):
+        shots = [{"id": "clock", "start": 0, "dur": 2, "v": [[.5, 1.5]], "keys": ["a1"]}, {"id": "laser", "start": 2, "dur": 4, "v": [], "keys": []}]
+        at, moves = {"a1": [0, .58]}, [1.0] * 179       # moves[k] = from picture k to k + 1
+        moves[29] = moves[59] = moves[89] = moves[134] = 50     # the target's cut, the cut between the shots, the laser's two
+        moves[100:106] = [3, 6, 9, 9, 6, 3]                     # a quick hop
+        self.assertEqual(K.jumps(moves, shots, at), [])
+        moves[45] = 40                                          # she snaps into another pose
+        moves[149] = moves[150] = 30                            # one wrong picture: there and back
+        self.assertEqual(K.jumps(moves, shots, at), [46, 150])
+
+    def test_long_titles_go_on_more_rows(self):
+        text = K.cover_text("The 3 AM cake heist", "@me")
+        self.assertEqual(re.findall(r"\\pos\(108,(\d+)\)}(.*)", text), [("58", "The 3 AM"), ("86", "cake heist")])
+        self.assertIn("Mark,,0,0,0,,@me", text)
+        self.assertNotIn("Mark,,", K.cover_text("x", ""))
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg isn't here")
+class Encode(unittest.TestCase):
+    def test_picture_and_sound_are_equally_long_and_loud_enough(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(K.R, "_trace"):
+            work = Path(folder)
+            (work / "frames").mkdir()
+            for args in (["testsrc2=s=216x384:r=30:d=3.5", "-start_number", "0", str(work / "frames" / "%04d.png")],
+                         ["anoisesrc=d=3.5:c=pink:r=48000:a=.2", "-ac", "2", str(work / "mix.wav")]):
+                subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", *args], check=True)
+            (work / "captions.ass").write_text(B.HEAD, encoding="utf-8")
+            video = K.encode(work, 105)
+            lufs, peak, pictures, sound = K.levels(video)
+            self.assertEqual((pictures, sound), (3.5, 3.5))
+            self.assertAlmostEqual(lufs, -14, delta=.5)
+            self.assertLessEqual(peak, -1)
+            self.assertEqual(len(K.moves(work)), 104)
+            for picture in (K.cover(work, 60, "A title", "@me"), K.sheet(work, video, 3.5), K.stills_sheet(work, [{"start": 0, "dur": 3.5}])):
+                self.assertGreater(picture.stat().st_size, 1000)
+
+
+if __name__ == "__main__":
+    unittest.main()

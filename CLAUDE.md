@@ -9,7 +9,7 @@ developer map: what is true **today**, by topic.
 - Loaded into every session and sub agent: **under 50,000 characters**.
 - New work = change the topic's bullets here (a few lines, replace what's no longer true), the long story as a dated section at
   the end of `docs/claude-history.md`, README.md too.
-- `docs/claude-history.md` = all dated notes: the why, the numbers, what was dropped. Search it before redoing something
+- `docs/claude-history.md` = all dated notes. Search it before redoing something
   (`^## ` lists its sections). This file and the code win over it.
 
 ## Rules: working with this user
@@ -26,25 +26,22 @@ developer map: what is true **today**, by topic.
   build checks (`_no_render`), storyboards, browser checks.
 
 **Asking first**
-- **No test renders or long encodes unless they ask.** They check videos themselves. Say plainly what was not run or tested. When
-  they ask: look at the frames / `output/*_shots.png`, measure the audio, check the page also at phone size.
+- **No test renders or long encodes unless they ask.** Say plainly what was not run or tested. When they ask: look at the frames / `output/*_shots.png`, measure the audio, check the page also at phone size.
 - New ideas / reference videos: propose and wait for a yes before coding. Unsure = ask, never guess.
 - Stopping processes, restarting the live app, deleting anything: only with an explicit go-ahead.
 - **Never hard-delete their things**: `.trash/` folders, `sets/.hidden.json` for code-built sets, timestamped backups for
   replaced models / voices. Never delete the active character. (Settings -> Free up disk space is their own button.)
 - **Never post, schedule or send anything live.** Postiz = drafts only; TikTok = inbox drafts,
   or a direct post of one video the user approves by hand in its TikTok box; never automatic, never part of Post everywhere.
-- Never change the user's settings behind their back: files on disk are theirs (they use the app, often on the phone, while you
-  work). Never install Ollama models or use extra ones on the big server without a yes; never pull or load models there.
+- Never change the user's settings behind their back: files on disk are theirs. Never install Ollama models or use extra ones on the big server without a yes; never pull or load models there.
 - Nothing about the user goes into requests to outside services (generic User-Agent).
 
 **Content**
 - Original content only: their character, our sets, generated / royalty-free audio. No copyrighted characters (games / anime /
   films / famous people are fine as a TOPIC, never shown or modelled; private people, gossip, crime, politics, tragedies stay out). From reference Reels take techniques only.
   **One exception (the user)**: a game may be shown in a recording they upload or pick from Steam, nowhere else; the studio itself never draws or models it.
-- New outside assets must be **CC0 / public domain**; nothing that needs credit (no CC-BY, no mocap libraries needing credit).
-  Already in and staying, each with its licence file beside it: the pixel explosion (MIT), the three web fonts (OFL), the line
-  icons (ISC). No more like them without asking.
+- New outside assets must be **CC0 / public domain**; nothing that needs credit (no CC-BY).
+  Already in and staying (licence files beside them): pixel explosion (MIT), web fonts (OFL), line icons (ISC). No more without asking.
 - Adult audience by default, no switch: swearing, drinks, smoking, dark humour, innuendo and crude memes OK; **nothing explicit,
   no nudes / porn / fetish, no slurs, no hate slogans, nothing aimed at a group of people, no guessing origin or nationality from looks**. All characters are adults. No camera
   up her skirt (seated, jumping, low shots have limits for this: keep them).
@@ -53,12 +50,12 @@ developer map: what is true **today**, by topic.
 **Decisions they made (keep)**
 - The N64 / VHS look never changes because of a template or feature (looks are presets the user picks).
 - Voices dry: **never reverb / echo on voices**. Voice -14 LUFS, music 5 %. No music in the video by default: ambience. TikTok /
-  YouTube music they add themselves; an Instagram Reel gets a song from their own list when it's posted (`igaudio`, `instagram.music_auto`).
-- Transitions and wipes are silent. Intro / outro breathing room with fades.
+  YouTube music they add themselves; an Instagram Reel gets a song from their own list when it's posted (`igaudio`, `instagram.music_auto`). Only skits have music of their own.
+- Transitions and wipes are silent. Intro / outro with fades.
 - No procedural tail on the catgirl. Every new video = a new episode (editing keeps the file).
 - The corner tag ("BOSS: ME") stays off. Captions: white sentence-case phrases, no commas or dashes.
 - Better nothing on screen than something wrong; a thing only appears when its line names it. She never holds large objects.
-- Story mode on by default (too many checks and extras had made videos worse). Prefer local AI over cloud; no reliance on either.
+- Story mode on by default. Prefer local AI over cloud; no reliance on either.
 - Cameras calm: one camera a line, at most one re-framing in it (method videos: none, one slow drift).
 - Imported models first; prebuilt places, props and animations before generated ones. Categories are sorted by hand, no AI.
 - Your own "models" (actors) only for their role; everyone else is a generic man / woman with random looks and an own voice.
@@ -72,7 +69,7 @@ developer map: what is true **today**, by topic.
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
 - PowerShell commands. Sub agents, a second one checks.
 
-Reference videos (the style target): fast cuts, short captions, title card, eye close-ups. Designs: `docs/superpowers/specs/`
+Designs: `docs/superpowers/specs/`
 (one-method = built; **gameplay-tab** = parts 1 and 2 built; to do: 3 = the editor).
 
 ## Run it
@@ -93,18 +90,17 @@ python -m unittest discover tests  # before every push
 
 ## Environment (Windows 11, PowerShell)
 - **Python 3.15** runs the pipeline and server: stdlib only, no pip deps (except `edge-tts`).
-- **tools/voice-venv** (production only) = Python 3.11, chatterbox-tts, torch 2.6.0+cu124 (CUDA; pip's default was CPU),
-  faster-whisper, Pillow: `local_tts.py`, `listen.py`, icons, `sprite_cut.py`, `picture_colors.py`. Its `pip.exe` points at an old path, use
-  `python -m pip`. Without it: Edge voices, no sprites, no picture colours.
+- **tools/voice-venv** (production only) = Python 3.11, chatterbox-tts, torch 2.6.0+cu124,
+  faster-whisper, Pillow: `local_tts.py`, `listen.py`, icons, `sprite_cut.py`, `picture_colors.py`. Use `python -m pip`, not its `pip.exe`. Without it: Edge voices, no sprites, no picture colours.
 - **tools/kokoro-venv** = own venv (CPU torch, Python 3.10-3.12), made by `kokoro_setup.py`; never mixed with voice-venv.
 - **Blender 5.3** headless, `--factory-startup`, engine id `BLENDER_EEVEE`. VRM add-on `bl_ext.blender_org.vrm` must be enabled
   with `addon_utils.enable(..., default_set=True)` or the importer crashes.
-- **ffmpeg** 9 gyan full (libass). GPU RTX 4070 12 GB, shared by Blender, Chatterbox and ComfyUI (they can fight for memory).
+- **ffmpeg** 9 gyan full (libass). GPU RTX 4070 12 GB, shared by Blender, Chatterbox and ComfyUI.
 - **Ollama** :11434 (send `"think": false`). Writer = `ollama.model` (`gemma3:12b`, the user's
   and the default), vision `qwen3.5:4b`.
 - **Big server** = another Ollama on their network, the address in Settings (`ollama.design_url`, switch `ollama.big_server`). Its
-  owner swaps models: `llm.big_server_model` takes what's there. Often down: then this PC.
-- **ComfyUI Desktop** :**8666** (`comfy.find_server` also probes 8188 / 8189 / 8000). Pictures = Z-Image Turbo
+  owner swaps models: `llm.big_server_model` takes what's there. Down = this PC.
+- **ComfyUI Desktop** :**8666** (else `comfy.find_server`). Pictures = Z-Image Turbo
   (8 steps, CFG 1, no negative prompt). Music = ACE-Step 1.5. 3D = TRELLIS 2 (`model3d.FILES`).
 - **Node** + HyperFrames 0.10.44 via `npx` (lock screens). Blender MCP add-on on localhost:9876 for "Open in Blender".
 
@@ -381,7 +377,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   filter, no episode, not in `learn.py`, post texts without AI. Any AI step may fail: then the measurements choose.
 - **Her in the corner** (`hosted`; "No one" = without): `commentary` looks at the finished cut and writes (she plays, or teases the user; 3 drafts, a judge, a check a line; unsure or
   maybe a name = one of `REACTIONS`) -> `gameplay_host`: voice, timing (never before it's shown), Blender, laid over. Whatever fails: the cut without her, the check says so.
-- **The crop follows the player in every game** (the user): `follow` asks for a box about once a second (1024 px stills: on 768 its boxes were off), `_camera` moves
+- **The crop follows the player in every game** (the user): `follow` asks for a box about once a second (1024 px stills), `_camera` moves
   calmly; seen through the eyes = the middle; no AI = `crop_x`. Replays aren't play. A line about every 4 s (`EVERY`; the user: talk more).
 - **Look C (the user's choice, keep the size)**: thighs up at the bottom edge, 5×5 pixels, rendered big and shrunk. Episode flag `overlay` = only her,
   see-through: what is added after the set is built would not be hidden. Shot `glance` = she looks at the game.
@@ -394,6 +390,13 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   the check says so unless the places are the user's and every still was answered.
 - The studio never deletes a recording by itself; removing = `recordings/.trash`.
 
+## Skits (`skit.py`, `skit_*.py`; plan `2026-12-30-skits.md`: part 1 built, 2 = AI lines + more stories, 3 = page + auto-make)
+- No episode: a **shape** (a story of 8-13 fixed **gags**, each a hand-made Blender function) decides what is seen.
+  `skit.py make --key skit_<name>_<n> --shape cake_heist [--with <id>] [--stills]`, by hand, with no render or game running.
+- `skit_beats` holds every moment that is seen AND heard, once; cuts land on a 120 bpm beat. Never name these files `blender_*` (picture key).
+- Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, kneeling only behind something or from above.
+- `skits/<key>.json` = title and lines for posting. No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
+
 ## Web app, jobs, logs
 - `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one job at a time each, `PROGRESS` lines
   from jobs (named after the video, never its file).
@@ -405,15 +408,14 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
-- **Speed** (1,700 videos): lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),
+- **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),
   `videos_web.warm_up`, small covers in `build/thumbs`, gzip + ETag except for video and sound.
 - Episode files written by the server: under `igreply.EP_LOCK` (the auto-reply saves secrets there).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
-  (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels; fonts stay
-  local (offline). A new emoji = an entry in `EMOJI_ICON`
+  (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels. A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: rerun `look_previews.py` after changing a preset, and
   keep its chain in step with run_episode's final encode (a hand-made copy).
-- 🔎 Logs: `studiotrace.event` -> `logs/trace/` (kept 30 days), daily `logs/server-*.log`, `logs/jobs/`.
+- 🔎 Logs: `studiotrace.event` -> `logs/trace/`, daily `logs/server-*.log`, `logs/jobs/`.
 - Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout there.
 
 ## File map
@@ -424,7 +426,7 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
   `watchdog.py` (no Quick Edit freeze; a hung server writes `logs/hang-*.txt`), `viewer.html` (3D view).
   **web/js/**: a file per page, `core.js` (helpers, job panel), `editors.js` (pickers), `boot.js` (router).
 
-## Gotchas learned the hard way
+## Gotchas
 **Tooling / Windows**
 - Don't patch files through bash heredocs with backslashes (`\n`, `\b` turn into real characters): write a patch script with the
   Write tool or use Edit. Files are CRLF in the checkout; check line endings from Python, not `grep`.
@@ -435,12 +437,12 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 - Application Control can block DLLs in voice-venv: report it, never work around it.
 - Jobs start with `NO_WINDOW` and `stdin=DEVNULL`; a server without a console makes every child open a window.
 - HTTP headers are Latin-1: file names go through `encodeURIComponent`.
-- A MutationObserver must only write when something changes (or the page freezes). `.empty` is a global CSS class.
+- A MutationObserver only writes when something changes (else the page freezes). `.empty` is a global CSS class.
 
 **ffmpeg**
 - `blend` multiply on `gbrp` (YUV turns green); `bandpass` needs `width_type=h`; escape commas in expressions.
 - Never a bare `apad`: `apad=whole_dur=<length>`, on **every** audio input (amix ended with its first input). ffmpeg gets `-nostdin`.
-- `loudnorm` outputs 192 kHz: resample. Compare stream lengths with ffprobe to spot broken videos.
+- `loudnorm` outputs 192 kHz: resample. Stream lengths (ffprobe) show broken videos.
 - Never two ffmpeg on one output.
 - ASS has no vertical gradient (clipped copies instead); libass wants the legacy font name (`fonts.py`).
 
@@ -464,16 +466,14 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 - A one-shot turn (seat, hug, lying) must end with its shot, or every later camera sees her back.
 
 **AI models**
-- Models invent names, return objects for strings, glue words together and leave out JSON keys asked last:
-  validate, check types, ask for the important key first. Small vision models: ask blind and simple yes / no, decide in code.
-- Told the target, a vision model agrees; asked for problems, it finds some everywhere.
+- Models invent names, return objects for strings, glue words and leave out JSON keys asked last:
+  check types, ask the important key first. Small vision models: ask blind and simple yes / no, decide in code.
+- Told the target, a vision model agrees; asked for problems, it finds some.
 - A check render must show only the thing (`cutaway` on the shot).
 - Z-Image writes fake letters unless told "no text", ignores hex colours (`comfy.colour_word`), and draws what you forbid.
 
 ## Status and open items
-- Posting to Instagram, Facebook, YouTube and TikTok has run live in production; learning (`learn.on`) is switched off there.
+- Posting to all four platforms has run live in production; learning (`learn.on`) is off there.
 - **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
-  popup from the browser, resuming after a real reboot.
-- The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails
-  ("token repeat limit").
+  ElevenLabs, MDL converters, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot, a whole skit.
+- The local model still writes odd jokes and wrong facts; Lithuanian needs a human check.
