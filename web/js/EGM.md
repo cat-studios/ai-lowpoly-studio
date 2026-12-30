@@ -75,6 +75,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Map spot picker | `openMapRegion({file\|set\|from_set})` [mappick.js] | `/api/sets/mapview`, `/api/sets/<id>/mapview`, `POST /api/sets/from-map-make` |
 | Assets | `pageAssets(tab)`, `assetsProps`, `assetsStock`, `assetsFx`, `assetsAnims`, `audioMusic`, `audioSfx`, `saveSettingsPatch` [assets.js]; `assetsImported` [imported.js]; `assetsActors`, `actorEditor` [actors.js] | `/api/assets/props\|fx\|stock`, `/api/props`, `/api/anims`, `/api/music`, `/api/sfx`, `/api/imported`, `/api/actors` |
 | Gameplay | `pageGameplay`, `gpUpload` (pieces of `GP_PIECE` 16 MB, asks the studio where it stands after a break, gives up after `GP_TRIES` 20 in a row), `gpSend`, `gpMake`, `gpSteam`, `gpBoxes` (mark names), `gpBox`; `GP` = the upload and the choices of this window [gameplay.js] | `/api/characters` (names), `/api/gameplay` (+ `/upload`, `/upload/<id>`, `/make`, `/steam`, `/boxes`, `/<id>/still`) |
+| Skits | `pageSkits`, `skFormHtml` (idea, second character), `skMissing` (why none can be made), `skStart`, `skRead` (the story to change), `skRow`; `SK` = what is typed and picked in this window [skits.js] | `/api/skits` (+ `/<key>`, `/<key>/make`) |
 | Videos | `pageVideos`, `drawVideos`, `openVideoEditor`, `openCover`, `openGuests`, `openVariation`, `openRemix`, `openCompare` [videos.js] | `/api/videos`, `/api/episodes/<id>/apply`, `/api/instagram\|facebook\|youtube\|tiktok/prepare\|post`, `/api/schedule` (+ `/postall`, `/slot`), `/api/postiz/*`, `/api/zipline/link`, `/api/remix`, `/api/variation` |
 | Calendar | `pageCalendar`, `calItem`, `calDelete` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
 | TikTok | `pageTiktok`, `drawTiktok` [tiktok.js] | `GET/POST /api/tiktok/drafts` (caption, done), `/api/tiktok/prepare` |
@@ -107,13 +108,13 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ## Side Effects
 
-- **localStorage:** `lp_stab`, `lp_settab`, `lp_vidfilter`, `lp_edit`, `lp_brainrot` and `lp_gameplay` (the Gameplay choices, never the hint).
+- **localStorage:** `lp_stab`, `lp_settab`, `lp_vidfilter`, `lp_edit`, `lp_brainrot` and `lp_gameplay` (the Gameplay choices, never the hint), `lp_skits_second` and `lp_skits_read` (never the idea).
 - **sessionStorage:** `lp_intr_seen`, and the caption style Big sentence text replaced. [settings.js; sets.js; videos.js; create.js; boot.js]
 - **Timers:**
   - the queue re-polls itself;
   - `refreshStatus` runs every 120 s and `refreshIdle` every 30 s;
   - `pollTrace` runs every 1.2–15 s;
-  - `gpLook` looks every 2 s for a gameplay job started elsewhere. [core.js:scheduleQueue; boot.js; settings.js; logs.js; gameplay.js]
+  - `gpLook` looks every 2 s for a gameplay job started elsewhere, `skLook` for a skit's. [core.js:scheduleQueue; boot.js; settings.js; logs.js; gameplay.js]
 - **Load-time listeners:**
   - the icon MutationObserver on `document.body`;
   - document click and change delegates in `sets.js`, `assets.js`, `characters.js` and `videos.js`;
@@ -129,4 +130,4 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 python -m unittest discover tests
 ```
 
-There is no JS test runner; `tests/test_visuals_js.py` (`visuals.js`), `tests/test_gameplay_js.py` (`gameplay.js`) and `tests/test_act_edit.py` (`method.js`) run plain functions in Node when it is there. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).
+There is no JS test runner; `tests/test_visuals_js.py` (`visuals.js`), `tests/test_gameplay_js.py` (`gameplay.js`), `tests/test_skits_web.py` (`skits.js`) and `tests/test_act_edit.py` (`method.js`) run plain functions in Node when it is there. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).

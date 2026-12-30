@@ -92,6 +92,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 | `method_web.py` | method | `GET /api/method[/<id>]` (approvals, stagings, jobs), `POST /api/method/job` (a clip's job), `POST /api/method/desk {shots, title, source, desk_news, mood\|ticker}` (a Desk video's mood or ticker; nothing asked = is the topic serious), `POST /api/method/case` (a Case File on / off, number, a line's chapter, sign words; nothing asked = may it be one), `POST /api/method/approve`; job, desk and case write nothing [method_web.py:handle,desk_edit,case_edit] |
 | `visuals_web.py` | visuals | `POST /api/visuals/choose {title, shots, captions}`, `POST /api/visuals/draw {visual, line, set, title, set_variant}` (job), `POST /api/visuals/upload` (raw body) [visuals_web.py:handle] |
 | `gameplay_web.py` | gameplay | `GET /api/gameplay` (recordings, games, free space), `POST /api/gameplay/upload {name, size, modified}` and `PUT /api/gameplay/upload/<id>?at=N` (raw piece; 409 = the file ends elsewhere, ask again), `GET /api/gameplay/steam[/<id>/picture]`, `POST /api/gameplay/make {id\|steam, game, length, sound, tracks, character, mode, side, size, hint}` (job; `note` = no sound; the hint only goes into `recording.json`), `GET /api/gameplay/<id>/still?at=S`, `GET/PUT /api/gameplay/boxes` (places of names), `DELETE /api/gameplay/<id>` [gameplay_web.py:handle] |
+| `skits_web.py` | skits | `GET /api/skits` (who can play and why not, what is missing, the skits with their job), `POST /api/skits {idea, with, read}`, `GET/PUT/DELETE /api/skits/<key>` (the story to read, the user's own title and lines, to the trash), `POST /api/skits/<key>/make {pictures}` (goes on, or other pictures); jobs `skit_write` (only the story) and `skit` |
 | `gif_web.py` | gif | `GET /api/gif[/file/<name>.gif]`, `POST /api/gif/upload\|convert` [gif_web.py:handle] |
 
 ### Helper modules (no routes)
@@ -108,7 +109,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 
 ### Job queue
 
-- **Lanes:** `render` (kinds render, preview and gameplay), `scene` (kind set), `post` (`gaming.LIGHT`: posting, covers and stats) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
+- **Lanes:** `render` (kinds render, preview, gameplay and skit), `scene` (kind set), `post` (`gaming.LIGHT`: posting, covers and stats) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
 - **Statuses:** `queued`, `running`, `done` and `failed`. There are also two flags, `stopped` and `paused`. [server.py:Job,run_job]
 - **Progress:** progress comes from stdout lines `PROGRESS <0-1> <stage>`. [server.py:run_job]
 - **`around`:** a job may carry a context manager that gives it its own temporary files (the fact check of shots that aren't saved). Such a job is not saved for a restart and never offered again. [server.py:Job,submit]
@@ -131,6 +132,10 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
   - One job a recording. While it is queued or running, the recording can't be removed.
   - The hint belongs to one video and is only in `recording.json`: not in the job's command, the listing or the server's log. [gameplay_web.py:make,listing, logs.py:SECRET_WORDS]
   - The still for marking names is only in the answer, never on disk (`no-store`). [gameplay_web.py:piece,need_room,make,remove,still]
+- **Skits:**
+  - The idea is only in `skits/<key>.json`: not in a job's command or title, nor in the server's log. A job's command is only the key, so it goes on after a restart and never writes a second story. [skits_web.py:handle,_submit]
+  - While a job of a skit waits or runs, its story can't be changed, removed or started again; `pipeline/skit.py:alone` holds that for every other way to start it. [skits_web.py:_free]
+  - A job may name itself with a line `TITLE <name>`. [server.py:run_job]
 - **PIN:**
   - The `lp_auth` cookie is an HMAC of the PIN with the secret in `config/cookie.key`; another PIN = log in again.
   - 10 wrong tries (`MAX_GUESSES`) from one device lock it out for 10 minutes.

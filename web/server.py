@@ -107,7 +107,7 @@ LANE_LOCK = threading.Condition()
 
 
 def lane_of(job):
-    return "render" if job.kind in ("render", "preview", "gameplay") else "scene" if job.kind == "set" else \
+    return "render" if job.kind in ("render", "preview", "gameplay", "skit") else "scene" if job.kind == "set" else \
         "post" if job.kind in gaming.LIGHT else "other"
 
 
@@ -266,6 +266,9 @@ def run_job(job):
                     job.stage = parts[2] if len(parts) > 2 else job.stage
                 except ValueError:
                     pass
+                continue
+            if line.startswith("TITLE "):              # what it makes has a name now (pipeline/skit.py)
+                job.title = line[6:]
                 continue
             if line:
                 job.log.append(line)
@@ -728,6 +731,7 @@ AREAS = {
     "visuals_web": ("visuals",),
     "method_web": ("method",),
     "gameplay_web": ("gameplay",),
+    "skits_web": ("skits",),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 

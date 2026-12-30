@@ -208,6 +208,14 @@ def video_title(key):
     return " ".join(str(name or "").split())[:80] or base
 
 
+def trash_skit(key):
+    """A skit's story and lines, if this is one, to skits/.trash."""
+    skit = SV.ROOT / "skits" / f"{key}.json"
+    if skit.exists():
+        (skit.parent / ".trash").mkdir(exist_ok=True)
+        skit.replace(skit.parent / ".trash" / f"{key}-{SV.stamp()}.json")
+
+
 def delete_video(key):
     """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept; a skit's lines go to skits/.trash."""
     mp4 = video_file(key)
@@ -225,10 +233,7 @@ def delete_video(key):
               mp4.with_name(mp4.stem + "_nokw.mp4")):
         if f.exists():
             f.replace(trash / f"{f.stem}-{SV.stamp()}{f.suffix}")
-    skit = SV.ROOT / "skits" / f"{key}.json"
-    if skit.exists():
-        (skit.parent / ".trash").mkdir(exist_ok=True)
-        skit.replace(skit.parent / ".trash" / f"{key}-{SV.stamp()}.json")
+    trash_skit(key)
     with S.locked(LABELS_FILE):
         labels = load_labels()
         if labels.pop(key, None) is not None:

@@ -2,13 +2,19 @@
 Skits: a short joke story told in pictures by two characters becomes a finished video.
 
     python pipeline/skit.py make --key skit_<name>_<stamp> --shape cake_heist [--with <character id>] [--stills]
+    python pipeline/skit.py make --key skit_<stamp> [--stills]
+    python pipeline/skit.py write --key skit_<stamp>
+
+The first makes a story that is built in (skit_beats.SHAPES). The others are the Skits page's: skits/<key>.json holds the idea, the
+characters and, once it's written, the story (skit_story.STORY); `make` writes it first when it isn't there, `write` does only that.
+A story is never written a second time. The same key never runs twice at once.
 
 The steps: characters -> their voices -> the clock (skit_beats) -> three Blenders side by side (skit_film) -> the sound (skit_sound) ->
 the video. The main character is the active one, --with is the other. The same --key again goes on where it was stopped; pictures of
 other lines, characters or picture code are thrown away first. --stills: only three pictures of every gag, on one sheet, no video.
 
 Needs tools/voice-venv, Blender and ffmpeg. Whatever is missing is said in a plain message before anything slow starts.
-It writes build/<key>/ (all the work), build/skit_people/ (the characters for Blender), skits/<key>.json (title and lines, for posting)
+It writes build/<key>/ (all the work), build/skit_people/ (the characters for Blender), skits/<key>.json (the story, title and lines)
 and, only when everything is finished, output/<key>.mp4 with its _cover.jpg, _shots.png, _check.json and name in labels.json.
 """
 import argparse
@@ -29,15 +35,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import awake  # noqa: E402
+import model3d  # noqa: E402
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
 import skit_beats as B  # noqa: E402
+import skit_story as Y  # noqa: E402
+import skit_things  # noqa: E402
 from gameplay import QUIET, _put, _why  # noqa: E402
 from progress import report  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).resolve().parent
-PICTURE_FILES = ("skit_beats.py", "skit_kit.py", "skit_people.py", "skit_places.py", "skit_gags.py", "skit_film.py")
+# what the pictures depend on: every skit file but those that only write, import or make the sound
+PICTURE_FILES = tuple(sorted(f.name for f in HERE.glob("skit_*.py") if f.name not in ("skit_writer.py", "skit_import.py", "skit_sound.py")))
 COLOURS = {"a": "#d2a8ff", "b": "#ff8fd0"}
 TAIL = .14                  # seconds left after a line; the sound's check needs them
 QUIET_VOICE = .018          # so much of a line's loudest moment and less is quiet (-35 dB)
@@ -48,8 +58,11 @@ STUCK = 600                 # so many seconds without a new picture = Blender ha
 STILLS = ".1,.5,.9"         # where in a gag its three pictures are
 CLEAR = 9                   # dB a voice must stand above the rest
 LIMITER = "alimiter=limit=.84:attack=4:release=250:level=0:asc=1"      # slow: it doesn't pump
+SPARE = 5                   # seconds: so much longer than planned may the voices make a story before a line goes
+REMEMBERED = 30             # so many of the newest skits aren't told again
 JUMP, SMALL = 4, 1          # a jump: so many times the usual change between two pictures, and at least this much (of 255)
 TEXT = {"text": True, "encoding": "utf-8", "errors": "replace"}
+NO_AI = "No AI can write a story right now. Start Ollama on this PC, or look at Settings -> AI models."
 
 
 # ---- who plays
@@ -66,22 +79,33 @@ def vrm_of(profile):
     return vrm
 
 
-def players(other, cfg):
-    """The two profiles, after everything about them that would stop the job later was looked at."""
-    ids, people = [cfg["active_character"], other], []
-    if other == ids[0]:
-        sys.exit(f"'{other}' is the main character already: pick another character with --with.")
-    for id in ids:
-        if id not in S.character_ids():             # (resolve_character would give a stand-in)
-            sys.exit(f"There is no character called '{id}'. There are: {', '.join(S.character_ids()) or 'none'}.")
-        p = R.resolve_character({"character": id}, cfg)
-        if p["model"] == "placeholder":
-            sys.exit(f"{p['name']} can't play in a skit: this character has no model.")
-        vrm_of(p)
-        engine = voice_of(p, cfg).get("engine")
-        if engine in R.BATCHED and not R.BATCHED[engine][0]().exists():     # (tts would take the online Edge voice)
-            sys.exit(f"The voice of {p['name']} isn't installed on this PC ({R.BATCHED[engine][2]}). See README 'Voice'.")
-        people.append(p)
+def player(id, cfg):
+    """The character's profile, after everything about it that would stop the job later was looked at (also for the page)."""
+    if id not in S.character_ids():             # (resolve_character would give a stand-in)
+        sys.exit(f"There is no character called '{id}'. There are: {', '.join(S.character_ids()) or 'none'}.")
+    p = R.resolve_character({"character": id}, cfg)
+    if p["model"] == "placeholder":
+        sys.exit(f"{p['name']} can't play in a skit: this character has no model. Import one on the Characters page.")
+    vrm_of(p)
+    engine = voice_of(p, cfg).get("engine")
+    if engine in R.BATCHED and not R.BATCHED[engine][0]().exists():     # (tts would take the online Edge voice)
+        sys.exit(f"The voice of {p['name']} isn't installed on this PC ({R.BATCHED[engine][2]}). See README 'Voice'.")
+    return p
+
+
+def tools():
+    """Stops when a program is missing that every skit needs."""
+    if not R.VOICE_PY.exists():
+        sys.exit("A skit needs the studio's voice maker (tools/voice-venv), and it isn't installed here. See README 'Voice'.")
+    for args in (("blender", "BLENDER", R.BLENDER_DEFAULT), ("ffmpeg", "FFMPEG"), ("ffprobe", "FFPROBE")):
+        R.tool(*args)
+
+
+def players(ids, cfg):
+    if len(ids) != 2 or ids[0] == ids[1]:
+        sys.exit(f"A skit needs two characters: pick another one than '{ids[0]}' as the second.")
+    people = [player(id, cfg) for id in ids]
+    tools()
     return people
 
 
@@ -111,6 +135,80 @@ def last(text):
     return "\n".join(lines[-3:]) or "(it stopped without a message)"
 
 
+# ---- the story
+def finder():
+    """(find for `mend`, {name: definition} of everything it found)"""
+    found = {}
+
+    def find(name, looks=""):
+        if name not in found:
+            found[name] = skit_things.find(name, looks)
+        return found[name]
+    return find, found
+
+
+def mended(story, find):
+    """The story as it can be filmed; what isn't the story's (who asked for it, its lines for posting) stays beside it."""
+    good, notes = Y.mend(story, story["characters"], find)
+    for note in notes:
+        print(f"  (story: {note})")
+    return {**story, **good, "seed": abs(good["seed"])}         # (the sound takes no negative one)
+
+
+def told(root, key):
+    """The newest other stories, the newest last (skit_writer looks at their order)."""
+    files = sorted((f for f in (root / "skits").glob("skit_*.json") if f.stem != key), key=lambda f: -f.stat().st_mtime)
+    return [x for x in (S.read_json(f, {}) for f in reversed(files[:REMEMBERED])) if x.get("scenes")]
+
+
+def write_story(key, root=ROOT):
+    """The story in skits/<key>.json, written by the AI when it isn't there yet. The idea is only in that file: not printed, not in the trace."""
+    import llm
+    import skit_writer
+    root = Path(root).resolve()
+    file = root / "skits" / f"{key}.json"
+    story = S.read_json(file, {}, must=True)
+    if story.get("scenes"):
+        return story
+    if not story.get("characters") or story.get("shape"):
+        sys.exit("There is no story for this skit any more. Make a new one on the Skits page.")
+    cfg = S.load_settings()
+    people = players(story["characters"], cfg)
+    if not llm.writer_up():
+        sys.exit(NO_AI)
+    report(.01, "Writing the story")
+    find, _ = finder()
+    with llm.unkept():
+        written = skit_writer.write(story["idea"], [{"name": p["name"], "about": p.get("about") or ""} for p in people], told(root, key), find,
+                                    (lambda *_: None) if story["idea"] else print)       # (its notes repeat the idea)
+    # (a story without a title gets the idea as one, and titles are in the logs)
+    title = "" if story["idea"].startswith(written["title"]) else written["title"]
+    story = {**mended({**written, "title": title, "idea": "", "seed": story["seed"], "characters": story["characters"]}, find),
+             "idea": story["idea"], "read": bool(story.get("read"))}
+    S.write_json(file, story)
+    model3d.free_card(cfg.get("ollama"))
+    return story
+
+
+def shorter(story, long):
+    """Takes the longest lines out of the middle while the real voices make the story too long (`mend` could only guess).
+    long: {line: seconds}. What was taken out."""
+    out = []
+
+    def seconds():
+        shape = Y.shape_of(story)
+        last = B.clock(shape, {k: long[x["say"]] for k, x in shape["lines"].items()})[-1]
+        return last["start"] + last["dur"]
+    while not story.get("typed") and seconds() > Y.SECONDS[1] + SPARE and sum(len(s["lines"]) for s in story["scenes"]) > Y.LINES[0]:
+        middle = [(s, line) for s in story["scenes"][1:-1] for line in s["lines"]]
+        if not middle:
+            break
+        scene, line = max(middle, key=lambda x: long[x[1]["say"]])
+        scene["lines"].remove(line)
+        out.append(line["say"])
+    return out
+
+
 # ---- what they say
 def trimmed(wav):
     """Cuts the silence after a line, all but TAIL seconds. The seconds that are left."""
@@ -120,7 +218,7 @@ def trimmed(wav):
     loud = [sum(x * x for x in a[i:i + step]) for i in range(0, len(a), step)]
     if not any(loud):
         raise RuntimeError("there is no sound in this recording, and every new try would use it again. Give this line another seed in "
-                           "pipeline/skit_beats.py")
+                           "pipeline/skit_beats.py, or other words when the story is your own")
     heard = max(i for i, x in enumerate(loud) if x > max(loud) * .012 ** 2)
     end = (heard + 1) * step + round(TAIL * how.framerate)
     a = a[:end]
@@ -315,6 +413,8 @@ def moves(work):
 
 def cuts(shot, at):
     """The seconds in a shot where its picture changes at once on purpose."""
+    if "scene" in shot:
+        return Y.scene_cuts(shot, at) + [c["t"] for c in Y.scene_cues(shot, at) if c["sound"] == "s_pop"]
     if shot["id"] == "laser":
         return list(B.LASER_CUTS)
     return [c["t"] for c in B.cues(shot, at) if c["sound"] in ("target_1", "click_high")]
@@ -384,15 +484,14 @@ def replace_video(video, out, key):
     return final
 
 
-def finish(key, shape_id, shape, people, count, video, pictures, issues, root):
-    """The video to its place, then what the Videos page and posting want beside it: nothing that fails there stops it."""
+def finish(key, about, shape, people, count, video, pictures, issues, root):
+    """The video to its place, then its story (`about`) and what the Videos page and posting want beside it: nothing that fails there stops it."""
     out = root / "output"
     final = replace_video(video, out, key)
 
     def lines():
         S.write_json(root / "skits" / f"{key}.json", {
-            "title": shape["name"], "shape": shape_id, "characters": [p["id"] for p in people],
-            "shots": [{"line": shape["lines"][k]["say"], "speaker": people[shape["roles"].index(k[0])]["name"]}
+            **about, "shots": [{"line": shape["lines"][k]["say"], "speaker": people[shape["roles"].index(k[0])]["name"]}
                       for g in shape["gags"] for k, _ in g["lines"]]})
 
     def length():
@@ -422,31 +521,47 @@ def finish(key, shape_id, shape, people, count, video, pictures, issues, root):
     return final
 
 
-def make(key, shape, other, root=ROOT, stills=False):
-    """The whole video -> output/<key>.mp4 (with stills: only build/<key>/stills.png)."""
-    if not re.fullmatch(r"skit_[a-z0-9_]+", key):
-        sys.exit(f"'{key}' is no good name for a skit: skit_ and then only small letters, numbers and _.")
-    if shape not in B.SHAPES:
+def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
+    """The whole video -> output/<key>.mp4 (with stills: only build/<key>/stills.png). A built-in shape with `other` beside the main
+    character, or a story (write_story's), which brings its own two."""
+    named(key)
+    if not story and shape not in B.SHAPES:
         sys.exit(f"There is no story called '{shape}'. There are: {', '.join(B.SHAPES)}.")
     root, cfg = Path(root).resolve(), S.load_settings()
-    people = players(other, cfg)
-    if not R.VOICE_PY.exists():
-        sys.exit("A skit needs the studio's voice maker (tools/voice-venv), and it isn't installed here. See README 'Voice'.")
-    for args in (("blender", "BLENDER", R.BLENDER_DEFAULT), ("ffmpeg", "FFMPEG"), ("ffprobe", "FFPROBE")):
-        R.tool(*args)
+    people = players(story["characters"] if story else [cfg["active_character"], other], cfg)
+    names, find, found = dict(zip("ab", (p["name"] for p in people))), None, {}
+    if story:
+        find, found = finder()
+        story = mended(story, find)
 
-    work, shape_id = root / "build" / key, shape
+    def filled():
+        return B.filled(Y.shape_of(story) if story else B.SHAPES[shape], names)
+    work = root / "build" / key
     work.mkdir(parents=True, exist_ok=True)
-    story = B.filled(B.SHAPES[shape], dict(zip(B.SHAPES[shape]["roles"], (p["name"] for p in people))))
+    play = filled()
+    model3d.free_card(cfg.get("ollama"))        # the voices and the pictures need its room
     report(.01, "Getting the characters")
     blends = [str(fetch(p, root)) for p in people]
     report(.03, "Recording the voices")
-    seconds, at, loud = speak(story, people, cfg, work, root)
-    shots = B.clock(story, seconds)
+    seconds, at, loud = speak(play, people, cfg, work, root)
+    if story and (gone := shorter(story, {line["say"]: seconds[k] for g in play["gags"] for (k, _), line in zip(g["lines"], g["scene"]["lines"])})):
+        print(f"  (the voices made it too long, so these lines are out: {' / '.join(gone)})")
+        story = mended(story, find)
+        play = filled()
+        seconds, at, loud = speak(play, people, cfg, work, root)            # the same takes under their new numbers
+    shots = B.clock(play, seconds)
+    film, music = {}, {"turn": None, "song": "sneak"}
+    if story:
+        for shot, gag in zip(shots, play["gags"]):
+            shot["scene"] = gag["scene"]
+        film = {"things": {t["name"]: found[t["name"]] for s in story["scenes"] for t in s["things"]}, "seed": story["seed"]}
+        music = {"turn": Y.turn_of(shots), "song": story["song"], "seed": story["seed"]}
+    else:
+        music["turn"] = B.turn(shots)
     total = shots[-1]["start"] + shots[-1]["dur"]
     count, watermark = round(total * B.FPS), cfg["branding"]["watermark"]
-    fresh(work, {"shots": shots, "at": at, "people": blends, "place": story["place"], "loud": loud})
-    (work / "captions.ass").write_text(B.ass(shots, story, at, seconds, watermark, COLOURS), encoding="utf-8")
+    fresh(work, {"shots": shots, "at": at, "people": blends, "place": play["place"], "loud": loud, **film})
+    (work / "captions.ass").write_text(B.ass(shots, play, at, seconds, watermark, COLOURS), encoding="utf-8")
     render(work, count, STILLS if stills else "")
     if stills:
         return stills_sheet(work, shots)
@@ -454,38 +569,70 @@ def make(key, shape, other, root=ROOT, stills=False):
     report(.85, "Making the sound")
     starts = {k: shot["start"] + v[0] for shot in shots for k, v in zip(shot["keys"], shot["v"])}
     S.write_json(work / "sound.json", {
-        "seconds": total, "turn": B.turn(shots), "song": "sneak",
-        "cues": [{**c, "t": round(shot["start"] + c["t"], 3)} for shot in shots for c in B.cues(shot, at)],
+        "seconds": total, **music,
+        "cues": [{**c, "t": round(shot["start"] + c["t"], 3)} for shot in shots for c in (Y.scene_cues if story else B.cues)(shot, at)],
         "voices": [[k, str(work / "voice" / f"{k}.wav"), round(t, 3)] for k, t in starts.items()]})
     lines = sound(work)
     report(.87, "Encoding the video")
     video = encode(work, count)
     report(.96, "Checking the video")
-    issues = look(work, video, shots, story, at, lines)
-    gag, second = story["cover"]
+    issues = look(work, video, shots, play, at, lines)
+    if story and total > Y.SECONDS[1] + SPARE:
+        issues.append({"level": "info", "kind": "length", "what": f"This skit is long: {total:.0f} seconds. Shorter lines make it quicker.", "shots": []})
+    if story and story["weak"]:
+        issues.append({"level": "warn", "kind": "story", "what": f"The AI wasn't happy with this story: {story['why'] or 'no reason given'}", "shots": []})
+    gag, second = play["cover"]
     frame = next(round((s["start"] + second) * B.FPS) for s in shots if s["id"] == gag)
-    pictures = {"_cover.jpg": cover(work, frame, story["name"], watermark), "_shots.png": sheet(work, video, total)}
-    final = finish(key, shape_id, story, people, count, video, pictures, issues, root)
+    pictures = {"_cover.jpg": cover(work, frame, play["name"], watermark), "_shots.png": sheet(work, video, total)}
+    about = story or {"title": play["name"], "shape": shape, "characters": [p["id"] for p in people]}
+    final = finish(key, about, play, people, count, video, pictures, issues, root)
     for i in issues:
         print(f"  ⚠ {i['what']}")
     report(1, "Done")
     return final
 
 
+def named(key):
+    if not re.fullmatch(r"skit_[a-z0-9_]+", key):
+        sys.exit(f"'{key}' is no good name for a skit: skit_ and then only small letters, numbers and _.")
+    return key
+
+
+@contextlib.contextmanager
+def alone(key, root=ROOT):
+    """Two jobs with the same key would write into the same folder. Windows lets go when the job dies."""
+    with contextlib.ExitStack() as held:
+        try:
+            held.enter_context(S.locked(Path(root) / "build" / named(key) / "job"))
+        except OSError:
+            sys.exit("This skit is being made already. Wait until that is done, or stop it.")
+        yield
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="A short joke story with two characters becomes a video")
-    m = ap.add_subparsers(required=True).add_parser("make")
-    m.add_argument("--key", required=True, help="the video's file name: skit_<name>_<stamp>")
-    m.add_argument("--shape", required=True, choices=B.SHAPES)
-    m.add_argument("--with", dest="other", default="puppygirl", help="the id of the second character")
+    sub = ap.add_subparsers(dest="do", required=True)
+    m, w = sub.add_parser("make"), sub.add_parser("write", help="only the story, no video")
+    for x in (m, w):
+        x.add_argument("--key", required=True, help="the video's file name: skit_<name>_<stamp>")
+    m.add_argument("--shape", choices=B.SHAPES, help="a built-in story; without it the one in skits/<key>.json")
+    m.add_argument("--with", dest="other", default="puppygirl", help="the id of the second character, for a built-in story")
     m.add_argument("--stills", action="store_true", help="only a few pictures of every gag, no video")
     a = ap.parse_args(argv)
     try:
-        made = make(a.key, a.shape, a.other, stills=a.stills)
+        with alone(a.key):
+            story = None if a.do == "make" and a.shape else write_story(a.key)
+            if story:
+                print(f"TITLE Skit: {story['title']}")           # (web/server.py: the job's name from now on)
+            if a.do == "write":
+                return report(1, "Done")
+            made = make(a.key, a.shape, a.other, stills=a.stills, story=story)
     except KeyboardInterrupt:
         sys.exit("Stopped. The same command goes on from here.")
+    except SystemExit as exc:               # in one line: the page shows a job's last one
+        sys.exit(" ".join(exc.code.split()) if isinstance(exc.code, str) else exc.code)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
-        sys.exit(f"The skit couldn't be made: {exc}\nThe same command tries again and keeps what is done.")
+        sys.exit(f"The skit couldn't be made: {' '.join(str(exc).split())} (Start it again: what is done is kept.)")
     print(f"PICTURES={made}" if a.stills else f"VIDEO={a.key}")
 
 

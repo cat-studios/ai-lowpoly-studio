@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
@@ -398,6 +400,103 @@ class Encode(unittest.TestCase):
             self.assertEqual(len(K.moves(work)), 104)
             for picture in (K.cover(work, 60, "A title", "@me"), K.sheet(work, video, 3.5), K.stills_sheet(work, [{"start": 0, "dur": 3.5}])):
                 self.assertGreater(picture.stat().st_size, 1000)
+
+
+class Story(unittest.TestCase):
+    """The same with a story of the page: skits/<key>.json, and an AI that isn't one."""
+    KEY = "skit_260101_120000"
+
+    def setUp(self):
+        Job.setUp(self)
+        self.file, self.work, self.take = self.root / "skits" / f"{self.KEY}.json", self.root / "build" / self.KEY, b"story"
+        self.told = json.loads((Path(__file__).parent / "data" / "skits" / "the_brave_umbrella.json").read_text(encoding="utf-8"))
+        self.asked, self.up, self.long = [], True, 1.2
+        K.S.write_json(self.file, {"title": "", "idea": "a secret idea", "characters": ["catgirl", "puppygirl"], "seed": -77, "read": True})
+
+        def write(idea, people, avoid, find, log):
+            log(f"premise: {idea}")
+            self.asked.append((idea, [p["name"] for p in people], [x["title"] for x in avoid]))
+            return {k: v for k, v in self.told.items() if k not in ("characters", "seed")}
+
+        def tts(text, wav, voice, *_, **__):
+            self.said.append((text, voice))
+            tone(wav, self.long, self.long - .4)
+        import llm
+        for p in (mock.patch.dict(sys.modules, {"skit_writer": SimpleNamespace(write=write)}), mock.patch.object(llm, "writer_up", lambda: self.up),
+                  mock.patch.object(K.R, "tts", tts), mock.patch.object(K.R, "VOICE_PY", self.voice_py), mock.patch.object(K, "render", lambda *a: None),
+                  mock.patch.object(K.skit_things, "find", lambda name, looks="": {"name": name, "looks": looks, "face": [0, 0, 0, 1]}),
+                  mock.patch.object(K.model3d, "free_card", lambda o: None), mock.patch.object(K, "moves", lambda w: [1.0] * 9000)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def story(self):
+        return json.loads(self.file.read_text(encoding="utf-8"))
+
+    def whole_way(self):
+        with contextlib.redirect_stdout(self.out):
+            return K.make(self.KEY, story=K.write_story(self.KEY, self.root), root=self.root)
+
+    def test_from_the_idea_to_the_video(self):
+        self.whole_way()
+        film, sound = (json.loads((self.work / f).read_text(encoding="utf-8")) for f in ("film.json", "sound.json"))
+        self.assertEqual((film["seed"], sound["seed"], sound["song"]), (77, 77, self.story()["song"]))      # (the sound takes no negative one)
+        self.assertTrue(all(t["name"] in film["things"] for s in film["shots"] for t in s["scene"]["things"]))
+        self.assertTrue(sound["cues"] and all(0 <= c["t"] <= sound["seconds"] for c in sound["cues"]))
+        got = self.story()
+        self.assertEqual((got["idea"], got["read"], got["title"]), ("a secret idea", True, self.told["title"]))
+        self.assertEqual(len(got["shots"]), sum(len(s["lines"]) for s in got["scenes"]))
+        self.assertNotIn("{", json.dumps([x["line"] for x in got["shots"]]))
+        self.assertEqual(json.loads((self.root / "output" / "labels.json").read_text(encoding="utf-8")), {self.KEY: got["title"]})
+        self.assertNotIn("secret", self.out.getvalue())
+
+    def test_a_story_is_written_once(self):
+        self.whole_way()
+        first = self.story()
+        self.up = False                                 # (and then needs no AI)
+        self.whole_way()
+        self.assertEqual((len(self.asked), self.story()), (1, first))
+
+    def test_the_other_stories_are_known_to_the_writer(self):
+        for n, title in enumerate(("Newest", "Older")):
+            file = self.file.with_name(f"skit_other_{n}.json")
+            K.S.write_json(file, {"title": title, "scenes": [1]})
+            os.utime(file, (10 ** 9 - n,) * 2)
+        K.S.write_json(self.file.with_name("skit_cake_heist_1.json"), {"title": "Cake", "shape": "cake_heist", "shots": []})
+        self.whole_way()
+        self.assertEqual(self.asked, [("a secret idea", ["Catgirl", "Puppygirl"], ["Older", "Newest"])])
+
+    def test_a_title_is_never_the_idea(self):
+        self.told["title"] = "a secret"
+        self.whole_way()
+        self.assertNotIn("secret", self.story()["title"])
+
+    def test_without_an_ai_nothing_is_written(self):
+        self.up = False
+        with self.assertRaisesRegex(SystemExit, "No AI"):
+            self.whole_way()
+        self.assertNotIn("scenes", self.story())
+
+    def test_a_weak_story_is_made_and_says_so(self):
+        self.told.update(weak=True, why="the end is flat")
+        self.whole_way()
+        self.assertIn("the end is flat", " ".join(i["what"] for i in json.loads((self.root / "output" / f"{self.KEY}_check.json").read_text(encoding="utf-8"))["issues"]))
+
+    def test_slow_voices_cost_lines_but_never_the_users(self):
+        self.long = 6
+        self.whole_way()
+        lines = [x["say"] for s in self.told["scenes"] for x in s["lines"]]
+        kept = [x["say"] for s in self.story()["scenes"] for x in s["lines"]]
+        self.assertLess(len(kept), len(lines))
+        self.assertEqual(kept[-1], lines[-1])
+        K.S.write_json(self.file, {**self.story(), "scenes": self.told["scenes"], "typed": True})
+        self.whole_way()
+        self.assertEqual([x["say"] for s in self.story()["scenes"] for x in s["lines"]], lines)
+
+    def test_one_key_runs_once(self):
+        with K.alone(self.KEY, self.root):
+            with self.assertRaisesRegex(SystemExit, "already"):
+                with K.alone(self.KEY, self.root):
+                    self.fail("twice")
 
 
 if __name__ == "__main__":
