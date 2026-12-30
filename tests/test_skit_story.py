@@ -1,0 +1,346 @@
+"""Skits: a story of known words, always filmable (pipeline/skit_story.py). The two stories in tests/data/skits were written by hand."""
+import copy
+import json
+import random
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
+import skit_beats as B  # noqa: E402
+import skit_story as S  # noqa: E402
+
+HAND = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "tests" / "data" / "skits").glob("*.json"))}
+EXAMPLES = json.loads((ROOT / "assets" / "examples" / "skits.json").read_text(encoding="utf-8"))["stories"]
+STORIES = [*HAND.values(), *(x["story"] for x in EXAMPLES)]
+
+
+def anything(name, looks):
+    return {"name": name}
+
+
+def nothing(name, looks):
+    return None
+
+
+def mended(story, find=anything):
+    return S.mend(story, [], find)[0]
+
+
+def hole(**scene):
+    """The story of the hole; its third scene (both, two lines) with these changes."""
+    story = copy.deepcopy(HAND["the_hole"])
+    story["scenes"][2].update(scene)
+    return story
+
+
+def shots_of(story):
+    return S._shots(story["scenes"])
+
+
+def texts(story):
+    return [line["say"] for s in story["scenes"] for line in s["lines"]]
+
+
+# ---- what an AI may send
+SAID = ["Hello there.", "Look! (laughs) A 🐌 snail!", "[waves] Hi {b}!", "{{a}} and {c}", "see https://example.com/x now", "", "   ", "...", "🎉🎉",
+        "one two three four five six seven eight nine ten eleven", "Yes. " * 12, "a: b: Really?", "It's " + "extraordinarily " * 7, "Heil Hitler!",
+        "nude photos", "((a) b", "*sighs* No — never…", "\u0000\ufeff\ud800", "Ką tu darai?", "x" * 300, None, 7, True, ["no"], {"say": "x"}]
+JUNK = [None, "", 0, -3, 2.5, True, "banana", [], {}, [1], {"a": 1}, float("nan")]
+
+
+def broken(rnd):
+    """A story in which anything may be wrong."""
+    def one(*good):
+        return rnd.choice(good) if rnd.random() < .85 else rnd.choice(JUNK)
+
+    def person():
+        return rnd.choice([None, {"pose": one(*S.POSES), "mood": one(*S.MOODS), "act": one(*S.ACTS)}])
+
+    def thing():
+        return {"name": one("ball", "The Snail", "hat", "ghost", "[x] cup", "1488"), "looks": one("red", "blue", ""), "size": one(*S.SIZES),
+                "alive": one(True, False, "true"), "at": one(*S.SPOTS), "text": one("", "HI", "HAPPY BIRTHDAY", "ABCDEFGHIJKLMN")}
+
+    def scene():
+        s = {"place": one(*S.PLACES), "light": one(*S.LIGHTS), "view": one(*S.VIEWS), "a": one(person()), "b": one(person()),
+             "things": one([thing() for _ in range(rnd.randrange(4))]), "event": one(*S.EVENTS), "beyond": one(*S.PLACES),
+             "lines": one([one({"who": one("a", "b", "A"), "say": rnd.choice(SAID[:14] + SAID)}) for _ in range(rnd.randrange(5))])}
+        for key in rnd.sample(sorted(s), rnd.choice([0, 0, 0, 2])):
+            del s[key]
+        return s
+    if rnd.random() < .3:               # all scenes alike: the same view, the same talk
+        s = scene()
+        return {"scenes": [copy.deepcopy(s) for _ in range(rnd.randrange(18))]}
+    return {"title": one("A title", "Heil Hitler"), "idea": one("an idea"), "song": one(*S.SONGS), "seed": one(5), "cover": one(1, 4, 99),
+            "scenes": one([one(scene()) for _ in range(rnd.randrange(20))]), "why": one("x"), "weak": one(True, False), "extra": 1}
+
+
+def find_most(name, looks):
+    return None if name == "ghost" else {"face": None} if name == "hat" else {}
+
+
+class Promises(unittest.TestCase):
+    def filmable(self, story):
+        """What holds for every story, also for one with the user's own words."""
+        scenes = story["scenes"]
+        self.assertEqual(set(story) - {"typed"}, {"title", "idea", "song", "seed", "characters", "cover", "scenes", "weak", "why"})
+        self.assertTrue(S.SCENES[0] <= len(scenes) <= S.SCENES[1])
+        self.assertTrue(1 <= story["cover"] <= len(scenes))
+        self.assertTrue(story["title"])
+        self.assertLessEqual(len({s["place"] for s in scenes}), S.MANY_PLACES)
+        self.assertGreaterEqual(sum(s["event"] != "none" for s in scenes), 2)
+        alive, looks = set(), {}
+        for s in scenes:
+            self.assertEqual(set(s), {"place", "light", "view", "a", "b", "things", "event", "beyond", "lines"})
+            place, there = S.PLACES[s["place"]], [p for p in "ab" if s[p]]
+            self.assertIn(s["light"], S.LIGHTS)
+            self.assertIn(s["event"], S.EVENTS)
+            if s["view"] == "thing":
+                self.assertTrue(s["things"])
+                self.assertEqual(there, [])
+            else:
+                self.assertTrue(S.seen(s))
+                self.assertLessEqual({x["who"] for x in s["lines"]}, set(S.seen(s)))
+                if s["view"] == "both":
+                    self.assertEqual(there, ["a", "b"])
+            for p in there:
+                self.assertIn(s[p]["pose"], place["poses"])
+                self.assertIn(s[p]["act"], S.CAN[s[p]["pose"]]["acts"])
+                self.assertIn(s["view"], S.CAN[s[p]["pose"]]["views"])
+                self.assertIn(s[p]["mood"], S.MOODS)
+            for p in S.seen(s):
+                self.assertFalse(s["view"].startswith("close") and s[p]["act"] in S.WIDE_ACTS)
+            holds = [p for p in there if s[p]["act"] == "hold"]
+            self.assertLessEqual(len(holds), 1)
+            self.assertEqual([t["at"] == "hands" for t in s["things"]], [bool(holds) and i == 0 for i in range(len(s["things"]))])
+            self.assertLessEqual(len(s["things"]), 2)
+            self.assertEqual(len({t["at"] for t in s["things"]}), len(s["things"]))
+            for t in s["things"]:
+                self.assertTrue(t["name"] and len(t["text"]) <= S.TEXT)
+                self.assertNotEqual(t["name"], "ghost")
+                if t["at"] == "hands":
+                    self.assertIn(t["size"], ("hand", "small"))
+                if t["at"] in ("table", "window"):
+                    self.assertTrue(place["inside"])
+                if t["alive"]:
+                    alive.add(t["name"])
+                self.assertEqual(t["alive"], t["name"] in alive)
+                self.assertEqual(t["looks"], looks.setdefault(t["name"], t["looks"]))
+            if s["event"] in S.THING_EVENTS | S.DOOR_EVENTS:
+                self.assertFalse(s["view"].startswith("close"))
+            if s["event"] in S.THING_EVENTS:
+                self.assertGreaterEqual(len(s["things"]), 2 if s["event"] == "swallow" else 1)
+            if s["event"] in S.WEATHER:
+                self.assertIn(s["place"], ("street", "garden"))
+            self.assertEqual(s["beyond"] is not None, s["event"] in S.DOOR_EVENTS)
+            if s["beyond"]:
+                self.assertEqual(s["place"], "hallway")
+            for line in s["lines"]:
+                left = line["say"].replace("{a}", "").replace("{b}", "")
+                self.assertTrue(any(c.isalnum() for c in line["say"]))
+                self.assertIsNone(re.search(r"[\[\](){}<>*🐌🎉]|https?:|hitler|nude", left, re.I), line)
+
+    def counted(self, story):
+        """What only holds when nobody has typed into it."""
+        scenes = story["scenes"]
+        views = [s["view"] for s in scenes]
+        self.assertFalse([v for v in zip(views, views[1:], views[2:]) if len(set(v)) == 1])
+        said = texts(story)
+        self.assertTrue(S.LINES[0] <= len(said) <= S.LINES[1], len(said))
+        self.assertTrue(all(len(x.split()) <= S.WORDS for x in said))
+        self.assertGreaterEqual(sum(not s["lines"] for s in scenes), 2)
+        shape = S.shape_of(story)
+        length = sum(x["dur"] for x in B.clock(shape, {k: S.guess_seconds(x["say"]) for k, x in shape["lines"].items()}))
+        self.assertTrue(S.SECONDS[0] <= length <= S.SECONDS[1], length)
+
+    def test_any_broken_story_becomes_filmable(self):
+        rnd = random.Random(7)
+        for n in range(400):
+            raw = broken(rnd)
+            with self.subTest(n):
+                kept = repr(raw)
+                story, notes = S.mend(raw, ["x", "y"], find_most)
+                self.assertEqual(repr(raw), kept)                       # pure
+                self.filmable(story)
+                self.counted(story)
+                self.assertEqual(S.mend(story, ["x", "y"], find_most), (story, []))
+                json.dumps(story)
+
+    def test_a_broken_story_with_typed_words_too(self):
+        rnd = random.Random(8)
+        for n in range(200):
+            with self.subTest(n):
+                raw = {**broken(rnd), "typed": True}
+                story, _ = S.mend(raw, [], find_most)
+                self.filmable(story)
+                self.assertFalse(set(texts(story)) & {x for xs in S.FILLERS.values() for x in xs} - set(SAID[:1]) - {"Really?"})
+                self.assertEqual(S.mend(story, [], find_most), (story, []))
+
+    def test_no_story_at_all(self):
+        for raw in (None, [], "x", 3, {}, {"scenes": None}, {"scenes": [None] * 30}):
+            story = mended(raw, nothing)
+            self.filmable(story)
+            self.counted(story)
+            self.assertTrue(story["weak"] and story["why"])
+
+
+class Examples(unittest.TestCase):
+    def test_hand_written_stories_stay_as_they_are(self):
+        self.assertEqual((len(HAND), len(EXAMPLES)), (2, 8))
+        for story in STORIES:
+            with self.subTest(story["title"]):
+                self.assertEqual(S.mend(story, [], anything), (story, []))
+
+    def test_every_engine_has_an_example_and_the_same_jobs(self):
+        self.assertEqual({x["engine"] for x in EXAMPLES}, set(S.ENGINES))
+        self.assertTrue(all(x["premise"] for x in EXAMPLES))
+        for engine in S.ENGINES.values():
+            self.assertEqual(list(engine["jobs"]), ["setup", "step_1", "step_2", "step_3", "turn", "flip"])
+
+    def test_a_thing_nobody_knows_is_left_out_and_noted(self):
+        story, notes = S.mend(HAND["the_hole"], [], lambda name, looks: None if name == "hole" else {})
+        self.assertNotIn("hole", [t["name"] for s in story["scenes"] for t in s["things"]])
+        self.assertIn("there is no 'hole' to show", notes)
+        self.assertEqual(texts(story), texts(HAND["the_hole"]))
+
+
+class Mending(unittest.TestCase):
+    def test_words_only(self):
+        for raw, good in {"Look! (laughs) A 🐌 snail!": "Look! A snail!", "[waves [a] lot] Hi {b}!": "Hi {b}!", "see www.x.com now": "see now",
+                          "{{a}}, no": "{a}, no", "Ką tu\ndarai?": "Ką tu darai?", "It’s…": "It's...", "❤️ 1️⃣ ok": "1 ok", "...": ""}.items():
+            self.assertEqual(S.clean(raw), good)
+
+    def test_a_long_line_ends_with_a_sentence(self):
+        story = mended(hole(lines=[{"who": "a", "say": "How deep is it? I only ask because I dropped my other shoe."},
+                                   {"who": "b", "say": "one two three four five six seven eight nine ten"}]))
+        self.assertEqual([x["say"] for x in story["scenes"][2]["lines"]], ["How deep is it?"])
+
+    def test_typed_words_stay(self):
+        long = "How deep is it, and before you answer, please think of my shoes."
+        story = hole(lines=[{"who": "a", "say": long}, {"who": "b", "say": "Oh [sigh] no 🎉"}])
+        out = mended({**story, "typed": True})
+        self.assertEqual([x["say"] for x in out["scenes"][2]["lines"]], [long, "Oh no"])
+        self.assertTrue(out["typed"])
+        for s in story["scenes"][3:]:
+            s["lines"] = []                                             # the user took lines out: none is invented
+        self.assertEqual(len(texts(mended({**story, "typed": True}))), 5)
+
+    def test_who_speaks_is_seen(self):
+        both = HAND["the_hole"]["scenes"][2]["lines"]
+        self.assertEqual(mended(hole(view="close_b", lines=both))["scenes"][2]["view"], "both")
+        scene = mended(hole(view="close_b", b=None, lines=both[1:]))["scenes"][2]
+        self.assertEqual((scene["view"], scene["b"]["act"]), ("close_b", "talk"))
+
+    def test_an_event_is_seen(self):
+        scene = mended(hole(view="close_b", event="shake", lines=[]))["scenes"][2]
+        self.assertFalse(scene["view"].startswith("close"))
+
+    def test_only_what_is_there_can_happen(self):
+        for change in ({"event": "open"}, {"event": "lights_off"}, {"event": "swallow"}, {"event": "grow", "things": []}):
+            self.assertEqual(mended(hole(**change))["scenes"][2]["event"], "none", change)
+        self.assertEqual(mended(hole(place="space", event="rain"))["scenes"][2]["event"], "none")
+
+    def test_only_small_things_are_held(self):
+        def held(size, event="none"):
+            thing = {"name": "ball", "looks": "", "size": size, "alive": False, "at": "beside", "text": ""}
+            s = mended(hole(b={"pose": "stand", "mood": "flat", "act": "hold"}, things=[thing], event=event))["scenes"][2]
+            return s["b"]["act"], s["things"][0]["at"]
+        self.assertEqual(held("small"), ("hold", "hands"))
+        self.assertEqual(held("small", "grow"), ("talk", "beside"))
+        self.assertEqual(held("big"), ("talk", "beside"))
+
+    def test_alive_goes_forward_only(self):
+        story = copy.deepcopy(HAND["the_hole"])
+        story["scenes"][3]["things"][0]["alive"] = True
+        alive = [t["alive"] for s in mended(story)["scenes"] for t in s["things"] if t["name"] == "hole"]
+        self.assertEqual(alive, [False] * 3 + [True] * (len(alive) - 3))
+        self.assertFalse(any(t["alive"] for s in mended(story, lambda n, k: {"face": None})["scenes"] for t in s["things"]))
+
+    def test_the_last_line_survives_a_story_that_is_too_long(self):
+        story = copy.deepcopy(HAND["the_hole"])
+        story["scenes"][5:5] = copy.deepcopy(story["scenes"][:9]) * 2
+        self.assertEqual(texts(mended(story))[-1], "Then who is up there?")
+
+    def test_the_cover_follows_its_scene(self):
+        story = hole()
+        story["cover"] = 11
+        story["scenes"][3]["lines"] = [{"who": "a", "say": "No."}]      # now one quiet scene is missing: another one comes in
+        out = mended(story)
+        self.assertEqual((len(out["scenes"]), out["cover"]), (12, 12))
+
+
+class Film(unittest.TestCase):
+    def test_a_story_goes_through_the_engine_of_part_1(self):
+        for story in STORIES:
+            shape = S.shape_of(story)
+            filled = B.filled(shape, {"a": "Somebody", "b": "Else"})
+            seconds = {k: S.guess_seconds(x["say"]) for k, x in filled["lines"].items()}
+            at = {k: B.pieces_at(x["show"], None, seconds[k]) for k, x in filled["lines"].items()}
+            shots = B.clock(filled, seconds)
+            captions = B.ass(shots, filled, at, seconds, "", {"a": "#ffffff", "b": "#ffffff"}).count("\nDialogue: 0")
+            self.assertEqual(captions, sum(len(x["show"]) for x in filled["lines"].values()))
+            self.assertEqual([len(s["keys"]) for s in shots], [len(s["lines"]) for s in story["scenes"]])
+            self.assertTrue(all(len(p) <= B.PIECE and not set(p) & set(".,") for x in shape["lines"].values() for p in x["show"]))
+            gag, second = shape["cover"]
+            self.assertTrue(0 < second < next(s["dur"] for s in shots if s["id"] == gag))
+            self.assertEqual([g["scene"]["last"] for g in shape["gags"]], [False] * (len(shots) - 1) + [True])
+
+    def test_captions(self):
+        self.assertEqual(S._show("Relax. I'm a professional."), ["Relax", "I'm a professional"])
+        self.assertEqual(S._show("I've worked there six years."), ["I've worked", "there six years"])
+
+    def test_events_begin_in_silence(self):
+        rnd = random.Random(9)
+        for story in STORIES + [mended(broken(rnd)) for _ in range(60)]:
+            for shot in shots_of(story):
+                m, event = S.moments(shot, {}), shot["scene"]["event"]
+                self.assertEqual(m["event"] is None, event == "none")
+                if event != "none" and event not in S.WEATHER:
+                    self.assertFalse(any(a <= m["event"] <= z for a, z in shot["v"]))
+                    self.assertTrue(0 < m["event"] < m["event_end"] <= shot["dur"])
+                    self.assertTrue(event in S.TO_THE_END or not any(a < m["event_end"] and m["event"] < z for a, z in shot["v"]))
+                for c in S.scene_cues(shot, {}):
+                    self.assertIn(c["sound"], S.STORY_SOUNDS)
+                    self.assertTrue(0 <= c["t"] < shot["dur"] and c["loud"] > 0 and -1 <= c["side"] <= 1)
+                    self.assertTrue(0 < c.get("long", 1) <= shot["dur"])
+
+    def shot(self, event="none", act="talk", lines=2, **scene):
+        person = {"pose": "stand", "mood": "flat", "act": "talk"}
+        said = [{"who": "a", "say": "One."}, {"who": "b", "say": "Two."}][:lines]
+        scene = {"place": "hallway", "light": "day", "view": "both", "a": person, "b": {**person, "act": act}, "event": event, "beyond": None,
+                 "things": [{"name": "ball"}], "lines": said, **scene}
+        return S._shots([scene, scene])[0]
+
+    def test_what_arrives_comes_before_the_line_the_rest_after_the_first(self):
+        early, late = self.shot("pop_up"), self.shot("vanish")
+        self.assertLess(S.moments(early, {})["event_end"], early["v"][0][0])
+        self.assertTrue(late["v"][0][1] < S.moments(late, {})["event"] < late["v"][1][0])
+
+    def test_acts(self):
+        for act, sounds in {"hop": ["s_hop", "s_land"], "walk_in": ["s_step"] * 4, "wave": ["s_wave"], "talk": [], "nod": []}.items():
+            shot = self.shot(act=act)
+            self.assertEqual([c["sound"] for c in S.scene_cues(shot, {}) if c["sound"] != "s_end"], sounds)
+        start, end = self.shot(act="walk_in"), self.shot(act="walk_off")
+        self.assertEqual(S.moments(start, {})["act"], 0)
+        self.assertGreater(start["v"][0][0], S.WALK)
+        self.assertTrue(end["v"][-1][1] < S.moments(end, {})["act"] <= end["dur"] - S.WALK)
+        up = self.shot(act="hands_up")
+        self.assertAlmostEqual(S.moments(up, {"b1": [0, .5]})["act"], up["v"][1][0] + .38)
+
+    def test_sudden_pictures_are_cuts(self):
+        for event in S.EVENTS:
+            shot = self.shot(event)
+            self.assertEqual(S.scene_cuts(shot, {}), [S.moments(shot, {})["event"]] if event in ("pop_up", "vanish", "lights_off", "lights_on") else [])
+
+    def test_the_song_turns_once_in_the_second_half(self):
+        self.assertIsNone(S.turn_of([{"id": "clock", "start": 0, "dur": 3}]))
+        for story in STORIES:
+            shots = shots_of(story)
+            total = shots[-1]["start"] + shots[-1]["dur"]
+            self.assertTrue(total / 2 <= S.turn_of(shots) < total)
+
+
+if __name__ == "__main__":
+    unittest.main()
