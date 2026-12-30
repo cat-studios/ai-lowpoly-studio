@@ -5409,3 +5409,15 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - The jump check only reports a picture that differs 4 times more than its neighbours in time: against the gag's middle alone, normal quick moves were reported.
 - Not a queue job yet: "Free up disk space" and gaming mode don't know a skit that was started by hand.
 - Posting: `episode_for` also reads `skits/`, a new Instagram post starts without a song, `NO_SCRIPT` keeps skits out of learning.
+
+## 2026-12-30: Skits part 2: new stories and a page (plan `2026-12-30-skits-new-stories.md`)
+
+- The user: "I want the studio to make these types of videos not the same exact video". So: a story in plain data, rooms, things, people, cameras and sound made from it, a writer, and the Skits page.
+- **What small models can't do**: asked for a whole story, `gemma3:12b` wrote 3-5 of 10 (our grades), whatever the steps: no turn, jokes explained, endings that only repeat. So the jokes are built by hand (`SITUATIONS`, 89) and the AI fits one to a thing or an idea.
+- 20 trial stories, before the last 46 jokes: without an idea about 7 of 10, with a typed one about 4.6. An idea about a thing worked better than one about something happening ("late for the bus"); 31 of the new jokes are about what the two do. Not tried with the AI since.
+- `mend` never fails: what can't be filmed is changed and said. 3,000 random stories went through it (one `StopIteration` found).
+- **Pictures**: `skit_scene` picks view, spots, hands (12 rests, never the one before), moods with a lean and tilt. A swallowed thing has to stand beside the swallower; one "grow" = one step of `SIZES`, so the next scene goes on from there.
+- **Privacy**: the voice engines print every line, and `R.tts` traces it. Caught as in `gameplay_host`. A test sends a marker word through idea, title, lines, failures.
+- **Cover**: the title goes low when a head begins above its last row (`cover.json`); without a measurement low too.
+- 55 models from the hand-made story videos became stock props (`stock_story.py`); parts got `top` (a taper) in `blender_sets.py`, so older videos draw their pictures again on a new render.
+- Never run together so far: the real writer, the real voices and a whole render of a written story. The user makes the first one.

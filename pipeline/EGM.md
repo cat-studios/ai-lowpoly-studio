@@ -101,7 +101,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `starter_sets.py` | CLI `starter_sets.py [count]` [starter_sets.py] |
 | `propgen.py` | `design(kind, looks, …)`. Tries in order: imported model, stock prop, library, Made 3D, AI shapes, fallback. Also `fix_def`, `make_real`, `set_verified`, `look_checked`, `add_sprite` (only with `force`). CLI `propgen.py make3d <kind…\|all> \| redraw <kind> \| missing \| <kind> <looks>` [propgen.py:design] |
 | `propwords.py` | `head`, `core_words`, `simple_kind`, `without_with`, `is_group`, `not_a_thing` [propwords.py:not_a_thing] |
-| `stock_props.py` | The stock prop catalogue:<br>• `STOCK`, `_e`, part helpers `box/cyl/sph/cone/pyr/rock/pic`<br>• `match(kind, looks)`, `pick_variant`, `stock_def(sid, kind, looks, variant)`, `find`, `refresh`, `catalogue()`, `add_more`<br>CLI `stock_props.py [list\|previews [id…]\|art\|match <name> [looks]]`<br>The other `stock_*.py` files (home, town, food, wild...) each register a `MORE` dict through `add_more`; a new file goes in the list there.<br>[stock_props.py:match,stock_def,add_more, stock_town.py:MORE] |
+| `stock_props.py` | The stock prop catalogue:<br>• `STOCK`, `_e`, part helpers `box/cyl/sph/cone/pyr/rock/pic`<br>• `match(kind, looks)`, `pick_variant`, `stock_def(sid, kind, looks, variant)`, `find`, `refresh`, `catalogue()`, `add_more`<br>CLI `stock_props.py [list\|previews [id…]\|art\|match <name> [looks]]`<br>A part may taper: `top: [x, y]`. The other `stock_*.py` files (home, town, food, wild, story...) each register a `MORE` dict through `add_more`; a new file goes in the list there.<br>[stock_props.py:match,stock_def,add_more, stock_town.py:MORE] |
 | `stock_art.py` / `stock_preview.py` | Pixel-art pictures drawn in code: `make_all`. Blender previews: `-- <out_dir> [id…] [--size N]` [stock_art.py:make_all, stock_preview.py] |
 | `imported.py` | CLI `imported.py import\|list\|previews\|dedupe\|set-categories\|convert\|rebuild\|delete`. Importable:<br>• `match`, `crowd_def`, `person_def`<br>• `load_index`/`save_index`, `IndexBroken`<br>• `import_zip`, `add_made`, `rebuild_index`<br>[imported.py:match,save_index] |
 | Model converters | `mdl_convert.py model.mdl out_dir`, `fbx_ascii.py <in.fbx> <out_dir>`, `imported_probe.py` / `imported_preview.py` (Blender) [mdl_convert.py:convert, fbx_ascii.py:convert] |
@@ -133,12 +133,15 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 | Module | Entry points |
 |---|---|
-| `skit.py` | One command makes a skit: `make(key, shape, other, root, stills)`; `fetch` (a character's `.vrm` as a `.blend`, kept), `voice_of` (own voice over the global one), `trimmed`. The same `--key` again goes on where it stopped [skit.py:make] |
+| `skit.py` | Makes a skit: `write --key` (only the story), `make --key` (story from `skits/<key>.json`, or `--shape`); `write_story`, `mended`, `shorter`, `alone`, `make(key, shape, other, root, stills, story)`; `fetch` (a character's `.vrm` as a `.blend`, kept), `voice_of` (own voice over the global one), `trimmed`. The same `--key` again goes on where it stopped [skit.py:make] |
 | `skit_beats.py` | The stories (`SHAPES`) and when everything happens: `filled`, `clock`, `pieces_at`, `cues`, `turn`, `ass`; `SOUNDS` says what each sound is. No Blender, no numpy [skit_beats.py:clock,cues] |
-| `skit_film.py` | Blender: renders the pictures, in parts side by side, `--stills` only some [skit_film.py:main] |
+| `skit_writer.py` | `write(idea, people, avoid, find, log)` → a story, or `NoStory`. `SITUATIONS` = the hand-built jokes, one block each; `parse`, `pictures` turn a sketch into scenes [skit_writer.py:write,pictures] |
+| `skit_story.py` | The words a story may use (places, moods, acts, events, sizes...) and `mend(story, characters, find)` → `(story, notes)`: any story made filmable; `shape_of`, `moments`, `scene_cues`, `turn_of` [skit_story.py:mend,shape_of] |
+| `skit_rooms.py`, `skit_things.py`, `skit_scene.py` | Blender: 8 places (`build(stage, name, seed)`); `find(name, text)` → a definition, `Thing`, `Shower`; `scene(stage, shot)` → people, things and camera of one scene |
+| `skit_film.py` | Blender: renders the pictures, in parts side by side, `--stills` only some; `cover.json` = where the highest head is [skit_film.py:main] |
 | `skit_gags.py`, `skit_places.py` | Blender: `GAGS[id](stage)` → `step(t, dur, v)`; `PLACES[name](stage)` → `mood(light, fridge)` |
 | `skit_people.py`, `skit_kit.py`, `skit_import.py` | Blender: `Person` (pose, stand, walk, loaf, rise, face), `measured`; simple shapes, camera, colours; `.vrm` → `.blend` |
-| `skit_sound.py` | voice-venv: `sound.json` → `mix.wav` and `sound_check.json`: music, effects and voices made in code [skit_sound.py:main] |
+| `skit_sound.py` | voice-venv: `sound.json` → `mix.wav` and `sound_check.json`: music (`sneak` and five songs), effects and voices made in code [skit_sound.py:main] |
 
 ### Making several videos
 
@@ -217,7 +220,9 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 **Skits**
 
 - Every cut lands on a beat; a longer line makes its shot longer, never the moves in it [skit_beats.py:clock, skit_gags.py:drift].
-- What is seen and heard at once has one moment, in `skit_beats`.
+- What is seen and heard at once has one moment, in `skit_beats` (a written story: `skit_story.moments`).
+- The idea and the lines are in the skit's files only: what is printed, traced or said on a failure has numbers and kinds; the title may be seen [skit.py:speak,kind].
+- A story in the file is never written again, and lines the user typed are never cut [skit.py:write_story, skit_story.py:mend].
 - A character's voice is laid over the global one, never used alone; an engine that isn't installed stops the job instead of taking an online voice [skit.py:voice_of,players].
 - Pictures of other lines, characters or picture code are thrown away before new ones are made; a half-written picture is never taken for a whole one [skit.py:fresh, skit_film.py:picture].
 - Nothing is written to `output/` before the video is whole; the one before goes to `output/previous/` [skit.py:finish].

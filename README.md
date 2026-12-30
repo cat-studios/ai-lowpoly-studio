@@ -218,7 +218,7 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 
 ### Assets
 
-- **🧱 Stock props**: 1,018 low-poly things built in code. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
+- **🧱 Stock props**: 1,073 low-poly things built in code, from a kettle to a shy ghost and a goose in a top hat. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
   mug") and tiny / small / giant change its size.
 - **🧊 Props (3D)**: things made for a video. Click one to fix its description, size or place, mark it as good, remake it as a
   real 3D model (🧊) or delete it. A change counts for every set and video that uses it, from the next render.
@@ -292,15 +292,17 @@ them there; empty the trash to really free the space. Finished videos and your m
 
 ### Skits
 
-A skit is a short joke story told in pictures: two characters, many quick scenes, few lines, music on the beat. It has no page yet, a command makes it. Do it while no other video renders and no game runs, and don't use *Free up disk space* until it's done:
+A skit is a short joke story told in pictures: your character and a second one, many quick scenes, short lines, music on the beat.
 
-```powershell
-python pipeline/skit.py make --key skit_cake_heist_1 --shape cake_heist --with puppygirl
-```
+1. Open **Skits**. Type an idea ("our toaster wants a holiday") or leave it empty for a surprise.
+2. Pick the second character.
+3. Press **Make a skit**. The video lands on the Videos page.
 
-- `--with` is the second character's id (the name of its `.json` in `assets/characters`). Both need their `.vrm` beside the model.
-- The same command again goes on where it was stopped. `--stills` makes only a sheet of pictures, no video.
-- The video lands on the Videos page. Instagram gets no extra song on top of its own music.
+- **Let me read the story first**: the studio stops after writing, so you can change the title and the lines or take lines out.
+- **Where the jokes come from**: most are written by hand and come with the studio. The AI on your PC picks one and fits it to a thing or to your idea. Without an idea a joke stays away for 30 skits.
+- **Other pictures** films the same story again with other rooms and poses. **New story** makes a new skit.
+- Both characters need their `.vrm` beside the model; the page says what is missing.
+- Instagram gets no extra song on top of the skit's own music. Your idea and the lines stay in the skit's own files, not in the logs.
 
 ### Videos
 

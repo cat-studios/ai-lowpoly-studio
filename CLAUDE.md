@@ -266,13 +266,13 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   someone; big things not behind her; walks go round people (`detour`); arrivals before their line (`first_word`).
 - Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing; big ones sit lower, off her face: `hold_sink`), demo things 0.42-0.9 m (a real animal
   about life-size, 0.3-0.9: `propgen.real_animal`), others real size.
-- Seats are measured per prop (`seat_top`, `seat_edge`, `seat_place`; `NOT_SEAT`, two copies: lab benches); one facing away swivels. Her cat: `pet.py`. Her room: `home.py`.
+- Seats: measured per prop (`seat_top`, `seat_edge`, `seat_place`; `NOT_SEAT`, two copies: lab benches); one facing away swivels. Her cat: `pet.py`. Her room: `home.py`.
 
 ## Props and models
-- **Stock props**: 1,018 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
+- **Stock props**: 1,073 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
   palette `PAL`, variants, words; rebuilt from today's code at render (`fix_def`). Never AI-checked or redesigned. Words: the longest
   phrase wins, a phrase belongs to one prop, hyphenated phrases never match; check a place's variant names.
-  Round open things (hoops, wheels) are made of boxes: a cylinder is always a filled disc.
+  Round open things are made of boxes: a cylinder is a filled disc.
 - **Props that act** (`act.py` = which, when, where; `stock_act.py` = the models): a method video on Stage / On location gets at most one, chosen
   by code from the lines: numbered row (list of 3-5, `ROW_LOOK`) > scale > gauge > thermometer > globe. Never in a
   mystery, fake-out, at the Desk, Face to face or Together. Better none: denials, myths, sarcasm, questions, changes ("20 % more") don't count.
@@ -390,12 +390,15 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   the check says so unless the places are the user's and every still was answered.
 - The studio never deletes a recording by itself; removing = `recordings/.trash`.
 
-## Skits (`skit.py`, `skit_*.py`; plan `2026-12-30-skits.md`: part 1 built, 2 = AI lines + more stories, 3 = page + auto-make)
-- No episode: a **shape** (a story of 8-13 fixed **gags**, each a hand-made Blender function) decides what is seen.
-  `skit.py make --key skit_<name>_<n> --shape cake_heist [--with <id>] [--stills]`, by hand, with no render or game running.
-- `skit_beats` holds every moment that is seen AND heard, once; cuts land on a 120 bpm beat. Never name these files `blender_*` (picture key).
+## Skits (`skit.py`, `skit_*.py`, page `skits_web.py` / `skits.js`)
+- No episode: idea or none + second character -> `skits/<key>.json` (idea, characters, seed, then the story) -> `skit.py write` / `make --key`.
+  Never written twice; one key runs once (`alone`). "Other pictures" = new seed.
+- **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one to a thing or the idea (alone it wrote 3-5 of 10).
+- `skit_story.mend` makes any story filmable; lines the user typed (`typed`) are never cut.
+- **The idea and lines stay in the files**: only numbers and kinds in commands, logs, trace; the title may be seen.
+- `skit_beats`: every moment seen AND heard, once; cuts on a 120 bpm beat. No skit file is named `blender_*` (picture key).
 - Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, kneeling only behind something or from above.
-- `skits/<key>.json` = title and lines for posting. No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
+- No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
 ## Web app, jobs, logs
 - `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one job at a time each, `PROGRESS` lines
@@ -468,12 +471,10 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 **AI models**
 - Models invent names, return objects for strings, glue words and leave out JSON keys asked last:
   check types, ask the important key first. Small vision models: ask blind and simple yes / no, decide in code.
-- Told the target, a vision model agrees; asked for problems, it finds some.
-- A check render must show only the thing (`cutaway` on the shot).
 - Z-Image writes fake letters unless told "no text", ignores hex colours (`comfy.colour_word`), and draws what you forbid.
 
 ## Status and open items
 - Posting to all four platforms has run live in production; learning (`learn.on`) is off there.
 - **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot, a whole skit.
-- The local model still writes odd jokes and wrong facts; Lithuanian needs a human check.
+  ElevenLabs, MDL converters, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot, a skit with a written story.
+- Lithuanian needs a human check.
