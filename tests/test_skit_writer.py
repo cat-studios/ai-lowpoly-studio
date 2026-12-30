@@ -201,6 +201,22 @@ class Pictures(unittest.TestCase):
         self.assertEqual([x["light"] for x in s], ["day", "day", "day", "dark", "day", "day"])
         s = W.pictures(W.parse("[kitchen, day]\nb: Oh.\n(grow)\nb: Oh!\n(grow)\na: Bigger.\n(shrink)\na: Good."), "cake", True, "small", {}, {}, find)
         self.assertEqual([x["things"][0]["size"] for x in s], ["small", "small", "normal", "big"])
+        s = W.pictures(W.parse("[living room, dark]\nb: Oh.\n(lights_on)\nb: Oh!\n(confetti)\na: Hm."), "", True, "small", {}, {}, find)
+        self.assertEqual([x["light"] for x in s], ["dark", "cosy", "cosy"])
+
+    def test_the_thing_has_a_place_where_one_sees_it(self):
+        def seen(text, thing="", size="small"):
+            return W.pictures(W.parse(text), thing, True, size, {}, {}, find)
+        s = seen("[kitchen, day]\nb: Oh.\n(grow)\nb: Oh!\n(grow)\na: Bigger.", "cake", "normal")
+        self.assertEqual([(x["things"][0]["size"], x["things"][0]["at"]) for x in s], [("normal", "beside"), ("normal", "beside"), ("big", "beside")])
+        s = seen("[kitchen, day]\n(with: suitcase)\n(swallow: big fridge)\na: It ate.")
+        self.assertEqual([(t["name"], t["size"], t["at"]) for t in s[0]["things"]], [("suitcase", "small", "between"), ("fridge", "big", "floor")])
+
+    def test_a_face_alone_never_hides_the_thing_a_line_is_about(self):
+        views = lambda size: [x["view"] for x in W.pictures(W.parse(
+            "[garden, day]\nb: You're so beautiful!\n(look)\nb: Say something!\n(look)\na: We brought ours."), "suitcase", True, size, {}, {}, find) if x["lines"]]
+        self.assertEqual(views("small"), ["both", "close_b", "close_a"])
+        self.assertEqual(views("big"), ["both", "close_b", "both"])
 
 
 class With(unittest.TestCase):
