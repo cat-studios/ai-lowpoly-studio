@@ -20,6 +20,8 @@ import itertools
 import math
 import random
 
+from mathutils import Matrix
+
 import skit_rooms
 from skit_kit import S, V, box, cam, cyl, empty, mat
 from skit_people import DEAD, FUN, IN_BED, JOY, OH, SEAT, SOFT, blink
@@ -46,6 +48,26 @@ MOODS = {
     "amazed": ({"Fcl_EYE_Spread": 1, "Fcl_BRW_Surprised": .8, "Fcl_MTH_Joy": 1}, ("chest", "open", "begging"), {"curl": .4, "fore": .08, "down": -.09, "shoulders": .08}),
     "scared": ({"Fcl_EYE_Spread": 1, "Fcl_BRW_Sorrow": .5, "Fcl_MTH_Sorrow": 1}, ("fists", "chest"),
                {"curl": 1.0, "fore": -.10, "down": .12, "lean": -.10, "shoulders": .30}),
+}
+# How a mood moves. While it speaks: where the hands go, one after the other with the caption pieces (WAYS, "" = they stay), and how much
+# head and body say with each piece. When the other one has spoken: what it does ("brow", "still" = only the
+# face changes), and the face from then on.
+MANNER = {
+    "flat": (("", "low", ""), .035, 0, ("brow", "still", "tilt"), {"Fcl_EYE_Close": .12, "Fcl_BRW_Surprised": .6, "Fcl_MTH_Down": .35}),
+    "soft": (("offer", "", "chest", "low"), .06, .010, ("nod", "tilt"), {**SOFT, "Fcl_EYE_Close": .05, "Fcl_MTH_Fun": 1}),
+    "happy": (("both", "raise", "together", "offer"), .08, .025, ("nod", "back", "tilt"), FUN),
+    "pleading": (("together", "both"), .07, .035, ("tilt", "nod"), {"Fcl_EYE_Spread": 1, "Fcl_BRW_Surprised": 1, "Fcl_MTH_Small": .8}),
+    "cuddly": (("chest", "offer", "together"), .05, .015, ("tilt", "nod"), JOY),
+    "huffy": (("",), .10, .045, ("back", "still"), {"Fcl_BRW_Angry": 1, "Fcl_EYE_Close": .75, "Fcl_MTH_Angry": .8}),
+    "shocked": (("",), .05, .020, ("back",), {"Fcl_EYE_Surprised": 1, "Fcl_BRW_Surprised": 1, "Fcl_MTH_Small": .8}),
+    "asleep": (("",), 0, 0, (), {}),
+    "amazed": (("raise", "together", "both"), .08, .030, ("back", "nod"), {"Fcl_EYE_Spread": 1, "Fcl_BRW_Surprised": 1, "Fcl_MTH_O": .4}),
+    "scared": (("",), .04, 0, ("back",), {"Fcl_EYE_Spread": 1, "Fcl_BRW_Surprised": .8, "Fcl_MTH_Small": .9}),
+}
+HOPS = {"happy": (.030, .060), "amazed": (.018, .045)}                    # metres on the beat: in a close-up, further away
+WAYS = {                                                                  # for the hand away from the other one, then the inner one
+    "offer": ((.31, -.27, 1.21), None), "low": ((.27, -.26, 1.10), None), "raise": ((.27, -.24, 1.35), None), "chest": ((.06, -.25, 1.25), None),
+    "both": ((.31, -.25, 1.23), (.27, -.27, 1.17)), "together": ((.07, -.27, 1.18), (.07, -.27, 1.18)),
 }
 # Where the hands rest: the outer one and its elbow, then the inner one; x counts to the hand's own side
 OUT = (1, .5, -.6)                                                       # an elbow that stands out
@@ -126,6 +148,21 @@ def blend(one, two, k):
 def during(t, start, end, soft=.25):
     """1 from start to end, with a soft way in and out."""
     return S(t, start, start + soft) * (1 - S(t, end - soft, end))
+
+
+def hit(t, at):
+    """A short push: quickly there at `at`, slowly back."""
+    return S(t, at - .07, at + .08) * (1 - S(t, at + .08, at + .45))
+
+
+def reach(t, at, soft=.27):
+    """0 to 1, quickly and a little too far, then back to 1."""
+    return S(t, at, at + soft) + .09 * math.sin(math.pi * min(1, max(0, (t - at - .6 * soft) / .36)))
+
+
+def beat(t):
+    """0 on every half second (the song's beat, and where scenes begin), 1 between them."""
+    return abs(math.sin(2 * math.pi * t))
 
 
 # ---- what people sit in
@@ -209,10 +246,10 @@ def corners(thing):
 class Actor:
     """One character in one scene."""
 
-    def __init__(self, who, side, part, spot, room_top, rng, rest, pair):
-        """rest = its key in REST; pair = the other one is in the picture too."""
+    def __init__(self, who, side, part, spot, room_top, rng, rest, pair, wide):
+        """rest = its key in REST; pair = the other one is in the picture too; wide = no close-up: small moves can't be seen."""
         self.who, self.side, self.pose = who, side, part["pose"]
-        self.mood, self.act = part["mood"], part["act"]
+        self.mood, self.act, self.wide = part["mood"], part["act"], wide
         self.x, self.y = spot
         self.z = who.sunk(HIPS[self.pose]) if self.pose in HIPS else 0
         self.face, _, how = MOODS[self.mood]
@@ -227,9 +264,50 @@ class Actor:
         if rest == "clasped":                                             # the fingers to each other, not down
             self.curl = .12
         low = self._low(rest) or self.act == "hold"
-        self.elbows = [elbow and not low and V((e * elbow[0], *elbow[1:])) for e, (_, elbow) in zip((1, -1), ways)]
+        self.elbows = [V((e * elbow[0], *elbow[1:])) if elbow and not low else V((e * .35, .3, -1)) for e, (_, elbow) in zip((1, -1), ways)]
+        self.around = .13 if rest in ("behind", "hip", "hips") and not low else .03      # hands go round the body, not through it
         self.eyes = V((self.x, self.y - .06, self.z + who.rest["J_Bip_C_Head"].translation.z + .06))
         self.focus = []                                                   # [(second, where to: a function of t)]
+
+    def rehearse(self, lines, heard, silent, dur, rng):
+        """Plans when it does what: every movement has its moment, between them it holds still.
+        lines = [(start, end, [when its caption pieces begin])], heard = the other one's lines; silent = nobody says anything."""
+        big = self.wide and self.mood != "flat"                           # who is flat stays still in every picture
+        ways, _, _, answers, _ = MANNER[self.mood]
+        outer, n = 0 if self.side > 0 else 1, rng.randrange(12)
+        self.gestures, self.hits, self.answers = [], [], []               # [(second, places or None = to rest)], [second], [(second, what, till when)]
+        for a, b, pieces in lines:
+            begin = [a + p for p in pieces]
+            self.hits += begin + ([mix(a, b, .6)] if b - begin[-1] > 1.2 else [])         # the last piece is a long one
+            last = -9
+            for at in begin:
+                way = ways[n % len(ways)]
+                n += 1
+                if way and at - last > .5 and self.act in ("talk", "nod", "shake_head", "look_away", "hop"):
+                    places = [p and self.hand(e, p) for e, p in zip((self.side, -self.side), WAYS[way])]
+                    self.gestures.append((at - .1, places if outer == 0 else places[::-1]))
+                    last = at
+            if last > -9:
+                self.gestures.append((max(b, last + .7), None))
+        if answers:
+            for a, b, pieces in heard:
+                until = min([x for x, *_ in lines if x > b] + [dur + 1])
+                when = b + rng.uniform(.02, .16)
+                room = min(until, dur)
+                if room - when < .8:                                      # it speaks soon or the scene ends: it understands before the line is over
+                    when = max(a, min(a + pieces[-1] if len(pieces) > 1 else mix(a, b, .6), room - .8))
+                self.answers.append((when, answers[n % len(answers)], until))
+                n += 1
+            if silent:
+                self.answers.append((mix(.35, .6, rng.random()) * dur, ("sigh", "tilt", "nod" if big else "brow")[n % 3], dur + 1))
+        calm = 1.5 if self.mood == "flat" else 1
+        self.shifts = [s * calm for s in itertools.accumulate([rng.uniform(.4, 1.5)] + [rng.uniform(1.9, 3.2) for _ in range(12)])]
+        self.foot = rng.choice((-1, 1)) * (0 if self.act == "hold" or self.mood == "asleep" else
+                                             (.045 if big else .028) if self.pose in ("stand", "counter") else .024 if big else .014)
+        self.more = 1.8 if big else 1                                     # how much more the body does
+        self.groove = rng.choice(("hop", "hop", "swing"))
+        self.dances = [(math.floor(2 * a) / 2, math.ceil(2 * b) / 2) for a, b, _ in lines] if self.mood in ("happy", "amazed") else []
+        self.blinks = sorted(self.blinks + [when for when, _ in self.focus[1:]])          # eyes close on the way to another place
 
     def hand(self, e, usual):
         """Hand e (1 = left) at its place from her own floor; never inside a table or blanket."""
@@ -271,67 +349,125 @@ class Actor:
     def look(self, t, at):
         """How far head and eyes are turned to a place: (left, down)."""
         way = at - self.eyes
-        left = (math.atan2(way.x, -way.y) - self.yaw_now + math.pi) % (2 * math.pi) - math.pi
+        left = math.atan2(way.x, max(.4, -way.y)) - self.yaw_now          # what passes behind it goes softly through the middle: no sudden turn
         return max(-.85, min(.85, left)), max(-.40, min(.48, math.atan2(-way.z, math.hypot(way.x, way.y))))
 
     def play(self, t, act, react, jolt, lines, walk=None):
         """The pose at t. act = when the act begins; react = when it is surprised, jolt = when a shock begins; lines = [(start, end)] it says;
         walk = the y to walk round something."""
         who, side, awake = self.who, self.side, self.mood != "asleep"
+        _, nods, pushes, _, reply = MANNER[self.mood]
+        calm = 1 - .8 * S(t, act, act + .35) if self.act == "think" else 1         # a finger is at the mouth: head and body keep still
+        more = self.more * calm
         x, y, yaw, ph, m = self.x, self.y, self.yaw, 0, 0
-        still = .7 if self.mood == "shocked" else 1
         if self.act in ("walk_in", "walk_off"):
             x, y, yaw, ph, m = self._walk(t, act, walk)
         self.yaw_now = yaw
         speaks = sum(during(t, a - .05, b + .15) for a, b in lines)
 
-        turn = nod = 0.0                                                  # where it looks: from one place softly to the next
+        turn = nod = body = 0.0                                           # where it looks, softly from one place to the next: first the eyes,
+        eyes = [0.0, 0.0]                                                 # then the head, and the body comes after
+        most = 0 if self.act == "hold" or not awake else .24 if self.pose == "stand" else .10
         for i, (when, to) in enumerate(self.focus):
-            k = S(t, when - .1, when + .22) if i else 1
-            if k:
+            if i and t > when + .06 or not i:
+                l, _ = self.look(t, to(t))
+                body = mix(body, max(-most, min(most, .4 * l)), S(t, when + .06, when + .6) if i else 1)
+        body *= 1 - m
+        self.yaw_now = yaw + body
+        for i, (when, to) in enumerate(self.focus):
+            k, first = (S(t, when - .08, when + .26), S(t, when - .12, when + .04)) if i else (1, 1)
+            if first:
                 l, d = self.look(t, to(t))
                 turn, nod = mix(turn, l, k), mix(nod, d, k)
+                eyes = [mix(eyes[0], l, first), mix(eyes[1], d, first)]
         if self.act == "look_away" and awake:
             k = S(t, act, act + .3)
             turn, nod = mix(turn, side * .75, k), mix(nod, .02, k)
+            eyes = [mix(eyes[0], side * .75, k), mix(eyes[1], .02, k)]
         if self.mood == "huffy" and self.act != "look_away":
             turn += side * .30
+            eyes[0] += side * .30
         if not awake:
             turn = nod = 0.0
-        turn *= 1 - .6 * m
-        head, eyes = [.68 * turn, .62 * nod + self.down], [.32 * turn, .30 * nod]
-        head[1] += speaks * .035 * math.sin(5.2 * t + self.phase) + .012 * math.sin(1.1 * t + self.phase)
-        head[0] += speaks * .04 * math.sin(3.1 * t + self.phase)
-        tilt = (self.tilt * -side * (1 + .25 * math.sin(.9 * t + self.phase)) + .03 * math.sin(1.4 * t + self.phase) * still + speaks * .05 * math.sin(2.3 * t + self.phase))
-        lean = [-side * self.lean + .024 * math.sin(1.4 * t + self.phase) * still, self.fore]
+            eyes = [0.0, 0.0]
+        turn, eyes[0] = turn * (1 - .6 * m), eyes[0] * (1 - .6 * m)
+        head = [.68 * turn, .62 * nod + self.down]
+        eyes = [max(-.34, min(.34, eyes[0] - head[0])), max(-.20, min(.20, eyes[1] - .62 * nod))]
+        tilt, lean, shoulders = self.tilt * -side, [-side * self.lean, self.fore], self.shoulders
         up = bend = 0
+
+        sway = -self.foot                                                 # the weight goes to the other foot
+        for i, when in enumerate(self.shifts):
+            k = S(t, when, when + .55)
+            sway = mix(sway, self.foot * (-1) ** i, k)
+            bend += .010 * math.sin(math.pi * k) * (self.pose == "stand")
+        sway *= 1 - m
+        lean[0] -= 1.3 * sway                                             # the head stays about where it was
+        tilt += 1.2 * sway
+
+        for i, when in enumerate(self.hits):                              # what it says goes through head and body
+            k = hit(t, when)
+            head[1] += nods * calm * k
+            lean[1] += pushes * more * k
+            tilt += .5 * nods * calm * k * (-1) ** i
+        answer = 0
+        for when, what, until in self.answers:
+            k = during(t, when, min(until, when + 1.5), .2) * calm
+            answer = max(answer, during(t, when, until, .15))
+            if what == "nod":
+                k = (hit(t, when + .07) + .7 * hit(t, when + .37)) * calm
+                head[1] += .13 * k
+                lean[1] += .03 * k * (more > 1)
+            elif what == "tilt":
+                tilt += .11 * side * k
+                lean[0] += .05 * side * k * (more > 1)
+            elif what == "brow":
+                head[1] -= .06 * k * self.wide
+            elif what == "back":
+                head[1] -= .06 * k
+                lean[1] -= .05 * more * k
+            elif what == "sigh":                                          # the shoulders go up, and down with the head
+                shoulders += .16 * more * during(t, when, when + .6, .28)
+                down = S(t, when + .3, when + .8)
+                head[1] += .10 * down
+                lean[1] += .035 * more * down
+        for a, b in self.dances:                                          # on the beat; both are 0 where it begins and ends
+            if a <= t < b:
+                if self.groove == "hop" and self.pose in ("stand", "counter"):
+                    up = HOPS[self.mood][self.wide] * calm * beat(t) * (1 - m)
+                else:                                                     # from side to side, the shoulders with it
+                    lean[0] += .05 * more * math.sin(2 * math.pi * t)
+                    tilt += .07 * calm * math.sin(2 * math.pi * t)
+                    shoulders += .06 * beat(t)
+            if self.pose in ("stand", "counter"):                         # into the knees before it, between the hops and after it
+                bend += .014 * during(t, a - .18, b + .30, .17) * (1 - beat(t) * (a <= t < b)) * (1 - m)
+
         curl, poke, elbow = [self.curl] * 2, [0, 0], list(self.elbows)
         hands = [p.copy() for p in self.rest]
-        for i in (0, 1):                                                  # they never lie quite still
-            hands[i] += V((.004, .004, .010)) * math.sin(1.9 * t + self.phase + i) * still
+        for when, places in self.gestures:
+            for i, e in enumerate((1, -1)):
+                goal = places and places[i]
+                k = reach(t, when) if goal else S(t, when, when + (.3 if places else .45))       # back to rest it goes softly
+                if not k:
+                    continue
+                if goal:                                                  # once there it sinks a little
+                    goal = goal.lerp(self.rest[i], .14 * S(t, when + .35, when + 1.4))
+                hands[i] = hands[i].lerp(goal or self.rest[i], k) + V((e * self.around, -.05, 0)) * math.sin(math.pi * min(1, k)) * min(
+                    1, (hands[i] - (goal or self.rest[i])).length / .15)
+                elbow[i] = elbow[i].lerp(V((e * .35, .3, -1)) if goal else self.elbows[i], min(1, k))
+                curl[i] = mix(curl[i], .12 if goal else self.curl, min(1, k))
 
         outer = 0 if side > 0 else 1                                      # the hand away from the other one
 
         def move(i, usual, k, bent=None, finger=0):
             hands[i] = hands[i].lerp(self.hand((1, -1)[i], usual), k)
-            if elbow[i]:
-                elbow[i] = elbow[i].lerp(V(((1, -1)[i] * .35, .3, -1)), k)
+            elbow[i] = elbow[i].lerp(V(((1, -1)[i] * .35, .3, -1)), k)
             curl[i], poke[i] = mix(curl[i], self.curl if bent is None else bent, k), mix(poke[i], finger, k)
 
-        if self.act in ("talk", "nod", "shake_head", "look_away", "hop") and self.mood not in ("asleep", "huffy", "shocked", "scared"):
-            for n, (a, b) in enumerate(lines):                            # one hand speaks too
-                i = (n + outer + (self.phase > 3)) % 2
-                k = during(t, a - .05, max(b, a + 1.1), .5)
-                for j in (0, 1) if self.mood in ("happy", "amazed", "pleading") else (i,):
-                    move(j, (.31 + .04 * math.sin(3.4 * t + j), -.27, 1.21 + .055 * math.sin(5.6 * t + .5 * j)), k, .12)
-        if self.mood == "happy" and not m:                                # bounces
-            bounce = 1 - math.cos(2.6 * math.pi * t)
-            bend = .016 * bounce if self.pose in ("stand", "counter") else 0
-            lean[1] += .012 * bounce
         if self.mood == "scared":
             x += .003 * math.sin(55 * t)
-        if self.mood == "cuddly":
-            lean[0] += .035 * math.sin(2 * t)
+        if self.mood == "cuddly":                                         # two who cuddle rock together, a bar to and fro
+            lean[0] += .035 * math.sin(math.pi * t)
 
         if awake and react is not None:                                   # a jolt
             k = during(t, react, react + .7, .12)
@@ -340,6 +476,7 @@ class Actor:
         if self.mood == "shocked":                                        # jumps back a little
             up += .05 * math.sin(math.pi * min(1, max(0, (t - jolt) / .32)))
             y += .10 * S(t, jolt, jolt + .32)
+            bend += .025 * during(t, jolt + .26, jolt + .75, .15)
         if self.act == "wave":
             k = during(t, act, act + 1.6)
             move(outer, (.27 + .06 * math.sin(13 * t), -.18, 1.49), k, .05)
@@ -352,8 +489,8 @@ class Actor:
                 move(i, (.31, -.10, 1.47 + .03 * math.sin(11 * t + i)), k, .1)
             head[1] -= .06 * k
         elif self.act == "hop":
-            up += .06 * math.sin(math.pi * min(1, max(0, (t - act) / HOP)))
-            bend += .03 * during(t, act - .15, act + .06, .1) + .03 * during(t, act + HOP - .03, act + HOP + .2, .1)
+            up = max(up, .06 * math.sin(math.pi * min(1, max(0, (t - act) / HOP))))
+            bend += .03 * during(t, act - .15, act + .06, .1) + .03 * during(t, act + HOP - .03, act + HOP + .3, .1)
             for i in (0, 1):
                 move(i, (.22, -.24, 1.24), during(t, act - .1, act + .9), .7)
         elif self.act == "nod":
@@ -364,11 +501,10 @@ class Actor:
             k = S(t, act, act + .35)
             hands[outer] = hands[outer].lerp(self.chin(outer), k)
             curl[outer], poke[outer] = mix(self.curl, .9, k), .55 * k
-            elbow[outer] = (elbow[outer] or V((side * .35, .3, -1))).lerp(V((side * .7, -.5, -1)), k)       # out in front: not through the shirt
+            elbow[outer] = elbow[outer].lerp(V((side * .7, -.5, -1)), k)       # out in front: not through the shirt
             move(1 - outer, (.02, -.27, 1.06), k, .5)
             tilt += .07 * k * side
-            nod_ = math.sin(1.5 * t)
-            head[1] += (.03 + .02 * nod_) * k
+            head[1] += .03 * k
         elif self.act == "shrug":
             k = during(t, act, act + 1.3)
             for i in (0, 1):
@@ -382,11 +518,14 @@ class Actor:
         face = self.face
         if self.mood == "happy":                                          # beams when it doesn't speak
             face = blend(FUN, self.face, 1 - S(speaks, .1, .6))
+        face = blend(face, reply, answer)
         if awake and react is not None:
             face = blend(face, WIDE_EYES if self.mood in ("flat", "huffy") else OH, during(t, react, react + 1.0, .1))
+        if self.rim is None and self.act != "hold":                       # hands on the hips go up and down with them
+            hands = [p + V((0, 0, up - min(bend, .045))) for p in hands]
         shut = blink(t, *(b for b in self.blinks if react is None or not 0 < b - react < 1)) if awake else 0
-        who.put(x, y, t, yaw=yaw, ph=ph, m=m, z=self.z, L=hands[0], R=hands[1], bend=bend, up=up, head=head, tilt=tilt, gaze=eyes,
-                lean=lean, shoulders=self.shoulders, curl=curl, poke=poke, elbow=elbow, keys=who.face(face, shut))
+        who.put(x, y, t, yaw=yaw, turn=body, sway=sway, ph=ph, m=m, z=self.z, L=hands[0], R=hands[1], bend=min(bend, .045), up=up, head=head, tilt=tilt,
+                gaze=eyes, lean=lean, shoulders=shoulders, curl=curl, poke=poke, elbow=elbow, keys=who.face(face, shut))
 
     def chin(self, i):
         x, y, z = self.who.body["frosting"][1]                            # beside the mouth
@@ -406,7 +545,7 @@ class Actor:
 
     def _point(self, t, act, move):
         shoulder = V((0, 0, self.z + self.who.body["shoulder"][2])) + V((self.x, self.y, 0))
-        way = self.target(t) - shoulder
+        way = Matrix.Rotation(-self.yaw_now, 3, "Z") @ (self.target(t) - shoulder)      # the body has turned to it already
         i = 0 if way.x > 0 else 1
         e = (1, -1)[i]
         way.y = min(way.y, -.6 * abs(way.x))                              # an arm that goes back or straight aside goes through the shirt
@@ -578,11 +717,14 @@ def _hides(shot, thing, actors):
     return False
 
 
-def _focus(stage, story, actors, things, places, poses, lines, start, end):
+def _focus(stage, story, actors, things, places, poses, lines, start, end, dur):
     """Who looks where, and when: at who speaks, at the thing when it does something, into the camera with the own lines."""
     event = story["event"]
     lens = lambda t: stage.camera.location
     thing = (lambda t: things[0].root.location + V((0, 0, .6 * things[0].size * things[0].tall))) if things else None
+    if event == "fly_off":                                                # hidden it stands at its spot again: they look where it went
+        gone = things[0].spot + V((.4 * things[0]._side(), .5, 3 + .6 * things[0].size * things[0].tall))
+        thing = lambda t, flying=thing: flying(t) if t < end else gone
     up = lambda t: V((0, -.7, 2.6))
     happens = {"open": lambda t: V((0, 1, 1.3)), "close": lambda t: V((0, 1, 1.3))}.get(event) or (thing if event in THING_EVENTS else up)
     for p, a in actors.items():
@@ -595,7 +737,7 @@ def _focus(stage, story, actors, things, places, poses, lines, start, end):
             friend = lens
         a.target = thing or (lambda t, a=a: V((a.x + 2 * a.side, -1.5, 1.4)))
         there = thing and event not in ("appear", "drop", "roll_in", "pop_up")
-        a.focus = [(0, thing if there else friend)]
+        a.focus = [(0, thing if there else friend if lines or event != "none" else lens)]
         for i, (who, begin, _) in enumerate(lines):
             if who != p:
                 a.focus.append((begin + .1, friend))
@@ -613,6 +755,8 @@ def _focus(stage, story, actors, things, places, poses, lines, start, end):
             a.focus.append((1.1 + .3 * number_of(p), friend))
         if lines and story.get("last"):
             a.focus.append((lines[-1][2] + .25, lens))
+        elif not lines and event == "none":                               # ... and at last into the camera
+            a.focus.append((dur - .8 + .2 * number_of(p), lens))
         a.focus.sort(key=lambda f: f[0])
 
 
@@ -660,7 +804,7 @@ def scene(stage, shot):
             things[0].size = min(things[0].size, .3)
             things[0].rows = [V((x + .3 * i, y, z)) for y in (.05, -.22, -.49, -.76) for i in (-1, 1, 0, -2, 2)]
     pair = len(seen(story)) == 2
-    actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng, shot["rest"][p], pair) for p in seen(story)}
+    actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng, shot["rest"][p], pair, not story["view"].startswith("close")) for p in seen(story)}
     for p, a in actors.items():
         n = stage.seed + 3 * number_of(p)
         if a.pose == "sit":
@@ -688,7 +832,11 @@ def scene(stage, shot):
             things[0].event(event, t, start, end, *(things[1:2] if event == "swallow" else ()))
 
     camera, camera_after = _cameras(stage, story["view"], number, actors, things, set_things, event, start, end, dur)
-    _focus(stage, story, actors, things, places, poses, lines, start, end)
+    _focus(stage, story, actors, things, places, poses, lines, start, end, dur)
+    for p, a in actors.items():
+        said = [(who, x, y, at.get(key, [0])) for (who, x, y), key in zip(lines, shot["keys"])]
+        a.rehearse([line[1:] for line in said if line[0] == p], [line[1:] for line in said if line[0] != p], not lines, dur,
+                   random.Random(f"{stage.seed} {shot['id']} {p}"))
     round_ = max((it.solid.size.y * it.size for it in things if it.at == "beside"), default=0)
     jolt = .1 if event in TO_THE_END or not end else end + .1
     open_, beyond = bool(shot.get("door")), story["beyond"] or shot.get("door")

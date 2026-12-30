@@ -476,5 +476,5 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 ## Status and open items
 - Posting to all four platforms has run live in production; learning (`learn.on`) is off there.
 - **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot, a skit with a written story.
+  ElevenLabs, MDL converters, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot.
 - Lithuanian needs a human check.

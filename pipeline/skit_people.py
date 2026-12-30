@@ -327,18 +327,20 @@ class Person:
         self.pose((x, y, 0), hip=sink - up, feet=((x + apart, y + .03 + l_y, floor + l_z), (x - apart, y + .03 + r_y, floor + r_z)),
                   toes=(l_toe, r_toe), L=hand(L, 1), R=hand(R, -1), t=t, **more)
 
-    def put(self, x, y, t, yaw=0, ph=0, m=0, z=0, L=None, R=None, bend=0, up=0, A=.16, lift=.09, **more):
+    def put(self, x, y, t, yaw=0, ph=0, m=0, z=0, L=None, R=None, bend=0, up=0, A=.16, lift=.09, sway=0, turn=0, **more):
         """Stands or walks, turned any way (yaw 0 = to the camera); ph, m, A as in `walk`.
+        sway = the hips to her left, turn = the body further round than yaw: both over feet that stay where they are.
 
         z below 0 sinks her into a blanket, box or bed: her legs go through the floor, so nobody sees under a skirt.
         bend = into the knees, up = a small hop with the toes pointing down. Hands count from her own floor and turn with her."""
-        turned = Matrix.Rotation(yaw, 3, "Z")
+        turned, round_ = Matrix.Rotation(yaw, 3, "Z"), Matrix.Rotation(yaw + turn, 3, "Z")
         at = lambda p: turned @ V(p) + V((x, y, z))
+        body = V((x, y, z)) + turned @ V((sway, 0, 0))
         apart, swing = .085 - .025 * m, .13 * math.sin(ph * 2 * math.pi) * m
         (l_y, l_z, l_toe), (r_y, r_z, r_toe) = self._steps(ph, A * m, lift * m, m)
-        hand = lambda given, side: at(V(given) if given is not None else self.hand(side, (.21, -.03 + side * swing, .83)))
+        hand = lambda given, side: round_ @ (V(given) if given is not None else self.hand(side, (.21, -.03 + side * swing, .83))) + body
         floor = self.body["ankle"] + up
-        self.pose((x, y, z), yaw=yaw, hip=.004 + (.031 + .02 * math.cos(ph * 4 * math.pi)) * m + bend - up,
+        self.pose(body, yaw=yaw + turn, hip=.004 + (.031 + .02 * math.cos(ph * 4 * math.pi)) * m + bend - up,
                   feet=(at((apart, .03 + l_y, floor + l_z)), at((-apart, .03 + r_y, floor + r_z))), toes=(l_toe + 6 * up, r_toe + 6 * up),
                   L=hand(L, 1), R=hand(R, -1), t=t, **more)
 

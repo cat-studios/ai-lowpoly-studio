@@ -137,7 +137,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `skit_beats.py` | The stories (`SHAPES`) and when everything happens: `filled`, `clock`, `pieces_at`, `cues`, `turn`, `ass`; `SOUNDS` says what each sound is. No Blender, no numpy [skit_beats.py:clock,cues] |
 | `skit_writer.py` | `write(idea, people, avoid, find, log)` → a story, or `NoStory`. `SITUATIONS` = the hand-built jokes, one block each; `parse`, `pictures` turn a sketch into scenes [skit_writer.py:write,pictures] |
 | `skit_story.py` | The words a story may use (places, moods, acts, events, sizes...) and `mend(story, characters, find)` → `(story, notes)`: any story made filmable; `shape_of`, `moments`, `scene_cues`, `turn_of` [skit_story.py:mend,shape_of] |
-| `skit_rooms.py`, `skit_things.py`, `skit_scene.py` | Blender: 8 places (`build(stage, name, seed)`); `find(name, text)` → a definition, `Thing`, `Shower`; `scene(stage, shot)` → people, things and camera of one scene |
+| `skit_rooms.py`, `skit_things.py`, `skit_scene.py` | Blender: 8 places (`build(stage, name, seed)`); `find(name, text)` → a definition, `Thing`, `Shower`; `scene(stage, shot)` → people, things and camera of one scene; `Actor.rehearse` plans each movement's moment, `play(t)` depends on the time alone |
 | `skit_film.py` | Blender: renders the pictures, in parts side by side, `--stills` only some; `cover.json` = where the highest head is [skit_film.py:main] |
 | `skit_gags.py`, `skit_places.py` | Blender: `GAGS[id](stage)` → `step(t, dur, v)`; `PLACES[name](stage)` → `mood(light, fridge)` |
 | `skit_people.py`, `skit_kit.py`, `skit_import.py` | Blender: `Person` (pose, stand, walk, loaf, rise, face), `measured`; simple shapes, camera, colours; `.vrm` → `.blend` |

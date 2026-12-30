@@ -93,6 +93,55 @@ for i, pose in enumerate(T.CAN):
             scenes.append(one(view, **{w: me}, things=held))
 out = film(scenes)
 '''
+K.CHECKS["movement"] = K.CHECKS["scenes"] + '''
+import random
+HEAD, HANDS, HIPS = "J_Bip_C_Head", ("J_Bip_L_Hand", "J_Bip_R_Hand"), "J_Bip_C_Hips"
+LINES = [{"who": "a", "say": "This is what we say here. It is a long line, with many words in it."}, {"who": "b", "say": "Yes, I have heard it."}]
+FACES = {}
+for p in (stage.a, stage.b):                                               # what it is given for its face, without the mouth's and eyes' own moves
+    p.face = lambda base, closed=0, p=p, face=p.face: FACES.__setitem__(p, dict(base)) or face(base, closed)
+
+def pose(p):
+    turned = p.arm.matrix_world @ p.arm.pose.bones[HEAD].matrix @ p.rest[HEAD].inverted()
+    feet = [where(p, f"J_Bip_{e}_Foot") for e in "LR"]
+    front = p.arm.matrix_world.to_3x3() @ (p.arm.pose.bones[HIPS].matrix @ p.rest[HIPS].inverted()).to_3x3() @ V((0, -1, 0))
+    return {"head": where(p, HEAD), "way": turned.to_quaternion(), "eyes": turned @ (p.rest[HEAD].translation + V((0, -.09, .06))),
+            "hands": [where(p, b) for b in HANDS], "feet": feet, "sway": where(p, HIPS).x - (feet[0].x + feet[1].x) / 2,
+            "front": math.atan2(front.x, -front.y), "face": FACES[p]}
+
+def play(shot):
+    skit_scene.doors([shot]); skit_scene.rests([shot], stage.seed)
+    stage.at = [B.pieces_at(T._show(line["say"]), None, b - a) for line, (a, b) in zip(LINES, shot["v"])]
+    step = skit_scene.scene(stage, shot)
+    stage.a.loud = stage.b.loud = .4
+    for f in range(round(shot["dur"] * 30)):
+        step(f / 30, shot["dur"], shot["v"])
+        yield [pose(p) for p in (stage.a, stage.b)]
+
+def measured(rows):
+    pairs = list(zip(rows, rows[1:]))
+    return {"head": [(y["head"] - x["head"]).length for x, y in pairs], "turn": [x["way"].rotation_difference(y["way"]).angle for x, y in pairs],
+            "hands": [max((q - p).length for p, q in zip(x["hands"], y["hands"])) for x, y in pairs],
+            "feet": [max((q - p).length for p, q in zip(x["feet"], y["feet"])) for x, y in pairs], "far": min((h - r["eyes"]).length for r in rows for h in r["hands"]),
+            "high": max(f.z for r in rows for f in r["feet"]) - min(f.z for r in rows for f in r["feet"]),
+            "sway": [r["sway"] for r in rows], "front": [r["front"] for r in rows], "face": [r["face"] for r in rows]}
+
+out = []
+for mood in skit_scene.MOODS:
+    shot, = T._shots([{**one("both", part("stand", mood), part("stand", mood)), "lines": LINES}])
+    rows = list(play(shot))
+    out.append({"mood": mood, "v": shot["v"], "at": stage.at, "a": measured([r[0] for r in rows]), "b": measured([r[1] for r in rows])})
+LINES = []
+shot, = T._shots([one("both", part("stand", "soft"), part("stand", "soft"), things=[thing("behind", "small")], event="fly_off", silent=True)])
+flown = [measured([r[i] for r in play(shot)])["turn"] for i in (0, 1)]
+actor = skit_scene.Actor(stage.a, -1, part("stand", "happy", "point"), (0, 0), None, random.Random(1), "hang", True, True)
+actor.target, points = lambda t: V((-.57, -.82, 1.4)), []
+for actor.yaw_now in (0, .15):                                             # the body turned or not: the hand goes the same way
+    actor._point(1, 0, lambda i, usual, *more: points.append(actor.yaw_now + math.atan2(usual[0] * (1, -1)[i], -usual[1])))
+actor.yaw_now = .7                                                        # turned away from what goes past it to behind
+out.append({"mood": "points", "ways": points, "flown": max(map(max, flown)), "past": [actor.look(0, V((-.5, y / 10, 1.4)))[0] for y in range(-10, 11)],
+            "across": [actor.look(0, V((x / 20, .6, 1.4)))[0] for x in range(-20, 21)]})
+'''
 K.CHECKS["all events"] = K.CHECKS["scenes"] + '''
 two = {"a": part("stand", "shocked"), "b": part("stand", "happy")}
 spots = [s for s in T.SPOTS if s != "hands"]
@@ -141,8 +190,8 @@ class FromSceneToScene(unittest.TestCase):
 class Scenes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with ThreadPoolExecutor() as pool:
-            cls.poses, cls.events = pool.map(K.blender, ("all poses", "all events"))
+        with ThreadPoolExecutor(2) as pool:
+            cls.poses, cls.events, cls.moves = pool.map(K.blender, ("all poses", "all events", "movement"))
 
     def check(self, made):
         last = {}
@@ -170,6 +219,46 @@ class Scenes(unittest.TestCase):
     def test_every_event(self):
         self.assertEqual(len(self.events), 2 * len(T.EVENTS))
         self.check(self.events)
+
+    def test_every_movement_has_its_moment(self):
+        *moods, points = self.moves
+        still = lambda who: sum(d < .003 for d in who["turn"]) / len(who["turn"])
+        for r in moods:
+            mood, says, hears, (a, b), (c, _) = r["mood"], r["a"], r["b"], *r["v"]
+            with self.subTest(mood):
+                for who in (says, hears):
+                    self.assertLess(max(who["head"] + who["hands"]), .13)
+                    self.assertGreater(who["far"], .15)                   # no hand before the eyes
+                    self.assertLess(who["high"], .065)
+                if mood == "asleep":
+                    continue
+                if mood in ("happy", "pleading", "huffy", "amazed"):      # what it says goes through the head
+                    self.assertGreater(max(says["head"][round(30 * a):round(30 * a) + 15]), .002)
+                if mood in ("flat", "soft", "pleading"):                  # hands go with the caption pieces, and down after the line
+                    moments = [a + p for p in r["at"][0]] + [b]
+                    moving = [f / 30 for f, d in enumerate(says["hands"]) if d > .012]
+                    self.assertTrue(moving)
+                    self.assertEqual([t for t in moving if not any(-.15 < t - m < .75 for m in moments)], [])
+                if mood not in ("happy", "amazed", "shocked", "scared"):            # the weight goes from foot to foot, the feet stay
+                    self.assertGreater(max(says["sway"]) - min(says["sway"]), .04)
+                    self.assertLess(max(says["feet"]), .002)
+                if mood != "huffy":                                       # it has turned away
+                    self.assertGreater(max(hears["front"]) - min(hears["front"]), .1)     # the body turns too
+                # who has heard it shows so before it answers: half a second with the full face
+                heard = hears["face"][round(30 * (a + .4))]
+                other = [max(abs(face.get(k, 0) - heard.get(k, 0)) for k in {**face, **heard}) for face in hears["face"][:round(30 * c)]]
+                self.assertGreaterEqual(sum(d > .95 * max(other) for d in other), 15)
+                self.assertGreater(max(other), .2)
+        by_mood = {r["mood"]: r for r in moods}
+        flat, happy = by_mood["flat"], by_mood["happy"]
+        self.assertGreater(min(still(flat["a"]), still(flat["b"])), .5)   # who is calm holds still between two movements
+        a, b = (round(30 * t) for t in happy["v"][0])
+        self.assertGreater(sum(d > .002 for d in happy["a"]["head"][a:b]) / (b - a), .6)      # who is happy doesn't
+        self.assertGreater(happy["a"]["high"], .04)                       # one can see it from further away
+        self.assertAlmostEqual(*points["ways"], delta=.05)
+        self.assertLess(points["flown"], .4)                              # no jerk back when it has flown away
+        self.assertLess(max(points["past"]), 0)
+        self.assertLess(max(abs(y - x) for x, y in zip(points["across"], points["across"][1:])), .2)   # from side to side behind it
 
 
 if __name__ == "__main__":

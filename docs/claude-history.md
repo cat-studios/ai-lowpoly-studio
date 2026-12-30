@@ -5421,3 +5421,15 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - **Cover**: the title goes low when a head begins above its last row (`cover.json`); without a measurement low too.
 - 55 models from the hand-made story videos became stock props (`stock_story.py`); parts got `top` (a taper) in `blender_sets.py`, so older videos draw their pictures again on a new render.
 - Never run together so far: the real writer, the real voices and a whole render of a written story. The user makes the first one.
+
+## 2026-12-30: Skits: movement like in the hand-made videos (`skit_scene.py`)
+
+- The first skit with a written story was made in production, all local: fine. The user's one wish: movement more lifelike, like in the hand-made videos.
+- Measured picture to picture, the skit moved MORE than the hand-made ones and hardly ever stood still (1 % of the time against 6-34 %): endless sines on hands, head and body. So not more movement: movements with a moment and a hold.
+- `MANNER` = how each mood moves, `WAYS` = where hands go. `Actor.rehearse` plans every moment once from the caption pieces, `play` only reads the plan (three Blenders each draw every third picture, so a pose depends on the time alone).
+- Hands go to a new place with a caption piece, a little too far, hold, and come down after the line; not with every piece. Eyes, then head, then body. Weight from foot to foot. Happy and amazed ones move on the beat while they speak. The listener answers after the line. Silent scenes: into the camera, at each other, into the camera.
+- `Person.put` got `sway` and `turn` (0 = the same poses as before, compared on 200 random ones).
+- More or less of it: the two numbers per mood in `MANNER`.
+- Second round: the pause between two lines is about .25 s, so a listener who speaks next had no time to react: it now begins at the speaker's last caption piece. Outside close-ups hop, sway and lean are bigger (a 3 cm hop was 5 pixels in a two-shot).
+- `look` jumped from far left to far right when a thing passed behind somebody (both hands 14 cm in one picture): what is behind now counts as beside, so eyes and body go softly through the middle.
+- The test breaks for each rule: measure a point in front of the face, not the head bone (nodding and turning hardly move it).
