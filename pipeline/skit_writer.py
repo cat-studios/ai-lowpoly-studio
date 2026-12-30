@@ -5,8 +5,9 @@ What a small model can and can't do was tried out (gemma3:12b, 2026-12-30). Aske
 essay, its own endings stop anywhere, and as a judge it can't tell a good one from a bad one. It is good at small exact details, and at telling
 a joke that works again about something else. So the jokes are built by hand, SITUATIONS below, and the AI plays them:
 
-    no idea         code puts a thing into a situation of human life; the AI finds words that only fit this thing for the {blanks}
-    the user's idea the AI chooses the situations whose last line fits and tells them again, a new line for every old one; code throws out
+    no idea         code takes situations that weren't told lately, and a thing when it is about one; the AI finds words that only fit this one for
+                    the {blanks}
+    the user's idea code offers situations of its kind, the AI chooses those whose last line fits and tells them again, a new line for every old one; code throws out
                     what breaks a rule
     then            the sketches play against each other. A cold reader (only for the user's idea) names what doesn't follow in the best one; then
                     the next one is read. None that follows = "weak" and "why"
@@ -20,6 +21,8 @@ import skit_story as S
 import story_editor
 
 ENGINES, DRAFTS = 3, 2                  # joke engines a run; for the user's idea: tries of each situation
+AGAIN = 30                              # the same situation comes back after so many skits at the earliest
+OFFER = 25, 10                          # situations that the model may choose from for an idea: of the kind that fits, of the other one
 READ = 3                                # so many of them are read at most, to find one that follows
 BROKEN = .4                             # weak = more of the lines than this don't follow. The reader of story_editor is strict with jokes: a good skit had .29, bad ones .46 and .69
 TRIES = 3                               # of one question: the graphics card is shared, and an answer may be no JSON
@@ -29,9 +32,12 @@ duck, egg, fridge, garden gnome, guitar, hairdryer, kettle, key, lamp, mailbox, 
 plunger, printer, pumpkin, radio, robot, rubber duck, scarecrow, shoe, snowman, sofa, stapler, suitcase, teapot, teddy bear, television, toaster, toilet,
 traffic cone, trash can, trophy, vacuum cleaner, watering can""".replace("\n", " ").split(", ")
 
-# A block: engine, what the thing does; six steps; the last line, a fact that was true all along. A step: [place, light], lines of a (the calm one) and
-# b (the happy one), (event of S.EVENTS, comes before the next line), {a blank as it stands | what may stand there for another thing}.
-# Without a or b in front: what somebody does. To add a situation, add a block
+# A block: engine, who it is about: what they do; then the steps, and the last line, a fact that was true all along. Who: nobody named = any of THINGS,
+# "they" = a and b, or the things it works with. {x; y} in the first line: one of these; $ = the one that was taken, or the thing.
+# A step: [place, light], lines of a (the calm one) and b (the happy one), {a blank as it stands | what may stand there instead},
+# (event of S.EVENTS), which comes with the next line; (drop: big piano) = with this thing, (open: office) = with this place behind the door,
+# (with: suitcase) = it is there from now on, until the place changes. Without a or b in front: what somebody does, a picture without words.
+# To add a situation, add a block
 SITUATIONS = """
 person: wants a divorce
 [living room, day] b: These are divorce papers. / a: Which of us is it married to?
@@ -44,10 +50,10 @@ a: You're in the papers too. Every second weekend.
 person: has retired
 [living room, day] b: It has retired! As of today! / a: Retired from what?
 b: From {everything|the work it does all day}. There was a speech. / a: How long was it? / b: {One word|what the shortest speech of this thing would be, its noise}. (confetti)
-[kitchen, day] b: I'm doing its job now! / a: I can see that. Please stop.
-b does its job with her whole body, and it watches / b: It has remarks. / a: So do I.
-[living room, evening] b: It's back! As a consultant! / a: What does that cost? / b: Forty an hour.
-a: Then I'm retiring too. / b: You can't just retire.
+[kitchen, day] b: I'm doing its job now! / a: Is it hard? / b: I have to stand very still!
+b: It's watching me! It has remarks! / a: So do I.
+[living room, evening] b: It's so relaxed now! / a: It looks the same as before. / b: Not inside!
+a: Then I'm retiring too. / b: You can't! / a: Why not? (look)
 b: You have to work first.
 person: is on trial
 [office, day] a: It happened on Tuesday, at nine fourteen. / b: My client was asleep.
@@ -59,10 +65,10 @@ a: It's free to go. / b: That's good. That's good.
 b: How many years would that have been?
 person: is being fired, gently
 [office, day] a: This isn't easy for us. / b: I can't look.
-b: It was never {late|a thing that this thing never did wrong, one adjective}. Not once in nine years! / a: That's in its file.
-a: It's not about you. It's about money. (shake) / b: We have no money?
+b: It never {complained|what this thing never did wrong, one verb in the past}. Not once in nine years! / a: That's in its file.
+a: It's not about you. It's about money. / b: We have no money?
 b: These are its things. / a: That's a very small box. (appear)
-b: My reference for it says it's {a bit cold|an honest small fault of this thing}. / a: Honest. Good.
+b: My reference says that it {hums at night|a small bad habit of this thing, a verb with -s first}. / a: Honest. Good.
 [hallway, evening] it goes and doesn't turn round (fly_off) / b: Where will it go now? / a: I got a letter about that.
 a: From Monday, it's my boss.
 person: has a birthday, and they forgot
@@ -107,12 +113,12 @@ b: He's still writing. / a: Tell him I'm fine.
 a: It's cured. We go twice a week now.
 person: is in love
 [living room, day] b: It stands closer to the window every day. / a: It's in love. (hearts)
-a: With whom? / b: The same model. {The house across the street|where another one of its kind lives}!
+a: With whom? / b: The one {across the street|where another one of its kind lives}! Just like it!
 b: I help it with the letters! / a: That's why they {smell of soap|what a letter from this thing has that no other letter has}.
 [hallway, night] b: It should have been home at ten. / a: I'm not waiting. I like this chair.
 b: It's back! How was it? (roll_in) / a: It's smiling. Leave it alone.
-a: It's nice that it has somebody. / b: There's somebody at the door!
-b: They're all moving in. She has nine children.
+[living room, day] a: It's nice that it has somebody. / b: There's a truck at the door! / a: She's moving in?
+b: With her nine children.
 offers: is on strike
 [kitchen, day] b: It has stopped working! / a: What does it want? / b: There's a list. Three points.
 b: Point one is {Sundays off|what this thing would want most to stop doing, or a time off}. / a: No. / b: Point two is respect.
@@ -127,13 +133,13 @@ b: That's what it said! / a: How much? / b: {Eleven forty|an odd, exact sum of m
 a: What did it do all year? / b: It kept notes. You're asleep in all of them.
 a: Tell it that {we value it|empty praise for exactly this thing, a short sentence}. / b: It wants that in writing. (shake)
 b: I sold {my bike|something b loved, that has to do with this thing or not at all}. / a: Then it has to be happy now.
-[living room, evening] a: It earns more than I do. / b: It's also hiring!
-b: It's looking for a cleaner. It asked about you.
+[living room, evening] a: It earns more than I do. / b: It's also hiring! It needs a cleaner!
+b: It asked about you.
 offers: was sold to the neighbours
 [living room, day] b: Where is it? / a: I sold it. Next door. / b: For how much?
 a: Twelve. / b: Only twelve? It can hear you!
 [living room, evening] they both look at the empty place / a: I'm not looking at it. / b: You're looking at it.
-b: I hear it through the wall. It sounds {happy|how this thing sounds when it's fine, one adjective}. / a: It was never happy here.
+b: I hear it through the wall. It {sings|the noise this thing makes when it's fine, one verb with -s}! / a: It never did that here.
 [street, night] a: I'd like it back. / b: They want four hundred!
 [living room, night] b: It's home! (appear) / b: Where did you get four hundred?
 a: You sleep on the floor now.
@@ -154,18 +160,17 @@ b: Somebody is crying! It forgives us! (hearts) / a: Good. It's cold.
 [living room, evening] a: What did we do to it, anyway? / b: I thought you knew! / a: Read me the letter again.
 b: It says: to the people next door.
 offers: was kidnapped
-[living room, day] b: They took it! They want five hundred! / a: Offer them four.
-b: Four hundred? / a: Four.
-b: They wrote back! They'll take the four! / a: That was quick.
-b: They ask {if it's always like this|what a kidnapper asks who has to live with exactly this thing, 'if ... ' or 'how ...'}. / a: Don't answer that.
-b: Now they don't want money. They want to {sleep|what this thing doesn't let them do}. / a: Wait one more night.
-[hallway, night] b: It's back! And there's money with it! (appear) / a: How much? / b: Eighty!
-a: Leave the door open tonight.
+[living room, day] b: They took it! They want five hundred! / a: Offer them four. / b: Four hundred? / a: Four.
+b: They sent a photo! It's at the {beach|where exactly this thing would love to be}! / a: It never looked like that here.
+b: Another one! It's wearing sunglasses! / a: Is that a pool?
+[living room, evening] b: They don't want money any more! They like it! / a: What does it get for dinner? / b: Three courses! (look)
+b: We have to save it! / a: Write to them. / b: What should I write?
+a: Ask if they have a double room.
 offers: wants to buy b
 [living room, day] b: It made an offer for me! / a: How much?
 b: Three hundred! / a: That's an insult. / b: Thank you!
 a: I want six. / b: You're selling me? / a: I'm listening.
-b: Tell it what I'm good at! (shake) / a: She's {warm|one good adjective about a person, the kind that this thing would like}.
+b: Tell it what I'm good at! (shake) / a: She can {open jars|something easy that this thing can't do itself, a verb first}.
 b: That's all? / a: She's also loud, but I'd tell it later.
 [living room, evening] b: We have a contract! Six hundred! / a: Let me read the small print.
 a: That's what I have to pay. I paid.
@@ -227,12 +232,12 @@ b: It's better at it than you! / a: I'm very proud. Don't tell it.
 a: Say it ate vegetables.
 belief: makes the weather
 [garden, day] b: I asked it for sun, and look! / a: It's July.
-b: Rain, please! (rain) / a: Say thank you, and stop it.
-a: Now snow. But only on one house. / b: Which one? / a: {The loud one|which neighbor deserves the snow: what annoys a about them, 'the one ...'}.
-[garden, night] b: It's snowing on us! (snow) / a: Fair.
+b: Snow, please! (snow) / a: Say thank you, and stop it.
+a: Now rain. But only on {the loud neighbor|which neighbor deserves the rain: what annoys a about them, 'the ...'}. / b: That's not nice! / a: Only a little.
+[garden, night] (rain) b: It's raining on us! / a: Fair.
 [street, day] b: Everybody wants something now! I have a list! / a: What do they want? / b: To know who ordered the Mondays!
-[living room, evening] b: Somebody ordered fifty-two of them! / a drinks her tea
-a: Fine. The Mondays were me.
+[living room, evening] b: Somebody ordered fifty-two of them! Who does that? (look)
+a: I thought I'd get used to them.
 possibility: could say something any day
 [living room, day] b: It nearly spoke! / a: What did it nearly say? / b: Something with M!
 b: I told my boss that I can't come. / a: For how long? / b: Until it speaks.
@@ -315,7 +320,7 @@ a listens for a long time and nods / b: What did it say?
 a: It wants you to stop following it.
 unseen: belonged to somebody else before
 [living room, day] b: There's a name on the bottom! Greg! / a: Who's Greg?
-b: It has been so {quiet|how this thing behaves when it is sad, one adjective} lately. / a: So it misses Greg. / b: Are you jealous?
+b: It only looks at {the wall|what in a home it would look at when it is sad} lately. / a: So it misses Greg. / b: Are you jealous?
 a: No. What does Greg have? / b: A name on it.
 b: We have to bring it back to him! / a: I'll get my coat. / b: You already have your coat on.
 [hallway, evening] b: Hello, Greg! Look who's here! (open) / a: He's very pale.
@@ -348,7 +353,7 @@ a: Page two is the staff.
 small_win: is famous
 [street, day] b: Somebody wanted an autograph! / a: Yours? / b: No! Its!
 a: What did it do? / b: It {stood there|what this thing does, in the past, two words}! / a: I do that too.
-b: It said nothing for an hour, on television! / a: And? / b: They called it {brave|one word of praise from a critic}!
+b: It said nothing for an hour, on television! / a: And? / b: They called it {a genius|a grand title from a critic, 'a ...'}!
 [living room, evening] b: It wrote a book! Three hundred pages! / a: Are we in it?
 b: Page two hundred and twelve! / a: Give it to me.
 b: How long is our part? / a: One sentence. / b: Read it! Read it!
@@ -370,44 +375,453 @@ a: Is there anything left for me? / b: It's thinking about it.
 [living room, evening] b: You got a job! What is it? / a: Its old one. / b: What do you do?
 a: I stand where it stood.
 small_win: got rich overnight
-[living room, day] b: It's rich now! / a: How rich? / b: I'll whisper it. / a stands up straight
-a: Are you comfortable? Would you like {some tea|what one would politely offer to exactly this thing}? / b: You've never asked me that!
-b: There are friends at the door! (open) / a: They've known it since this morning.
-[street, evening] b: What a big house! / a: We've been waiting for two hours.
-b: The butler asks who we are! / a: Tell him {we lived together|what a and b were for this thing, a short sentence with 'we'}. / b: He says everybody says that.
-[living room, night] b: A letter! It left us something! (drop) / a: How much is it? / b: It's a long number!
-a: It's the bill for the party.
+[living room, day] b: It's rich now! / a: How rich? / b: It bought our street! / a: With us in it?
+[living room, evening] b: It only visits us on Sundays now! (roll_in) / a: Sit up straight. It's here.
+b: It brought us {old bread|a cheap present that a rich one of this kind would bring}! It's so generous! / a: That's from our kitchen.
+b: It wants a photo with us! For charity! / a: What do we have to do? / b: Look hungry!
+[street, day] b: We're on a poster! A big one! / a: You look terrible. / b: Thank you!
+a: What does it say under the photo? (look)
+b: They only have each other.
+possibility, they: are late for the {wedding; christening; family dinner; garden party}
+[hallway, day] b: We're late for the $! / a: How late? / b: Twenty minutes!
+a: Then we're early. They lie about the time. / b: Since when? / a: Since the last $.
+b: You're right! The others come an hour later! / a: We can't be on time. They would worry.
+[street, day] b: We walked round the block four times! / a: Once more. And look sorry.
+b: The hour is over! Now we're really late! / a: Good. Run. It has to look real.
+[garden, day] b: Sorry! There was {a cow on the road|the excuse of somebody who comes too late, 'a ...'}! (look) / b: Where is everybody?
+a: This time they lied about the day.
+offers, they: rob a {bank}
+[office, day] b: Good morning! This is a robbery! / a: Only if it's not a bad time.
+b: She says we need an appointment! / a: I told you.
+b: She brought us {coffee|what a very friendly clerk brings to visitors}! / a: Nobody ever robbed her this nicely.
+b: How much do we want to steal? / a: What do people usually take?
+b: Thirty thousand! That's the popular one! / a: Then that. In a bag, please.
+b: She needs our names! And two signatures! / a: Of course.
+[street, day] (with: money bag) b: We did it! Run! / a: She's waving. / b: Wave back! (look)
+[living room, evening] b: A letter from the $! They miss us! / a: Give it to me.
+a: It wasn't a robbery. It's a loan.
+small_win, they: hang b's {drawing; painting} in the museum at night
+[office, night] b: We're in the museum! What do we steal? / a: Nothing. We're bringing something. (with: painting)
+b: My $! Right next to the old kings! / a: Quick. The guard is only {napping|what the guard does for a few minutes, a verb with -ing}.
+[office, day] (with: painting) b: Somebody is standing in front of it! / a: He's looking for the bathroom.
+b: Now there are ten of them! / a: That's the line for the bathroom.
+b: One of them is crying! / a: It's a long line.
+b: It has a price now! Two million! / a: Don't tell them that it's yours. / b: Why not? / a: Two million.
+[living room, night] b: The museum was robbed! It's on the news! / a: What did they take? (look)
+b: Everything except my $.
+belief, they: stand in a line and don't know what for
+[street, day] b: A line! Quick, get in it! / a: What is it for? / b: Nobody knows! It must be good!
+a: I'll go home and get {a chair|what one needs when one waits very long, 'a ...'}. / b: Hurry! It could move!
+[street, evening] b: News from the front! Something happened! / a: Did it move? / b: Somebody breathed in!
+[street, night] b: The two behind us got engaged! / a: They met at noon. / b: The wedding is tomorrow! Same place!
+[street, day] b: There are nine hundred people behind us! / a: Now it's too late to leave.
+b: We're second! Only one man left! / a: Ask him. / b: Excuse me! What is this line for? (look)
+a: He stopped to tie his shoe.
+possibility, they: want to go to the {sea; mountains}
+[street, day] (with: suitcase) b: Off to the $! Finally! / a: Did you turn off the iron? / b: I'll go and look!
+b: It's off! Let's go! / a: And the {stove|another thing at home that one forgets to turn off}? / b: I'll go and look!
+[garden, evening] (with: suitcase) b: I can see the $! There! / a: Did you lock the door? / b: Oh no.
+[street, night] b: It was locked! / a: And the window? / b: I'll go and look!
+[living room, night] b: Everything is off! Everything is locked! / a: Good. How was your holiday?
+b: Short! But the iron was off! / a: It always is. (look)
+a: We don't have an iron.
+unseen, they: say that they are at the {sea; lake}, but they sit at home
+[living room, day] b: Everybody thinks we're at the $! / a: Good. Then nobody comes to visit.
+b: Even the neighbors are gone! They're in Rome! / a: Two whole weeks. Nobody.
+b: My mother wants a photo from the $! / a: Stand in front of the lamp. That's the sun.
+b: Now she wants to hear the waves! / a: {I'll flush|how a makes the noise of waves at home, 'I'll ...'}.
+[living room, night] b: There's a light next door! Burglars! / a: We can't help. We're at the $.
+b: They're eating soup! In their coats! / a: What kind of burglars eat soup? (look)
+b: They saw us! They're waving! / b: It's the neighbors!
+a: So that's what Rome looks like.
+unseen, they: go camping in their own garden
+[garden, night] b: Camping! Just us and the wild! / a: Our house is right there.
+b: Did you hear that? An animal! / a: That was your stomach.
+b: There! In the house! It turned on the light! / a: Then it wasn't your stomach.
+b: It's {brushing its teeth|what one does at home before bed, a verb with -ing}! / a: It's cleaner than we are.
+b: Now it's lying in our bed! / a: Quiet. Don't wake it.
+b: We have to go in there! / a: In there? At night? It's wild in there.
+[garden, day] b: It's coming out! / a: Don't move. It's more scared than we are. (look)
+b: It put up a sign! What does it say?
+a: Please don't feed the campers.
+belief, they: move away from a noise, which is b's {singing; drumming; yodeling}
+[living room, day] b: I found us a new home! Without the noise! / a: What is that noise here, anyway?
+b: No idea! It always starts when I'm $! / a: Strange.
+[hallway, day] (with: cardboard box) b: The neighbors are helping us! They're so fast! / a: They're running.
+b: They baked us a cake! There's something on it! / a: It says: finally.
+[street, evening] b: They're dancing in the street! For us! / a: Don't look back.
+[living room, night] b: Our new home! Listen! Nothing! / a: Nothing. It's beautiful. (look)
+b: I'm so happy! I feel like $! / a: Wait.
+a: It found us.
+small_win, they: go to a's job interview together
+[office, day] a: I'm here for the job. / b: I'm with her! She's a bit shy!
+a: I'm not shy. / b: She practiced that!
+b: He asks why you left your last job! / a: I'd rather not say. / b: She fell asleep!
+b: He asks what you're good at! / a: I prepared something. / b: She's good at {sitting|what a really is good at, something lazy, a verb with -ing}!
+b: Now the money! I told him it doesn't matter! / a: That was my only question.
+b: He's laughing! He loves us! / a: Us?
+[hallway, day] b: He made up his mind! (look) / b: He wants me. From Monday. Are you sad?
+a: It's fine. I'm a bit shy.
+belief, they: don't know what b's new job is
+[living room, evening] b: My first day at work! It went so well! / a: What do they make there?
+b: I didn't dare to ask! / a: Good. Never ask.
+b: I said yes eleven times! And once {later|a word that sounds important in every meeting}! / a: You're a natural.
+[office, day] b: I have a team now! They ask me things! / a: What do you tell them? / b: What do you think?
+b: They clapped! One of them wrote it down! / a: Be careful. That's how it starts.
+[living room, evening] b: I'm the boss now! Now I can't ask! / a: No. Now you really can't.
+b: Come on! Somebody there must know! / a: No.
+a: I've been there nine years. Nobody knows.
+offers, they: go on a first date again after nine years
+[street, evening] b: Hello! We've never met! / a: We live together. / b: Not tonight!
+a: Fine. What do you do? / b: I'm a {pilot|an exciting job that b could never do}! / a: You get sick on a swing.
+b: And you? What are you looking for? / a: My left glove. Since March.
+b: You're so mysterious! Ask me something! / a: Do you snore? / b: Never! / a: Interesting.
+[hallway, night] b: This is my place! I had a lovely time! / a: You have my keys.
+b: I should tell you. I live with somebody. / a: Is she at home? (look)
+b: No. She has a date tonight.
+small_win, they: cook for guests, and b has eaten it all
+[kitchen, evening] a: The guests are here. Where is the soup? / b: I had to taste it!
+a: All of it? / b: I wasn't sure! / a: And the roast? / b: I was very unsure!
+a: Give them empty plates. Big ones. Say nothing. / b: They're looking at the plates! They're nodding!
+b: They say it's {honest|a word that food critics love}! / a: Ask if they want more.
+b: They want more! / a: Then give them more.
+[kitchen, night] b: There's a line at the door! We're a restaurant! / a: How is the kitchen? / b: Very clean!
+b: Table four is angry! / a: What's wrong with it?
+b: There was a pea on his plate.
+unseen, they: are on a diet and meet at the fridge every night
+[kitchen, day] b: Day three of our diet! I'm so proud! / a: I don't even think about food.
+[kitchen, dark] b: Who's there? / a: Nobody. I'm sleepwalking. / b: Me too!
+a: Then pass me {the cheese|something good from the fridge, 'the ...'}. In your sleep. / b: You're so nice when you're asleep!
+[kitchen, day] b: Day nine! We're so strong! / a: I dreamed of cheese.
+[kitchen, dark] b: I set the table for us! With candles! / a: Is there dessert? / b: Three! (hearts)
+[kitchen, day] b: Day thirty! We've gained four kilos! / a: That's the muscles.
+b: You know what I miss? Eating together! (look)
+a: See you tonight.
+small_win, they: only want bread and get into a marathon
+[street, day] a: We're only getting bread. / b: Why is everybody running? / a: The bakery closes at noon.
+b: Somebody gave me water! / a: Nice neighborhood.
+b: Now they're clapping! For us! / a: Don't look at them. Walk.
+b: The bakery was on the left! / a: The street was closed. We'll go round.
+[garden, day] b: We've been going round for three hours! / a: I smell bread. / b: That's {my shoes|what smells after a long run, 'my ...' or 'your ...'}!
+[street, evening] b: You tore their ribbon! (confetti) / a: I'll pay for it.
+b: You won! Everybody wants to hear something from you! / b: What do you want to tell the world? (look)
+a: Where is the bakery?
+belief, they: go to the doctor because nothing hurts
+[office, day] a: Doctor, nothing hurts. / b: Since Tuesday! We're so worried!
+b: He pressed everywhere! / a: Nothing. / b: Not even {the knee|a part of the body that always hurts, 'the ...'}?
+b: He called another doctor! / a: They just look at me.
+b: Now there are nine of them! / a: One of them asked for a photo.
+[bedroom, night] b: What if I catch it? / a: You sneezed at dinner. You're fine.
+b: Try to stand up very fast! / a: Ow. My back. / b: It hurts! You're healthy! (confetti)
+b: What was it? What did the doctor say?
+a: Happiness. It goes away by itself.
+small_win, they: are at the museum, and people think that a is a statue
+[office, day] b: Don't move! They think you're art! / a: I'm only waiting for you.
+b: They put a rope around you! / a: Finally. Some space.
+b: A man is explaining you! / a: What do I mean? / b: {Loneliness|what an art expert sees in a, one big word}! / a: I mean lunch.
+b: A class is drawing you! One drew you smiling! / a: He'll fail.
+[office, evening] b: They're closing! Come home! / a: It's quiet here. And I get a lamp.
+[office, day] b: I bought a ticket. I miss you. / a: Don't touch the art. (look)
+b: There's a sign on you! What does it say?
+a: On loan. Back home on Sunday.
+belief, they: are lost in the {forest; park; fog}
+[garden, day] b: We're lost in the $! / a: Since when? / b: Four minutes! / a: Then we live here now.
+b: But our home! / a: This is our home. You're standing in the kitchen.
+[garden, evening] b: I gave the trees names! That one is {Mother|a name for a tree that b loves like family}! / a: She has your hair.
+[garden, night] b: What did a street look like? / a: Gray, I think.
+[garden, day] b: People! With a map! They look so clean! / a: Tourists.
+b: They ask where the exit is! / a: There's no exit. Give them a berry.
+b: They left! Between those two bushes! (look) / b: What's behind there?
+a: The parking lot. We don't talk about it.
+unseen, they: are watched by the neighbors like a television show
+[living room, evening] b: The neighbors are watching us! With popcorn! / a: What's on? / b: Us!
+a: Then sit up. What did we do yesterday? / b: You looked for {the scissors|something small that everybody always looks for, 'the ...'}! / a: Strong episode.
+b: They look bored! Do something! / a: I'm building tension.
+b: I fell over the table! They're clapping! / a: Cheap. But it works.
+[living room, night] b: They brought friends! And chairs! / a: Now cry. I'll look out of the window.
+[living room, evening] b: They're not looking! They changed the window! / a: What are the others showing?
+b: They have a baby!
+a: A baby. In season one. Cheap.
+offers, they: are at the wrong wedding
+[garden, day] b: What a beautiful wedding! / a: Who are these people? / b: No idea! Ours is next door!
+a: How is the food here? / b: Very good! / a: Then we know them.
+b: They ask who we belong to! / a: To the buffet.
+b: I made a speech! Everybody cried! / a: What did you say? / b: That I'll never forget {Linda|a first name}! / a: Who is Linda? / b: No idea!
+[garden, evening] b: I caught the flowers! (hearts) / a: Good. We should go over there now.
+b: Whose wedding is it over there, anyway? (look)
+a: Ours. After the cake.
+belief, they: plan a surprise party, and a knows everything
+[living room, day] b: Tonight at eight I'll surprise you! / a: Thank you for telling me.
+b: You come in, and I scream! / a: How loud? / b: Like this! Aaah! / a: A little less.
+b: And now your surprised face! (look) / a: That was it. / b: That was your normal face!
+b: Again! With eyebrows! / a: Those are my eyebrows.
+[living room, dark] b: It's eight! Everybody is hiding! / a: I can see {an elbow|what one sees of a guest who hides badly, 'a ...' or 'an ...'}.
+b: Surprise! (lights_on) / b: Happy birthday! (confetti) / b: You're crying! You really didn't know?
+a: No. It's not my birthday.
+offers, they: bet about who does the dishes
+[kitchen, day] b: I bet it rains today! / a: For what? / b: One week of dishes! / a: Fine.
+[garden, day] (rain) b: I win! / a: Double or nothing. It stops by noon.
+[garden, evening] (rain) b: Two weeks! / a: Double or nothing. The {mailman|somebody who comes to the house} smiles today.
+b: He never smiles! Four weeks! / a: Double. / b: For what? / a: I don't care any more.
+[kitchen, night] b: Ninety times! You wash until the year three thousand! / a: Are you sure? / b: I have it in writing!
+b: Look at that pile! When do you start? (look)
+a: I have until three thousand.
+small_win, they: play a board game, and b takes it very seriously
+[living room, evening] b: You're in prison! For three rounds! / a: Fine. / b: No, the real one! The kitchen!
+[kitchen, evening] a: There's cake in here. / b: Suffer!
+b: I bought your {bed|a thing at home that a loves}! For forty! / a: I was going to use that.
+b: And the hallway! You pay to get out! / a: I'm staying in. There's cake.
+[living room, night] b: I own the whole home! I win! (confetti) / a: Congratulations.
+(lights_off) b: The light went out! / b: And the water is cold! And something is dripping! / b: Do something! (look)
+a: That's the owner's problem.
+unseen, they: have a secret
+[living room, day] a: Somebody in this home can't keep a secret. / b: No! Who?
+a: That's the secret. Don't tell anybody. / b: Never!
+[street, day] b: I only told the mailbox! / a: Mailboxes are open.
+b: And the {baker|somebody in town who talks to everybody all day}! And his line! / a: How long was the line? / b: Round the corner!
+[living room, evening] b: It was on the radio! / a: The secret? / b: Me, telling it!
+b: Everybody wants to know who it is! / a: Do they have a guess? / b: They only smile at me!
+b: Now tell me! Who can't keep a secret? (look)
+a: I wasn't sure until today.
+small_win, they: learn a foreign language, but only one sentence
+[living room, day] b: I speak Italian now! One sentence! / a: Which one? / b: That duck is too expensive!
+a: When would you ever need that? / b: You'll see!
+[street, day] b: I said it to the waiter! We paid half! / a: What did we have? / b: {Two coffees|a small order in a cafe that has nothing to do with ducks}!
+b: And at the hotel! We got a balcony! / a: Say it again.
+[office, day] b: I said it to a rich man! He's sweating! / a: Look at him. Don't blink.
+b: He gave in! I signed! We shook hands! / a: What did we sign?
+[hallway, evening] b: There's a truck at the door! (open) / a: What's in it?
+b: Four hundred ducks. Very cheap!
+possibility, they: find out that a can fly when nobody looks
+[living room, day] a: I can fly. But only when nobody looks. / b: Do it! My eyes are closed! (look)
+a: I was at the ceiling. / b: How was it? / a: {Dusty|what one finds up there, at the ceiling of a home, one word}.
+b: You're standing somewhere else! It's true! / a: I landed there.
+[garden, day] b: I invited people! Eighty! All with their eyes closed! / a: Ready? (look) / b: Bravo! Bravo!
+a: One of them looked. / b: What happened? / a: I had to walk.
+[living room, night] b: I have to tell you something. I looked. / a: When?
+b: Every time. You were wonderful.
+offers, they: have aliens at the front door
+[hallway, day] b: Aliens! At our door! / a: We're not buying anything.
+b: They come in peace! / a: Then they can leave in peace.
+b: They offer {eternal life|the greatest thing that aliens could give}! / a: What does it cost? / b: Only a signature! / a: It's always only a signature.
+b: Nobody opened! On nine planets! (open) / a: Fine. Two minutes.
+[living room, evening] b: They showed me photos of their children! / a: What did we buy?
+b: Only a moon! A small one! / a: We don't have room for a moon.
+[hallway, night] b: There's somebody at the door again! Different ones! (open)
+a: Now they all know that we open.
+person, they: live with a ghost that can't scare anybody
+[hallway, night] b: A ghost! It said boo! / a: I heard it. A bit quiet.
+b: Now it's sad! Say you were scared! / a: I was scared. / b: It doesn't believe you!
+a: Tell it to try {the stairs|a thing in an old house that makes a scary noise, 'the ...'}. At three. / b: It's writing that down!
+[bedroom, night] (lights_off) b: Oh! That was good! / a: Better. The breathing was too much.
+b: You're smiling! / a: I taught it that.
+[living room, day] b: It got a job! In a castle! / a: I'm proud. (look)
+a: Since when? / b: Since Tuesday!
+a: Then who was that last night?
+possibility, they: hear that the world ends today
+[living room, day] b: The world ends today! At six! / a: Before dinner? / b: Yes! / a: Then I won't cook.
+b: I told the neighbors that I love them! / a: I told them the truth too.
+b: I gave everything away! Even the couch! / a: I'm sitting on it. / b: They're coming at five!
+[living room, day] b: Ten seconds! Hold my hand! / a: You're holding {a spoon|something small that b holds by mistake, 'a ...'}.
+(lights_off) b: Is it over? / a: It's dark, and the couch is gone. / b: So this is the end!
+(lights_on) b: It's five past six! We're alive! (look)
+a: Now I have to cook.
+belief, they: build a {shelf; wardrobe; bed} with very exact instructions
+[living room, day] b: Step one! One of you says that it's easy! / a: This is easy. / b: It works!
+b: Step two! The other one holds it upside down! / a: You're holding it upside down. / b: These are good instructions!
+b: Step three! Somebody says {something about your mother|what makes every couple fight, 'something about ...'}! / a: I wasn't going to say it.
+b: Step four! Don't talk for an hour! (look)
+[living room, evening] b: Step five! Say sorry! / a: Sorry. / b: Step six! Hug! (hearts)
+a: And where is the $? / b: There are no parts in here! Only paper! / a: What does the box say?
+b: For couples. Without $.
+person, they: get a call for somebody else
+[living room, day] b: Wrong number! He wanted Klaus! / a: And? / b: I said that Klaus is coming at four!
+[living room, evening] b: I helped him {carry a piano|heavy work that one asks a friend for, a verb first}! He cried! / a: And Klaus? / b: Klaus is very popular now!
+b: Klaus's mother called! I ate there! / a: Did she notice? / b: She says I look better than ever!
+[living room, day] b: Klaus is getting married on Saturday! / a: To whom? / b: I'm so nervous!
+b: The phone! You answer it! / a: Hello. Yes. One moment. (look)
+b: What does he want?
+a: It's Klaus. He asks how he's doing.
+unseen, they: look after the neighbors' parrot
+[living room, day] (with: bird) b: The neighbors' parrot! For one week! / a: Does it talk? / b: No! It's shy!
+b: It said something! Not now, {Harold|a first name of an older neighbor}! / a: So that's how it is over there.
+b: It said: the money is under the roses! / a: Which roses?
+[garden, night] b: We're only looking! / a: Dig deeper. / b: It's not here! / a: Deeper.
+[garden, day] b: They're back! They ask about the garden! / a: Moles. / b: They took the parrot home!
+b: It never said a word about us! / a: It only repeats what it hears. / b: What did it hear? (look)
+a: Dig deeper.
+offers, they: pack for one night
+[bedroom, day] (with: suitcase) b: One night! One {sock|the one small thing that b would take for a night}! / a: Good. (swallow: lamp)
+a: The lamp? / b: It could be dark there!
+(swallow: chair) a: The chair? / b: We could get tired!
+(swallow: fridge) a: That was the fridge. / b: We could get hungry! (look)
+a: It's very empty here. / b: Now I can close it!
+[street, night] (with: big suitcase) b: It's a bit heavy! / a: A bit. (shake)
+[office, night] (with: big suitcase) b: The hotel is full! No room for us! (look)
+a: We brought ours.
+belief, cake; pumpkin; teddy bear; cactus; pillow: gets bigger when they blink
+[living room, day] b: Did it get bigger? / a: No. (grow) / b: And now?
+a: No. (grow) (look)
+b: Now! / a: You're standing closer.
+[living room, evening] b: It's bigger than you! / a: It was always bigger than me.
+(shake) b: I can't reach the {door handle|something in a home that hangs a bit high}! / a: Me neither.
+[kitchen, evening] b: Your voice is so high! / a: So is the table. (look)
+a: It never grew. We're shrinking.
+small_win, rubber duck; garden gnome; egg; teapot; traffic cone: becomes more when somebody counts
+[living room, day] b: One! / a: Good. (multiply)
+b: Nine? / a: Count again. (multiply)
+b: Thirty! / a: Stop counting. (multiply)
+[bedroom, night] b: How many are there now? / a: Some. / b: That's not a number. / a: Exactly.
+b: What time is it? / a: Don't. / b: Seven! (multiply)
+[living room, day] b: We have to say something! / a: Zero. (vanish)
+b: I liked the first one.
+unseen, they: have a front door that leads somewhere else every time
+[hallway, day] b: I'll get some milk! (open: bedroom) / b: That's our bedroom. / a: Close it. Try again.
+(open: office) a: Close it. That's my work. / b: Your boss {waved|what a boss does when the door suddenly opens, one verb in the past}!
+(open: garden) b: There's a man with a sheep! / a: Does he have milk? / b: It's a boy sheep!
+(open: kitchen) b: Our kitchen! / a: Is there any milk? / b: No!
+(open: living_room) b: There's a couch! And we're on it! / a: We look tired. (look)
+b: They have milk.
+offers, they: tell each other the truth, but only in the dark
+[living room, night] a: Turn the light off. (lights_off) / a: I broke your {cup|a small thing of b's that breaks easily}.
+(lights_on) b: What? / a: Nothing.
+(lights_off) b: I never liked your soup. / (lights_on) a: What? / b: It's delicious!
+(lights_off) a: I hid your trumpet. / b: I hid your alarm clock. / a: Thank you.
+a: I'm glad that you're here. (look)
+(lights_on) b: What did you say?
+a: Nothing. Turn it off again.
+person, bucket; trash can; toaster; mug; cactus: grows when somebody praises it
+[living room, day] b: You're so beautiful! (grow) / b: Look! It likes that!
+a: It's a $. (shrink) / b: Don't listen to her! You're the best!
+(grow) b: And so clever! / a: It's average. (shrink)
+b: Say something nice! / a: It {holds water|what this thing does well, a verb with -s first}. (grow) (look)
+b: You're a king! (grow) / a: Now it doesn't fit through the door.
+b: Quick! Say something mean! / a: I can't. I like it now. (shake)
+b: You never say anything nice to me! (look)
+a: You'd hit the ceiling.
+possibility, they: get everything they wish for, from above
+[garden, day] b: I wish I had a hat! / a: Wishing doesn't help. (drop: hat)
+b: I wish I had a cake! (drop: cake) / a: Don't wish for anything heavy.
+b: Like what? / a: Like a piano. (drop: big piano)
+b: That one was yours! / a: I wish somebody would {do the dishes|a boring job at home, a verb first}. (look)
+b: Nothing. / a: Of course not.
+b: Something small! / a: Five minutes of quiet. (drop: pillow)
+b: What's it for?
+a: Finally, somebody listens.
+small_win, they: get confetti for everything
+[hallway, day] b: I closed the door! (confetti) / b: Did you see that? / a: Who's cleaning that up?
+[living room, day] a: I'm only sitting down. (confetti) / b: You sat so well!
+a: Now I'm doing nothing. (confetti) / b: The best nothing ever!
+b: I'll sweep it up! (confetti)
+[kitchen, evening] b: You {opened a jar|something tiny that a does in the kitchen, a verb in the past first}! (confetti) / a: I want to do something badly.
+[living room, evening] a: I cleaned the whole house. Alone. For you. (look)
+b: Why is nothing happening?
+a: Typical.
+person, snowman: lives with them until winter
+[garden, day] (shrink) b: It's getting smaller! It's spring! / a: We all have problems.
+[living room, day] b: It lives with us now! Heating off! / a: For how long? / b: Until December!
+a: I can see my breath. / b: It feels so much better!
+b: Windows open! / a: I'm wearing {both our coats|everything warm that a could put on}. (look)
+[living room, night] b: It's hot! Take away the candle! / a: That was my candle.
+a: I'm going outside to get warm. / b: Say hello to December!
+[garden, night] (snow) (look)
+[hallway, night] b: You were gone so long! / b: Why do you smell of carrot?
+a: The neighbors gave me a nose.
+offers, they: order a small {pizza; cake}
+[garden, day] b: I ordered a small $! (drop: normal $) / a: That's not small.
+b: I'll call them! They're so sorry! / a: Good.
+b: Here comes the right one! (drop: big $) / a: Call them again. (look)
+b: They cried! / a: What did you say? / b: That it's a little too big!
+b: They say this time it's perfect! (drop: giant $) / a: Where is {our fence|something in a garden that could be under it, 'our ...'}?
+b: Under the $! / b: They're sending a new one! With an apology!
+(look) b: It's getting dark. Is it evening already?
+a: Two steps to the left. Quickly.
+belief, they: tidy up until nothing is left
+[living room, day] b: I'm tidying up! Do we need this? (with: chair) / a: No. (vanish: chair)
+b: And this? (with: lamp) / a: No. (vanish: lamp)
+b: And the {curtains|something in a living room that one could do without, a word in the plural}? / a: Dust. Away with them.
+[garden, day] b: That was the house! / a: Less to clean. / b: And the garden? / a: Too much work.
+[space, night] b: Now it's really tidy! / a: Finally. (look)
+b: And me? Do you need me?
+a: Who else would ask?
+person, teddy bear; kettle; toaster; lamp; pillow: is afraid of the storm
+[bedroom, night] a: It's afraid of the storm. / b: Oh no! (shake) / a: See?
+b: It looks calm to me! / a: Inside, it's screaming.
+a: It has to sleep in our bed. / b: In the middle? / a: Next to me.
+(lights_off) a: It wants you to {sing something|what calms somebody down, a verb first}. / b: Now it's trembling! / b: No, wait. That's the bed.
+(look) (lights_on) b: The storm is over! / a: It wants to be sure. (look)
+b: It's asleep. You can let go.
+belief, they: have a picnic, and it always rains on them
+[garden, day] b: A picnic! Not a cloud in the sky! (rain) / a: My bread is swimming.
+[living room, day] b: The sun is out! Go, go, go! / a: I just sat down.
+[garden, day] (rain) b: Maybe it's the {salad|something that one takes to a picnic}! / a: It's us.
+[living room, day] b: The sun again! / a: I'll put one foot out. / b: Now?
+[garden, day] (snow) a: Now I've made it angry. (look)
+[hallway, day] b: There are farmers at the door! (open) / a: What's in the basket? (look)
+b: A picnic. They need rain.
+unseen, they: play hide and seek, and a doesn't hide
+[living room, day] b: I'm counting to ten! Hide! / a: Good. (look)
+b: I'm coming! Where are you? / a: Here. / b: Don't help me!
+[kitchen, evening] b: She's not in the {oven|a silly place in a kitchen to look for a person}! / a: While you're in there: a sandwich. / b: Not now! I'm looking for somebody!
+[street, night] b: I put up forty posters! / a: That's a nice photo of me. / b: Have you seen her?
+[living room, day] b: Found you! On the couch! You're so good! / a: It's a gift. (hearts)
+b: Now it's my turn to hide!
+a: I'll count to a million.
+possibility, pigeon: gets one crumb from b
+[street, day] b: One little crumb for it! (look) / a: It's looking at you.
+(multiply) b: It brought friends! / a: Don't. / b: Only one crumb each!
+(multiply) a: How many crumbs do we have? / b: Enough!
+[hallway, evening] b: Do you hear that? (open) / a: Close it. Slowly.
+[living room, night] (multiply) b: This one wants {your slice|something of a's from the dinner table, 'your ...'}! / a: It can have it.
+b: They're so quiet now. / a: They're waiting. (look)
+b: That was the last crumb!
+a: Don't say that so loud.
 """
 
 
 def _situations(text):
-    """{engine: [(what the thing does, [lines and marks, the last line too])]}"""
+    """{engine: [(who: "", "they" or the things, what they do, [lines and marks, the last line too])]}"""
     out = {}
-    for block in re.split(r"\n(?=\w{3,}: )", text.strip()):
-        head, *steps = block.splitlines()
-        engine, what = head.split(": ", 1)
-        rows = [x.strip() for step in steps for x in re.split(r" / |(?<=\])|(?=\([a-z_]+\))|(?<=\))", step)]
-        out.setdefault(engine, []).append((what, [x if x[0] in "[(" or x[1:3] == ": " else f"(look: {x})" for x in rows if x]))
+    for block in re.split(rf"\n(?=(?:{'|'.join(S.ENGINES)})[:,])", text.strip()):
+        first, *steps = block.splitlines()
+        engine, who, what = re.fullmatch(r"(\w+)(?:, ([^:]+))?: (.+)", first).groups()
+        rows = [x.strip() for step in steps for x in re.split(r" / |(?<=\])|(?=\([a-z_]+(?:: [\w $]+)?\))|(?<=\))", step)]
+        out.setdefault(engine, []).append((who or "", what, [x if x[0] in "[(" or x[1:3] == ": " else f"(look: {x})" for x in rows if x]))
     return out
 
 
 SITUATIONS = _situations(SITUATIONS)
 BLANK = re.compile(r"\{([^|{}]*)\|([^{}]*)\}")
+CHOICE = re.compile(r"\{([^|{}]*)\}")
 
-FILL = """You are a comedy writer. You get a tiny sketch about a thing in a home, with numbered blanks. In each blank stands what was there when the \
-sketch was about something else, and what may stand there. Fill every blank anew, so that the sketch only works with this one thing: a {thing}.
-First "facts": six small true facts about a {thing} at home: what it does all day, its parts, its noise, what people do to it and with it, what it \
-gets blamed for, what it sees and hears.
+
+def _taken(what, rows, thing=""):
+    """(what they do, the rows) with one of the {x; y} taken and in the place of every $; for a skit about a thing that is the thing."""
+    if m := CHOICE.search(what):
+        thing = random.choice(m[1].split("; "))
+        what = CHOICE.sub(thing, what)
+    return what, [x.replace("$", thing) for x in rows]
+
+
+FILL = """You are a comedy writer. You get a tiny sketch about two people who share a home, with numbered blanks. In each blank stands what was there when the \
+sketch was about something else, and what may stand there. Fill every blank anew, so that the sketch only works with {this}.
+First "facts": six small true facts about {facts}.
 Then three different fillings for each blank. A filling has 1 to 5 words and stands in the sentence exactly in the place of the old one: with the \
 words around it, it must be correct, natural English. It is plain and concrete, and funny because it is so exact.
 Reply with JSON only: {{"facts": ["..."], "blanks": {{"1": ["...", "...", "..."], "2": ["...", "...", "..."]}}}}"""
 
+ABOUT = {False: ("this one thing: a {}", "a {} at home: what it does all day, its parts, its noise, what people do to it and with it, what it gets blamed for, "
+                 "what it sees and hears"),
+         True: ("this one situation: {}", "what this is like: who one meets there, what one needs, what people say there, what always goes wrong")}
+
 CHOOSE = """You check the lines of a comedy sketch. For each number you get the line before it, some versions of the line, and the line after it. Throw out \
 what isn't correct English, what makes no sense at once, and what doesn't answer the line before. Of the others take the one that is the funniest because \
-it could only be said about this one thing. Reply with JSON only, the letter of the best version for each number: {"1": "A"}"""
+it could only be said here. Reply with JSON only, the letter of the best version for each number: {"1": "A"}"""
 
-FIT = """A viewer has an idea for a tiny comedy sketch about a and b, two people who share a home. You get a list of finished sketches about "it". First \
-decide what "it" is in the viewer's idea: the one thing, animal or place that the idea is about. Then choose the three sketches whose last line would be \
+FIT = """A viewer has an idea for a tiny comedy sketch about a and b, two people who share a home. You get a list of finished sketches, about a thing ("it") or about \
+what a and b do ("they"). First \
+decide what is in the middle of the viewer's idea: the one thing, animal or place. Then choose the three sketches that are closest to \
+the idea, those whose last line would be \
 the funniest surprise when they are told again about this idea. Reply with JSON only: {"it": "one or two plain words, never a person", "about": "the idea in one \
 plain sentence: what a and b have to do with it, and what goes wrong", "alive": true when it behaves like a person in the idea, else false, "choose": \
 [three numbers, the best one first]}"""
@@ -461,7 +875,7 @@ def _words(text):
     return re.findall(r"[a-z0-9]+", str(text).lower())
 
 
-# ---- a sketch = rows: ("place", "kitchen", "night") | ("see", "shake"), "none" = they only look | ("a" or "b", line)
+# ---- a sketch = rows: ("place", "kitchen", "night") | ("see", "shake"), ("see", "drop", "big piano"), "none" = they only look | ("a" or "b", line)
 _ROW = re.compile(r"^[\W\d]*?(?:(?P<who>[ab])\b[^:\w]*:\s*(?P<say>.+)|\[(?P<place>[^\]]+)\].*|\((?P<see>[^)]+)\).*)$", re.I)
 
 
@@ -481,8 +895,10 @@ def parse(text):
                 rows.append((m["who"].lower(), say))
         elif m["place"]:
             rows.append(("place", _known(m["place"], S.PLACES), _known(m["place"], S.LIGHTS, "day")))
-        elif event := "none" if m["see"].lower().startswith("look") else _known(m["see"], S.EVENTS):
-            rows.append(("see", event))
+        else:
+            event, _, name = m["see"].partition(": ")
+            if event := "none" if event.lower() == "look" else _known(event, [*S.EVENTS, "with"]):
+                rows.append(("see", event, name) if name and event != "none" else ("see", event))
     while rows and rows[-1][0] in ("place", "see"):         # nothing comes after the last line
         rows.pop()
     return rows
@@ -490,7 +906,7 @@ def parse(text):
 
 def talk(rows):
     """The rows as text."""
-    return "\n".join(f"[{(r[1] or 'living_room').replace('_', ' ')}, {r[2]}]" if r[0] == "place" else f"({r[1]})".replace("none", "look") if r[0] == "see" else f"{r[0]}: {r[1]}" for r in rows)
+    return "\n".join(f"[{(r[1] or 'living_room').replace('_', ' ')}, {r[2]}]" if r[0] == "place" else f"({': '.join(r[1:])})".replace("none", "look") if r[0] == "see" else f"{r[0]}: {r[1]}" for r in rows)
 
 
 def said(rows):
@@ -500,9 +916,14 @@ def said(rows):
 SMALL = set("the and are was were our your his her its for but too not can has have had with that this they them she him you from get gets".split())
 
 
+def _marks(text):
+    """The beginnings of the words that say something: "robbing" and "robbery" are one."""
+    return {w[:4] for w in _words(text) if len(w) > 2 and w not in SMALL}
+
+
 def _names(idea, lines):
     """Do the lines name what the idea is about?"""
-    return bool({w[:4] for w in _words(idea) if len(w) > 2 and w not in SMALL} & {w[:4] for x in lines for w in _words(x)})
+    return bool(_marks(idea) & _marks(" ".join(lines)))
 
 
 def problem(rows, old, idea):
@@ -526,23 +947,32 @@ def problem(rows, old, idea):
 
 
 # ---- no idea: a situation, a thing, and words that only fit this thing
-def _new(items, past, text=str):
+def _id(situation):
+    """The words by which a premise is known again: without what was chosen."""
+    return " ".join(_words(CHOICE.split(situation[1])[0]))
+
+
+def _new(items, past):
     """The items in any order, without what the last skits were about."""
-    fresh = [x for x in items if f" {' '.join(_words(text(x)))} " not in past] or items
+    fresh = [x for x in items if f" {x} " not in past] or items
     return random.sample(fresh, len(fresh))
 
 
 def _situation_of(avoid, find):
-    """[(engine, thing, premise, rows as text)]: one for each of the engines used least lately, each with a thing of its own."""
-    stories = [x if isinstance(x, dict) else {"title": x} for x in avoid or []]
+    """[(engine, thing or "", premise, rows as text)]: one for each of the engines used least lately. None of the last AGAIN skits comes back."""
+    stories = [x if isinstance(x, dict) else {"title": x} for x in avoid or []][-AGAIN:]
     engines = [s.get("engine") for s in stories]
     past = " | ".join(["", *(" ".join(_words(s.get(k) or "")) for s in stories for k in ("title", "premise")), ""])
-    things = (t for t in _new(THINGS, past) if find(t, ""))
-    out = []
-    for engine in sorted(_new(list(SITUATIONS), ""), key=engines.count)[:ENGINES]:
-        what, rows = _new(SITUATIONS[engine], past, lambda x: x[0])[0]
-        if thing := next(things, None):
-            out.append((engine, thing, f"The {thing} {what}.", rows))
+    fresh = {e: [x for x in items if f" {_id(x)} " not in past] for e, items in SITUATIONS.items()}
+    out, things = [], []
+    for engine in sorted(random.sample(list(fresh), len(fresh)), key=lambda e: (not fresh[e], engines.count(e)))[:ENGINES]:
+        for who, what, rows in _new(fresh[engine] or SITUATIONS[engine], ""):
+            fits = [""] if who == "they" else [t for t in _new(who.split("; ") if who else THINGS, past) if t not in things and find(t, "")]
+            if fits:
+                things += filter(None, fits[:1])
+                what, rows = _taken(what, rows, fits[0])
+                out.append((engine, fits[0], f"The {fits[0]} {what}." if fits[0] else f"They {what}.", rows))
+                break
     return out
 
 
@@ -578,7 +1008,8 @@ def _filled(situation, log):
         def numbered(i):
             return BLANK.sub(lambda m: f"[{at.index(i) + 1}: {m[1]}]", rows[i]) + "".join(f"     (blank {at.index(i) + 1} = {m[2]})" for m in BLANK.finditer(rows[i]))
         sketch = "\n".join(numbered(i) for i, x in enumerate(rows) if x[:3] in ("a: ", "b: "))
-        r = _ask(llm.chat_json, FILL.format(thing=thing), f"The sketch: {premise}\n{sketch}", .8, max_tokens=700)
+        this, facts = ABOUT[not thing]
+        r = _ask(llm.chat_json, FILL.format(this=this.format(thing or premise), facts=facts.format(thing)), f"The sketch: {premise}\n{sketch}", .8, max_tokens=700)
         choice, asked = {}, []
         spoken = [i for i, x in enumerate(rows) if x[:3] in ("a: ", "b: ")]
         for n, i in enumerate(at, 1):
@@ -600,26 +1031,47 @@ def _filled(situation, log):
 
 
 # ---- the user's idea: a sketch that works, told again
+def _about_a_thing(idea, find):
+    """Is the idea about a thing that does something ("my plant is a landlord")? Else it is about something they do, or that happens."""
+    m = re.match(r"(?:the|a|an|my|our|your|this) ([\w-]+) (?:([\w-]+) )?\w", idea, re.I)
+    return bool(m and (find(m[1], "") or m[2] and find(f"{m[1]} {m[2]}", "")))
+
+
+def _offer(idea, find):
+    """The situations for an idea, [(engine, "it" or "they", what they do, rows)]: about the same first, then of the same kind, then some others."""
+    def alike(what):
+        return len(_marks(idea) & _marks(what))
+    kinds = {True: [], False: []}
+    for engine, items in SITUATIONS.items():
+        for who, what, rows in items:
+            what, rows = _taken(what, rows, who.split("; ")[0])
+            # (the things of its marks aren't the idea's)
+            rows = [r[:2] if r[0] == "see" and len(r) > 2 and r[2] not in S.PLACES else r for r in parse("\n".join(BLANK.sub(lambda m: m[1], x) for x in rows))]
+            kinds[who != "they"].append((engine, "they" if who == "they" else "it", what, [r for r in rows if r[:2] != ("see", "with")]))
+    fits = _about_a_thing(idea, find)
+    return [x for kind, count in zip((fits, not fits), OFFER)
+            for x in sorted(random.sample(kinds[kind], len(kinds[kind])), key=lambda x: -alike(x[2]))[:count]]
+
+
 def _retold(idea, people, find, log):
     """([(engine, thing, premise, rows)], is the thing alive)"""
-    offer = [(engine, what, parse("\n".join(BLANK.sub(lambda m: m[1], x) for x in rows))) for engine, items in SITUATIONS.items() for what, rows in items]
-    random.shuffle(offer)
-    r = _ask(llm.chat_json, FIT, "The sketches:\n" + "\n".join(f"{i}. it {what} ... {rows[-1][1]}" for i, (_, what, rows) in enumerate(offer, 1)) + f"\n\nThe idea: {idea}",
-             .2, max_tokens=300)
+    offer = _offer(idea, find)
+    r = _ask(llm.chat_json, FIT, "The sketches:\n" + "\n".join(f"{i}. {who} {what} ... {rows[-1][1]}" for i, (_, who, what, rows) in enumerate(offer, 1))
+             + f"\n\nThe idea: {idea}", .2, max_tokens=300)
     it = S._thing({"name": r.get("it")})["name"]
     chosen = [int(n) for n in dict.fromkeys(map(str, _get(r, "choose", list))) if n.isdigit() and 0 < int(n) <= len(offer)][:ENGINES] or [1, 2, 3]
     rule = RETELL.format(who="\n".join(f"{k}: {p}" for k, p in zip("ab", people)), places=", ".join(p.replace("_", " ") for p in S.PLACES), lights=", ".join(S.LIGHTS))
     out = []
     for n in chosen:
-        engine, what, old = offer[n - 1]
+        engine, who, what, old = offer[n - 1]
         told = [x for x in old if x[0] != "see"]            # what happens stays what it is
-        question = f"The old sketch: it {what}\n" + "\n".join(f"{i}. {talk([x])}" for i, x in enumerate(told, 1)) + \
+        question = f"The old sketch: {who} {what}\n" + "\n".join(f"{i}. {talk([x])}" for i, x in enumerate(told, 1)) + \
             f"\n\nThe viewer's idea: {idea}\nIn other words: {S.clean(r.get('about'))}\n" + (f"it = the {it}" if it else "")
         for _ in range(DRAFTS):
             new = _get(_ask(llm.chat_json, rule, question, .8, max_tokens=900), "rows", dict)
             rows = _aligned(old, new)
             why = problem(rows, old, f"{idea} {it}")
-            log(f"  [skit] like 'it {what}' " + (f"- out: {why}" if why else f"... {rows[-1][1]}"))
+            log(f"  [skit] like '{who} {what}' " + (f"- out: {why}" if why else f"... {rows[-1][1]}"))
             if not why:
                 out.append((engine, it if it and find(it, "") else "", idea, rows))
     clear = [x for x in out if _names(f"{idea} {it}", [r[1] for r in said(x[3])[:4]])]          # a viewer knows at once what it is about
@@ -664,24 +1116,35 @@ COMES, GOES = ("appear", "pop_up", "roll_in", "drop"), ("vanish", "fly_off")
 
 def pictures(rows, thing, alive, size, faces, props, find):
     """The rows as raw scenes for `mend`. A line and its answer are one picture, or two faces when the one before showed both; what happens
-    comes with the line after it. faces {number of the line: "mood act"}, props {number of the line: another thing}."""
-    events = [r[1] for r in rows if r[0] == "see"]
+    comes with the line after it, or without words when a place or another mark follows. faces {number of the line: "mood act"},
+    props {number of the line: another thing}."""
+    events = [r[1] for r in rows if r[0] == "see" and len(r) == 2]
     there = next((e not in COMES or e == "drop" for e in events if e in COMES + GOES), True)       # what appears later isn't there yet
     count, last, calm = 0, len(said(rows)), 3
-    scenes, scene, silent, place, light = [], None, False, "living_room", "day"
+    hero, sizes = thing, list(S.SIZES)
+    scenes, scene, silent, place, light, dark = [], None, False, "living_room", "day", False
     for row in rows:
         if row[0] == "place":
-            place, light, scene = row[1] or place, row[2], None
+            if row[1] not in (None, place) and not hero:         # what a mark brought stays where it is
+                thing = ""
+            place, light, scene, dark = row[1] or place, row[2], None, row[2] == "dark"
             continue
+        event, name = (row[1], row[2] if len(row) > 2 else "") if row[0] == "see" else ("none", "")
+        if name and name not in S.PLACES and event != "swallow":
+            named = _known(name.split()[0], S.SIZES)
+            thing, size, alive, there = name.partition(" ")[2] if named else name, named or "small", False, True
+        if event == "with":
+            scene = None
+            continue
+        dark = event != "lights_on" and dark
         full = scene and scene["lines"] and (len(scene["lines"]) > 1 or scene["lines"][0]["who"] == row[0] or count == last - 1)      # the last line is alone
         if row[0] == "see" or not scene or full or silent:
             pose = SEATS.get((place, light)) or SEATS.get(place, "stand")
-            scene = {"place": place, "light": light, "event": "none", "beyond": "street", "things": [], "lines": [],
+            scene = {"place": place, "light": "dark" if dark else light, "event": event, "beyond": name if name in S.PLACES else "street", "things": [], "lines": [],
                      "a": {"pose": pose, "mood": "flat"}, "b": {"pose": pose, "mood": "soft"}}
             scenes.append(scene)
         if row[0] == "see":
-            scene["event"] = row[1]
-            there = there or row[1] in COMES
+            there = there or event in COMES
         else:
             who, say = row
             count += 1
@@ -697,17 +1160,31 @@ def pictures(rows, thing, alive, size, faces, props, find):
         prop = S._thing({"name": props.get(str(count))})["name"] if row[0] != "see" else ""
         if prop and prop not in ROOM and len(scene["things"]) < 2 and prop != thing and set(_words(prop)) <= set(_words(row[1])) and find(prop, ""):
             scene["things"].append({"name": prop, "size": "small", "at": "floor"})
+        if event == "swallow" and name and scene["things"]:
+            scene["things"].append({"name": name, "size": "normal", "at": "floor"})
         silent = row == ("see", "none")
-        if row[0] == "see" and row[1] in GOES:
+        if event in GOES:
             there = False
-    out, room = [], S.SCENES[1] - 1 - max(0, S.QUIET - sum(not s["lines"] for s in scenes))         # `mend` needs some for itself
+        dark = event == "lights_off" or dark
+        if event in ("grow", "shrink"):                         # and it stays like that
+            size = sizes[min(max(sizes.index(size) + (1 if event == "grow" else -1), 0), len(sizes) - 1)]
+    room = S.SCENES[1] - 1 - max(0, S.QUIET - sum(not s["lines"] for s in scenes))                  # `mend` needs some for itself
+    out = []
     for i, s in enumerate(scenes):
-        speak = [x["who"] for x in s["lines"]]
-        s["view"] = f"close_{speak[0]}" if len(speak) == 1 and s["event"] == "none" else "both"
-        if len(speak) > 1 and s["event"] == "none" and out and out[-1]["view"] == "both" and len(out) + len(scenes) - i < room:
+        speak, after_both = [x["who"] for x in s["lines"]], bool(out) and out[-1]["view"] == "both"
+        s["view"] = f"close_{(speak or 'a')[0]}" if len(speak) < 2 and s["event"] == "none" and (speak or after_both) \
+            else f"one_{speak[0]}" if len(speak) == 1 and after_both else "both"
+        if len(speak) > 1 and s["event"] == "none" and after_both and len(out) + len(scenes) - i < room:
             out += [{**s, "lines": [line], "view": f"close_{line['who']}"} for line in s["lines"]]
         else:
             out.append(s)
+    for x, y, z in zip(out, out[1:], out[2:]):                  # no room for more scenes, and the third one of both: a line moves up, and one face is left
+        if [x["view"], y["view"], z["view"]] == ["both"] * 3:
+            for to, off in ((y, z), (x, y)):
+                if off["event"] == "none" and len(off["lines"]) == len(to["lines"]) == 2 and to["place"] == off["place"]:
+                    to["lines"].append(off["lines"].pop(0))
+                    off["view"] = f"close_{off['lines'][0]['who']}"
+                    break
     return out
 
 

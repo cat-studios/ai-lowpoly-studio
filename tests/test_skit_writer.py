@@ -44,7 +44,7 @@ def bank(question):
 
 
 def hand_built():
-    return [(engine, what, rows) for engine, items in W.SITUATIONS.items() for what, rows in items]
+    return [(engine, who, what, rows) for engine, items in W.SITUATIONS.items() for who, what, rows in items]
 
 
 def plain(rows):
@@ -80,26 +80,46 @@ def lines_of(story):
 
 class HandBuilt(unittest.TestCase):
     def test_every_situation_can_be_filmed_as_it_stands(self):
+        import skit_things
         self.assertEqual(set(W.SITUATIONS), set(S.ENGINES))
-        for engine, what, rows in hand_built():
+        for engine, who, what, rows in hand_built():
+            thing = "" if who == "they" else who.split("; ")[0] or "kettle"
+            sketch = plain(W._taken(what, rows, thing)[1])
+            want = [r[1] for r in W.said(sketch)]
+            for models in (find, lambda name, looks="": None, skit_things.find):
+                with self.subTest(what, models=models):
+                    story, _ = S.mend({"scenes": W.pictures(sketch, thing, True, "small", {}, {}, models)}, [], models)
+                    self.assertEqual(lines_of(story), want)                                      # no line lost, cut or added
+                    self.assertFalse(story["weak"])
             with self.subTest(what):
-                sketch = plain(rows)
-                scenes = W.pictures(sketch, "kettle", True, "small", {}, {}, find)
-                story, _ = S.mend({"scenes": scenes}, [], find)
-                self.assertEqual(lines_of(story), [r[1] for r in W.said(sketch)])           # no line lost, cut or added
                 self.assertEqual(rows[0][0], "[")
                 self.assertIn(rows[-1][:3], ("a: ", "b: "))
+                self.assertLessEqual(len(want[-1].split()), 8)
                 self.assertFalse(W.BLANK.search(rows[-1]), "the last line is ours")
                 self.assertFalse([x for x in rows if x.count("{") > 1 or "|" in W.BLANK.sub("", x)])
-                self.assertFalse(story["weak"])
 
-    def test_most_situations_have_blanks_and_every_engine_enough_of_them(self):
-        self.assertGreater(sum(any(map(W.BLANK.search, rows)) for _, _, rows in hand_built()), 40)
+    def test_every_situation_is_there_once_and_has_something_to_change(self):
+        ids = [W._id((who, what)) for _, who, what, _ in hand_built()]
+        self.assertGreaterEqual(len(ids), 89)
+        self.assertEqual([(x, y) for x in ids for y in ids if x is not y and f" {x} " in f" {y} "], [])
+        self.assertEqual([what for _, who, what, rows in hand_built() if who in ("", "they") and not any(map(W.BLANK.search, rows)) and not W.CHOICE.search(what)
+                          and "could say something" not in what], [])
+        last = [rows[-1] for *_, rows in hand_built()]
+        self.assertEqual(len(set(last)), len(last))
         self.assertTrue(all(len(items) >= 5 for items in W.SITUATIONS.values()))
+
+    def test_the_things_and_places_of_the_marks_are_there(self):
+        import skit_things
+        for _, _, what, rows in hand_built():
+            for row in W.parse("\n".join(W._taken(what, rows, "mug")[1])):
+                if row[0] == "see" and len(row) > 2:
+                    size, _, name = row[2].partition(" ")
+                    name = name if size in S.SIZES else row[2]
+                    self.assertTrue(name in S.PLACES if row[1] == "open" else skit_things.find(name), (what, row))
 
     def test_things_are_there(self):
         import skit_things
-        self.assertEqual([t for t in W.THINGS if not (skit_things.find(t) or {}).get("face")], [])
+        self.assertEqual([t for t in [*W.THINGS, *(t for _, who, _, _ in hand_built() if who != "they" for t in who.split("; ") if t)] if not (skit_things.find(t) or {}).get("face")], [])
 
 
 class Rows(unittest.TestCase):
@@ -145,26 +165,42 @@ class Without(unittest.TestCase):
             again, notes = S.mend(story, [], find)
             self.assertEqual((again["scenes"], notes), (story["scenes"], []))
             self.assertIn(story["engine"], S.ENGINES)
-            self.assertTrue(story["premise"].startswith("The "))
+            self.assertRegex(story["premise"], "^(The|They) ")
             self.assertNotIn("characters", story)
             self.assertNotIn("seed", story)
             self.assertFalse(story["weak"])
-            self.assertFalse([x for x in lines_of(story) if "{" in x or "|" in x])
+            self.assertFalse([x for x in lines_of(story) if "{" in x or "|" in x or "$" in x])
 
-    def test_the_last_skits_are_avoided(self):
-        done = [{"engine": e, "title": "x", "premise": f"The {t} {what}."} for (e, what, _), t in zip(hand_built(), W.THINGS) if e in ("person", "offers", "belief")]
-        for seed in range(10):
-            random.seed(seed)
-            chosen = W._situation_of(done, find)
-            self.assertEqual({x[0] for x in chosen}, {"possibility", "unseen", "small_win"})
-            self.assertFalse([x[1] for x in chosen if f" {x[1]} " in " ".join(d["premise"] for d in done)])
-        most = [{"engine": "unseen", "premise": f"The mug {what}."} for what, _ in W.SITUATIONS["unseen"][1:]]
-        with mock.patch.object(W, "SITUATIONS", {"unseen": W.SITUATIONS["unseen"]}):
-            self.assertIn(W.SITUATIONS["unseen"][0][0], W._situation_of(most, find)[0][2])
+    def test_a_situation_comes_back_after_thirty_skits_at_the_earliest(self):
+        random.seed(1)
+        told = []
+        for _ in range(150):
+            chosen = W._situation_of(told, find)
+            self.assertEqual(len({x[0] for x in chosen}), 3)
+            told += [{"engine": e, "title": "x", "premise": premise} for e, _, premise, _ in chosen[:1]]
+        which = [next(W._id(x) for x in ((who, what) for _, who, what, _ in hand_built()) if W._id(x) in " ".join(W._words(t["premise"]))) for t in told]
+        self.assertFalse([x for i, x in enumerate(which) if x in which[max(i - W.AGAIN, 0):i]])
+        self.assertGreater(len(set(which)), 60)
         self.assertEqual(len(W._situation_of(["The mug", None, 5, {}], find)), 3)
 
     def test_things_without_a_model_are_not_chosen(self):
-        self.assertEqual({x[1] for x in W._situation_of([], lambda n, l: {} and 0 or (n in ("mug", "key", "sofa") or None))}, {"mug", "key", "sofa"})
+        for seed in range(20):
+            random.seed(seed)
+            chosen = W._situation_of([], lambda name, looks: name in ("mug", "key", "sofa") or None)
+            self.assertEqual(len(chosen), 3)
+            self.assertLessEqual({x[1] for x in chosen}, {"mug", "key", "sofa", ""})
+
+
+class Pictures(unittest.TestCase):
+    def test_what_a_mark_brings_grows_and_the_dark_stay(self):
+        rows = W.parse("[garden, day]\n(drop: big piano)\nb: Oh!\na: No.\n[hallway, day]\n(open: office)\na: My boss.\n[kitchen, day]\n(lights_off)\nb: Hm.\na: Hm.\n"
+                       "b: Hm!\n(lights_on)\nb: Ah!\n(with: suitcase)\n(swallow: lamp)\na: It ate.")
+        s = W.pictures(rows, "", True, "small", {}, {}, find)
+        self.assertEqual([[t["name"] for t in x["things"]] for x in s], [["piano"], [], [], [], [], ["suitcase", "lamp"]])
+        self.assertEqual((s[0]["things"][0]["size"], s[0]["things"][0]["alive"], s[1]["beyond"]), ("big", False, "office"))
+        self.assertEqual([x["light"] for x in s], ["day", "day", "day", "dark", "day", "day"])
+        s = W.pictures(W.parse("[kitchen, day]\nb: Oh.\n(grow)\nb: Oh!\n(grow)\na: Bigger.\n(shrink)\na: Good."), "cake", True, "small", {}, {}, find)
+        self.assertEqual([x["things"][0]["size"] for x in s], ["small", "small", "normal", "big"])
 
 
 class With(unittest.TestCase):
@@ -179,6 +215,16 @@ class With(unittest.TestCase):
         self.assertNotIn("house", names)
         self.assertFalse(any(t["alive"] for s in story["scenes"] for t in s["things"]))
         self.assertEqual(sum(kind == "sketch" for kind, _ in ai.asked), 2 * W.DRAFTS)
+
+    def test_situations_of_the_right_kind_are_offered_first(self):
+        import skit_things
+        for idea, thing in {"the vacuum is depressed": True, "my plant is a landlord": True, "our fridge judges us": True, "late for the bus": False,
+                            "we rob a bank but we're too polite": False, "aliens return our cat": False, "a surprise party": False, "my cat": False}.items():
+            offer = W._offer(idea, skit_things.find)
+            self.assertEqual([x[1] == "it" for x in offer], [thing] * W.OFFER[0] + [not thing] * W.OFFER[1], idea)
+            self.assertFalse([r for x in offer for r in x[3] if r[0] == "see" and (r[1] == "with" or len(r) > 2 and r[2] not in S.PLACES)])
+        self.assertIn("late for the", W._offer("late for the bus", find)[0][2])
+        self.assertIn("rob a bank", W._offer("we rob a bank", find)[0][2])
 
     def test_the_reader_goes_on_to_one_that_follows(self):
         bad, good = {"about": "x", "lines": [0] * 9 + [1] * 6, "why": {"2": "who is that"}, "problem": "x", "ending": "x"}, {"about": "x", "lines": [1] * 12}
