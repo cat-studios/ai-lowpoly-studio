@@ -95,7 +95,18 @@ class Pieces(unittest.TestCase):
 
     def test_the_takes_picked_by_hand(self):
         seeds = {k: line["seed"] for k, line in SHAPE["lines"].items() if line["seed"] != 1}
-        self.assertEqual(seeds, {"b1": 3, "b4": 3, "b7": 3, "b6": 2})
+        self.assertEqual(seeds, {"b1": 3, "b4": 3, "b7": 3, "b6": 2, "a3": 2})
+
+    def test_a_piece_begins_with_its_sound_after_a_pause(self):
+        two = ["Relax", "I'm a professional"]
+        self.assertEqual(B.pieces_at(two, [0, 1.3, 1.5, 1.54], 2.1, [(0, 0), (1.06, .45)]), [0, 1.06])       # late
+        self.assertEqual(B.pieces_at(two, [0, .66, .9, 1.1], 1.9, [(0, 0), (.83, .17), (1.5, .08)]), [0, .83])        # early
+        self.assertEqual(B.pieces_at(["Any guard dogs?"], [0, .6, .9], 1.7, [(.34, .34), (1.38, .09)]), [.34])
+
+    def test_a_tiny_pause_in_a_word_or_one_far_away_moves_nothing(self):
+        words = [0, .12, .38, .7, .94]
+        for sound in ((.93, .07), (1.2, .5)):
+            self.assertEqual(B.pieces_at(["The last slice", "of cake!"], words, 1.5, [(0, 0), sound]), [0, .7])
 
     def test_pieces_without_word_times_share_the_line_by_letters(self):
         a = B.pieces_at(["Yes!", "With cake!"], None, 1.4)
@@ -119,6 +130,12 @@ class Cues(unittest.TestCase):
             at = {k: [0, seconds / 2][:len(p["show"])] for k, p in SHAPE["lines"].items()}
             for s in B.clock(SHAPE, every(seconds)):
                 for c in B.cues(s, at):
+                    self.assertTrue(0 <= c["t"] < s["dur"], (s["id"], c))
+
+    def test_lines_of_one_piece_have_their_cues_too(self):
+        for start in (0, .34):
+            for s in SHOTS:
+                for c in B.cues(s, {k: [start] for k in SHAPE["lines"]}):
                     self.assertTrue(0 <= c["t"] < s["dur"], (s["id"], c))
 
     def test_every_sound_is_described_and_every_described_one_is_used(self):

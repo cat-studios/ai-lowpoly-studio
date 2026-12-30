@@ -18,6 +18,7 @@ BEAT = .5                   # seconds: 120 beats a minute
 FPS = 30
 PIECE = 20                  # letters a caption piece may have
 STAY = .2                   # seconds a caption stays after the voice
+NEAR = .3                   # seconds: a caption piece moves at most so far to the pause it begins after
 
 
 def _gag(id, *lines, tail, least):
@@ -54,7 +55,7 @@ SHAPES = {
             "b1": _line("The last slice of cake!", "The last slice", "of cake!", seed=3),
             "a2": _line("Any guard dogs?", "Any guard dogs?"),
             "b2": _line("Just one. Me!", "Just one", "Me!"),
-            "a3": _line("Can you be bribed?", "Can you be bribed?"),
+            "a3": _line("Can you be bribed?", "Can you be bribed?", seed=2),
             "b3": _line("Yes! With cake!", "Yes!", "With cake!"),
             "a4": _line("Lasers. Stay low.", "Lasers", "Stay low"),
             "b4": _line("{a}, don't.", "{a} don't", seed=3),
@@ -170,13 +171,31 @@ def clock(shape, seconds):
     return shots
 
 
-def pieces_at(pieces, starts, seconds):
+def pieces_at(pieces, starts, seconds, sounds=()):
     """When each caption piece begins in its line. starts: when each spoken word begins (`run_episode.word_starts`), or None.
-    Not one time per word, or times that make no sense: the line is shared out by letters."""
+    Not one time per word, or times that make no sense: the line is shared out by letters.
+    sounds: [(when the voice begins again, how long it was quiet before)]: a piece begins there when one is near, word times are
+    up to .3 s off beside a pause. The first piece begins with the first sound."""
+    at = _by_words(pieces, starts, seconds)
+    if not sounds:
+        return at
+    out = [sounds[0][0]]
+    for t in at[1:]:
+        # the longer the pause, the further it may be: a word goes on after a tiny one
+        near = max(sounds[1:], key=lambda s: 2 * s[1] - abs(s[0] - t), default=(t, 0))
+        out.append(near[0] if abs(near[0] - t) < min(NEAR, 2 * near[1]) else t)
+    return out if _long_enough(out, seconds) else at
+
+
+def _long_enough(at, seconds):
+    return all(b - a >= .1 for a, b in zip(at, at[1:] + [seconds]))       # (shorter = it would only flash)
+
+
+def _by_words(pieces, starts, seconds):
     words = [len(p.split()) for p in pieces]
     if starts and len(starts) == sum(words):
         at = [0] + [starts[sum(words[:i])] for i in range(1, len(pieces))]
-        if all(b - a >= .1 for a, b in zip(at, at[1:] + [seconds])):      # (shorter = it would only flash)
+        if _long_enough(at, seconds):
             return at
     letters = [len(p.replace(" ", "")) for p in pieces]
     return [seconds * sum(letters[:i]) / sum(letters) for i in range(len(pieces))]

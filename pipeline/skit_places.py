@@ -122,6 +122,7 @@ def kitchen(stage):
     rim.use_shadow = False
     cold = _light(stage, "fridge", "POINT", .3, at=(0, -1.1, 1.2))
     cold.color = (1, .93, .75)
+    cold.use_shadow = False                                               # so near and so soft that one sample a pixel only gives speckle
     beams, shine = (node(m, "BSDF_PRINCIPLED").inputs["Emission Strength"] for m in (stage.laser, bulb))
 
     def mood(light, fridge=0):

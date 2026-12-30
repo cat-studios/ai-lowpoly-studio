@@ -11,6 +11,7 @@ For the camera: going down on the knees and getting up again only from the waist
 There is no crouched walk, on purpose.
 """
 import math
+import statistics
 from pathlib import Path
 
 import bmesh
@@ -20,6 +21,8 @@ from mathutils import Matrix, Quaternion
 from skit_kit import S, V, stage
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+WIRE, WIRE_LONG = .004, .1                                                # thinner and longer than this (metres) = a wire, as of glasses
+GROWN = .01                                                               # the shape key "wires" makes them this much wider on each side
 
 # Lengths and heights in metres. `hand` = wrist to where the middle fingertip is meant to be. `loaf`, `rise` = how far the
 # hips sink on her heels, and ducked away. `shoulder` = where her left arm starts when she stands: hands left out hang from
@@ -71,6 +74,62 @@ def _on_skin(face, x, z, off):
     return x, point.y - off, z
 
 
+def _islands(faces):
+    """The faces in groups that hang together."""
+    left = set(faces)
+    while left:
+        group, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            group.append(f)
+            near = {n for e in f.edges for n in e.link_faces} & left
+            left -= near
+            todo += near
+        yield group
+
+
+def _wires(me):
+    """The thin long parts of a mesh, flat bands and tubes: ({corner: the way it grows}, how thick they are, their middle, the way they face)."""
+    grow, sizes, faces = {}, [], []
+    for i in range(len(me.materials)):
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index != i], context="FACES")
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)           # cut open where its picture has a seam
+        for part in _islands(bm.faces):
+            area = sum(f.calc_area() for f in part)
+            rim = [(e, f) for f in part for e in f.edges if e.is_boundary]
+            if rim:
+                long = sum(e.calc_length() for e, _ in rim) / 2
+                thick = area / long
+            else:
+                o = part[0].verts[0].co
+                volume = sum((a.co - o).dot((b.co - o).cross(c.co - o)) / 6 for f in part for a, b, c in
+                             ((f.verts[0], *f.verts[k:k + 2]) for k in range(1, len(f.verts) - 1)))
+                thick = 4 * abs(volume) / max(area, 1e-12)
+                long = area / (math.pi * max(thick, 1e-6))
+            if thick > WIRE or long < WIRE_LONG:
+                continue
+            ways = {} if rim else {v: v.normal * math.copysign(min(2, v.calc_shell_factor()), volume) for f in part for v in f.verts}
+            for e, f in rim:                                              # a band grows sideways, away from its own face
+                a, b = e.verts
+                way = (b.co - a.co).cross(f.normal).normalized()
+                if way.dot(f.calc_center_median() - a.co) > 0:
+                    way.negate()
+                for v in e.verts:
+                    ways[v] = ways.get(v, V((0, 0, 0))) + way
+                sizes.append(f.calc_area() * (2 if len(f.verts) == 3 else 1) / max(e.calc_length(), 1e-6))
+            if not rim:
+                sizes.append(thick)
+            grow.update((tuple(v.co), way.normalized() if rim else way) for v, way in ways.items())
+            faces += [(f.calc_center_median(), f.normal.copy()) for f in part]
+        bm.free()
+    if not grow:
+        return None
+    middle, facing = (sum((f[k] for f in faces), V((0, 0, 0))) / len(faces) for k in (0, 1))
+    return grow, statistics.median(sizes), middle, facing.normalized()
+
+
 class Person:
     """One character on the stage, hidden until `show`. `loud` (0 to 1) = how loud their voice is in this picture."""
 
@@ -89,6 +148,14 @@ class Person:
         self.body = body or measured(self.arm, self.body_mesh, self.face_mesh)
         self.loud = 0
         self._take_off_foot_skin()
+        self.wires = _wires(self.body_mesh.data)
+        if self.wires:
+            me = self.body_mesh.data
+            if not me.shape_keys:
+                self.body_mesh.shape_key_add(name="Basis")
+            key = self.body_mesh.shape_key_add(name="wires", from_mix=False)
+            for v, k in zip(me.vertices, key.data):
+                k.co = v.co + self.wires[0].get(tuple(v.co), V((0, 0, 0))) * GROWN
         for o in self.objects:
             if o.type == "MESH":
                 for m in [m for m in o.modifiers if m.type == "NODES"]:   # the drawn outlines
@@ -116,6 +183,20 @@ class Person:
     def show(self, on):
         for o in self.objects:
             o.hide_render = not on
+
+    def thicken(self):
+        """After the pose and the camera: thin wires get as wide as a pixel is there, else one sample only finds dots of them."""
+        if not self.wires:
+            return
+        _, thick, middle, facing = self.wires
+        bpy.context.view_layer.update()
+        head = "J_Bip_C_Head"
+        there = self.arm.matrix_world @ self.arm.pose.bones[head].matrix @ self.rest[head].inverted()
+        way = stage.camera.location - there @ middle
+        lens = stage.camera.data
+        pixel = way.length * lens.sensor_height / lens.lens / stage.scene.render.resolution_y
+        seen = max(.5, abs(way.normalized().dot(there.to_3x3() @ facing)))        # a tilted band looks thinner
+        self.body_mesh.data.shape_keys.key_blocks["wires"].value = max(0, pixel / seen - thick) / 2 / GROWN
 
     # ---- one picture's pose
 

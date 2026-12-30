@@ -59,6 +59,15 @@ def tone(path, seconds, silence=0.0, rate=44100):
     return path
 
 
+def spoken(path, *parts, rate=44100):
+    """parts: (seconds, how loud 0 to 1) one after the other."""
+    a = array.array("h", (int(9000 * loud * math.sin(i * .05)) for seconds, loud in parts for i in range(round(seconds * rate))))
+    with wave.open(str(path), "wb") as f:
+        f.setparams((1, 2, rate, 0, "NONE", ""))
+        f.writeframes(a.tobytes())
+    return path
+
+
 class Job(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -260,6 +269,16 @@ class Job(unittest.TestCase):
         self.assertEqual(film["at"]["a1"], [0, .6])     # "One" is the fifth word
         self.assertTrue(all(0 < max(x) <= 1 for x in film["loud"].values()))
 
+    def test_captions_begin_with_the_voice(self):
+        def tts(text, wav, *_, **__):
+            spoken(wav, (.02, .3), (.32, 0), (.5, 1), (.3, .001), (.6, 1), (.5, 0))        # a click, quiet, voice, a pause, voice
+            wav.with_suffix(".words.json").write_text(json.dumps([[w, .3 * k, .3 * k + .1] for k, w in enumerate(text.split())]))
+        with mock.patch.object(K.R, "tts", tts):
+            self.run_make()
+        film = json.loads((self.work / "film.json").read_text(encoding="utf-8"))
+        self.assertEqual(film["at"]["a1"], [.34, 1.14])         # "One" is said to come at 1.2
+        self.assertIn("0:00:00.84,0:00:01.64", (self.work / "captions.ass").read_text(encoding="utf-8"))
+
     def test_the_cover_is_a_picture_of_its_own_gag(self):
         self.run_make()
         self.assertEqual(self.drawn["c.jpg"][0], 150)   # second 2 of the gag that starts at 3
@@ -291,6 +310,9 @@ class Pieces(unittest.TestCase):
         self.assertAlmostEqual(K.trimmed(tone(self.root / "a.wav", 1.0, 1.5)), 1.14, delta=.03)
         self.assertAlmostEqual(K.trimmed(tone(self.root / "b.wav", 1.0)), 1.14, delta=.03)      # (the sound's check needs that tail)
         self.assertAlmostEqual(K.R.wav_seconds(self.root / "a.wav"), 1.14, delta=.03)
+
+    def test_where_the_voice_begins_again(self):
+        self.assertEqual(K.sounds(spoken(self.root / "a.wav", (.5, 1), (.05, 0), (.3, .5), (.2, .01), (.4, .1))), [(0, 0), (1.05, .2)])
 
     def test_the_check_warns_about_the_sound(self):
         def kinds(levels=(-14.0, -1.4, 12.0, 12.0), db=14.0):

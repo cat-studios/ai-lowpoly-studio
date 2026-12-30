@@ -30,7 +30,15 @@ TURN = 2 * math.pi
 
 
 def gag(make):
-    GAGS[make.__name__] = make
+    def build(stage):
+        step = make(stage)
+
+        def whole(t, dur, v):
+            step(t, dur, v)
+            stage.a.thicken()
+            stage.b.thicken()
+        return whole
+    GAGS[make.__name__] = build
     return make
 
 
@@ -385,6 +393,8 @@ def fridge(stage):
     box(.6, .06, .06, (0, -1.06, 1.60), shelf, inside)
     box(.16, .05, .03, (0, -1.06, 1.57), mat("#fff6d8", emit=1.5), inside)
     door = box(1.7, .04, 2.4, (0, -1.25, 0), mat("#cfd8e0"))
+    for o in (door, *(o for o in inside.children if o.type == "MESH")):
+        o.visible_shadow = False                                          # its edges would lie on arms and shirts as speckle
 
     def step(t, dur, v):
         is_open = S(t, B.DOOR_AT, .5)

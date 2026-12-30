@@ -40,6 +40,8 @@ HERE = Path(__file__).resolve().parent
 PICTURE_FILES = ("skit_beats.py", "skit_kit.py", "skit_people.py", "skit_places.py", "skit_gags.py", "skit_film.py")
 COLOURS = {"a": "#d2a8ff", "b": "#ff8fd0"}
 TAIL = .14                  # seconds left after a line; the sound's check needs them
+QUIET_VOICE = .018          # so much of a line's loudest moment and less is quiet (-35 dB)
+PAUSE, CLICK = .07, .1      # seconds: a shorter quiet is part of a word, a shorter sound is no voice
 BLENDERS = 3
 PATIENCE = 5                # seconds to wait for a video that is open somewhere
 STUCK = 600                 # so many seconds without a new picture = Blender hangs
@@ -129,6 +131,26 @@ def trimmed(wav):
     return len(a) / how.framerate
 
 
+def sounds(wav):
+    """When the voice begins again after each pause: [(seconds, how long the pause was)], first of all after the quiet at the start."""
+    with wave.open(str(wav), "rb") as f:
+        step, a = f.getframerate() // 100, array.array("h", f.readframes(f.getnframes()))
+    loud = [sum(x * x for x in a[i:i + step]) for i in range(0, len(a), step)]
+    parts, end = [], 0                              # [first, last + 1] of each stretch of sound, in 1/100 s
+    for i, x in enumerate(loud):
+        if x > max(loud) * QUIET_VOICE ** 2:
+            if parts and i - parts[-1][1] < PAUSE * 100:
+                parts[-1][1] = i + 1
+            else:
+                parts.append([i, i + 1])
+    out = []
+    for first, last in parts:
+        if last - first >= CLICK * 100:             # (a recording can begin with a click)
+            out.append((first / 100, (first - end) / 100))
+            end = last
+    return out
+
+
 def speak(shape, people, cfg, work, root):
     """Every line as work/voice/<key>.wav -> {key: seconds}, {key: when its caption pieces begin}, {key: loudness, a number a picture}."""
     folder, cache = work / "voice", root / "build" / "tts_cache"
@@ -142,7 +164,7 @@ def speak(shape, people, cfg, work, root):
             wav = folder / f"{key}.wav"
             R.tts(said, wav, voice, "ffmpeg", cache)
             seconds[key] = trimmed(wav)
-            at[key] = B.pieces_at(shape["lines"][key]["show"], R.word_starts(said, wav, seconds[key]), seconds[key])
+            at[key] = B.pieces_at(shape["lines"][key]["show"], R.word_starts(said, wav, seconds[key]), seconds[key], sounds(wav))
             loud[key] = [x / 100 for x in R.mouth_track(wav)]
     except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(f"The voice couldn't say {f'“{said}”' if said else 'the lines'}: {exc}")

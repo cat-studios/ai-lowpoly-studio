@@ -94,6 +94,59 @@ def hands(p, *goals):                                                     # the 
 '''
 
 CHECKS = {
+    # Two rings thinner than a pixel in front of her face, as glasses have: a flat band cut open at every piece, and a closed tube.
+    "wires": '''
+person(1, 1)
+bpy.ops.wm.open_mainfile(filepath=str(next(WORK.glob("person*.blend"))))
+bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "without.blend"), copy=True)
+o = bpy.data.objects["Body"]
+TURN, thin, eyes = 2 * math.pi, .0014, .1048 + .4547 + .4047 + .577
+at = lambda i, across, out: ((.025 + across) * math.sin(i * TURN / 24), -.09 + out, eyes + (.025 + across) * math.cos(i * TURN / 24))
+old = [([v.co[:] for v in o.data.vertices[i:i + 4]], o.data.materials[i // 4]) for i in range(0, len(o.data.vertices), 4)]
+half = thin / 2
+band = [[at(i, -half, 0), at(i, half, 0), at(i + 1, half, 0), at(i + 1, -half, 0)] for i in range(24)]
+points, faces, kinds = [], [], []
+for square, kind in [(s, 0) for s, _ in old] + [(s, 1) for s in band]:
+    faces.append(tuple(range(len(points), len(points) + 4))); points += square; kinds.append(kind)
+first = len(points)
+corners = (-half, -half), (half, -half), (half, half), (-half, half)
+points += [at(i, a, .05 + b) for i in range(24) for a, b in corners]
+for i in range(24):
+    for k in range(4):
+        faces.append(tuple(first + n for n in (4 * i + k, 4 * i + (k + 1) % 4, 4 * ((i + 1) % 24) + (k + 1) % 4, 4 * ((i + 1) % 24) + k)))
+        kinds.append(2)
+me = bpy.data.meshes.new("Body")
+me.from_pydata(points, [], faces)
+for name in ("Shoes_01", "band", "tube"):
+    me.materials.append(bpy.data.materials.new(name))
+for f, k in zip(me.polygons, kinds):
+    f.material_index = k
+o.data = me
+bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "wires.blend"), copy=True)
+K.setup()
+from skit_gags import GAGS
+import skit_beats as B
+stage = K.stage
+stage.a, stage.b = P.Person(WORK / "wires.blend"), P.Person(WORK / "without.blend")
+stage.place, stage.laser, stage.mood, stage.at = bpy.data.collections.new("none"), K.mat("#ff0000"), lambda *light: None, [[0, .5], [0, .5]]
+out = {}
+def widths():
+    bpy.context.view_layer.update()
+    body = stage.a.body_mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    p = [body.matrix_world @ v.co for v in body.data.vertices]
+    pixel = (p[first] - stage.camera.location).length * .72 / 384         # 36 mm high at a 50 mm lens
+    n = 4 * len(old)
+    apart = max((p[n + 4 * i + 2] - p[n + 4 * (i + 1) + 1]).length for i in range(23))
+    return [(p[n + 1] - p[n]).length / pixel, (p[first + 1] - p[first]).length / pixel, apart, (p[n + 1] - p[n]).length]
+for gag in ("ask", "lights"):
+    GAGS[gag](stage)(.1, 3, [[0, 1], [1.5, 2]])
+    out[gag] = widths()
+head = where(stage.a, "J_Bip_C_Head")
+K.cam(head + V((0, -.6, 0)), head)
+stage.a.thicken()
+out["close"] = widths()
+out["others"] = [stage.b.wires, "wires" in (stage.b.body_mesh.data.shape_keys.key_blocks if stage.b.body_mesh.data.shape_keys else ())]
+''',
     "reach": '''
 p = person()
 low = .1048                                                               # her ankles when she stands flat
@@ -244,6 +297,15 @@ class People(unittest.TestCase):
 
     def test_the_second_character_stays_see_through_too(self):
         self.assertEqual(blender("glass"), ["BLENDED", "BLENDED"])
+
+    def test_thin_glasses_are_a_whole_line_at_every_distance(self):
+        r = blender("wires")
+        for gag in ("ask", "lights"):
+            band, tube, apart, _ = r[gag]
+            self.assertTrue(.95 < band < 1.8 and .95 < tube < 1.8, r)     # in pixels
+            self.assertLess(apart, 1e-4)                                  # the seams of its picture stay closed
+        self.assertAlmostEqual(r["close"][3], .0014, delta=.0001)         # wide enough there: as it was made
+        self.assertEqual(r["others"], [None, False])
 
     def test_face_and_things_on_it(self):
         r = blender("face")
