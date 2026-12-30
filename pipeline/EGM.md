@@ -133,7 +133,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 | Module | Entry points |
 |---|---|
-| `skit.py` | Makes a skit: `write --key` (only the story), `make --key` (story from `skits/<key>.json`, or `--shape`); `write_story`, `mended`, `shorter`, `alone`, `make(key, shape, other, root, stills, story)`; `fetch` (a character's `.vrm` as a `.blend`, kept), `voice_of` (own voice over the global one), `trimmed`. The same `--key` again goes on where it stopped [skit.py:make] |
+| `skit.py` | Makes a skit: `write --key` (only the story), `make --key` (story from `skits/<key>.json`, or `--shape`); `write_story`, `mended`, `alone`, `make(key, shape, other, root, stills, story)`; `fetch` (a character's `.vrm` as a `.blend`, kept), `voice_of` (own voice over the global one), `trimmed`. The same `--key` again goes on where it stopped [skit.py:make] |
 | `skit_beats.py` | The stories (`SHAPES`) and when everything happens: `filled`, `clock`, `pieces_at`, `cues`, `turn`, `ass`; `SOUNDS` says what each sound is. No Blender, no numpy [skit_beats.py:clock,cues] |
 | `skit_writer.py` | `write(idea, people, avoid, find, log)` → a story, or `NoStory`. `SITUATIONS` = the hand-built jokes, one block each; `parse`, `pictures` turn a sketch into scenes [skit_writer.py:write,pictures] |
 | `skit_story.py` | The words a story may use (places, moods, acts, events, sizes...) and `mend(story, characters, find)` → `(story, notes)`: any story made filmable; `shape_of`, `moments`, `scene_cues`, `turn_of` [skit_story.py:mend,shape_of] |
@@ -220,6 +220,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 **Skits**
 
 - Every cut lands on a beat; a longer line makes its shot longer, never the moves in it [skit_beats.py:clock, skit_gags.py:drift].
+- A skit is never shorter than 30 seconds, also with quick voices or few lines: its pictures stay longer [skit_story.py:long_enough].
 - What is seen and heard at once has one moment, in `skit_beats` (a written story: `skit_story.moments`).
 - The idea and the lines are in the skit's files only: what is printed, traced or said on a failure has numbers and kinds; the title may be seen [skit.py:speak,kind].
 - A story in the file is never written again, and lines the user typed are never cut [skit.py:write_story, skit_story.py:mend].

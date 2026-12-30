@@ -141,7 +141,7 @@ ENGINES = {
 # ---- what mend promises
 SCENES = (8, 13)
 LINES = (10, 18)
-SECONDS = (35, 65)
+SECONDS = (30, 65)          # never shorter (the user), whatever the voices do; the real ones may make it longer
 WORDS, LETTERS = 9, 54      # of one line: more letters than that are nine very long words
 QUIET = 2                   # so many scenes have no line, so many have an event
 MANY_PLACES = 4
@@ -615,11 +615,23 @@ def _gags(scenes):
     return gags
 
 
+def _guessed(gags):
+    return {key: guess_seconds(line["say"]) for g in gags for (key, _), line in zip(g["lines"], g["scene"]["lines"])}
+
+
 def _shots(scenes):
     """The clock with guessed voices; every shot knows its scene."""
     gags = _gags(scenes)
-    seconds = {key: guess_seconds(line["say"]) for g in gags for (key, _), line in zip(g["lines"], g["scene"]["lines"])}
-    return [{**shot, "scene": g["scene"]} for shot, g in zip(B.clock({"gags": gags}, seconds), gags)]
+    return [{**shot, "scene": g["scene"]} for shot, g in zip(B.clock({"gags": gags}, _guessed(gags)), gags)]
+
+
+def long_enough(gags, seconds):
+    """The pictures of a skit that is too short stay a little longer, all in turn. seconds: how long each line's voice is."""
+    lengths, i = [s["dur"] for s in B.clock({"gags": gags}, seconds)], 0
+    while sum(lengths) < SECONDS[0]:
+        lengths[i % len(gags)] += B.BEAT
+        gags[i % len(gags)]["least"] = lengths[i % len(gags)]
+        i += 1
 
 
 def _show(say):
@@ -638,12 +650,9 @@ def shape_of(story):
     """The story (after `mend`) as a shape of skit_beats: `filled`, `clock` and `ass` take it. A gag also has its "scene", in which
     "last" says that it is the end; the job puts it into the shot. The cover's second is a guess, always inside the shot."""
     scenes = story["scenes"]
-    shots, gags = _shots(scenes), _gags(scenes)
-    total, i = sum(s["dur"] for s in shots), 0
-    while total < SECONDS[0]:           # a story of few words: its pictures stay a little longer, all in turn
-        shots[i % len(shots)]["dur"] += B.BEAT
-        gags[i % len(gags)]["least"] = shots[i % len(shots)]["dur"]
-        total, i = total + B.BEAT, i + 1
+    gags = _gags(scenes)
+    long_enough(gags, _guessed(gags))
+    shots = [{**s, "scene": g["scene"]} for s, g in zip(B.clock({"gags": gags}, _guessed(gags)), gags)]
     lines = {key: {"say": line["say"], "show": _show(line["say"]), "seed": 1}
              for g in gags for (key, _), line in zip(g["lines"], g["scene"]["lines"])}
     n = story["cover"] - 1

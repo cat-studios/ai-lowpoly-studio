@@ -538,7 +538,7 @@ class Story(unittest.TestCase):
             with mock.patch.object(K, "sheet", mock.Mock(side_effect=KeyError("zebra"))):
                 self.assertIn("KeyError in ", main())
         heard = [x for x in said.getvalue().splitlines() if not x.startswith("TITLE ")]
-        self.assertTrue([x for x in heard if "lines are out" in x] and [x for x in heard if "voice (see" in x])
+        self.assertTrue([x for x in heard if "voice (see" in x])
         self.assertEqual([x for x in [*heard, *traced] if "zebra" in x.lower()], [])
 
     def test_the_cover_knows_where_the_heads_are(self):
@@ -560,16 +560,16 @@ class Story(unittest.TestCase):
         self.whole_way()
         self.assertIn("the end is flat", " ".join(i["what"] for i in json.loads((self.root / "output" / f"{self.KEY}_check.json").read_text(encoding="utf-8"))["issues"]))
 
-    def test_slow_voices_cost_lines_but_never_the_users(self):
-        self.long = 6
-        self.whole_way()
+    def test_never_shorter_than_30_seconds_and_no_line_lost_when_longer(self):
         lines = [x["say"] for s in self.told["scenes"] for x in s["lines"]]
-        kept = [x["say"] for s in self.story()["scenes"] for x in s["lines"]]
-        self.assertLess(len(kept), len(lines))
-        self.assertEqual(kept[-1], lines[-1])
-        K.S.write_json(self.file, {**self.story(), "scenes": self.told["scenes"], "typed": True})
-        self.whole_way()
-        self.assertEqual([x["say"] for s in self.story()["scenes"] for x in s["lines"]], lines)
+        for self.long, least, most in ((.5, 30, 31), (6, 70, 200)):
+            with self.subTest(voice=self.long):
+                self.whole_way()
+                self.assertEqual([x["say"] for s in self.story()["scenes"] for x in s["lines"]], lines)
+                seconds = json.loads((self.work / "sound.json").read_text(encoding="utf-8"))["seconds"]
+                shots = json.loads((self.work / "film.json").read_text(encoding="utf-8"))["shots"]
+                self.assertTrue(least <= seconds <= most, seconds)
+                self.assertEqual(seconds, shots[-1]["start"] + shots[-1]["dur"])
 
     def test_one_key_runs_once(self):
         with K.alone(self.KEY, self.root):

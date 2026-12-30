@@ -65,7 +65,6 @@ STILLS = ".1,.5,.9"         # where in a gag its three pictures are
 CLEAR = 9                   # dB a voice must stand above the rest
 TITLE_WIDE = 204            # of the picture's 216 pixels may the cover's title take
 LIMITER = "alimiter=limit=.84:attack=4:release=250:level=0:asc=1"      # slow: it doesn't pump
-SPARE = 5                   # seconds: so much longer than planned may the voices make a story before a line goes
 REMEMBERED = 30             # so many of the newest skits aren't told again
 JUMP, SMALL = 4, 1          # a jump: so many times the usual change between two pictures, and at least this much (of 255)
 TEXT = {"text": True, "encoding": "utf-8", "errors": "replace"}
@@ -202,25 +201,6 @@ def write_story(key, root=ROOT):
     S.write_json(file, story)
     model3d.free_card(cfg.get("ollama"))
     return story
-
-
-def shorter(story, long):
-    """Takes the longest lines out of the middle while the real voices make the story too long (`mend` could only guess).
-    long: {line: seconds}. What was taken out."""
-    out = []
-
-    def seconds():
-        shape = Y.shape_of(story)
-        last = B.clock(shape, {k: long[x["say"]] for k, x in shape["lines"].items()})[-1]
-        return last["start"] + last["dur"]
-    while not story.get("typed") and seconds() > Y.SECONDS[1] + SPARE and sum(len(s["lines"]) for s in story["scenes"]) > Y.LINES[0]:
-        middle = [(s, line) for s in story["scenes"][1:-1] for line in s["lines"]]
-        if not middle:
-            break
-        scene, line = max(middle, key=lambda x: long[x[1]["say"]])
-        scene["lines"].remove(line)
-        out.append(line["say"])
-    return out
 
 
 # ---- what they say
@@ -580,22 +560,16 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     if story:
         find, found = finder()
         story = mended(story, find)
-
-    def filled():
-        return B.filled(Y.shape_of(story) if story else B.SHAPES[shape], names)
     work = root / "build" / key
     work.mkdir(parents=True, exist_ok=True)
-    play = filled()
+    play = B.filled(Y.shape_of(story) if story else B.SHAPES[shape], names)
     model3d.free_card(cfg.get("ollama"))        # the voices and the pictures need its room
     report(.01, "Getting the characters")
     blends = [str(fetch(p, root)) for p in people]
     report(.03, "Recording the voices")
     seconds, at, loud = speak(play, people, cfg, work, root)
-    if story and (gone := shorter(story, {line["say"]: seconds[k] for g in play["gags"] for (k, _), line in zip(g["lines"], g["scene"]["lines"])})):
-        print(f"  (the voices made it too long: {len(gone)} lines are out)")
-        story = mended(story, find)
-        play = filled()
-        seconds, at, loud = speak(play, people, cfg, work, root)            # the same takes under their new numbers
+    if story:
+        Y.long_enough(play["gags"], seconds)      # the real voices may be quicker than guessed
     shots = B.clock(play, seconds)
     gag, second = play["cover"]
     frame = next(round((s["start"] + second) * B.FPS) for s in shots if s["id"] == gag)
@@ -626,8 +600,6 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     video = encode(work, count)
     report(.96, "Checking the video")
     issues = look(work, video, shots, play, at, lines)
-    if story and total > Y.SECONDS[1] + SPARE:
-        issues.append({"level": "info", "kind": "length", "what": f"This skit is long: {total:.0f} seconds. Shorter lines make it quicker.", "shots": []})
     if story and story["weak"]:
         issues.append({"level": "warn", "kind": "story", "what": f"The AI wasn't happy with this story: {story['why'] or 'no reason given'}", "shots": []})
     head = S.read_json(work / "cover.json", {}).get("head") if story else 384           # (a built-in one has its title at the top)
