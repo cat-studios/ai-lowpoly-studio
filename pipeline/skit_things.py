@@ -610,12 +610,15 @@ def _land(since, much=.28):
 class Thing:
     middle = V((0, 0, 0))                                                 # between the two people, on the floor
     grown = None                                                          # where it stands when it has grown; None = behind the two
+    many = 0                                                              # so many copies are there already when the scene begins
+    rows = ()                                                             # where copies stand; empty = `_spots` finds places
 
-    def __init__(self, definition, size, alive=False, text="", seed=0):
+    def __init__(self, definition, size, alive=False, text="", seed=0, grows=False):
         self.d, self.size, self.text, self.seed = definition, size, str(text or "")[:10].strip(), seed
         self.face, self.alive = definition["face"] or {}, bool(alive)
         self.solid = _solid(definition, self.text)
         self.tall = self.solid.size.z
+        self.most = size * growth(size) if grows else size
         if self.alive and not self.face:                                  # what lives has eyes, also where `find` saw no good place
             self.face = {"on": "front", "x": 0, "z": .65 * self.tall, "w": .4}
         self.root = K.empty()                                             # stands on its spot; gets squashed
@@ -658,7 +661,7 @@ class Thing:
     def _look(self):
         """Eyes where the definition says: whites on something dark or flat and on models, else black dots; a little blush."""
         f, top, stuck = self.face, self.face["on"] == "top", False
-        x, w = f["x"], min(f["w"], .9 * self.solid.size.x)                # (some packs' measures are too wide)
+        x, w = f["x"], min(f["w"], .9 * self.solid.size.x, 1 / self.most) # (some packs' measures are too wide); it looks out between the two
         gap = .2 * w
         if top:
             spots = [(x + s * gap, -.24 * self.solid.size.y, self.tall) for s in (-1, 1)]
@@ -732,6 +735,14 @@ class Thing:
                 eye.scale = 1, 1, 1 - .88 * shut
                 dot.location = .38 * r * look, front, 0
         self._set()
+        for copy, spot in zip(self.more(self.many), _spots(self) if self.many else ()):
+            copy.place(spot, t)
+
+    def more(self, count):
+        """Its first `count` copies."""
+        while len(self.copies) < count:
+            self.copies.append(Thing(self.d, self.size, self.alive, self.text, self.seed + len(self.copies) + 1))
+        return self.copies[:count]
 
     def _set(self, spot=None, k=1, flat=0, roll=0, on_floor=True):
         """k = how many times as big, flat = squashed (below 0: stretched), roll = turned like a wheel; its lowest point stays down."""
@@ -826,11 +837,10 @@ def shrink(it, t, start, end):
 
 def multiply(it, t, start, end):
     """At each part in COPIES two more jump out of it: beside it where it stands, then on the floor behind the two."""
+    copies = it.more(it.many + 2 * len(COPIES))
     if t < start:
         return
-    if not it.copies:
-        it.copies = [Thing(it.d, it.size, it.alive, it.text, it.seed + i + 1) for i in range(2 * len(COPIES))]
-    for i, (copy, spot) in enumerate(zip(it.copies, _spots(it))):
+    for i, (copy, spot) in enumerate(list(zip(copies, _spots(it)))[it.many:]):
         begin = start + COPIES[i // 2] * (end - start)
         u = min(1, (t - begin) / .38)
         if u > 0:
@@ -843,6 +853,8 @@ def multiply(it, t, start, end):
 
 def _spots(it):
     """Where the copies end up: none in front of a face."""
+    if it.rows:
+        return it.rows[:len(it.copies)]
     (x, y, z), mid = it.spot, it.middle
     wide, deep, high = (max(.12, s * it.size) for s in it.solid.size)
     spots, r = [], random.Random(it.seed)
@@ -894,7 +906,9 @@ def fly_off(it, t, start, end):
 
 
 def vanish(it, t, start, end):
-    """It is gone at once, in a puff."""
+    """It is gone at once, in a puff, and its copies too."""
+    for copy in it.copies[:it.many]:
+        vanish(copy, t, start, end)
     u = (t - start) / .16
     if u >= 1:
         it.hide()
@@ -922,7 +936,7 @@ def swallow(it, t, start, end, other):
             arc = V((0, -.15, .12)) * 4 * u * (1 - u)                       # low: not over a face
             other._set(other.spot.lerp(goal, u) + arc, k=1 - .8 * u ** 3, roll=5 * u, on_floor=False)
     wide = S(t, start, start + .25) * (1 - S(t, end - .05, end + .05))
-    it._set(k=1 + .18 * S(t, end, end + .15), flat=-.2 * wide + _land(t - end, .34))
+    it._set(k=1 + .18 * S(t, end, end + .15), flat=-.2 * wide + _land(t - end, .34) * S(t, end, end + .13))
 
 
 EVENTS = {f.__name__: f for f in (appear, drop, grow, shrink, multiply, shake, roll_in, fly_off, vanish, pop_up, swallow)}
@@ -954,7 +968,7 @@ def _flake(kind, r):
 
 class Shower:
     """rain, snow, confetti (a burst that settles on the floor) or hearts (they float up). Nothing in front of a face."""
-    KINDS = {"rain": (90, 5.0, 0, 3), "snow": (90, .7, 0, 3), "confetti": (110, 1.5, 0, 2.6), "hearts": (24, .8, .8, 2.5)}
+    KINDS = {"rain": (90, 5.0, 0, 3), "snow": (90, .7, 0, 3), "confetti": (220, 1.3, 0, 2.6), "hearts": (24, .8, .8, 2.5)}
     #        how many, metres a second, from how low to how high
 
     def __init__(self, kind, seed=0):

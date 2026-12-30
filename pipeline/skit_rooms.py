@@ -591,7 +591,10 @@ def garden(room, p, rng, glows):
     for i in range(7):                                                    # stepping stones to the gate
         cyl(.24, .014, (.09 * (-1) ** i, -1.2 + .62 * i, 0), mat(p.path), seg=9)
     fence(2.7, (-.45, .45))
+    room.own_house = room.part("house")
+    into(room.own_house)
     house(glows, s * 1.9, 9, 3.0, 2.4, p.house, p.roof)
+    into(room.collection)
     bush(-s * 2.0, 4.2, .85, p.leaves)
     bush(s * 2.45, 5.6, .7, p.leaves)
     bush(-s * 3.2, 7.5, 1.1, p.leaves)
@@ -729,7 +732,7 @@ class Room:
 
     def __init__(self, stage, name, seed):
         self.name, self.seed, self.window, self.stage = name, seed, None, stage
-        self.wall_bed = self.middle_bed = self.bed_root = self.hinge = self.behind_door = None
+        self.wall_bed = self.middle_bed = self.bed_root = self.hinge = self.behind_door = self.own_house = None
         self.spots = {"beside": (.80, .10, 0), "between": (0, -.30, 0), "table": (0, -.42, TABLE_TOP), "floor": (0, -.75, 0),
                       "behind": (0, .70, 0), "window": (0, 3.2, 0)}
         before = stage.collection
@@ -778,6 +781,11 @@ class Room:
         if middle:
             self.bed_root.location.x = x
             self.spots.update(table=(x, -.25, BED_TOP), between=(x, .28, BED_TOP + .015), beside=(x + 1.0, .10, 0), floor=(x + .95, -.55, 0))
+
+    def house(self, on):
+        """The one behind the garden. Nothing happens in another place."""
+        if self.own_house:
+            self.own_house.hide_render = not on
 
     def door(self, k):
         """Nothing happens in a place without a door."""

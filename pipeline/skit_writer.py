@@ -680,7 +680,7 @@ small_win, rubber duck; garden gnome; egg; teapot; traffic cone: becomes more wh
 [bedroom, night] a: Never count again. / b: But how many are there now? (multiply) / a: Some.
 b: That's not a number! / a: Exactly.
 b: What time is it? / a: Don't. / b: Seven! (multiply) (look)
-[living room, day] b: We have to say something! / a: Zero. (vanish)
+[living room, day] (with: small $) b: We have to say something! / a: Zero. (vanish)
 b: I liked the first one.
 unseen, they: go out for {milk; bread; butter}, and the front door leads somewhere else every time
 [hallway, day] b: I'll get some $! (open: bedroom) / b: That's our bedroom. / a: Close it. Try again.
@@ -730,7 +730,7 @@ person, snowman: lives with them until winter
 [living room, day] b: It lives with us now! Heating off! / a: For how long? / b: Until December!
 a: I can't feel my face. / b: It feels so much better!
 b: Windows open! / a: I'm wearing {four pairs of socks|something warm that nobody sees under a dress}. (look)
-[living room, night] b: It's sweating! Stop breathing! / a: I'll do it outside.
+[living room, night] (shake) b: It's sweating! Stop breathing! / a: I'll do it outside.
 a: It's warmer there, anyway. / b: Say hello to December! (look)
 [hallway, night] b: You were gone so long! / b: Why do you smell of carrot?
 a: The neighbors gave me a nose.
@@ -742,13 +742,13 @@ b: They cried! / a: What did you say? / b: That it's a little too big!
 (drop: giant $) b: This time it's perfect, they say! / a: Where is {the mailman|somebody who comes to the house, 'the ...'}?
 b: Under the $! He says it's good!
 [garden, evening] b: They're sending a new one! With an apology! / a: From where?
-(look) b: Why is it getting dark so fast?
+[garden, night] b: Why is it getting dark so fast?
 a: Two steps to the left. Quickly.
 belief, they: tidy up until nothing is left
 [living room, day] (with: normal chair) b: I'm tidying up! Do we need this? / a: No. (vanish: normal chair)
 (with: normal lamp) b: And this? / a: No. (vanish: normal lamp)
 [living room, day] b: And the {curtains|something in a living room that one could do without, a word in the plural}? / a: Dust. Away with them.
-[garden, day] b: That was the house! / a: Less to clean. / b: And the garden? / a: Too much work.
+[garden, day] (with: giant house) (vanish) b: That was the house! / a: Less to clean. / b: And the garden? / a: Too much work.
 [space, night] b: Now it's really tidy! / a: Finally. (look)
 b: And me? Do you need me?
 a: Who else would ask?
@@ -773,7 +773,7 @@ unseen, they: play hide and seek, and a doesn't hide
 [living room, day] b: I'm counting to ten! Hide! / a: Good. (look)
 b: I'm coming! Where are you? / a: Here. / b: Don't help me!
 [kitchen, evening] b: She's not in the {oven|a silly place in a kitchen to look for a person}! / a: While you're in there: a sandwich. / b: Not now! I'm looking for somebody!
-[street, night] b: I put up forty posters! / a: That's a nice photo of me. / b: Have you seen her?
+[street, night] (with: normal poster) (multiply) b: I put up forty posters! / a: That's a nice photo of me. / b: Have you seen her?
 [living room, evening] b: Found you! On the couch! You're so good! / a: It's a gift. (hearts)
 b: Now it's my turn to hide!
 a: I'll count to a million.
@@ -1142,7 +1142,7 @@ def pictures(rows, thing, alive, size, faces, props, find):
     events = [r[1] for r in rows if r[0] == "see" and len(r) == 2]
     there = next((e not in COMES or e == "drop" for e in events if e in COMES + GOES), True)       # what appears later isn't there yet
     count, last, calm = 0, len(said(rows)), 3
-    hero, sizes, many = (thing, size, alive), list(S.SIZES), False
+    hero, sizes, many = (thing, size, alive), list(S.SIZES), ""        # many = the place where it multiplied
     happens = {r[1] for r in rows if r[0] == "see"}
     scenes, scene, silent, place, light, dark = [], None, False, "living_room", "day", False
     for row in rows:
@@ -1154,7 +1154,7 @@ def pictures(rows, thing, alive, size, faces, props, find):
         event, name = (row[1], row[2] if len(row) > 2 else "") if row[0] == "see" else ("none", "")
         if name and name not in S.PLACES and event != "swallow":
             thing, size = _sized(name)
-            alive, there, many = thing == hero[0] and hero[2], True, False
+            alive, there, many = thing == hero[0] and hero[2], True, ""
         if event == "with":
             scene = None
             continue
@@ -1178,7 +1178,7 @@ def pictures(rows, thing, alive, size, faces, props, find):
                 calm -= 1
                 mood = mood if calm >= 0 and mood in ("soft", "huffy", "shocked", "pleading", "scared") else "flat"
             scene[who].update(mood=mood, act="talk" if mood == "flat" else _known(face, FACE_ACTS, "talk"))       # who is flat stands still, that's the joke
-        if thing and there and not scene["things"] and not (many and scene["event"] == "none"):          # (one alone would be wrong)
+        if thing and there and not scene["things"] and (many in ("", scene["place"]) or scene["event"] != "none"):          # (one alone would be wrong)
             at = "beside" if happens & {"grow", "shrink"} and size != "giant" else "between" if "swallow" in happens and AT[size] == "table" else AT[size]
             scene["things"].append({"name": thing, "size": size, "alive": alive, "at": at})
         prop = S._thing({"name": props.get(str(count))})["name"] if row[0] != "see" else ""
@@ -1190,7 +1190,7 @@ def pictures(rows, thing, alive, size, faces, props, find):
         if event in GOES:
             there = False
         dark = event == "lights_off" or dark
-        many = event == "multiply" or many and event != "vanish"
+        many = place if event == "multiply" else "" if event in GOES else many
         if event in ("grow", "shrink"):                         # and it stays like that
             size = sizes[min(max(sizes.index(size) + (1 if event == "grow" else -1), 0), len(sizes) - 1)]
             hero = (thing, size, alive) if thing == hero[0] else hero

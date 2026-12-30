@@ -1,4 +1,5 @@
 """Skits in Blender: every pose, act and picture a story may ask for can be filmed, decently and with the faces free. No pictures are made."""
+import ast
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -107,17 +108,32 @@ out = film(scenes)
 '''
 
 
-class Doors(unittest.TestCase):
+class FromSceneToScene(unittest.TestCase):
+    @staticmethod
+    def alone(name, **space):
+        """A function of skit_scene by itself: the module needs Blender."""
+        source = (ROOT / "pipeline" / "skit_scene.py").read_text(encoding="utf-8")
+        made = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == name)
+        exec(compile(ast.Module([made], []), name, "exec"), space)
+        return space[name]
+
+    def test_weather_and_what_has_multiplied_stay(self):
+        def shots(*scenes):
+            made = [{"scene": {"place": p, "event": e, "things": [{"name": n}] if n else []}} for p, e, n in scenes]
+            self.alone("stays", WEATHER=T.WEATHER)(made)
+            return made
+        made = shots(("garden", "rain", ""), ("garden", "none", ""), ("kitchen", "none", ""), ("garden", "none", ""), ("street", "snow", ""),
+                     ("street", "shake", ""))
+        self.assertEqual([s["wet"] for s in made], ["rain", "rain", None, None, "snow", None])
+        made = shots(("street", "multiply", "egg"), ("street", "none", "egg"), ("street", "none", "cup"), ("street", "vanish", "egg"), ("street", "none", "egg"))
+        self.assertEqual([s["many"] for s in made], [0, 8, 0, 8, 0])
+        self.assertEqual([s["bare"] for s in shots(("garden", "none", ""), ("garden", "vanish", "house"))], [True, True])
+
     def test_the_front_door_stays_as_it_was_left(self):
-        import ast
-        source = (ROOT / "pipeline" / "skit_scene.py").read_text(encoding="utf-8")       # the module itself needs Blender
-        doors = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "doors")
-        space = {"DOOR_EVENTS": T.DOOR_EVENTS}
-        exec(compile(ast.Module([doors], []), "doors", "exec"), space)
         shots = [{"scene": {"place": place, "event": event, "beyond": beyond}} for place, event, beyond in (
             ("hallway", "none", None), ("hallway", "open", "space"), ("hallway", "none", None), ("hallway", "close", "space"),
             ("hallway", "open", "garden"), ("kitchen", "none", None), ("hallway", "none", None))]
-        space["doors"](shots)
+        self.alone("doors", DOOR_EVENTS=T.DOOR_EVENTS)(shots)
         self.assertEqual([s["door"] for s in shots], [None, None, "space", "space", None, None, None])
 
 

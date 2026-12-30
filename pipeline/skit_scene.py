@@ -53,12 +53,12 @@ _HANG, _HIP, _BACK = ((.21, -.03, .84), None), ((.165, -.05, .99), OUT), ((.04, 
 REST = {
     "hang": (_HANG, _HANG), "hip": (_HIP, _HANG), "hips": (_HIP, _HIP), "behind": (_BACK, _BACK),
     "clasped": (((-.03, -.25, 1.12), (.7, .3, -.8)), ((-.03, -.23, 1.12), (.7, .3, -.8))),        # one hand on the other, before the tummy
-    "arm": (_HANG, ((-.15, -.13, 1.03), None)),                           # the inner hand holds the other arm
-    "crossed": (((-.10, -.20, 1.13), None), ((-.10, -.25, 1.09), None)),
+    "arm": (_HANG, ((-.13, -.24, 1.07), (.7, .3, -.8))),                  # the inner arm across the tummy, to the other one
+    "crossed": (((-.13, -.23, 1.13), (.8, .3, -.7)), ((-.08, -.32, 1.09), (1, -.6, -.4))),
     "open": (((.29, -.20, 1.13), None),) * 2, "chest": (((.075, -.235, 1.26), None),) * 2, "begging": (((-.004, -.25, 1.30), None),) * 2,
     "fists": (((.055, -.22, 1.32), None),) * 2, "up": (((.25, -.20, 1.34), None),) * 2,
 }
-LOW = {"hang": 0, "behind": .08, "hip": .08, "hips": .10, "clasped": -.05}     # who sits or stands at the table lays them down: x more than LAP
+LOW = {"hang": 0, "behind": .08, "hip": .08, "hips": .10, "clasped": -.05, "arm": .03}     # who sits or stands at the table lays them down: x more than LAP
 WIDE_EYES = {**DEAD, "Fcl_EYE_Close": 0, "Fcl_EYE_Spread": .5}            # all that a flat face shows of a surprise
 SURPRISES = {"drop", "grow", "multiply", "roll_in", "fly_off", "vanish", "pop_up", "swallow", "appear", "shake", "lights_off", "lights_on", "open", "close"}
 HIPS = {"sit": SEAT, "bed": IN_BED, "in_box": IN_BED}
@@ -85,8 +85,26 @@ def doors(shots):
             last = scene["beyond"] if scene["event"] == "open" else None
 
 
+def stays(shots):
+    """What is still so from the scenes before. "wet": rain or snow in the same place, as long as nothing else happens; "many": how many
+    copies there are of what has multiplied; "bare": the garden's own house isn't there, because the story brings one."""
+    many, last, wet = {}, None, None
+    bare = any(it["name"] == "house" for shot in shots for it in shot["scene"]["things"] if shot["scene"]["place"] == "garden")
+    for shot in shots:
+        scene = shot["scene"]
+        event, name = scene["event"], scene["things"][0]["name"] if scene["things"] else None
+        wet = event if event in WEATHER else wet if event == "none" and scene["place"] == last else None
+        last = scene["place"]
+        shot["wet"], shot["many"], shot["bare"] = wet, many.get(name, 0), bare
+        if event == "multiply":
+            many[name] = 8
+        elif event in ("vanish", "fly_off"):
+            many.pop(name, None)
+
+
 def rests(shots, seed):
     """How each one's hands rest in each scene: by the mood, and never as in the scene before or as the other one's."""
+    stays(shots)
     last = {}
     for n, shot in enumerate(shots):
         shot["rest"] = {}
@@ -454,6 +472,8 @@ def _spot(thing, room, poses, places, table, things):
         x, y, z = 0, -.44 - .2, LOW_TABLE
     elif thing.at == "behind":
         y = max(y, .3 + deep / 2)
+        if room.name in ("garden", "street", "space"):                    # there is room outside: far enough to see what it is
+            y += 1.3 * max(0, wide - 1.2)
     return V((x, y, z))
 
 
@@ -505,7 +525,9 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
         kw = {"turn": turn, "down": .5 if flat else .07 if far_ else .2, "near": 3.2 if things and things[0].at == "window" else .7,
               "wide": .80, "high": .80, "low": .12}
         points = before or after or [(V((0, 0, .5)), -.5)]
-        if event in ("grow", "multiply", "shrink", "swallow"):            # at the end, who swallowed is alone in the picture
+        if event == "multiply" or things and things[0].many:              # a crowd may go on outside the picture
+            return Shot(points, **kw), Shot(after or points, **{**kw, "wide": 1.15, "low": -.12})
+        if event in ("grow", "shrink", "swallow"):                        # at the end, who swallowed is alone in the picture
             return Shot(points, **kw), Shot(after or points, **kw)
         return Shot(before + after or points, **kw), None
 
@@ -523,7 +545,8 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
         if kind != "close" and whole and a.pose != "bed":                 # down to the feet or the blanket's lower edge
             people.append((V((a.x, a.y - .1 - (.3 if a.z else 0), 0)), -.97))
     down = .21 if any(a.pose == "bed" for a in actors.values()) else .06 if kind == "close" else .13
-    top = .36 if all(a.pose == "bed" for a in actors.values()) else .5 if all(a.z for a in actors.values()) else .55 if kind == "close" else .66
+    aside = any(it.at == "beside" for it in things)                       # the camera is far away: not all of the floor below
+    top = .36 if all(a.pose == "bed" for a in actors.values()) else (.28 if aside else .5) if all(a.z for a in actors.values()) else .55 if kind == "close" else .66
     for _ in range(14):
         points = people if kind == "close" else people + before + after
         shot = Shot(points, turn, down, near, top=top)
@@ -609,11 +632,12 @@ def scene(stage, shot):
     room = stage.rooms[story["place"]]
     for r in stage.rooms.values():
         r.show(r is room)
+    room.house(not shot["bare"])
     poses = {p: story[p]["pose"] for p in "ab" if story[p]}
     holder = next((p for p in seen(story) if story[p]["act"] == "hold"), None)
     things = []
     for i, x in enumerate(story["things"]):
-        thing = Thing(stage.things[x["name"]], SIZES[x["size"]], x["alive"], x["text"], stage.seed + i)
+        thing = Thing(stage.things[x["name"]], SIZES[x["size"]], x["alive"], x["text"], stage.seed + i, event == "grow" and not i)
         thing.at = x["at"] if x["at"] != "hands" or holder else "between"      # who holds it isn't in the picture
         most = {"beside": .75, "between": .40 if "bed" in poses.values() else 9}.get(thing.at, 9) if poses else 9
         if thing.at == "beside" and most < .7 * thing.size * thing.solid.size.x and "bed" not in poses.values():
@@ -623,7 +647,18 @@ def scene(stage, shot):
         things.append(thing)
     if event == "swallow" and things[0].at != "beside":                  # next to who swallows it, not before it
         things[1].at = "beside"
+    elif event == "swallow" and things[1].at == "behind":                 # who swallows something big is in the middle
+        things[0].at, things[1].at = "behind", "beside"
+    crowd = things and (event == "multiply" or shot["many"])
+    if crowd:                                                             # on the blanket, not behind the bed; else on the floor
+        things[0].at = "table" if "bed" in poses.values() else "beside" if things[0].at == "table" else things[0].at
     places, top = _places(story, poses, room, things)
+    if crowd:
+        things[0].many = shot["many"]
+        if "bed" in poses.values():
+            x, _, z = room.spots["table"]
+            things[0].size = min(things[0].size, .3)
+            things[0].rows = [V((x + .3 * i, y, z)) for y in (.05, -.22, -.49, -.76) for i in (-1, 1, 0, -2, 2)]
     pair = len(seen(story)) == 2
     actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng, shot["rest"][p], pair) for p in seen(story)}
     for p, a in actors.items():
@@ -639,7 +674,8 @@ def scene(stage, shot):
     holder = actors.get(holder)
     if holder:
         holder.take(next(it for it in things if it.at == "hands"))
-    shower = Shower(event, stage.seed) if event in ("rain", "snow", "confetti", "hearts") else None
+    falls = shot["wet"] or (event if event in ("confetti", "hearts") else None)
+    shower = Shower(falls, stage.seed) if falls else None
     lines = [(line["who"], a, b) for line, (a, b) in zip(story["lines"], shot["v"])]
 
     def set_things(t):
@@ -659,7 +695,7 @@ def scene(stage, shot):
     room.beyond(beyond)
 
     def step(t, dur, v):
-        wet = during(t, start - .5, dur + 9, .8) if event in WEATHER else 0
+        wet = int(falls in WEATHER)
         dark = event == "lights_off" and t >= start or event == "lights_on" and t < start
         light = "dark" if dark else story["light"]
         stage.light(light, FACE_LIGHT[light], wet)
@@ -670,7 +706,7 @@ def scene(stage, shot):
             room.door(1 if open_ else 0)
         set_things(t)
         if shower:
-            shower.at(t, start, end)
+            shower.at(t, start or 0, end or dur)
         k = t / dur
         camera.look(1 + (.05 if actors else .16) * (1 - k if number % 3 else k), (-1) ** number * .05 * (k - .5),
                     camera_after, S(t, start or 0, end or 0))
