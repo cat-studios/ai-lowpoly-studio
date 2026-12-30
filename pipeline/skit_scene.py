@@ -24,7 +24,7 @@ import skit_rooms
 from skit_kit import S, V, box, cam, cyl, empty, mat
 from skit_people import DEAD, FUN, IN_BED, JOY, OH, SEAT, SOFT, blink
 from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, TO_THE_END, WALK, WEATHER, moments, seen
-from skit_things import Shower, Thing
+from skit_things import Shower, Thing, growth
 
 SIDE = {"a": -1, "b": 1}                                                  # a stands left in the picture, b right
 FACE_LIGHT = {"day": .35, "cosy": .4, "evening": .4, "night": .5, "dark": .5}
@@ -407,7 +407,7 @@ def _places(story, poses, room, things):
     # what stands tall between them or on the table has room there: nobody's chest is behind it
     gap = max((.20 + it.wide / 2 for it in things if it.at == "between" and (beds or low or it.high > .9) or it.at == "table" and it.high > .22), default=0)
     if "behind" in at or story["event"] in DOOR_EVENTS | {"grow"} or list(poses.values()).count("in_box") == 2:
-        gap = max(gap, .46 if story["event"] == "grow" else .42)
+        gap = max(gap, .46 if "behind" in at or story["event"] == "grow" else .42)
     cuddle = len(poses) == 2 and not low and all(story[p]["mood"] == "cuddly" for p in poses)             # shoulder to shoulder
     apart = min(.46, max(gap, .21 if cuddle else .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
     places = {p: (SIDE[p] * apart, .15 if set(poses.values()) == {"stand", "sit"} else 0) for p in poses}
@@ -457,6 +457,21 @@ def _spot(thing, room, poses, places, table, things):
     return V((x, y, z))
 
 
+def _grows(thing, room, poses, places, table, things):
+    """Where it stands when it has grown: still before their legs, or in the middle behind them, not behind one of them."""
+    k = growth(thing.size)
+    on_floor = thing.at in ("beside", "between", "floor") and "bed" not in poses.values()
+    if on_floor and k * thing.high < .95:
+        size, thing.size = thing.size, k * thing.size
+        thing.wide, thing.high = k * thing.wide, k * thing.high
+        thing.grown = _spot(thing, room, poses, places, table, things)
+        thing.size, thing.wide, thing.high = size, thing.wide / k, thing.high / k
+    elif on_floor:
+        thing.at = "between"                                              # and straight back from there
+    else:
+        thing.middle = V((-2 / 3 * _spot(thing, room, poses, places, table, things).x, 0, 0))
+
+
 def _low_table():
     box(.62, .38, .05, (0, -.64, LOW_TABLE - .05), mat("#a8693f"))
     for x in (-.26, .26):
@@ -490,7 +505,7 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
         kw = {"turn": turn, "down": .5 if flat else .07 if far_ else .2, "near": 3.2 if things and things[0].at == "window" else .7,
               "wide": .80, "high": .80, "low": .12}
         points = before or after or [(V((0, 0, .5)), -.5)]
-        if event in ("grow", "multiply", "shrink"):
+        if event in ("grow", "multiply", "shrink", "swallow"):            # at the end, who swallowed is alone in the picture
             return Shot(points, **kw), Shot(after or points, **kw)
         return Shot(before + after or points, **kw), None
 
@@ -601,9 +616,13 @@ def scene(stage, shot):
         thing = Thing(stage.things[x["name"]], SIZES[x["size"]], x["alive"], x["text"], stage.seed + i)
         thing.at = x["at"] if x["at"] != "hands" or holder else "between"      # who holds it isn't in the picture
         most = {"beside": .75, "between": .40 if "bed" in poses.values() else 9}.get(thing.at, 9) if poses else 9
+        if thing.at == "beside" and most < .7 * thing.size * thing.solid.size.x and "bed" not in poses.values():
+            thing.at, most = "behind", 9                                  # as big as it is said to be
         thing.size = min(thing.size, most / thing.solid.size.x)           # not wider than its third of the picture
         thing.wide, thing.high = (s * thing.size for s in (thing.solid.size.x, thing.solid.size.z))
         things.append(thing)
+    if event == "swallow" and things[0].at != "beside":                  # next to who swallows it, not before it
+        things[1].at = "beside"
     places, top = _places(story, poses, room, things)
     pair = len(seen(story)) == 2
     actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng, shot["rest"][p], pair) for p in seen(story)}
@@ -615,8 +634,8 @@ def scene(stage, shot):
             carton(a.x, a.y, CARTONS[n % len(CARTONS)])
     if top is None and {"sit", "in_box"} & set(poses.values()) and any(it.at == "table" for it in things):
         _low_table()
-    if event == "grow" and actors:                                        # it ends in the middle behind them, not behind one of them
-        things[0].middle = V((-2 / 3 * _spot(things[0], room, poses, places, top, things).x, 0, 0))
+    if event == "grow" and actors:
+        _grows(things[0], room, poses, places, top, things)
     holder = actors.get(holder)
     if holder:
         holder.take(next(it for it in things if it.at == "hands"))

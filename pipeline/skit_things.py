@@ -609,6 +609,7 @@ def _land(since, much=.28):
 
 class Thing:
     middle = V((0, 0, 0))                                                 # between the two people, on the floor
+    grown = None                                                          # where it stands when it has grown; None = behind the two
 
     def __init__(self, definition, size, alive=False, text="", seed=0):
         self.d, self.size, self.text, self.seed = definition, size, str(text or "")[:10].strip(), seed
@@ -795,13 +796,22 @@ def drop(it, t, start, end):
     it._set(it.spot + V((0, 0, up)), flat=-.14 * u if since < 0 else _land(since) + _land(since - .26, .14))
 
 
+GROWS = 1.9                                                               # about one step in SIZES: the next scene goes on from there
+
+
+def growth(size):
+    """How many times as big something of this size gets; at most 2.3 m."""
+    return max(1, min(GROWS, 2.3 / size))
+
+
 def grow(it, t, start, end):
-    """It gets 2.6 times as big (at most 2.3 m) in three swellings; it goes behind the two on the floor, where it covers no face."""
-    k = max(1, min(2.6, 2.3 / it.size))
+    """It gets GROWS times as big in three swellings; it goes to `grown`, or behind the two on the floor, where it covers no face."""
+    k = growth(it.size)
     u = (t - start) / max(.1, end - start)
     x, y, z = it.spot
     deep = it.solid.size.y * it.size * k / 2
     goal = V((it.middle.x + .4 * (x - it.middle.x), max(y, it.middle.y + .4 + deep), it.middle.z if it.d["hold"] or z < 1.2 else z))
+    goal = goal if it.grown is None else it.grown
     steps = sum(_pop((u - i / 3) * 3.4) for i in range(3)) / 3
     way = S(u, 0, .5)                                                     # back first, before it is big
     hop = V((0, 0, .25 * math.sin(math.pi * way)))
@@ -809,9 +819,9 @@ def grow(it, t, start, end):
 
 
 def shrink(it, t, start, end):
-    """It gets a third of its size."""
+    """It gets as small as it was before it grew."""
     u = (t - start) / max(.1, end - start)
-    it._set(k=1 - .67 * sum(_pop((u - i / 3) * 3.4) for i in range(3)) / 3)
+    it._set(k=1 - (1 - 1 / GROWS) * sum(_pop((u - i / 3) * 3.4) for i in range(3)) / 3)
 
 
 def multiply(it, t, start, end):
@@ -902,7 +912,7 @@ def pop_up(it, t, start, end):
 
 
 def swallow(it, t, start, end, other):
-    """It opens wide, `other` (placed before) flies in, gulp at `end`; then it is a bit rounder."""
+    """It opens wide, `other` (placed before) flies in, gulp at `end`; then it is rounder."""
     u = S(t, start, end)
     if other:
         if t >= end:
@@ -912,7 +922,7 @@ def swallow(it, t, start, end, other):
             arc = V((0, -.15, .12)) * 4 * u * (1 - u)                       # low: not over a face
             other._set(other.spot.lerp(goal, u) + arc, k=1 - .8 * u ** 3, roll=5 * u, on_floor=False)
     wide = S(t, start, start + .25) * (1 - S(t, end - .05, end + .05))
-    it._set(k=1 + .1 * S(t, end, end + .15), flat=-.2 * wide + _land(t - end, .34))
+    it._set(k=1 + .18 * S(t, end, end + .15), flat=-.2 * wide + _land(t - end, .34))
 
 
 EVENTS = {f.__name__: f for f in (appear, drop, grow, shrink, multiply, shake, roll_in, fly_off, vanish, pop_up, swallow)}
