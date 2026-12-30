@@ -33,6 +33,7 @@ def film(scenes):
     out = []
     shots = T._shots(scenes)
     skit_scene.doors(shots)
+    skit_scene.rests(shots, stage.seed)
     bones = "J_Bip_C_Head", "J_Bip_C_Hips", "J_Bip_L_Foot", "J_Bip_R_Foot", "J_Bip_L_Hand", "J_Bip_R_Hand"
     for shot in shots:
         story, dur = shot["scene"], shot["dur"]
@@ -43,7 +44,7 @@ def film(scenes):
         step = skit_scene.scene(stage, shot)
         now = lambda: [where(p, b) for p in (stage.a, stage.b) if not p.arm.hide_render for b in bones]
         stage.a.loud = stage.b.loud = .4
-        r = {"what": [story["view"], story["a"], story["b"], story["event"]], "eye": 9, "down": 1, "faces": [], "hips": [], "jump": 0}
+        r = {"what": [story["view"], story["a"], story["b"], story["event"]], "rest": {p: [w, len(skit_scene.MOODS[story[p]["mood"]][1])] for p, w in shot["rest"].items()}, "eye": 9, "down": 1, "faces": [], "hips": [], "jump": 0}
         frames = round(dur * 30)
         for start in range(0, frames - 3, max(1, frames // 4)):
             last = None
@@ -128,6 +129,7 @@ class Scenes(unittest.TestCase):
             cls.poses, cls.events = pool.map(K.blender, ("all poses", "all events"))
 
     def check(self, made):
+        last = {}
         for r in made:
             with self.subTest(r["what"]):
                 self.assertLess(r["again"], 1e-5)                         # a picture doesn't depend on the ones before it
@@ -137,6 +139,9 @@ class Scenes(unittest.TestCase):
                     self.assertGreater(r["down"], 0)
                 for x, y in r["faces"]:                                   # nobody's head is cut off, no caption on a mouth
                     self.assertTrue(-1 < x < 1 and -.57 < y < 1, (x, y))
+                for p, (way, ways) in r["rest"].items():                  # the hands rest in another way than in the scene before
+                    self.assertTrue(ways < 3 or way != last.get(p), way)
+                    last[p] = way
                 for pose, z in r["hips"]:                                 # legs are in the blanket, the bed, the box
                     if pose in ("sit", "in_box", "bed"):
                         self.assertLess(z, .5)

@@ -48,10 +48,11 @@ def person(legs=1.2, arms=.85, shoes=True, body=None):
         bone(f"J_Bip_{{e}}_UpperLeg", (s * .0717, 0, hip), (s * .0717, 0, hip - thigh), "J_Bip_C_Hips")
         bone(f"J_Bip_{{e}}_LowerLeg", (s * .0717, 0, hip - thigh), (s * .0717, 0, ankle), f"J_Bip_{{e}}_UpperLeg")
         bone(f"J_Bip_{{e}}_Foot", (s * .0717, 0, ankle), (s * .0717, -.1, ankle), f"J_Bip_{{e}}_LowerLeg")
+        bone(f"J_Bip_{{e}}_Shoulder", (s * .02, 0, up(.404)), (s * .099, 0, up(.404)), "J_Bip_C_Chest")
         x = [.099]
         for length in (.2141, .1995, .0616, .0345, .0212, .0106):          # upper arm, forearm, palm, three finger bones
             x.append(x[-1] + length * arms)
-        bone(f"J_Bip_{{e}}_UpperArm", (s * x[0], 0, up(.404)), (s * x[1], 0, up(.404)), "J_Bip_C_Chest")
+        bone(f"J_Bip_{{e}}_UpperArm", (s * x[0], 0, up(.404)), (s * x[1], 0, up(.404)), f"J_Bip_{{e}}_Shoulder")
         bone(f"J_Bip_{{e}}_LowerArm", (s * x[1], 0, up(.404)), (s * x[2], 0, up(.404)), f"J_Bip_{{e}}_UpperArm")
         bone(f"J_Bip_{{e}}_Hand", (s * x[2], 0, up(.404)), (s * x[3], 0, up(.404)), f"J_Bip_{{e}}_LowerArm")
         for f, y in (("Index", -.02), ("Middle", 0), ("Ring", .02), ("Little", .04), ("Thumb", -.04)):

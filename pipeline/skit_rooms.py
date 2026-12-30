@@ -84,7 +84,8 @@ def lights(stage):
     rim.rotation_euler, front.rotation_euler = (-1.0, -.5, 0), (1.15, -.2, 0)
     stage.glows = {name: _glow(colours[0]) for name, colours in GLOWS.items()}
 
-    def light(name, face=.35):
+    def light(name, face=.35, wet=0):
+        """wet: up to 1 = rain or snow: a grey sky without sun or moon, and less light."""
         fill, strength, sun, power, turned, edge, edge_power, skin = LIGHTS[name]
         air[0].default_value, air[1].default_value = (*fill, 1), strength
         key.data.color, key.data.energy, key.rotation_euler = sun, power, turned
@@ -92,6 +93,14 @@ def lights(stage):
         front.data.color, front.data.energy = skin, face
         for glow, colours in GLOWS.items():
             node(stage.glows[glow], "EMISSION").inputs[0].default_value = hexc(colours[list(LIGHTS).index(name)])
+        if wet:
+            key.data.energy *= 1 - .45 * wet
+            node(world, "BACKGROUND").inputs[1].default_value *= 1 - .1 * wet
+            above = hexc(GLOWS["sky"][list(LIGHTS).index(name)])
+            grey = [c * .62 + .38 * k * sum(above[:3]) / 3 for c, k in zip((sum(above[:3]) / 3 * .8,) * 3, (.8, .95, 1.1))]
+            for glow, part in (("sky", 1), ("orb", 1), ("star", 1), ("cloud", .82)):
+                node(stage.glows[glow], "EMISSION").inputs[0].default_value = [
+                    a + (b * part - a) * wet for a, b in zip(node(stage.glows[glow], "EMISSION").inputs[0].default_value, (*grey, 1 / part))]
     light("day")
     return light
 

@@ -76,6 +76,7 @@ def main(work, part, of, stills=()):
         K.stage.light, K.stage.rooms = skit_rooms.lights(K.stage), {}
         K.stage.things, K.stage.seed = film["things"], film["seed"]
         skit_scene.doors(film["shots"])
+        skit_scene.rests(film["shots"], film["seed"])
     else:
         K.stage.mood = PLACES[film["place"]](K.stage)
     for shot in film["shots"]:

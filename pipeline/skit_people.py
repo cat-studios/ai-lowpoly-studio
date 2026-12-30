@@ -237,10 +237,10 @@ class Person:
         return end
 
     def pose(self, loc=(0, 0, 0), yaw=0, head=(0, 0), tilt=0, gaze=(0, 0), L=None, R=None, lean=(0, 0), curl=(.25, .25),
-             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0):
+             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0, shoulders=0):
         """Every part of her, in the world. Pairs are (left, right).
 
-        head, gaze: turned (to her left, down); tilt: head to the side; lean: body (sideways, forward); twist: body round
+        head, gaze: turned (to her left, down); tilt: head to the side; lean: body (sideways, forward); twist: body round; shoulders: pulled up
         L, R: the middle fingertip, None = the arm hangs; elbow: where it points; curl: bent fingers; poke: 1 = index out
         hip: how far she sinks; feet: the ankles, None = legs as they were made; knee: outward; toes: + = pointed down
         keys: her face (see `face`); breathe: 0 = not
@@ -265,6 +265,9 @@ class Person:
         self._turn("J_Bip_C_Chest", (Y, lean[0] * .5), (X, lean[1] * .5 + breath))
         self._turn("J_Bip_C_Neck", (Z, head[0] * .35), (X, head[1] * .35 - breath), (Y, tilt * .4))
         self._turn("J_Bip_C_Head", (Z, head[0] * .65), (X, head[1] * .65), (Y, tilt * .6))
+        if shoulders:
+            for e, side in (("L", 1), ("R", -1)):
+                self._turn(f"J_Bip_{e}_Shoulder", (Y, -side * shoulders))
         for e in "LR":
             self._turn(f"J_Adj_{e}_FaceEye", (Z, gaze[0]), (X, gaze[1]))
         for i, name in enumerate(self.hair):

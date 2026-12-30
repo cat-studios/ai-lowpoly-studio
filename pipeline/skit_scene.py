@@ -9,7 +9,7 @@ stage (skit_kit's) also has:
     rooms     {place: Room}, filled here: a room is built when the first scene plays in it
     things    {name: definition} of skit_things
     seed      the story's: colours, blankets, cameras, small moves
-shot["scene"] is the story's scene, shot["door"] what `doors` gives it.
+shot["scene"] is the story's scene, shot["door"] and shot["rest"] what `doors` and `rests` give it.
 
 A hand has its place on the hand-made body (skit_people.FIXED, the left hand's side is +), `Person.hand` moves it to the body at hand.
 What nobody needs to look after in a story, because it holds by construction:
@@ -22,35 +22,53 @@ import random
 
 import skit_rooms
 from skit_kit import S, V, box, cam, cyl, empty, mat
-from skit_people import CUD, DEAD, FUN, HUFF, IN_BED, JOY, OH, PLEAD, SEAT, SOFT, blink
-from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, WALK, moments, seen
+from skit_people import DEAD, FUN, IN_BED, JOY, OH, SEAT, SOFT, blink
+from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, TO_THE_END, WALK, WEATHER, moments, seen
 from skit_things import Shower, Thing
 
 SIDE = {"a": -1, "b": 1}                                                  # a stands left in the picture, b right
 FACE_LIGHT = {"day": .35, "cosy": .4, "evening": .4, "night": .5, "dark": .5}
-# face, where the left hand rests (None = the arms hang), how bent the fingers are, leaning forward, head down, head to the side
+# Much, because a face is 40 pixels wide: the body has to tell it too. For every mood: the face; ways to rest the hands (REST), another
+# one each scene; and what isn't 0 of curl (bent fingers), fore (leaning forward), down (head), tilt (head to the other one),
+# lean (the body to the other one), away (turned from the other one), shoulders (up)
 MOODS = {
-    "flat": (DEAD, (.10, -.24, .98), .5, 0, 0, 0),
-    "soft": (SOFT, (.10, -.24, .98), .5, 0, .02, .05),
-    "happy": (FUN, (.07, -.26, 1.08), .4, 0, -.03, .04),
-    "pleading": (PLEAD, (.05, -.27, 1.16), .5, .06, .06, .10),
-    "cuddly": (CUD, (.07, -.26, 1.12), .5, 0, .04, .15),
-    "huffy": (HUFF, None, 1.2, -.03, -.08, 0),
-    "shocked": ({**OH, "Fcl_EYE_Spread": 1}, (.17, -.25, 1.14), .2, -.05, -.03, 0),
-    "asleep": ({"Fcl_EYE_Close": 1, "Fcl_MTH_O": .12}, (.10, -.24, .98), .6, .04, .26, .14),
-    "amazed": ({"Fcl_EYE_Spread": .8, "Fcl_MTH_Fun": 1, "Fcl_BRW_Fun": 1}, (.10, -.26, 1.18), .7, .03, -.05, 0),
-    "scared": ({"Fcl_EYE_Spread": 1, "Fcl_MTH_Small": .8}, (.07, -.25, 1.18), .9, -.06, .08, 0),
+    "flat": (DEAD, ("hang", "arm", "behind", "clasped"), {}),
+    "soft": (SOFT, ("clasped", "behind", "arm", "hang"), {"tilt": .12, "lean": .03}),
+    "happy": ({**JOY, "Fcl_MTH_Joy": 1}, ("open", "behind", "hips", "chest"), {"curl": .3, "down": -.06, "tilt": .08}),
+    "pleading": ({"Fcl_EYE_Spread": 1, "Fcl_BRW_Surprised": .6, "Fcl_MTH_Sorrow": 1}, ("begging",),
+                 {"fore": .13, "down": .10, "tilt": .16, "lean": .05, "shoulders": .12}),
+    "cuddly": ({"Fcl_EYE_Joy": 1, "Fcl_BRW_Fun": 1, "Fcl_MTH_Fun": 1}, ("chest", "clasped", "arm"), {"tilt": .30, "lean": .15}),
+    "huffy": ({"Fcl_BRW_Angry": 1, "Fcl_EYE_Angry": .8, "Fcl_MTH_Angry": 1}, ("hips", "crossed", "hip"),
+              {"curl": 1.1, "fore": -.05, "down": -.13, "away": .5}),
+    "shocked": ({"Fcl_EYE_Surprised": 1, "Fcl_BRW_Surprised": 1, "Fcl_MTH_O": 1}, ("up", "fists"),
+                {"curl": .15, "fore": -.09, "down": -.05, "shoulders": .22}),
+    "asleep": ({"Fcl_EYE_Close": 1, "Fcl_MTH_O": .25}, ("hang", "clasped"), {"curl": .6, "fore": .08, "down": .27, "tilt": .26, "lean": .04}),
+    "amazed": ({"Fcl_EYE_Spread": 1, "Fcl_BRW_Surprised": .8, "Fcl_MTH_Joy": 1}, ("chest", "open", "begging"), {"curl": .4, "fore": .08, "down": -.09, "shoulders": .08}),
+    "scared": ({"Fcl_EYE_Spread": 1, "Fcl_BRW_Sorrow": .5, "Fcl_MTH_Sorrow": 1}, ("fists", "chest"),
+               {"curl": 1.0, "fore": -.10, "down": .12, "lean": -.10, "shoulders": .30}),
 }
+# Where the hands rest: the outer one and its elbow, then the inner one; x counts to the hand's own side
+OUT = (1, .5, -.6)                                                       # an elbow that stands out
+_HANG, _HIP, _BACK = ((.21, -.03, .84), None), ((.165, -.05, .99), OUT), ((.04, .15, .95), (1, .5, -.4))
+REST = {
+    "hang": (_HANG, _HANG), "hip": (_HIP, _HANG), "hips": (_HIP, _HIP), "behind": (_BACK, _BACK),
+    "clasped": (((.02, -.26, .98), None),) * 2,
+    "arm": (_HANG, ((-.15, -.13, 1.03), None)),                           # the inner hand holds the other arm
+    "crossed": (((-.10, -.20, 1.13), None), ((-.10, -.25, 1.09), None)),
+    "open": (((.29, -.20, 1.13), None),) * 2, "chest": (((.075, -.235, 1.26), None),) * 2, "begging": (((-.004, -.25, 1.30), None),) * 2,
+    "fists": (((.055, -.22, 1.32), None),) * 2, "up": (((.25, -.20, 1.34), None),) * 2,
+}
+LOW = {"hang": 0, "behind": .08, "hip": .08, "hips": .10, "clasped": -.05}     # who sits or stands at the table lays them down: x more than LAP
 WIDE_EYES = {**DEAD, "Fcl_EYE_Close": 0, "Fcl_EYE_Spread": .5}            # all that a flat face shows of a surprise
 SURPRISES = {"drop", "grow", "multiply", "roll_in", "fly_off", "vanish", "pop_up", "swallow", "appear", "shake", "lights_off", "lights_on", "open", "close"}
 HIPS = {"sit": SEAT, "bed": IN_BED, "in_box": IN_BED}
-LAP = {"sit": (.075, -.24), "bed": (.13, -.26), "in_box": (.15, -.24)}
+LAP = {"sit": (.095, -.24), "bed": (.13, -.26), "in_box": (.15, -.24), "counter": (.13, -.33)}
 RIM = {"sit": .48, "bed": .66, "in_box": .54}                             # no hand goes lower: blanket, bed, edge of the box
 LOW_TABLE = .34
 BLANKETS = (("#5d6aa8", "#b9a5e6"), ("#d9849f", "#fff0e0"), ("#4f8f8a", "#bfe0d6"), ("#e0a03c", "#fff0c8"), ("#c96f62", "#f3dcb0"), ("#7c5da6", "#ffd98a"))
 CARTONS = ("#c99a66", "#d3a672", "#c08f5b")
 ANGLES = (0, .08, -.07, .13, -.12, .04)                                   # radians to the right, each scene another one
-FAR = {"close": (1.42, 1.62, 1.5), "one": (2.5, 2.9, 2.25), "both": (2.35, 2.8, 2.1, 2.55)}      # metres, at least
+FAR = {"close": (1.35, 1.55, 1.45), "one": (1.95, 2.25, 1.8), "both": (2.1, 2.35, 1.95, 2.2)}      # metres, at least
 DEEP = 4.9                                                                # and at most
 UNDER_FACES, UNDER_THINGS = -.52, -.56                                    # captions end here; -1 = lower edge of the picture, 1 = upper
 
@@ -65,6 +83,17 @@ def doors(shots):
         shot["door"] = last
         if scene["event"] in DOOR_EVENTS:
             last = scene["beyond"] if scene["event"] == "open" else None
+
+
+def rests(shots, seed):
+    """How each one's hands rest in each scene: by the mood, and never as in the scene before or as the other one's."""
+    last = {}
+    for n, shot in enumerate(shots):
+        shot["rest"] = {}
+        for i, p in enumerate(seen(shot["scene"])):
+            ways = MOODS[shot["scene"][p]["mood"]][1]
+            ways = [ways[(n + seed + i + k) % len(ways)] for k in range(len(ways))]
+            last[p] = shot["rest"][p] = next((w for w in ways if w != last.get(p) and w not in shot["rest"].values()), ways[0])
 
 
 def mix(a, b, k):
@@ -114,9 +143,9 @@ def carton(x, y, colour, w=.62, d=.56, h=.50):
 class Shot:
     """A camera that sees all of `points` [(place, how low in the picture it may be)]: `turn` = from how far right it looks, `down` = how
     much from above; at least `near` metres away. wide, high = how near the edges they may come (1 = the edge), top = where the highest
-    of them would best be, None = all in the middle."""
+    of them would best be, None = all in the middle, or `low` of a picture above it."""
 
-    def __init__(self, points, turn, down, near, wide=.9, high=.80, top=None):
+    def __init__(self, points, turn, down, near, wide=.94, high=.82, top=None, low=0):
         self.way = V((-math.sin(turn) * math.cos(down), math.cos(turn) * math.cos(down), -math.sin(down)))
         self.right = self.way.cross(V((0, 0, 1))).normalized()
         self.up = self.right.cross(self.way)
@@ -130,8 +159,8 @@ class Shot:
                 break
             far += .05
         self.fits = xs[0] <= xs[1] + 1e-6 and ys[0] <= ys[1] + 1e-6
-        up = sum(ys) / 2 if top is None else max(ys[0], min(ys[1], max(y - top * h for (_, y, *_), h in zip(seen_, half))))
-        self.middle = self.right * (sum(xs) / 2) + self.up * up
+        up = sum(ys) / 2 - low * far * .36 if top is None else max(y - top * h for (_, y, *_), h in zip(seen_, half))
+        self.middle = self.right * (sum(xs) / 2) + self.up * max(ys[0], min(ys[1], up))
         self.far = far
 
     def look(self, k=1.0, side=0.0, other=None, share=0.0):
@@ -162,16 +191,23 @@ def corners(thing):
 class Actor:
     """One character in one scene."""
 
-    def __init__(self, who, side, part, spot, room_top, rng):
+    def __init__(self, who, side, part, spot, room_top, rng, rest, pair):
+        """rest = its key in REST; pair = the other one is in the picture too."""
         self.who, self.side, self.pose = who, side, part["pose"]
         self.mood, self.act = part["mood"], part["act"]
         self.x, self.y = spot
         self.z = who.sunk(HIPS[self.pose]) if self.pose in HIPS else 0
-        self.face, rest, self.curl, self.lean, self.down, self.tilt = MOODS[self.mood]
+        self.face, _, how = MOODS[self.mood]
+        self.curl, self.fore, self.down, self.tilt, self.lean, self.away, self.shoulders = (
+            how.get(k, .5 if k == "curl" else 0) for k in ("curl", "fore", "down", "tilt", "lean", "away", "shoulders"))
+        self.lean *= pair
         self.rim = RIM.get(self.pose, room_top)                           # None = nothing in front of the hands
-        self.phase, self.yaw = rng.uniform(0, 6), -side * rng.uniform(.04, .14)
+        self.phase, self.yaw = rng.uniform(0, 6), side * (self.away or -rng.uniform(.04, .14))
         self.blinks = list(itertools.accumulate(rng.uniform(1.7, 3.4) for _ in range(12)))
-        self.rest = [self._rest(e, rest) for e in (1, -1)]
+        ways = REST[rest] if side > 0 else REST[rest][::-1]               # the left hand's first
+        self.rest = [self._rest(e, rest, way[0]) for e, way in zip((1, -1), ways)]
+        low = rest in LOW and self.pose in LAP or self.act == "hold"
+        self.elbows = [elbow and not low and V((e * elbow[0], *elbow[1:])) for e, (_, elbow) in zip((1, -1), ways)]
         self.eyes = V((self.x, self.y - .06, self.z + who.rest["J_Bip_C_Head"].translation.z + .06))
         self.focus = []                                                   # [(second, where to: a function of t)]
 
@@ -182,13 +218,11 @@ class Actor:
             p.z = max(p.z, self.rim - self.z)
         return p
 
-    def _rest(self, e, rest):
-        if rest is None and self.rim is None:
-            return self.hand(e, (.21, -.05, .84))
-        x, y, z = rest or (.14, -.27, .98)
-        if self.pose in HIPS and z < 1.05:                                # low hands lie on the blanket or the edge of the box
-            return self.hand(e, (*LAP[self.pose], 0))
-        return self.hand(e, (x, y, z + (.05 if self.pose in HIPS else 0)))
+    def _rest(self, e, name, usual):
+        if name in LOW and self.pose in LAP:                              # on the blanket, the edge of the box, the table
+            x, y = LAP[self.pose]
+            return self.hand(e, (x + LOW[name], y, 0))
+        return self.hand(e, usual)
 
     def take(self, thing):
         """The hands go to the sides of what is held."""
@@ -217,12 +251,12 @@ class Actor:
         left = (math.atan2(way.x, -way.y) - self.yaw_now + math.pi) % (2 * math.pi) - math.pi
         return max(-.85, min(.85, left)), max(-.40, min(.48, math.atan2(-way.z, math.hypot(way.x, way.y))))
 
-    def play(self, t, act, react, lines, walk=None):
-        """The pose at t. act = when the act begins; react = when it is surprised; lines = [(start, end)] it says;
+    def play(self, t, act, react, jolt, lines, walk=None):
+        """The pose at t. act = when the act begins; react = when it is surprised, jolt = when a shock begins; lines = [(start, end)] it says;
         walk = the y to walk round something."""
         who, side, awake = self.who, self.side, self.mood != "asleep"
         x, y, yaw, ph, m = self.x, self.y, self.yaw, 0, 0
-        still = .25 if self.mood == "shocked" else 1
+        still = .7 if self.mood == "shocked" else 1
         if self.act in ("walk_in", "walk_off"):
             x, y, yaw, ph, m = self._walk(t, act, walk)
         self.yaw_now = yaw
@@ -238,17 +272,17 @@ class Actor:
             k = S(t, act, act + .3)
             turn, nod = mix(turn, side * .75, k), mix(nod, .02, k)
         if self.mood == "huffy" and self.act != "look_away":
-            turn += side * .12
+            turn += side * .30
         if not awake:
             turn = nod = 0.0
         turn *= 1 - .6 * m
         head, eyes = [.68 * turn, .62 * nod + self.down], [.32 * turn, .30 * nod]
         head[1] += speaks * .035 * math.sin(5.2 * t + self.phase) + .012 * math.sin(1.1 * t + self.phase)
         head[0] += speaks * .04 * math.sin(3.1 * t + self.phase)
-        tilt = (self.tilt * -side + .03 * math.sin(1.4 * t + self.phase) * still + speaks * .05 * math.sin(2.3 * t + self.phase))
-        lean = [.018 * math.sin(1.2 * t + self.phase) * still, self.lean]
+        tilt = (self.tilt * -side * (1 + .25 * math.sin(.9 * t + self.phase)) + .03 * math.sin(1.4 * t + self.phase) * still + speaks * .05 * math.sin(2.3 * t + self.phase))
+        lean = [-side * self.lean + .024 * math.sin(1.4 * t + self.phase) * still, self.fore]
         up = bend = 0
-        curl, poke, elbow = [self.curl] * 2, [0, 0], [None, None]
+        curl, poke, elbow = [self.curl] * 2, [0, 0], list(self.elbows)
         hands = [p.copy() for p in self.rest]
         for i in (0, 1):                                                  # they never lie quite still
             hands[i] += V((.004, .004, .010)) * math.sin(1.9 * t + self.phase + i) * still
@@ -257,23 +291,32 @@ class Actor:
 
         def move(i, usual, k, bent=None, finger=0):
             hands[i] = hands[i].lerp(self.hand((1, -1)[i], usual), k)
+            if elbow[i]:
+                elbow[i] = elbow[i].lerp(V(((1, -1)[i] * .35, .3, -1)), k)
             curl[i], poke[i] = mix(curl[i], self.curl if bent is None else bent, k), mix(poke[i], finger, k)
 
         if self.act in ("talk", "nod", "shake_head", "look_away", "hop") and self.mood not in ("asleep", "huffy", "shocked", "scared"):
             for n, (a, b) in enumerate(lines):                            # one hand speaks too
                 i = (n + outer + (self.phase > 3)) % 2
-                move(i, (.23, -.25, 1.12 + .025 * math.sin(5 * t)), .9 * during(t, a + .05, max(b, a + .7), .3), .15)
-        if self.mood == "happy" and self.pose == "stand" and not m:
-            bend = .012 * (1 - math.cos(2 * math.pi * t))
+                k = during(t, a - .05, max(b, a + 1.1), .5)
+                for j in (0, 1) if self.mood in ("happy", "amazed", "pleading") else (i,):
+                    move(j, (.31 + .04 * math.sin(3.4 * t + j), -.27, 1.21 + .055 * math.sin(5.6 * t + .5 * j)), k, .12)
+        if self.mood == "happy" and not m:                                # bounces
+            bounce = 1 - math.cos(2.6 * math.pi * t)
+            bend = .016 * bounce if self.pose in ("stand", "counter") else 0
+            lean[1] += .012 * bounce
         if self.mood == "scared":
             x += .003 * math.sin(55 * t)
         if self.mood == "cuddly":
-            lean[0] += .03 * math.sin(2 * t)
+            lean[0] += .035 * math.sin(2 * t)
 
         if awake and react is not None:                                   # a jolt
             k = during(t, react, react + .7, .12)
             head[1] -= .08 * k
             lean[1] -= .06 * k
+        if self.mood == "shocked":                                        # jumps back a little
+            up += .05 * math.sin(math.pi * min(1, max(0, (t - jolt) / .32)))
+            y += .10 * S(t, jolt, jolt + .32)
         if self.act == "wave":
             k = during(t, act, act + 1.6)
             move(outer, (.27 + .06 * math.sin(13 * t), -.18, 1.49), k, .05)
@@ -286,7 +329,7 @@ class Actor:
                 move(i, (.31, -.10, 1.47 + .03 * math.sin(11 * t + i)), k, .1)
             head[1] -= .06 * k
         elif self.act == "hop":
-            up = .06 * math.sin(math.pi * min(1, max(0, (t - act) / HOP)))
+            up += .06 * math.sin(math.pi * min(1, max(0, (t - act) / HOP)))
             bend += .03 * during(t, act - .15, act + .06, .1) + .03 * during(t, act + HOP - .03, act + HOP + .2, .1)
             for i in (0, 1):
                 move(i, (.22, -.24, 1.24), during(t, act - .1, act + .9), .7)
@@ -298,7 +341,7 @@ class Actor:
             k = S(t, act, act + .35)
             hands[outer] = hands[outer].lerp(self.chin(outer), k)
             curl[outer], poke[outer] = mix(self.curl, .9, k), .55 * k
-            elbow[outer] = V((side * .35, .3, -1)).lerp(V((side * .7, -.5, -1)), k)       # out in front: not through the shirt
+            elbow[outer] = (elbow[outer] or V((side * .35, .3, -1))).lerp(V((side * .7, -.5, -1)), k)       # out in front: not through the shirt
             move(1 - outer, (.02, -.27, 1.06), k, .5)
             tilt += .07 * k * side
             nod_ = math.sin(1.5 * t)
@@ -315,12 +358,12 @@ class Actor:
 
         face = self.face
         if self.mood == "happy":                                          # beams when it doesn't speak
-            face = blend(FUN, JOY, 1 - S(speaks, .1, .6))
+            face = blend(FUN, self.face, 1 - S(speaks, .1, .6))
         if awake and react is not None:
             face = blend(face, WIDE_EYES if self.mood in ("flat", "huffy") else OH, during(t, react, react + 1.0, .1))
         shut = blink(t, *(b for b in self.blinks if react is None or not 0 < b - react < 1)) if awake else 0
         who.put(x, y, t, yaw=yaw, ph=ph, m=m, z=self.z, L=hands[0], R=hands[1], bend=bend, up=up, head=head, tilt=tilt, gaze=eyes,
-                lean=lean, curl=curl, poke=poke, elbow=elbow, keys=who.face(face, shut))
+                lean=lean, shoulders=self.shoulders, curl=curl, poke=poke, elbow=elbow, keys=who.face(face, shut))
 
     def chin(self, i):
         x, y, z = self.who.body["frosting"][1]                            # beside the mouth
@@ -352,15 +395,16 @@ class Actor:
 
 # ---- the scene
 
-def _places(story, poses, room):
+def _places(story, poses, room, things):
     """Puts up what people sit in and the table; gives back {who: (x, y)} and the height of the table before those who stand."""
-    at = {x["at"] for x in story["things"]}
-    wide = max((SIZES[x["size"]] for x in story["things"] if x["at"] == "between"), default=0)
-    boxes = list(poses.values()).count("in_box")
-    apart = .42 if "behind" in at or story["event"] in DOOR_EVENTS | {"grow"} or boxes == 2 else .38 if wide > .5 or boxes else .32
+    at = {it.at for it in things}
+    beds, low = [p for p in poses if poses[p] == "bed"], {"sit", "in_box"} & set(poses.values())
+    # what stands tall between them or on the table has room there: nobody's chest is behind it
+    gap = max((.20 + it.wide / 2 for it in things if it.at == "between" and (beds or low or it.high > .9) or it.at == "table" and it.high > .22), default=0)
+    if "behind" in at or story["event"] in DOOR_EVENTS | {"grow"} or list(poses.values()).count("in_box") == 2:
+        gap = max(gap, .46 if story["event"] == "grow" else .42)
+    apart = min(.46, max(gap, .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
     places = {p: (SIDE[p] * apart, .15 if set(poses.values()) == {"stand", "sit"} else 0) for p in poses}
-    beds = [p for p in poses if poses[p] == "bed"]
-    low = {"sit", "in_box"} & set(poses.values())
     table = "counter" in poses.values() or "table" in at and not low and not beds
     room.table(table)
     middle = None
@@ -369,7 +413,7 @@ def _places(story, poses, room):
     room.bed(middle)
     for p, pose in poses.items():
         if pose == "bed":
-            places[p] = (SIDE[p] * (.38 if "between" in at else skit_rooms.BED_X) if len(beds) == 2 else middle, skit_rooms.BED_Y)
+            places[p] = (places[p][0] if len(beds) == 2 else middle, skit_rooms.BED_Y)
         elif beds:
             places[p] = (SIDE[p] * .56, 0)
         elif table and pose in ("stand", "counter"):
@@ -379,22 +423,27 @@ def _places(story, poses, room):
     return places, skit_rooms.TABLE_TOP + .035 if table else None
 
 
-def _spot(thing, room, poses, places, table):
+def _spot(thing, room, poses, places, table, things):
     """Where a thing stands, so that it is in nobody and before no face."""
     x, y, z = room.spots[thing.at]
     wide, deep = (s * thing.size for s in thing.solid.size[:2])
     low, bed = {"sit", "in_box"} & set(poses.values()), "bed" in poses.values()
     front = -(.72 if table else .44 if low else .18) - deep / 2           # as near as things come to those who stand or sit
-    if thing.at == "beside":
-        edge = max((px for px, _ in places.values()), default=.3) + (.75 if bed and len(places) > 1 else .36 if low else .24)
-        if wide > .5:                                                    # a big one stands behind them, and looks out at the side
-            x, y = edge + wide * .12, .45 + deep / 2
-        else:
-            x = max(x, edge + wide / 2)
+    if thing.at == "beside" and not poses:                                # a picture of things alone: close together
+        x = sum(it.wide for it in things if it is not thing) / 2 + wide / 2 + .12
+    elif thing.at == "beside":
+        edge = max(px for px, _ in places.values()) + (.75 if bed and len(places) > 1 else .36 if low else .24)
+        x = edge + wide / 2
+        if wide > .5 and thing.high < .95 and not low and not bed:        # before their legs, all of it to be seen
+            x, y = x - .24 - .15 * wide, front
+        elif wide > .5:                                                   # next to them, only its rim behind an arm
+            x, y = x - .2 * wide, .06 + deep / 2
     elif thing.at == "between" and not bed or thing.at == "floor":
         y = min(y, front)
     elif thing.at == "between" and wide > .3:                             # in bed: it sits up like they do
         y, z = skit_rooms.BED_Y + .02, skit_rooms.BED_TOP - .10
+    elif thing.at == "table" and bed:                                     # near them: seen from the side it would slide before a chest
+        y = .34
     elif thing.at == "table" and low:
         x, y, z = 0, -.44 - .2, LOW_TABLE
     elif thing.at == "behind":
@@ -417,7 +466,13 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
 
     def boxes(t):
         set_things(t)
-        return [(p, UNDER_THINGS) for it in things if it.at != "window" or not actors for p in corners(it)]
+        out = []
+        for it in things:
+            if it.at != "window" or not actors:
+                box_ = corners(it)
+                foot = -.92 if actors and it.high > .3 else UNDER_THINGS       # the feet of a tall one may be under the captions, its eyes not
+                out += [(p, foot) for p in box_] + [(p.lerp(q, .5), UNDER_THINGS) for p, q in zip(box_[::2], box_[1::2]) if foot < UNDER_THINGS]
+        return out
 
     def both():
         before = boxes(max(0, start - .02) if changes else 0)
@@ -426,14 +481,16 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
     if not actors:
         flat = any(it.solid.size.z < .35 * it.solid.size.x for it in things)
         far_ = things and things[0].at in ("window", "behind")
-        kw = {"turn": turn, "down": .5 if flat else .07 if far_ else .2, "near": 3.2 if things and things[0].at == "window" else .8,
-              "wide": .72, "high": .62}
+        kw = {"turn": turn, "down": .5 if flat else .07 if far_ else .2, "near": 3.2 if things and things[0].at == "window" else .7,
+              "wide": .80, "high": .80, "low": .12}
         points = before or after or [(V((0, 0, .5)), -.5)]
         if event in ("grow", "multiply", "shrink"):
             return Shot(points, **kw), Shot(after or points, **kw)
         return Shot(before + after or points, **kw), None
 
     near = FAR[kind][(number + stage.seed) % len(FAR[kind])]
+    whole = any(a.act in ("walk_in", "walk_off") for a in actors.values()) or any(
+        it.at not in ("hands", "window") and it.root.location.z < .3 for it in things)
     people = []
     for a in actors.values():
         people += [(p, UNDER_FACES + (.2 if kind == "close" else 0)) for p in a.head_points()]
@@ -441,11 +498,11 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
             out = [a.side] if a.act == "wave" else [-1, 1]
             people += [(V((a.x + s * .34, a.y - .1, a.z + (1.52 if a.act != "shrug" else 1.1))), -.9) for s in out]
         if kind != "close":
-            people += [(V((a.x + s * .2, a.y, a.z + .95)), -1) for s in (-1, 1)]
-        if kind == "one" or a.pose in HIPS and a.pose != "bed":           # all of it, down to the feet or the blanket's lower edge
+            people += [(V((a.x + s * .2, a.y, a.z + (.80 if a.z else .72))), -.97) for s in (-1, 1)]
+        if kind != "close" and whole and a.pose != "bed":                 # down to the feet or the blanket's lower edge
             people.append((V((a.x, a.y - .1 - (.3 if a.z else 0), 0)), -.97))
     down = .21 if any(a.pose == "bed" for a in actors.values()) else .06 if kind == "close" else .13
-    top = .5 if kind == "close" else .42 if all(a.z for a in actors.values()) else .60
+    top = .36 if all(a.pose == "bed" for a in actors.values()) else .5 if all(a.z for a in actors.values()) else .55 if kind == "close" else .66
     for _ in range(14):
         points = people if kind == "close" else people + before + after
         shot = Shot(points, turn, down, near, top=top)
@@ -532,25 +589,29 @@ def scene(stage, shot):
     for r in stage.rooms.values():
         r.show(r is room)
     poses = {p: story[p]["pose"] for p in "ab" if story[p]}
-    places, top = _places(story, poses, room)
-    actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng) for p in seen(story)}
+    holder = next((p for p in seen(story) if story[p]["act"] == "hold"), None)
+    things = []
+    for i, x in enumerate(story["things"]):
+        thing = Thing(stage.things[x["name"]], SIZES[x["size"]], x["alive"], x["text"], stage.seed + i)
+        thing.at = x["at"] if x["at"] != "hands" or holder else "between"      # who holds it isn't in the picture
+        most = {"beside": .75, "between": .40 if "bed" in poses.values() else 9}.get(thing.at, 9) if poses else 9
+        thing.size = min(thing.size, most / thing.solid.size.x)           # not wider than its third of the picture
+        thing.wide, thing.high = (s * thing.size for s in (thing.solid.size.x, thing.solid.size.z))
+        things.append(thing)
+    places, top = _places(story, poses, room, things)
+    pair = len(seen(story)) == 2
+    actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng, shot["rest"][p], pair) for p in seen(story)}
     for p, a in actors.items():
         n = stage.seed + 3 * number_of(p)
         if a.pose == "sit":
             blanket(a.x, a.y, BLANKETS[n % len(BLANKETS)])
         elif a.pose == "in_box":
             carton(a.x, a.y, CARTONS[n % len(CARTONS)])
-    if top is None and {"sit", "in_box"} & set(poses.values()) and any(x["at"] == "table" for x in story["things"]):
+    if top is None and {"sit", "in_box"} & set(poses.values()) and any(it.at == "table" for it in things):
         _low_table()
-
-    holder = next((a for a in actors.values() if a.act == "hold"), None)
-    things = []
-    for i, x in enumerate(story["things"]):
-        thing = Thing(stage.things[x["name"]], SIZES[x["size"]], x["alive"], x["text"], stage.seed + i)
-        thing.at = x["at"] if x["at"] != "hands" or holder else "between"      # who holds it isn't in the picture
-        things.append(thing)
     if event == "grow" and actors:                                        # it ends in the middle behind them, not behind one of them
-        things[0].middle = V((-2 / 3 * _spot(things[0], room, poses, places, top).x, 0, 0))
+        things[0].middle = V((-2 / 3 * _spot(things[0], room, poses, places, top, things).x, 0, 0))
+    holder = actors.get(holder)
     if holder:
         holder.take(next(it for it in things if it.at == "hands"))
     shower = Shower(event, stage.seed) if event in ("rain", "snow", "confetti", "hearts") else None
@@ -559,22 +620,24 @@ def scene(stage, shot):
     def set_things(t):
         who = next((p for p, a, _ in reversed(lines) if t >= a - .1), None)
         for thing in things:
-            spot = holder.carried(thing, t) if thing.at == "hands" else _spot(thing, room, poses, places, top)
+            spot = holder.carried(thing, t) if thing.at == "hands" else _spot(thing, room, poses, places, top, things)
             look = max(-1, min(1, 2.2 * (places[who][0] - spot.x))) if who in actors else None        # alive, it looks at who speaks
-            thing.place(spot, t, look=look)
+            thing.place(spot, t + 1.1 * number, look=look)                # not a hop at the same second in every scene
         if event in THING_EVENTS:
             things[0].event(event, t, start, end, *(things[1:2] if event == "swallow" else ()))
 
     camera, camera_after = _cameras(stage, story["view"], number, actors, things, set_things, event, start, end, dur)
     _focus(stage, story, actors, things, places, poses, lines, start, end)
     round_ = max((it.solid.size.y * it.size for it in things if it.at == "beside"), default=0)
+    jolt = .1 if event in TO_THE_END or not end else end + .1
     open_, beyond = bool(shot.get("door")), story["beyond"] or shot.get("door")
     room.beyond(beyond)
 
     def step(t, dur, v):
+        wet = during(t, start - .5, dur + 9, .8) if event in WEATHER else 0
         dark = event == "lights_off" and t >= start or event == "lights_on" and t < start
         light = "dark" if dark else story["light"]
-        stage.light(light, FACE_LIGHT[light])
+        stage.light(light, FACE_LIGHT[light], wet)
         if event in DOOR_EVENTS:
             k = S(t, start, end)
             room.door(k if event == "open" else 1 - k)
@@ -589,7 +652,7 @@ def scene(stage, shot):
         for p in "ab":
             getattr(stage, p).show(p in actors)
         for p, a in actors.items():
-            a.play(t, act, start if event in SURPRISES else None, [(x, y) for who, x, y in lines if who == p], a.y + (.30 + round_ if round_ else 0))
+            a.play(t, act, start if event in SURPRISES else None, jolt, [(x, y) for who, x, y in lines if who == p], a.y + (.30 + round_ if round_ else 0))
         for a in actors.values():
             a.who.thicken()
     return step
