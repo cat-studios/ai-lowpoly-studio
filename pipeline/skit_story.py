@@ -699,7 +699,7 @@ def scene_cues(shot, at):
             "appear": ("s_appear", .1, False), "grow": ("s_grow", .1, True), "shrink": ("s_shrink", .1, True), "shake": ("s_shake", .06, True),
             "roll_in": ("s_roll", .2, True), "fly_off": ("s_fly", .1, True), "vanish": ("s_vanish", .12, False), "pop_up": ("s_pop", .14, False),
             "swallow": ("s_swallow", .25, False), "open": ("s_door_open", .2, False), "close": ("s_door_close", .4, False),
-            "lights_off": ("s_switch", .6, False), "lights_on": ("s_switch", .6, False), "rain": ("s_rain", .06, True), "snow": ("s_wind", .06, True),
+            "lights_off": ("s_switch", .6, False), "lights_on": ("s_switch", .6, False), "rain": ("s_rain", .12, True), "snow": ("s_wind", .12, True),
             "confetti": ("s_confetti", .12, False), "hearts": ("s_hearts", .1, False)}[event]
         put(sound, t, loud, **({"long": end - t} if has_length else {}))
     for p in seen(scene):
