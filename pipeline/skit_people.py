@@ -1,0 +1,312 @@
+"""Skits, inside Blender: any VRoid character (a .blend made by skit_import), posed anew for every picture.
+
+A pose is given as places in the world: hands, ankles, where she looks. The arms and legs find their own way there.
+Whatever belongs to one body stands in one table, `body`: `measured` takes it from the character itself, so hands and
+feet reach their places whoever plays. `FIXED` is the table of the video made by hand: with it the poses are exactly its own.
+
+She faces -y, her left is +x. Moves (`stand`, `walk`, `loaf`, `rise`) take the spot she's at; hands given to them count
+from that spot, hands left out hang or lie where they belong on her. Angles are radians, t is seconds.
+
+For the camera: going down on the knees and getting up again only from the waist up, kneeling jumps only from above.
+There is no crouched walk, on purpose.
+"""
+import math
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Matrix, Quaternion
+
+from skit_kit import S, V, stage
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+
+# Lengths and heights in metres. `hand` = wrist to where the middle fingertip is meant to be. `loaf`, `rise` = how far the
+# hips sink on her heels, and ducked away. `shoulder` = where her left arm starts when she stands: hands left out hang from
+# it. `shoe_cut` = foot skin below this height is taken off, it sticks out of the shoes (None = nothing is).
+# `frosting` = two spots on the right cheek, beside the mouth.
+FIXED = {"thigh": .376, "shin": .426, "upper_arm": .214, "forearm": .199, "hand": .11, "ankle": .097, "shoe_cut": .145,
+         "loaf": .655, "rise": .62, "shoulder": (.0951, .0236, 1.3103),
+         "frosting": ((-.050, -.068, 1.446), (-.028, -.080, 1.428))}
+
+
+def _legs(body):
+    """How long the legs are, 1 = as in FIXED."""
+    return (body["thigh"] + body["shin"]) / (FIXED["thigh"] + FIXED["shin"])
+
+
+def _arms(body):
+    return sum(body[k] for k in ("upper_arm", "forearm", "hand")) / sum(FIXED[k] for k in ("upper_arm", "forearm", "hand"))
+
+
+def _spots(o, material):
+    """The corners of the faces with this in their material's name, in the rest pose."""
+    ids = {i for i, m in enumerate(o.data.materials) if m and material in m.name}
+    return [o.data.vertices[i].co for f in o.data.polygons if f.material_index in ids for i in f.vertices]
+
+
+def measured(arm, body, face):
+    """The table of this character: lengths from the bones, the shoes and the mouth from the meshes, the rest by leg length."""
+    at = lambda name: arm.data.bones["J_Bip_L_" + name].head_local
+    shoes, mouth = _spots(body, "Shoes"), _spots(face, "FaceMouth")
+    out = {"thigh": (at("UpperLeg") - at("LowerLeg")).length, "shin": (at("LowerLeg") - at("Foot")).length,
+           "upper_arm": (at("UpperArm") - at("LowerArm")).length, "forearm": (at("LowerArm") - at("Hand")).length,
+           # the fingers are a little bent: the tip comes to 86 % of their length
+           "hand": .86 * (arm.data.bones["J_Bip_L_Middle3"].tail_local - at("Hand")).length,
+           "ankle": at("Foot").z, "shoulder": tuple(at("UpperArm")),
+           # shortcut: right for shoes closed up to the ankle, low ones would need a look at each face of the skin
+           "shoe_cut": .89 * max(p.z for p in shoes) if shoes else None}
+    out["loaf"], out["rise"] = FIXED["loaf"] * _legs(out), FIXED["rise"] * _legs(out)
+    out["loaf"] += out["ankle"] - FIXED["ankle"] * _legs(out)             # thick soles: the knees still come down to the floor
+    middle = (min(p.z for p in mouth) + max(p.z for p in mouth)) / 2
+    out["frosting"] = tuple(_on_skin(face, x, middle + above, off) for x, above, off in ((-.050, .0257, .0075), (-.028, .0077, .0096)))
+    return out
+
+
+def _on_skin(face, x, z, off):
+    """The point `off` metres in front of her face at this x and z."""
+    hit, point, _, _ = face.ray_cast((x, -1, z), Y)
+    if not hit:
+        raise SystemExit(f"{face.name}: no cheek beside the mouth")
+    return x, point.y - off, z
+
+
+class Person:
+    """One character on the stage, hidden until `show`. `loud` (0 to 1) = how loud their voice is in this picture."""
+
+    def __init__(self, blend, body=None):
+        with bpy.data.libraries.load(str(Path(blend).resolve())) as (there, here):
+            here.objects = [n for n in there.objects if n in ("Armature", "Body", "Face", "Hair")]
+        self.objects = list(here.objects)
+        for o in self.objects:
+            stage.scene.collection.objects.link(o)
+        self.arm = next(o for o in self.objects if o.type == "ARMATURE")
+        self.face_mesh = next(o for o in self.objects if o.name.startswith("Face"))
+        self.body_mesh = next(o for o in self.objects if o.name.startswith("Body"))
+        bpy.context.view_layer.update()
+        self.body = body or measured(self.arm, self.body_mesh, self.face_mesh)
+        self.loud = 0
+        self._take_off_foot_skin()
+        for o in self.objects:
+            if o.type == "MESH":
+                for m in [m for m in o.modifiers if m.type == "NODES"]:   # the drawn outlines
+                    o.modifiers.remove(m)
+                for m in o.data.materials:
+                    _plain(m)
+        self.rest = {b.name: b.matrix_local.copy() for b in self.arm.data.bones}
+        self.hair = [b.name for b in self.arm.pose.bones if "J_Sec_Hair1" in b.name]
+        for b in self.arm.pose.bones:
+            b.rotation_mode = "QUATERNION"
+        self.show(False)
+
+    def _take_off_foot_skin(self):
+        if self.body["shoe_cut"] is None:
+            return
+        me = self.body_mesh.data
+        skin = {i for i, m in enumerate(me.materials) if m and "Body_00_SKIN" in m.name}
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        foot = [f for f in bm.faces if f.material_index in skin and all(v.co.z < self.body["shoe_cut"] for v in f.verts)]
+        bmesh.ops.delete(bm, geom=foot, context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+
+    def show(self, on):
+        for o in self.objects:
+            o.hide_render = not on
+
+    # ---- one picture's pose
+
+    def _turn(self, name, *turns):
+        """Turns a bone from its rest pose: (axis, angle) one after the other, axes of the whole body."""
+        q = Quaternion()
+        for axis, angle in turns:
+            q = Quaternion(V(axis), angle) @ q
+        rest = self.rest[name].to_quaternion()
+        self.arm.pose.bones[name].rotation_quaternion = rest.inverted() @ q @ rest
+
+    def _point(self, bone, a, b):
+        """Puts a bone at a, pointing to b."""
+        rest = self.rest[bone.name].to_3x3()
+        q = rest.col[1].normalized().rotation_difference((b - a).normalized())
+        m = (q.to_matrix() @ rest).to_4x4()
+        m.translation = a
+        bone.matrix = m
+        bpy.context.view_layer.update()
+
+    def _reach(self, upper, lower, goal, a, b, most, bend):
+        """An arm or leg of lengths a and b goes to `goal` (in the armature), its joint towards `bend`; how far it came."""
+        start = upper.head.copy()
+        way = goal - start
+        far = max(1e-4, min(way.length, (a + b) * most))                  # never quite straight
+        way.normalize()
+        bend = V(bend)
+        bend = (bend - way * bend.dot(way)).normalized()
+        cos = max(-1, min(1, (a * a + far * far - b * b) / (2 * a * far)))
+        joint = start + way * a * cos + bend * a * math.sqrt(max(0, 1 - cos * cos))
+        end = start + way * far
+        self._point(upper, start, joint)
+        self._point(lower, joint, end)
+        return end
+
+    def pose(self, loc=(0, 0, 0), yaw=0, head=(0, 0), tilt=0, gaze=(0, 0), L=None, R=None, lean=(0, 0), curl=(.25, .25),
+             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0):
+        """Every part of her, in the world. Pairs are (left, right).
+
+        head, gaze: turned (to her left, down); tilt: head to the side; lean: body (sideways, forward); twist: body round
+        L, R: the middle fingertip, None = the arm hangs; elbow: where it points; curl: bent fingers; poke: 1 = index out
+        hip: how far she sinks; feet: the ankles, None = legs as they were made; knee: outward; toes: + = pointed down
+        keys: her face (see `face`); breathe: 0 = not
+        """
+        bones = self.arm.pose.bones
+        self.arm.location = V(loc) - V((0, 0, hip))
+        self.arm.rotation_euler = (0, 0, yaw)
+        for b in bones:
+            b.rotation_quaternion = (1, 0, 0, 0)
+            b.location = (0, 0, 0)
+        if feet:
+            bpy.context.view_layer.update()
+            for e, side, goal, toe in (("L", 1, feet[0], toes[0]), ("R", -1, feet[1], toes[1])):
+                end = self._reach(bones[f"J_Bip_{e}_UpperLeg"], bones[f"J_Bip_{e}_LowerLeg"], self.arm.matrix_world.inverted() @ V(goal),
+                                  self.body["thigh"], self.body["shin"], .998, (side * knee, -1, .15))
+                foot = f"J_Bip_{e}_Foot"
+                m = (Matrix.Rotation(toe, 3, "X") @ self.rest[foot].to_3x3()).to_4x4()
+                m.translation = end
+                bones[foot].matrix = m
+        breath = math.sin(t * 1.9) * .012 * breathe
+        self._turn("J_Bip_C_Spine", (Z, twist), (Y, lean[0] * .5), (X, lean[1] * .5))
+        self._turn("J_Bip_C_Chest", (Y, lean[0] * .5), (X, lean[1] * .5 + breath))
+        self._turn("J_Bip_C_Neck", (Z, head[0] * .35), (X, head[1] * .35 - breath), (Y, tilt * .4))
+        self._turn("J_Bip_C_Head", (Z, head[0] * .65), (X, head[1] * .65), (Y, tilt * .6))
+        for e in "LR":
+            self._turn(f"J_Adj_{e}_FaceEye", (Z, gaze[0]), (X, gaze[1]))
+        for i, name in enumerate(self.hair):
+            self._turn(name, (Y, .025 * math.sin(t * 1.7 + i * .8)), (X, .02 * math.sin(t * 1.3 + i)))
+        for k in self.face_mesh.data.shape_keys.key_blocks:
+            k.value = keys.get(k.name, 0)
+        for i, (e, side, goal) in enumerate((("L", 1, L), ("R", -1, R))):
+            for f in ("Index", "Middle", "Ring", "Little"):
+                bent = curl[i] * (1 - poke[i]) if f == "Index" else curl[i] + 1.25 * poke[i]
+                for n in "123":
+                    self._turn(f"J_Bip_{e}_{f}{n}", (Y, side * bent))
+            self._turn(f"J_Bip_{e}_Thumb2", (Z, -side * .35 * (curl[i] + poke[i])))
+            if goal is None:
+                self._turn(f"J_Bip_{e}_UpperArm", (Y, side * 1.30), (X, -.06))
+                self._turn(f"J_Bip_{e}_LowerArm", (Z, -side * .18))
+                continue
+            bpy.context.view_layer.update()
+            self._reach(bones[f"J_Bip_{e}_UpperArm"], bones[f"J_Bip_{e}_LowerArm"], self.arm.matrix_world.inverted() @ V(goal),
+                        self.body["upper_arm"], self.body["forearm"] + self.body["hand"], .995, elbow[i] or (side * .35, .3, -1))
+
+    # ---- moves
+
+    def _hand(self, side, usual, kneel=0):
+        """Where a hand belongs that nobody gave a place: `usual` is the left one's on the body of FIXED, moved to hers."""
+        down = V((0, 0, kneel))
+        shoulder, own = V(FIXED["shoulder"]) - down * FIXED["loaf"], V(self.body["shoulder"]) - down * self.body["loaf"]
+        x, y, z = own + (V(usual) - shoulder) * _arms(self.body) / _arms(FIXED)
+        return V((side * x, y, z))
+
+    def stand(self, x, y, t, z=0, L=None, R=None, bend=0, **more):
+        """Stands there; z = off the floor (a hop), bend = into the knees."""
+        spot, ankle = V((x, y, 0)), self.body["ankle"] + z * .9
+        hand = lambda given, side: spot + (V(given) if given is not None else self._hand(side, (.21, -.03, .83)) + V((0, 0, z)))
+        self.pose((x, y, z), L=hand(L, 1), R=hand(R, -1), hip=bend + .004,
+                  feet=((x + .085, y + .03, ankle), (x - .085, y + .03, ankle)), t=t, **more)
+
+    def walk(self, x, y, ph, t, A=.16, lift=.09, bob=.02, m=1, up=0, L=None, R=None, **more):
+        """Walks: ph = steps in pairs (0 to 1 = left and right), A = half a step's length, m = 0 stands to 1 walks, up = a jump.
+
+        The feet stay on their place when the spot moves 4 * A for every 1 of ph."""
+        A, lift, apart, spot = A * m, lift * m, .085 - .025 * m, V((x, y, 0))
+        steps = []                                                        # of each foot: forward, up, toes
+        for o in (0, .5):
+            p = (ph + o) % 1
+            air = math.sin(math.pi * (p - .5) * 2)
+            steps.append((-A + 4 * A * p, 0, 0) if p < .5 else (A - 4 * A * (p - .5), lift * air, .5 * m * air))
+        (l_y, l_z, l_toe), (r_y, r_z, r_toe) = steps
+        sink = .004 + (.031 + bob * math.cos(ph * 4 * math.pi)) * m
+        swing = .13 * math.sin(ph * 2 * math.pi) * m
+        hand = lambda given, side: spot + (V(given) if given is not None else self._hand(side, (.2, -.05 + side * swing, .86)))
+        floor = self.body["ankle"] + up
+        self.pose((x, y, 0), hip=sink - up, feet=((x + apart, y + .03 + l_y, floor + l_z), (x - apart, y + .03 + r_y, floor + r_z)),
+                  toes=(l_toe, r_toe), L=hand(L, 1), R=hand(R, -1), t=t, **more)
+
+    def loaf(self, x, y, t, k=1, h=0, L=None, R=None, **more):
+        """Sits on her heels like a cat, hands tucked in: k = 0 stands to 1 sits, h = off the floor (a hop)."""
+        spot, legs = V((x, y, 0)), _legs(self.body)
+        usual = V((.2, -.05, .86)).lerp(V((.075, -.24, .50)), S(k, 0, .7))
+        hand = lambda given, side: spot + (V(given) if given is not None else self._hand(side, usual, k))
+        ankle = self.body["ankle"] - .03 * k * legs + .10 * math.sin(math.pi * k) * legs + h
+        back = y + .03 + .08 * k * legs
+        self.pose((x, y, 0), hip=.004 + self.body["loaf"] * k - h, feet=((x + .085, back, ankle), (x - .085, back, ankle)),
+                  toes=(1.45 * k, 1.45 * k), L=hand(L, 1), R=hand(R, -1), t=t, **more)
+
+    def rise(self, x, y, up, t, L=None, R=None, **more):
+        """Behind something: up = 0 ducked away, 1 = head and hands over the top. The hands are on the thing, for everyone alike."""
+        spot, ankle, z = V((x, y, 0)), self.body["ankle"], .96 - .3 * (1 - up)
+        self.pose((x, y, 0), hip=self.body["rise"] - .42 * _legs(self.body) * up,
+                  feet=((x + .085, y + .03, ankle), (x - .085, y + .03, ankle)),
+                  L=spot + V(L or (.12, -.25, z)), R=spot + V(R or (-.12, -.25, z)), t=t, **more)
+
+    def stick(self, thing, point, bone="J_Bip_C_Head"):
+        """After the pose: keeps a thing on her. point = where it sits when she stands in the rest pose."""
+        bpy.context.view_layer.update()
+        thing.rotation_mode = "QUATERNION"
+        thing.matrix_world = (self.arm.matrix_world @ self.arm.pose.bones[bone].matrix @ self.rest[bone].inverted()
+                              @ Matrix.Translation(V(point)))
+
+    def face(self, base, closed=0):
+        """The `keys` of a pose: one of the faces below, the mouth moved by `loud`, the eyes closed by a `blink`."""
+        keys = dict(base)
+        keys["Fcl_MTH_A"] = max(keys.get("Fcl_MTH_A", 0), .75 * self.loud)
+        if self.loud > .1:
+            for k in ("Fcl_MTH_Fun", "Fcl_MTH_Up", "Fcl_MTH_Small"):      # these fight with an open mouth
+                if k in keys:
+                    keys[k] *= .3
+        keys["Fcl_EYE_Close"] = 0 if keys.get("Fcl_EYE_Joy") else max(keys.get("Fcl_EYE_Close", 0), closed)
+        return keys
+
+
+def blink(t, *at):
+    """How far the eyes are closed at t when she blinks at these seconds."""
+    return max([0] + [1 - abs(t - a) / .09 for a in at if abs(t - a) < .09])
+
+
+DEAD = {"Fcl_EYE_Close": .33, "Fcl_MTH_Down": .35}
+SOFT = {"Fcl_EYE_Close": .22, "Fcl_MTH_Fun": .7, "Fcl_BRW_Fun": .5}
+FUN = {"Fcl_BRW_Fun": 1, "Fcl_MTH_Fun": 1, "Fcl_EYE_Spread": .25}
+JOY = {"Fcl_EYE_Joy": 1, "Fcl_BRW_Joy": 1, "Fcl_MTH_Joy": .75}
+PLEAD = {"Fcl_EYE_Spread": .7, "Fcl_MTH_Small": .8}                       # no Fcl_BRW_Sorrow: the brows can cut through the eyes
+CUD = {"Fcl_EYE_Joy": 1, "Fcl_BRW_Fun": .6, "Fcl_MTH_Fun": .9}
+HUFF = {"Fcl_BRW_Angry": .7, "Fcl_MTH_Small": .6}
+OH = {"Fcl_EYE_Spread": .6, "Fcl_BRW_Surprised": 1, "Fcl_MTH_O": .5}
+
+
+def _plain(m):
+    """The character's own picture, a bit darker and with a little light of its own, instead of the VRM toon shader."""
+    if m is None or m.get("plain") or not hasattr(m, "vrm_addon_extension"):
+        return
+    m["plain"] = 1
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    picture = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.label == "Lit Color Texture"), None)
+    toon = m.vrm_addon_extension.mtoon1
+    colour, see_through = tuple(toon.pbr_metallic_roughness.base_color_factor)[:3], toon.alpha_mode
+    darker = (.86, .78, .74) if "SKIN" in m.name else (.82, .82, .82)
+    nodes.clear()
+    out, shader = nodes.new("ShaderNodeOutputMaterial"), nodes.new("ShaderNodeBsdfPrincipled")
+    image, mix = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeMix")
+    image.image = picture
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1                                       # 0 = how much, 6 and 7 = the two colours
+    mix.inputs[7].default_value = tuple(c * d for c, d in zip(colour, darker)) + (1,)
+    links.new(image.outputs[0], mix.inputs[6])
+    links.new(mix.outputs[2], shader.inputs["Base Color"])
+    links.new(mix.outputs[2], shader.inputs["Emission Color"])
+    links.new(shader.outputs[0], out.inputs[0])
+    shader.inputs["Emission Strength"].default_value = .12
+    shader.inputs["Roughness"].default_value = .75
+    shader.inputs["Specular IOR Level"].default_value = .25 if "Tops" in m.name or "Bottoms" in m.name else .1
+    if see_through != "OPAQUE":
+        links.new(image.outputs[1], shader.inputs["Alpha"])
+        m.surface_render_method = "BLENDED" if see_through == "BLEND" else "DITHERED"
