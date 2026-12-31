@@ -96,7 +96,7 @@ function setMore(s) {
 }
 async function removeSet(s) {
   const hide = s.ready || s.builtin;
-  if (!(await uiConfirm(hide ? "It isn't used in new videos then. More → Show hidden places brings it back." : "It goes to the trash. Videos made in it can't be rendered again without it.",
+  if (!(await uiConfirm(hide ? `It isn't used in new videos then. More → Show hidden places brings it back${s.edited ? " as it came with the studio: your own changes to it go to the trash" : ""}.` : "It goes to the trash. Videos made in it can't be rendered again without it.",
     { title: hide ? `Hide ${s.name}?` : `Delete ${s.name}?`, ok: hide ? "Hide it" : "🗑 Delete", danger: true }))) return;
   await api("DELETE", `/api/sets/${s.id}`);
   toast(hide ? `${s.name} is hidden` : `${s.name} is in the trash`);

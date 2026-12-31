@@ -62,13 +62,13 @@ async function assetsImported(box, cached = false) {
       <button id="imp-page">This page</button>${shown.length > onPage.length ? `<button id="imp-all">All ${shown.length}</button>` : ""}${n ? '<button id="imp-none">None</button>' : ""}
       <select id="imp-move" aria-label="Move the picked models to" ${n ? "" : "disabled"}><option value="">Move to…</option>${data.categories.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
       <button class="danger" id="imp-del" ${n ? "" : "disabled"}>🗑 Delete</button></div>`;
-    $("#imp-page").onclick = () => { onPage.forEach((m) => IMP.picked.add(m.id)); draw(); };
+    $("#imp-page").onclick = () => { pageSlice("imported", shown, IMP_PAGE).items.forEach((m) => IMP.picked.add(m.id)); draw(); };      // (the page shown now: turning it doesn't draw this bar again)
     if ($("#imp-all")) $("#imp-all").onclick = () => { shown.forEach((m) => IMP.picked.add(m.id)); draw(); };
     if ($("#imp-none")) $("#imp-none").onclick = () => { IMP.picked.clear(); draw(); };
     $("#imp-move").onchange = guard(async (e) => {
       const category = e.target.value;
       if (!category) return;
-      if (n > 1 && !(await uiConfirm(`${n} models become ${category}. You can sort them again any time.`, { title: `Move ${n} models?`, ok: "Move them" }))) { e.target.value = ""; return; }
+      if (!(await uiConfirm(`You can sort them again any time.`, { title: `Move ${n} model${n > 1 ? "s" : ""} to ${category}?`, ok: "Move" }))) { e.target.value = ""; return; }      // (always asked: an arrow key changes the list too)
       const r = await api("POST", "/api/imported/category", { ids: [...IMP.picked], category });
       IMP.picked.clear();
       toast(`${r.moved} model${r.moved === 1 ? "" : "s"} moved to ${category}`);

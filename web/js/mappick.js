@@ -113,7 +113,7 @@ async function openMapRegion(data) {
 
   async function make(m) {
     if (!st.spots.length) { toast("Click on the map to put a spot first", true); return false; }
-    const box = $("#mp-job") || document.createElement("div");
+    const box = $("#g-job") || document.createElement("div");
     let left = st.spots.length;
     for (const s of st.spots) {
       const bodyJ = { name: (s.name || mapName).trim().slice(0, 40), center: centreOf(s), radius: s.radius, height: s.height, turn: 0,

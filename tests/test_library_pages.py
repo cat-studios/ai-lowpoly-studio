@@ -30,6 +30,12 @@ class Calls(unittest.TestCase):
         was = set(re.findall(r"(?:GET|PUT|POST|DELETE) \S+", CALLS))
         self.assertEqual(sorted(was - now), [])
 
+    def test_this_page_picks_the_models_on_screen(self):
+        """Turning a page doesn't draw the bar again: the models are looked up at the click (else Delete hit the page before)."""
+        click = re.search(r'\$\("#imp-page"\)\.onclick = (.*)', (JS / "imported.js").read_text(encoding="utf-8"))[1]
+        self.assertIn('pageSlice("imported", shown, IMP_PAGE).items', click)
+        self.assertNotIn("onPage", click)
+
 
 @unittest.skipUnless(NODE, "needs Node")
 class Sets(unittest.TestCase):
