@@ -410,7 +410,7 @@ those and remembers what they said last time.
 
 ### GIF
 
-Turn a video (one of yours or an upload) into a GIF under 10 MB.
+Turn a video (one of yours or an upload) into a GIF. Pick it, press **🎞 Make GIF**: it is always under 10 MB. Size, frame rate, colours and dithering are under **More**.
 
 ### Logs
 

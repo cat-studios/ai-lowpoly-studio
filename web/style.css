@@ -1183,3 +1183,6 @@ label.ir-head { cursor: pointer; border-top: 1px solid var(--line); } label.ir-h
 
 /* Gameplay, GIF, TikTok drafts, Stats, Logs (their own files in web/js) */
 .gp-more > summary { width: fit-content; padding: 8px 0; color: var(--text2); cursor: pointer; } .gp-row .btns + p { margin: 8px 0 0; }
+.gf { display: flex; gap: 24px; align-items: flex-start; max-width: 860px; } .gf-main { flex: 1; min-width: 0; } #gf-prev:empty { display: none; }
+#gf-prev video { display: block; width: 220px; aspect-ratio: 9/16; background: #000; border-radius: 8px; } .gf-done { display: flex; gap: 16px; align-items: flex-end; margin-top: 16px; } .gf-done img { width: 120px; border-radius: 8px; background: #000; }
+@media (max-width: 760px) { .gf { flex-direction: column; align-items: stretch; } #gf-prev video { width: 160px; } }

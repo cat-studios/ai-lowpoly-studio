@@ -100,7 +100,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Settings | `pageSettings`, `bindSaveBar` (from here on changes count), `openSettings(part, key)`, `drawSettingsTab` (a section), `drawPart`, `settingRow`, `bindSettings`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_NAV` (the six sections), `S_TABS` (their parts) [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
 | Stats | `pageStats`, `drawStats` (`ST` = what is open or picked), `stWorks` (what works best, from `learned.dims`; only `sure` values are findings), `stRow`, `stDetails` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
 | Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
-| GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
+| GIF | `pageGif`, `gifTitle` (a GIF by its video's title) [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
 
 ## Invariants
 
