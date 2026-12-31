@@ -1,6 +1,6 @@
 # Studio redesign - design and steps
 
-2026-12-31, checked against the code by a second agent. The user picked direction **A** ("A, 3D view later"). The steps below wait for their yes.
+2026-12-31, checked against the code by a second agent. The user picked direction **A** ("A, 3D view later"). They said yes to building steps 1-5 the same day; 6, 7 and 8 each wait for their own yes.
 
 ## Why
 Create is built around one kind of video (she stands and talks), shows every tool before there is anything to edit, and those videos
@@ -73,7 +73,7 @@ settings search still finds them and links there. Room is left for the outfits.
 - Special parts keep working when sections share a page: look presets, Try it on a video, default voice, example scripts, connection
   tests, Postiz channels, auto-make status, phone help, maintenance. The Save bar shows wherever something can be saved.
 
-### 5. Characters and the Closet (page drawn, waits for the user's yes)
+### 5. Characters and the Closet
 Clothes live apart from the characters; a base model is dressed from the closet when a video is made, like a doll.
 - **Characters** tab: pick who, a big picture as dressed, then Clothes, About, Voice, Body; camera distance, tail, model details and
   delete under More. **Closet** tab: the character on a stand, the clothes beside it; a tap tries one on, one button = worn in videos.
@@ -85,6 +85,11 @@ Clothes live apart from the characters; a base model is dressed from the closet 
   fits, and a piece that doesn't fit says so instead of being put on.
 - Body has **Give a new base model**: pick the .vrm, see the character dressed in it, then "Use this one". The model before it is kept and
   can be put back from the same place. Until "Use this one" videos keep using the old model.
+- **Clothes in Create** (the user): a video's Cast shows what each character wears. "Fits the video" picks from their closet by what the
+  video needs (place, weather, time of day, what the script says) and says why; a tap changes it by hand, and a choice by hand is never
+  changed by the studio. Nothing that fits = what they wear by default.
+- **Delete clothes** (the user): in the Closet, one or several. They go to the closet's trash and can be put back. The page says who wears
+  it and which videos use it first; whoever wore it gets their default outfit, finished videos keep their file.
 - Characters whose clothes are part of their model work as now. A video keeps the outfit it was made with.
 
 ### 6. "She talks", reworked (its own round)
