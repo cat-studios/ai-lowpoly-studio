@@ -158,19 +158,19 @@ office, cinema, Theatre Stage...) they go on it and she points. Anywhere else th
 
 ### Ideas
 
-Open it with **All ideas** on the [Create](#create) page. Tap a title to take it to the start page, then choose Skit or She talks.
+Open it with **All ideas** on the [Create](#create) page. Tap an idea to unfold it, then **Use this idea** (or one of its titles) takes it to the start page, where you choose Skit or She talks.
 
 What's trending, turned into video ideas by your AI, plus your own ideas.
 - **Sources:** Google Trends and News (US, UK, Lithuania), Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube (needs a free
   API key) and Reddit. Reddit is read through your own Redlib, or the free Arctic Shift archive. Adult posts are included. Switch
   sources and edit the subreddits in Settings → Making videos → 💡 Ideas & fact check.
-- The list refreshes every 12 hours, or press **🔄 Get everything trending**, or pull just one place.
+- The list refreshes every 12 hours, or press **🔄 Get new ones**. **Get ideas from one place only** is folded below the list.
 - Ideas about brands, films, games or real people are left out.
-- **Per idea:** tap a title to start a video, ✨ Titles, 🪄 make a video, ☆ star, 🙈 hide. Used ideas are marked.
-- **Your own:** **➕ Add**, **✨ Generate ideas** (8 made up by the AI, with an optional guide), and **✨ Make video ideas**, which
+- **Per idea:** ✨ Suggest titles, Star, Hide (with Undo). New, Starred, Used, Yours and Hidden are lists of their own; two menus pick the source and the country.
+- **Add your own, or let the AI make some up** (folded): **➕ Add**, **✨ Make up ideas** (8, about what you write or anything), and **✨ Make video ideas**, which
   turns a statement ("Mr. Fusion is possible in real life") into 5 whole ideas and says what is true about it.
-- **☑ Pick several** (up to 10) → **🎬 Make the videos**: each idea becomes its own video. One that fails doesn't stop the others.
-- **🗑 Clear all** empties the list (**Undo** brings it back, and a copy is kept).
+- **Pick several** (up to 10) → **🎬 Make the videos**: each idea becomes its own video. One that fails doesn't stop the others.
+- **More → 🗑 Clear all** empties the list (**Undo** brings it back, and a copy is kept).
 
 ### Gaming mode
 
@@ -194,7 +194,7 @@ while less than 15 GB of disk is free or no AI can write, and goes on by itself.
 - **📅 Put finished videos on the post calendar**: at the next free time slot, for the platforms you tick. With "Not when the check
   found a problem", those wait for you.
 
-**📅 Weekly plan** (its button is on the Ideas page, its settings in 🌙 Auto-make): every week on the day and hour you pick, a few videos from fresh ideas,
+**📅 Weekly plan** (its button is under More on the Ideas page, its settings in 🌙 Auto-make): every week on the day and hour you pick, a few videos from fresh ideas,
 each left as a Postiz draft. The PC and the studio must be on. **▶ Run it now** starts it at once.
 
 **🧠 Learning:** once 6 videos have numbers, videos made without you lean towards the kinds, hook styles, lengths and guests that did better on

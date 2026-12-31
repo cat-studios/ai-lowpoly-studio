@@ -86,7 +86,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 | Page | Functions | Main routes |
 |---|---|---|
-| Ideas | `pageIdeas`, `openPlan`, `openBatchDialog`, `customFromIdea`, `tplOf` [ideas.js] | `/api/ideas` (+ `/fetch`, `/<id>/titles`), `/api/plan` (+ `/run`), `/api/batch` |
+| Ideas | `pageIdeas` (asks), `ideasFrame` (once: the fields you type in), `drawIdeas` (the list, again and again), `ideaClick`, `ideasPull` (get new ones), `openPlan`, `openBatchDialog`, `tplOf` [ideas.js] | `/api/ideas` (+ `/fetch`, `/<id>/titles`), `/api/plan` (+ `/run`), `/api/batch` |
 | Sets | `pageSets(cached)`, `editSet`, `openRegenerate`, `openLayoutEditor`, `openThreeD`, `openHome`, `drawMissed` [sets.js] | `/api/sets` (+ `generate`, `<id>/regenerate`, `<id>/layout`, `<id>/preview`, `<id>/3d`, `from-image`, `from-map`, `pattern`, `missed`, `unhide`, `trash_made`, `starter`), `/api/home` |
 | Map spot picker | `openMapRegion({file\|set\|from_set})` [mappick.js] | `/api/sets/mapview`, `/api/sets/<id>/mapview`, `POST /api/sets/from-map-make` |
 | Assets | `pageAssets(tab)`, `assetsProps`, `assetsStock`, `assetsFx`, `assetsAnims`, `audioMusic`, `audioSfx`, `saveSettingsPatch` [assets.js]; `assetsImported` [imported.js]; `assetsActors`, `actorEditor` [actors.js] | `/api/assets/props\|fx\|stock`, `/api/props`, `/api/anims`, `/api/music`, `/api/sfx`, `/api/imported`, `/api/actors` |
