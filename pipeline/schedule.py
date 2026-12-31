@@ -357,6 +357,10 @@ def tick(start_job, job_state, now=None, log=print):
                     rec = (posted_records(i["platform"]).get(i["video"]) or [{}])[-1]
                     if _lost(i, rec):
                         raise ValueError(maybe(i["platform"]))        # (you asking for it after that still posts it)
+                    if _since(i, rec):              # by hand, or an older try of it that went through after all
+                        i.update(status="missed", error="this video was posted there after you planned this - look before you post it again")
+                        changed = True
+                        continue
                 except Exception as exc:
                     i.update(status="failed", error=str(exc))
                     changed = True
@@ -406,6 +410,11 @@ def seen(item, rec):
 def _newest(records, video):
     recs = records.get(video)
     return recs[-1] if isinstance(recs, list) and recs else {}
+
+
+def of_video(video):
+    """Its posts on the calendar as the pages show them: with "look"."""
+    return [seen(i, _posted_record(i)) for i in items(video=video)]
 
 
 def upcoming():

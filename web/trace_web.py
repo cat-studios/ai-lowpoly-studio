@@ -110,24 +110,16 @@ def _known(text, kind):
 
 
 @functools.cache
-def _words():
-    """The words of the studio's own error sentences and of Windows' and HTTP's: any other word can be a name or a title."""
-    sentences, patterns = _own()["error"]
-    own = [*sentences, *(re.sub(r"\\(.)", r"\1", p.pattern) for p in patterns)]
-    usual = [*(os.strerror(n) for n in errno.errorcode), *http.client.responses.values(), "HTTP Error Errno WinError", "CUDA GPU VRAM out of memory"]
-    return {w.lower() for s in own + usual for w in re.findall(r"[A-Za-z]+(?:['’][a-z]+)?", s)}
+def _usual():
+    """What Windows, HTTP and Blender's GPU say word for word, the longest first."""
+    return sorted({*(os.strerror(n) for n in errno.errorcode), *http.client.responses.values(), "out of memory"}, key=len, reverse=True)
 
 
-def _masked(text):
-    """Somebody else's sentence: only the words everybody's errors have, and short numbers."""
-    text = re.sub(r"[\"“”„`][^\"“”„`]*(?:[\"“”„`]|$)|(?<!\w)['‘][^'’]*(?:['’](?!\w)|$)", " ... ", text)
-    text = re.sub(r"\S*[\\/].*?(?=[:;,)] |$)", "...", text)      # (a folder can have spaces: up to the end of the clause)
-    text = re.sub(r"(?i)\S*(?:key|token|secret|passw|author|bearer|cookie|login|user|account)\S*.*", "...", text, flags=re.S)
-    words = []
-    for w in text.split():
-        bare = w.strip("()[].,:;!?")
-        words.append(w if not bare or re.fullmatch(r"\d{1,6}", bare) or bare.lower() in _words() else "...")
-    return re.sub(r"\.\.\.(?: \.\.\.)+", "...", " ".join(words))
+def _codes(text):
+    """Somebody else's sentence can hold anything: only its codes and a usual phrase are kept."""
+    codes = re.findall(r"\b(?:WinError|Errno|HTTP(?: Error)?|exit (?:code|status))\W{1,2}\d{1,5}\b", text)
+    phrase = next((p for p in _usual() if re.search(rf"\b{re.escape(p)}\b", text, re.I)), None)
+    return ", ".join([*dict.fromkeys(codes), *([phrase] if phrase else [])]) or "..."
 
 
 ERROR = re.compile(r"(?:[A-Za-z_]\w*\.)*([A-Z][A-Za-z]{1,40}(?:Error|Exception|Exit|Interrupt|Expired|Warning))(?:: (.*))?", re.S)
@@ -144,9 +136,9 @@ def _went_wrong(events):
             if own and (CODE / own[1] / own[2]).is_file():
                 out.append(f"{own[1]}/{own[2]}, line {m[2]}")
         elif line.startswith("ERROR: "):
-            out.append("Error: " + (_known(line[7:], "error") or _masked(line[7:])))
+            out.append("Error: " + (_known(line[7:], "error") or _codes(line[7:])))
         elif m := ERROR.fullmatch(line):
-            out.append(m[1] + (f": {_known(m[2], 'error') or _masked(m[2])}" if m[2] else ""))
+            out.append(m[1] + (f": {_known(m[2], 'error') or _codes(m[2])}" if m[2] else ""))
     return [x for k, x in enumerate(out) if x not in out[:k]][-20:]
 
 

@@ -362,7 +362,7 @@ def handle(h, method, parts):
     if method == "GET" and arg == "slot":
         return h.send_json({"at": schedule.next_slot([p for p in (q.get("platform") or "").split(",") if p in schedule.PLATFORMS] or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:
-        return h.send_json({"items": schedule.items(video=parts[1]),
+        return h.send_json({"items": schedule.of_video(parts[1]),
                             "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()}})
     if method == "POST" and not arg:
         b = h.body_json()

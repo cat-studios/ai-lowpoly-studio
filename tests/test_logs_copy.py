@@ -52,11 +52,16 @@ What happened: 1 AI calls, 5 log lines, 1 errors
 
 What went wrong:
 pipeline/run_episode.py, line 412
-OSError: [Errno 28] No space left on device""")
+OSError: Errno 28, No space left on device""")
 
     def test_the_studios_own_sentences_stay_whole(self):
         for f, line, want in (("error", "ERROR: Instagram said no (400): Jane Doe", "Error: Instagram said no (400): ..."), ("error", "ValueError: that time has already passed", "ValueError: that time has already passed")):
             self.assertIn(want, self.text((f, line)))
+
+    def test_a_strangers_sentence_never(self):
+        for line, want in (("ERROR: My first video is not good enough for you", "Error: ..."), ("ERROR: PIN is 4821", "Error: ..."), ("ERROR: call 0612 345 678", "Error: ..."),
+                           ("RuntimeError: HTTP Error 503: my cat video", "RuntimeError: HTTP Error 503"), ("RuntimeError: CUDA out of memory in my cat video", "RuntimeError: out of memory")):
+            self.assertEqual(self.text(("error", line)).splitlines()[-1], want)
 
     def test_only_the_studios_own_files(self):
         self.assertNotIn("nope.py", self.text(("log", r'File "C:\x\pipeline\nope.py", line 3, in a')))
