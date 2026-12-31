@@ -321,38 +321,13 @@ async function makeReal(p) {
   const all = !p, tab = AS_TAB;
   const job = await api("POST", all ? "/api/assets/props/make3d_all" : p.again ? `/api/assets/retry/${p.kind}` : `/api/assets/props/${p.kind}/make3d`, {});
   await openModal({ title: all ? "Making props real 3D…" : `Making ${titleCase(p.name)} real 3D…`,
-    body: `<p class="muted small" style="margin-top:0">Each one is drawn, then made into a 3D model by TRELLIS 2 on your graphics card (about a minute each). You can close this - it carries on in the background.</p><div class="inline-job" data-mj></div>`,
+    body: `<p class="muted small" style="margin-top:0">It's drawn, then made into a 3D model on your graphics card, about a minute each. You can close this, it goes on by itself.</p><div class="inline-job" data-mj></div>`,
     buttons: [{ label: "Close", primary: true }],
     onOpen: (m, close) => watchJob(job, $("[data-mj]", m), (j) => {
       if (j.status !== "done") jobFailed(j, all ? "Not every prop could be made real 3D" : `${titleCase(p.name)} couldn't be made real 3D`);
       else { toast(all ? "Props made real 3D" : `${titleCase(p.name)} is real 3D now`); close(); if (assetsOpen(tab)) pageAssets("props"); }
     }) });
 }
-function propCard(p) {
-  const used = p.used_in.length;
-  return `<div class="asset-card" data-prop="${esc(p.kind)}" tabindex="0" title="${esc(p.looks)}">
-    <div class="asset-thumb checker">${propPic(p) ? `<img src="${esc(propPic(p))}" alt="${esc(p.name)}" loading="lazy">`
-      : `<div class="asset-noimg"><span>${p.form === "3d" ? "🧊" : "🖼"}</span><small>${p.form === "3d" ? "3D model - picture after its next look check" : "not drawn yet"}</small></div>`}</div>
-    <div class="asset-info">
-      <div class="asset-name">${esc(titleCase(p.name))}</div>
-      <div class="asset-meta">
-        ${p.height ? `<span class="chip">↕ ${(+p.height).toFixed(p.height < 1 ? 2 : 1)} m</span>` : ""}
-        <span class="chip">${ON_ICON[p.on] || p.on}</span>
-        ${p.made ? `<span class="chip good" title="Made by TRELLIS 2 - in Assets → Imported → Made 3D">🧊 real 3D${p.made_unchecked ? " · not checked" : ""}</span>` : ""}
-        ${p.verified ? `<span class="chip good" title="You checked it yourself - the AI's score doesn't count">✅ verified${p.look_score ? ` (AI: ${p.look_score}/10)` : ""}</span>`
-          : p.look_score ? `<span class="chip ${p.checked === false ? "warn" : ""}" title="The picture model's look score">${p.checked === false ? "⚠" : "✓"} ${p.look_score}/10</span>` : ""}
-        ${used ? `<span class="chip good">in ${used} set${used > 1 ? "s" : ""}</span>` : `<span class="chip dim">not in a set</span>`}
-      </div>
-    </div>
-    <div class="asset-actions">
-      <button data-pa="ver" data-on="${p.verified ? 1 : 0}" title="${p.verified ? "Undo: let the AI's look score decide again" : "It looks right to you: count it as passed whatever the AI scored"}">${p.verified ? "↩" : "✅"}</button>
-      <button data-pa="edit" title="View & edit">✏️</button>
-      ${p.form === "sprite" ? '<button data-pa="redraw" title="Draw it again">🎨</button>' : ""}
-      ${p.can_make_real ? '<button data-pa="real" title="Make it a real 3D model (TRELLIS 2)">🧊</button>' : ""}
-      <button data-pa="del" class="danger" title="Delete">🗑</button>
-    </div></div>`;
-}
-
 /* ---- stock props (pipeline/stock_props.py): low-poly things built by hand in code for this studio - never made or
    changed by the AI or ComfyUI. Used with your imported models, before anything is made on demand. */
 let ST_CAT = "all";
@@ -382,64 +357,32 @@ function showStock(s) {
 }
 
 function assetsProps(box, props, form) {
-  const filters = { all: "All", unused: "Not in a set" };
-  if (!filters[AS_FILTER]) AS_FILTER = "all";
-  const keep = (p) => (!AS_Q || `${p.kind} ${p.looks}`.toLowerCase().includes(AS_Q.toLowerCase()))
-    && (AS_FILTER === "all" || (AS_FILTER === "unused" && !p.used_in.length));
-  const shapes = form === "3d" ? props.filter((p) => p.can_make_real).length : 0;
-  box.innerHTML = `
-    ${shapes ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <span style="flex:1">${shapes} prop${shapes > 1 ? "s are" : " is"} still built from simple shapes. TRELLIS 2 can make ${shapes > 1 ? "them" : "it"} real 3D models (about a minute each) - every set using ${shapes > 1 ? "them" : "it"} gets the new model.</span>
-      <button class="primary" id="pr-real">🧊 Make ${shapes > 1 ? `all ${shapes}` : "it"} real 3D</button></div>` : ""}
-    <div id="pr-again"></div>
-    <div class="asset-toolbar">
-      <div class="search"><span>🔍</span><input type="text" id="as-q" placeholder="Search ${form === "3d" ? "props" : "sprites"}…" value="${esc(AS_Q)}"></div>
-      <div class="chips-row">${Object.entries(filters).map(([k, v]) => `<button class="chip-btn ${k === AS_FILTER ? "on" : ""}" data-af="${k}">${v}</button>`).join("")}</div>
-      <span class="muted small" id="as-count"></span>
-    </div>
-    <div id="as-pager"></div><div class="asset-grid" id="as-grid"></div><div id="as-pager2"></div>
-    <p class="muted small asset-foot">${form === "3d"
-      ? "These props were made on demand when a set or script needed something your imported models and the stock props don't have, then reused. Each is looked at by the picture model."
-      : "Sprites are flat 2D pictures drawn by ComfyUI. They're being phased out: nothing new is drawn unless you ask for it here."} Edits here apply to every set that uses it on its next render.</p>`;
-  if (form === "3d") api("GET", "/api/assets/retry").then((names) => {       // models the picture model refused
-    const at = $("#pr-again", box);
-    if (!at || !names.length) return;
-    at.innerHTML = `<div class="panel" style="margin-bottom:10px"><p class="muted small" style="margin-top:0">These 3D models didn't turn out recognisable, so videos use a simpler stand-in, or nothing when there is none. Tap one to try it again.</p>
-      <div class="chips-row">${names.map((n) => `<button class="chip-btn" data-again="${esc(n)}">🧊 ${esc(titleCase(n.replace(/_/g, " ")))}</button>`).join("")}</div></div>`;
-    $$("[data-again]", at).forEach((b) => { b.onclick = guard(() => makeReal({ kind: b.dataset.again, name: b.dataset.again.replace(/_/g, " "), again: true })); });
-  }).catch(() => {});
-  const draw = () => {
-    const list = props.filter(keep);
-    const pg = pageSlice("props-" + form, list, 60);        // 60 cards a page (production has hundreds)
-    $("#as-count").textContent = `${list.length} of ${props.length}`;
-    $("#as-pager").innerHTML = pagerHtml("props-" + form, pg, list.length);
-    $("#as-pager2").innerHTML = pagerHtml("props-" + form, pg, list.length, true);
-    bindPager("props-" + form, draw, box);
-    $("#as-grid").innerHTML = pg.items.map(propCard).join("") || `<div class="empty"><div class="empty-ic">${form === "3d" ? "🧊" : "🖼"}</div><p>${props.length ? "Nothing matches."
-      : form === "3d" ? "No 3D props yet - generate a set with an idea, or bring something into a script with +name." : "No sprites - every made prop is a 3D model so far."}</p></div>`;
-    $$(".asset-card", $("#as-grid")).forEach((card) => {
-      const p = props.find((x) => x.kind === card.dataset.prop);
-      card.onclick = (e) => { if (!e.target.closest("button")) editProp(p); };
-      card.onkeydown = (e) => { if (e.key === "Enter") editProp(p); };
-      $("[data-pa=edit]", card).onclick = () => editProp(p);
-      $("[data-pa=ver]", card).onclick = guard(async () => {
-        const on = !p.verified;
-        await api("PUT", `/api/assets/props/${encodeURIComponent(p.kind)}`, { verified: on });
-        toast(on ? "Verified ✓ - it counts as looking right" : "Back to the AI's score");
-        pageAssets(form === "sprite" ? "sprites" : "props");
-      });
-      if ($("[data-pa=redraw]", card)) $("[data-pa=redraw]", card).onclick = () => redrawProp(p);
-      if ($("[data-pa=real]", card)) $("[data-pa=real]", card).onclick = guard(() => makeReal(p));
-      $("[data-pa=del]", card).onclick = guard(() => deleteProp(p));
-    });
-  };
-  if ($("#pr-real")) $("#pr-real").onclick = guard(async () => {
-    if (!(await uiConfirm(`Make ${shapes} prop${shapes > 1 ? "s" : ""} real 3D? It runs in the background on your graphics card - about ${Math.max(1, Math.round(shapes * 1.3))} minute${shapes > 1 ? "s" : ""} in all. Each keeps its shapes, so you can switch one back.`, { title: "Make props real 3D", ok: "🧊 Make them" }))) return false;
-    return makeReal(null);
-  });
-  $("#as-q").oninput = (e) => { AS_Q = e.target.value; PAGER["props-" + form] = 1; draw(); };
-  $$("[data-af]").forEach((b) => b.onclick = () => { AS_FILTER = b.dataset.af; PAGER["props-" + form] = 1; $$("[data-af]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  const is3d = form === "3d", key = "props-" + form;
+  const shapes = is3d ? props.filter((p) => p.can_make_real).length : 0;
+  if (!["all", "unused"].includes(AS_FILTER)) AS_FILTER = "all";
+  box.innerHTML = `${asSearch(is3d ? "props" : "sprites", `<select id="as-filter" aria-label="Which ones">${options(["all", "unused"], AS_FILTER, { all: "All of them", unused: "Not in a set" })}</select>`)}
+    ${howHtml(is3d ? "<p>Made when a video or a set needed a thing that your imported models and the stock props don't have, and used again after that. Each one is looked at first.</p><p>A change here counts for every set that uses it, from its next render.</p>"
+      : "<p>Flat pictures instead of 3D things. No new ones are drawn unless you ask for one here.</p><p>A change here counts for every set that uses it, from its next render.</p>")}
+    <div id="as-list"></div>`;
+  const note = (p) => (p.verified ? "Looks right to you" : p.checked === false ? "The check wasn't sure" : "");
+  const draw = () => asGrid(key, props.filter((p) => asHas(`${p.kind.replace(/_/g, " ")} ${p.name || ""} ${p.looks}`) && (AS_FILTER === "all" || !p.used_in.length)), props.length,
+    (p) => asCard(p.kind, titleCase(p.name), propPic(p), note(p)), is3d ? "No props yet. They appear here when a video or a set needs one." : "No sprites.", (el) => asCards(el, (kind) => editProp(props.find((p) => p.kind === kind))));
+  const again = () => { delete PAGER[key]; draw(); };
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; again(); };
+  $("#as-filter").onchange = (e) => { AS_FILTER = e.target.value; again(); };
   draw();
+  const real = shapes > 0 && [`Make ${shapes > 1 ? `all ${shapes}` : "the one"} that ${shapes > 1 ? "are" : "is"} simple shapes real 3D`, async () => {
+    if (!(await uiConfirm(`It runs in the background on your graphics card, about ${Math.max(1, Math.round(shapes * 1.3))} minute${shapes > 1 ? "s" : ""} in all. Each keeps its shapes, so you can switch one back.`, { title: "Make props real 3D?", ok: "Make them" }))) return;
+    return makeReal(null);
+  }, { note: "Every set that uses them gets the new model" }];
+  asDo([real]);
+  if (is3d) api("GET", "/api/assets/retry").then((names) => {       // models the picture model refused
+    if (!names.length || !assetsOpen("props") || !box.isConnected) return;
+    asDo([real, [`Try ${names.length} again that didn't turn out`, () => openRetry(names), { note: "Videos use something simpler, or nothing, until then" }]]);
+  }).catch(() => {});
+}
+function openRetry(names) {
+  return wordMenu("Try again", names.map((n) => [titleCase(n), () => makeReal({ kind: n, name: n.replace(/_/g, " "), again: true })]), '<p class="muted small">These 3D models weren\'t recognisable. Tap one to make it again.</p>');
 }
 
 async function deleteProp(p) {
@@ -469,32 +412,34 @@ function editProp(p) {
   const used = p.used_in.length ? p.used_in.map((s) => `<span class="chip">${esc(s.name)}</span>`).join("") : `<span class="muted small">Not used in a saved set yet.</span>`;
   return openModal({ title: titleCase(p.name), wide: true,
     body: `<div class="prop-edit">
-      <div class="prop-big checker">${propPic(p) ? `<img src="${esc(propPic(p))}" alt="">` : `<div class="asset-noimg"><span>${p.form === "3d" ? "🧊" : "🖼"}</span><small>${p.form === "3d" ? "A 3D model built from shapes - its picture appears after its next look check." : "Not drawn yet - press 🎨 Redraw."}</small></div>`}</div>
+      <div class="prop-big checker">${propPic(p) ? `<img src="${esc(propPic(p))}" alt="">` : `<div class="asset-noimg"><span>${p.form === "3d" ? "🧊" : "🖼"}</span><small>${p.form === "3d" ? "No picture yet. It gets one when it's looked at." : "Not drawn yet."}</small></div>`}</div>
       <div class="prop-form">
-        <label class="modal-field">Name <span class="muted">(how it's shown here - sets that use it keep working)</span>
+        <label class="modal-field">Name <span class="muted">(only how it's shown here)</span>
           <input type="text" data-f="name" maxlength="60" value="${esc(titleCase(p.name))}"></label>
-        <label class="modal-field">Description <span class="muted">(what it looks like - used when it's drawn)</span>
+        <label class="modal-field">Description <span class="muted">(what it looks like, for when it's drawn)</span>
           <textarea rows="3" data-f="looks">${esc(p.looks)}</textarea></label>
         <div class="row">
           <label class="modal-field">Height (m)<input type="number" step="0.05" min="0.05" max="12" data-f="height" value="${esc(p.height ?? "")}"></label>
           <label class="modal-field">Width (m)<input type="number" step="0.05" min="0.03" max="15" data-f="width" value="${esc(p.width ?? "")}" placeholder="auto"></label>
-          <label class="modal-field">Sits on<select data-f="on">${options(["floor", "table", "wall"], p.on, ON_ICON)}</select></label>
+          <label class="modal-field">Stands on<select data-f="on">${options(["floor", "table", "wall"], p.on, ON_ICON)}</select></label>
         </div>
         <div class="modal-field"><span class="label">Used in</span><div class="chips-row">${used}</div></div>
-        <p class="muted small">ID <code>${esc(p.kind)}</code> · ${p.form === "sprite" ? "🖼 2D sprite" : "🧊 3D model"} · ${p.parts} shape parts${p.created ? " · made " + ago(p.created) : ""}</p>
+        <div class="modal-field"><span class="label">${p.verified ? "It looks right to you, so it counts as checked" : p.look_score ? `The check gave it ${p.look_score} of 10${p.checked === false ? ": not good enough by itself" : ""}` : "Not looked at yet"}</span>
+          <button type="button" data-ver>${p.verified ? "Let the check decide again" : "It looks right"}</button></div>
+        <p class="muted small">${p.made ? `Real 3D${p.made_unchecked ? ", not looked at" : ""}, also in Imported → Made 3D` : p.form === "sprite" ? "A flat picture" : `Built from ${p.parts} simple shapes`}${p.created ? ", made " + ago(p.created) : ""}. In scripts: <code>${esc(p.kind)}</code></p>
       </div></div>`,
     buttons: [
       { label: "🗑 Delete", danger: true, left: true, onClick: () => deleteProp(p) },
-      ...(p.can_make_real ? [{ label: "🧊 Make it real 3D", left: true, onClick: () => makeReal(p) }] : []),
-      ...(p.made ? [{ label: "↩ Use the shapes again", left: true, onClick: async () => {
+      ...(p.can_make_real ? [{ label: "Make it real 3D", left: true, onClick: () => makeReal(p) }] : []),
+      ...(p.made ? [{ label: "Use the shapes again", left: true, onClick: async () => {
         await api("PUT", `/api/assets/props/${p.kind}`, { form: "shapes" });
-        toast(`${titleCase(p.name)} uses its shapes again (the real model stays in Made 3D)`); pageAssets("props"); } }] : []),
-      ...(p.form === "sprite" ? [{ label: "🎨 Redraw", left: true, onClick: (m) => redrawProp(p, $("[data-f=looks]", m).value.trim() || p.looks) }] : []),
-      ...(p.form === "sprite" && p.parts ? [{ label: "🧊 Use the 3D model", left: true, onClick: async () => {
+        toast(`${titleCase(p.name)} uses its shapes again (the real 3D one stays in Imported)`); pageAssets("props"); } }] : []),
+      ...(p.form === "sprite" ? [{ label: "Draw it again", left: true, onClick: (m) => redrawProp(p, $("[data-f=looks]", m).value.trim() || p.looks) }] : []),
+      ...(p.form === "sprite" && p.parts ? [{ label: "Use the 3D model", left: true, onClick: async () => {
         await api("PUT", `/api/assets/props/${p.kind}`, { form: "3d" });
         toast(`${titleCase(p.name)} is a 3D prop again`); pageAssets("props"); } }] : []),
-      ...(p.form === "3d" && !p.explainer ? [{ label: "🖼 Make it a sprite", left: true, onClick: async (m) => {
-        if (!(await uiConfirm("Draw it as a flat 2D picture instead of its 3D shapes? You can switch back any time.", { title: "Make it a sprite", ok: "🖼 Draw it" }))) return false;
+      ...(p.form === "3d" && !p.explainer ? [{ label: "Make it a flat picture", left: true, onClick: async (m) => {
+        if (!(await uiConfirm("Draw it as a flat 2D picture instead of its 3D shapes? You can switch back any time.", { title: "Make it a flat picture?", ok: "Draw it" }))) return false;
         return redrawProp(p, $("[data-f=looks]", m).value.trim() || p.looks); } }] : []),
       { label: "Cancel", value: null },
       { label: "💾 Save", primary: true, onClick: async (m) => {
@@ -503,52 +448,38 @@ function editProp(p) {
           toast(`Saved ${titleCase(p.name)}`);
           pageAssets();
         } },
-    ] });
+    ],
+    onOpen: (m) => { $("[data-ver]", m).onclick = guard(async (e) => {
+      const b = e.currentTarget;                             // the popup stays: something may be typed in it
+      await api("PUT", `/api/assets/props/${encodeURIComponent(p.kind)}`, { verified: !p.verified });
+      p.verified = !p.verified;
+      b.textContent = p.verified ? "Let the check decide again" : "It looks right";
+      toast(p.verified ? "It counts as looking right" : "The check decides again");
+      if (assetsOpen(AS_TAB)) pageAssets();
+    }); } });
 }
 
 /* ---- effects */
-function fxCard(f) {
-  return `<div class="asset-card fx-card" data-fx="${esc(f.name)}" tabindex="0">
-    <div class="asset-thumb fx-thumb">${f.video ? `<video src="${esc(f.video)}" poster="${esc(f.poster || "")}" muted loop playsinline preload="none"></video>`
-      : `<div class="asset-noimg"><span>✨</span><small>no preview yet</small></div>`}
-      ${f.edited ? `<span class="badge-corner">edited</span>` : ""}</div>
-    <div class="asset-info">
-      <div class="asset-name">${esc(f.label)}</div>
-      <div class="asset-meta"><span class="swatches">${f.colors.map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</span>
-        <span class="chip">${f.count} bits</span>${f.stale ? `<span class="chip warn" title="Changed since the preview was made">preview outdated</span>` : ""}</div>
-      <div class="muted small mono">${esc(f.name)}</div>
-    </div>
-    <div class="asset-actions"><button data-fa="edit" title="Edit">✏️</button></div></div>`;
-}
-
 function assetsFx(box, fx) {
   const missing = fx.filter((f) => !f.video || f.stale).map((f) => f.name);
-  box.innerHTML = `
-    <div class="asset-toolbar">
-      <p class="muted small" style="margin:0;flex:1">Effects play in shots that ask for them (<code>[rain]</code>, the shot's Effects picker) or by default in some sets. Tweak colours, amount, speed and size - every video uses your version.</p>
-      <button id="fx-all">🎬 ${missing.length ? `Render ${missing.length} missing preview${missing.length > 1 ? "s" : ""}` : "Re-render all previews"}</button>
-    </div>
-    <div class="inline-job" id="fx-job"></div>
-    <div class="asset-grid fx-grid">${fx.map(fxCard).join("")}</div>`;
-  $$(".fx-card", box).forEach((card) => {
-    const f = fx.find((x) => x.name === card.dataset.fx);
-    const v = $("video", card);
-    if (v) {
-      card.onmouseenter = () => v.play().catch(() => {});
-      card.onmouseleave = () => { v.pause(); };
+  box.innerHTML = `${asSearch("effects")}${howHtml("<p>Rain, sparkles and so on. A script asks for one, <code>[rain]</code>, a shot's Effects picker does, and some places have one of their own.</p><p>Tap one to change its colours, amount, speed and size. Every video uses your version.</p>")}<div id="as-list" class="fx-list"></div>`;
+  const draw = () => asGrid("fx", fx.filter((f) => asHas(`${f.label} ${f.name}`)), fx.length, (f) => `<div class="asset-card fx-card" data-card="${esc(f.name)}" tabindex="0" role="button">
+      <div class="asset-thumb fx-thumb">${f.video ? `<video src="${esc(f.video)}" poster="${esc(f.poster || "")}" muted loop playsinline preload="none"></video>` : '<div class="asset-noimg"><small>No preview yet</small></div>'}</div>
+      <div class="asset-info"><div class="asset-name">${esc(f.label)}</div>${f.edited || f.stale ? `<div class="muted small">${f.edited ? "Yours" : ""}${f.edited && f.stale ? ", " : ""}${f.stale ? "the preview is older" : ""}</div>` : ""}</div></div>`, "", (el) => {
+    asCards(el, (name) => editFx(fx.find((f) => f.name === name)));
+    $$("video", el).forEach((v) => { const c = v.closest(".fx-card"); c.onmouseenter = () => v.play().catch(() => {}); c.onmouseleave = () => v.pause(); });
+    // on phones there's no hover: play the clips that are on screen
+    if ("IntersectionObserver" in window && matchMedia("(hover: none)").matches) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: 0.6 });
+      $$("video", el).forEach((v) => io.observe(v));
     }
-    card.onclick = (e) => { if (!e.target.closest("button") || e.target.closest("[data-fa]")) editFx(f); };
-    card.onkeydown = (e) => { if (e.key === "Enter") editFx(f); };
   });
-  // on phones there's no hover: play the clips that are on screen
-  if ("IntersectionObserver" in window && matchMedia("(hover: none)").matches) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: 0.6 });
-    $$(".fx-card video", box).forEach((v) => io.observe(v));
-  }
-  $("#fx-all").onclick = guard(async () => {
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; delete PAGER.fx; draw(); };
+  draw();
+  asDo([[missing.length ? `Make ${missing.length} missing preview${missing.length > 1 ? "s" : ""}` : "Make all previews again", async () => {
     const job = await api("POST", "/api/assets/fx/preview", { names: missing.length ? missing : [] });
-    watchJob(job, $("#fx-job"), (j) => { if (j.status !== "done") return jobFailed(j, "The previews couldn't be made"); toast("Previews ready"); if (assetsOpen("fx")) pageAssets(); });
-  });
+    watchJob(job, $("#as-job"), (j) => { if (j.status !== "done") return jobFailed(j, "The previews couldn't be made"); toast("Previews ready"); if (assetsOpen("fx")) pageAssets(); });
+  }]]);
 }
 
 function editFx(f) {
@@ -559,12 +490,12 @@ function editFx(f) {
     await api("PUT", `/api/assets/fx/${f.name}`, st);
     if (render) {
       const job = await api("POST", "/api/assets/fx/preview", { names: [f.name] });
-      toast(`Saved - rendering a new ${f.label.toLowerCase()} preview`);
+      toast("Saved. A new preview is being made");
       AS_TAB = "fx"; await pageAssets();
-      watchJob(job, $("#fx-job"), (j) => { if (j.status === "done" && assetsOpen("fx")) pageAssets(); });
+      watchJob(job, $("#as-job"), (j) => { if (j.status === "done" && assetsOpen("fx")) pageAssets(); });
     } else { toast(`Saved ${f.label}`); pageAssets(); }
   };
-  return openModal({ title: `✨ ${f.label}`, wide: true, changed: () => JSON.stringify(st) !== was,
+  return openModal({ title: f.label, wide: true, changed: () => JSON.stringify(st) !== was,
     body: `<div class="prop-edit">
       <div class="prop-big fx-big">${f.video ? `<video src="${esc(f.video)}" poster="${esc(f.poster || "")}" autoplay muted loop playsinline></video>` : `<div class="asset-noimg"><span>✨</span><small>No preview yet</small></div>`}</div>
       <div class="prop-form">
@@ -572,13 +503,13 @@ function editFx(f) {
         ${slider("amount", "Amount", "How many bits are in the air")}
         ${slider("speed", "Speed", "How fast they fall, rise or drift")}
         ${slider("size", "Size", "How big each bit is")}
-        <p class="muted small">Previews show the saved version - use <b>Save &amp; preview</b> to see your change.</p>
+        <p class="muted small">In a script: <code>[${esc(f.name)}]</code>. The preview shows the saved version.</p>
       </div></div>`,
     buttons: [
-      { label: "↺ Reset to default", left: true, onClick: async () => { await api("DELETE", `/api/assets/fx/${f.name}`); toast(`${f.label} reset`); pageAssets(); } },
+      { label: "Back to the original", left: true, onClick: async () => { await api("DELETE", `/api/assets/fx/${f.name}`); toast(`${f.label} is the original again`); pageAssets(); } },
       { label: "Cancel", value: null },
       { label: "💾 Save", onClick: (m) => save(m, false) },
-      { label: "🎬 Save & preview", primary: true, onClick: (m) => save(m, true) },
+      { label: "Save and make a preview", primary: true, onClick: (m) => save(m, true) },
     ],
     onOpen: (m) => {
       const drawColors = () => {
