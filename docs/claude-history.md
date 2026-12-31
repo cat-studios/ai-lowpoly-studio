@@ -5685,6 +5685,11 @@ of stock prop are a dropdown too. A card is a picture and a name, the rest is in
 From the critic test: four drafts of one plan are one idea four times, and the judge took the last one. Now, with `story.varied` (off by default), `story_editor.plans` asks once for four plans,
 each draft is written from its own, a copy (`alike`, 0.8) is written once more, and `best_marked` gives each draft marks on its own.
 - Blind test, 6 pairs, 8 made-up topics: the new way won 3, the old way 0, 3 the same. The bar was 4; the user chose to build it switched off. About 31 s a video against 38 s.
-- All four old drafts of one topic held the same 7 lines of an example in `starters.json`. That can still happen with the switch off; not mended.
+- All four old drafts of one topic held the same 7 lines of an example in `starters.json`. Mended the same day, see below.
 - The winner's plan and prompt go on together: the object on screen and the editor's rewrite belong to it, also after the filters for claims and co-stars dropped a draft.
 - Off = byte for byte the old calls (66 runs of `generate_script` compared: 22 kinds, 1, 2 and 4 drafts).
+
+## 2026-12-31: no lines from the example scripts (Ginger; checked by Saffron)
+All four drafts of one test topic held the same 7 lines of the coffee example. In 64 drafts copies matched 100 % and every other line at most 63 %, so 85 % of a line of 4 words or more is
+a copy (`copied`). That draft and everything after it are written without the examples (`_own_words`): what isn't seen can't be copied, and it costs one more draft at most. Both ways of writing
+have it. Telling the model "never reuse their lines" was already in the prompt and didn't help.

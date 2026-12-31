@@ -767,6 +767,41 @@ def cold_notes(cr, game="", stiff=()):
     return "\n".join(parts)
 
 
+SAME_LINE = 0.85       # a line this close to an example's was copied (64 drafts, 2026-12-31: copies 1.0, every other line at most 0.63)
+
+
+def _bare(line):
+    """A line's spoken words alone: no brackets, name, capitals or punctuation."""
+    m = _LINE_HEAD.match(line)
+    return " ".join(re.findall(r"[a-z0-9']+", (m.group(2) if m else line).lower().replace("\u2019", "'")))
+
+
+def copied(lines, shown, title=""):
+    """The lines (4 words or more) taken from the example scripts the writer was shown; the title's own words may come back,
+    and a claim's last question ("..., yes or no?") is asked for in nearly the same words each time."""
+    import method
+    near = lambda a, b: difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= SAME_LINE  # noqa: E731
+    theirs, title = [t for t in map(_bare, str(shown).splitlines()) if len(t.split()) > 3], _bare(title)
+    return [ln for ln in lines for said in [_bare(ln)] if len(said.split()) > 3 and not method.YES_NO.search(ln) and not near(said, title) and any(near(said, t) for t in theirs)]
+
+
+def _own_words(url, model, system, shown, title, log):
+    """_draft for one video. A small model sometimes hands an example back as its own (all four drafts of an elevator story held the same
+    7 lines of one about coffee): then that draft and all that follow are written without seeing the examples."""
+    seen = {"copied": False}
+
+    def draft(user, *rest):
+        if not seen["copied"]:
+            got = _draft(url, model, system, user, *rest)
+            taken = copied(got[0], shown, title) if shown else []
+            if not taken:
+                return got
+            seen["copied"] = True
+            log(f"  [writer] {len(taken)} lines came from an example script - writing it again without the examples")
+        return _draft(url, model, system, user.replace(shown, ""), *rest)
+    return draft
+
+
 def carry_speakers(lines, beats, others):
     """The plan names who says each beat ("puppygirl: ..."); a draft line with no name of its own takes its beat's
     co-star name (the drafts dropped every label and she said all 13 lines - the puppygirl video, 2026-12-03).
@@ -980,6 +1015,8 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     system = crew.brief("writer", model) + (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
               f", a low-poly 3D character who talks to the camera. " + rules + AUDIENCE_RULE + "\n"
               + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
+    shown = examples_note(example_kind or kind, title, others, own)
+    draft = _own_words(url, model, system, shown, title, log)
     ask = (f"Video title: {title}\n"
             f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
             + ("Other characters who talk with her (start their lines with the name and a colon):\n"
@@ -990,7 +1027,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
             + grounded.note(facts, "True facts you can use (say them simply)", 1000)
-            + examples_note(example_kind or kind, title, others, own))
+            + shown)
     asks = [ask + SE.note(s) + SE.tell(answer) + "Write the script now." for s in spines]         # a plan's draft is written from its own
     bare = ("walk_off",) if "[walk_off]" in tools else ()       # (a method fake-out's)
     crew.working("writer", f"writing {len(temps)} drafts")
@@ -1001,13 +1038,13 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     outs, of, again = [], [], False                             # of: which plan each draft is from
     for i, tp in enumerate(temps):
         at = i % len(asks)
-        new = _draft(url, model, system, asks[at], tp, lines, others, character, bare)[0]
+        new = draft(asks[at], tp, lines, others, character, bare)[0]
         if varied and copy(new):
             if not again:                                       # the first copy is written once more, any other one is left out
                 again = True
                 last = "says the same in the same words. Tell it differently." if claim \
                     else f"ends with: \"{(new or [''])[-1]}\". Tell it differently and end it in another way."
-                new = _draft(url, model, system, asks[at] + "\nAnother draft of this video already " + last, tp, lines, others, character, bare)[0]
+                new = draft(asks[at] + "\nAnother draft of this video already " + last, tp, lines, others, character, bare)[0]
             if copy(new):
                 continue
         outs.append(new)
@@ -1022,8 +1059,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     spine, user = spines[won], asks[won]                        # the winner's object goes on screen, a rewrite keeps to its plan
     if len(out) < max(3, int(lines * 0.6)):
         log(f"  [writer] only {len(out)} of {lines} lines - writing it once more")
-        again, _ = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines, others,
-                          character, bare)
+        again, _ = draft(user + f"\nWrite ALL {int(lines)} lines.", temperature, lines, others, character, bare)
         out = again if len(again) > len(out) else out
     if not out:
         raise RuntimeError("The model returned no usable lines - try again or pick another model.")
@@ -1031,7 +1067,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
 
     def rewrite(now, notes):
         crew.working("writer", "rewriting the script")
-        new = _draft(url, model, system, user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
+        new = draft(user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
                       f"it and found:\n{notes}\nWrite the whole script again and fix that: keep the lines that work, make "
                       "every line follow from the one before, and end the SAME problem it starts with.",
                       temperature, lines, others, character, bare)[0]
@@ -1207,10 +1243,12 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             log(f"  [writer] plan: {plan['answer'][:90]}")
             if plan.get("game"):
                 log(f"  [writer] the game: {plan['game'][:120]}")
+    shown = examples_note(shape_examples or kind, title, others, own)
+    draft = _own_words(url, model, system, shown, title, log)
     user = (
         f"Video title: {title}\n"
         f"Character: {character.get('name', 'the character')}. {character.get('about', '')} {bits_note(character)}\n"
-        + name_rule(character) + "\n" + examples_note(shape_examples or kind, title, others, own)
+        + name_rule(character) + "\n" + shown
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
            "colon, even if the description calls them something else:\n"
@@ -1246,7 +1284,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     temps = (temperature, max(0.5, temperature - 0.25)) if steps else (temperature,)
     for t in temps:
         try:
-            got, bad = _draft(url, model, system, user, t, lines, others, character, bare)
+            got, bad = draft(user, t, lines, others, character, bare)
             got = carry_speakers(got, beats, others)
         except Exception as exc:
             if not drafts and t == temps[-1]:
@@ -1262,7 +1300,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if steps and len(drafts[0][1]) < max(4, int(lines * 0.6)):
         log(f"  [writer] only {len(drafts[0][1])} of {lines} lines - writing it once more")
         try:
-            got, bad = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines,
+            got, bad = draft(user + f"\nWrite ALL {int(lines)} lines.", temperature, lines,
                               others, character, bare)
             got = carry_speakers(got, beats, others)
             if got:
