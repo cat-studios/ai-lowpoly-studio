@@ -28,7 +28,7 @@ developer map: what is true **today**, by topic.
 - New ideas / reference videos: propose and wait for a yes before coding. Unsure = ask, never guess.
 - Stopping processes, restarting the live app, deleting anything: only with an explicit go-ahead.
 - **Never hard-delete their things**: `.trash/` folders, `sets/.hidden.json` for code-built sets, timestamped backups for
-  replaced models / voices. Never delete the active character. (Free up disk space = their own button.)
+  replaced models / voices. Never delete the active character.
 - **Never post, schedule or send anything live.** Postiz = drafts only; TikTok = inbox drafts,
   or a direct post of one video the user approves by hand in its TikTok box; never automatic, never part of Post everywhere.
 - Never change the user's settings behind their back: files on disk are theirs. Never install Ollama models or use extra ones on the big server without a yes; never pull or load models there.
