@@ -56,8 +56,10 @@ class Start(unittest.TestCase):
           }
           const { press } = panel({ set: "moon", script: "Hi", shots: [{ line: "Old" }] }, { place: "moon" });
           await press("noplace"); await press("write"); await press("direct"); out.push(sets().at(-1));     // the writer's place
+          const u = panel({ set: "moon", script: "Hi", shots: [{ line: "Old" }] }, { place: "moon" });
+          await u.press("noplace"); await u.press("write"); u.ep.set = "moon"; u.html(); await u.press("direct"); out.push(sets().at(-1));      // written, undone
           return out;""")
-        self.assertEqual(got, [["auto", "auto"], ["auto", "auto"], "beach"])
+        self.assertEqual(got, [["auto", "auto"], ["auto", "auto"], "beach", "auto"])
 
     def test_undo_shows_when_there_is_something_to_undo(self):
         got = js("""say["/api/ai/fix"] = { script: "Better" }; say["/api/ai/script"] = { script: "New" };
@@ -72,19 +74,34 @@ class Start(unittest.TestCase):
         got = (ROOT / "web/js/create.js").read_text(encoding="utf-8")
         self.assertIn('k === on ? `<span aria-current="page">', got)
 
-    def test_an_idea_goes_to_the_choice(self):
+    def idea(self, code):
         ideas = (ROOT / "web/js/ideas.js").read_text(encoding="utf-8")
-        got = js("""globalThis.SK = { idea: "" }; globalThis.ideaPreset = """ + ideas.split("const ideaPreset = ")[1].split("\n")[0] + """
-          const out = [], it = { id: "i1", topic: "Boxes", angle: "warm", source: "nasa", url: "https://nasa.gov/x", where: "" };
-          startHand("talk"); out.push(CS.preset);                                        // nothing in the box
-          startWith(null, "  my\\n own "); startHand("talk"); out.push(CS.preset);
-          startWith(it, "Why boxes?"); startHand("talk"); out.push(CS.preset);
-          startHand("gameplay"); startHand("empty"); startSaved({ title: "Another" }); out.push(START.text, SK.idea);
-          startHand("skits"); out.push(SK.idea); startSaved(START.sent); out.push(START.text, START.idea);
-          startWith(null, "x".repeat(400)); startHand("skits"); out.push(SK.idea.length);
+        return js(PLACE + 'globalThis.SK = { idea: "" }; globalThis.ideaPreset = ' + ideas.split("const ideaPreset = ")[1].split("\n")[0] + """
+          const go = (page) => { location.hash = "#" + page; startRoute(page); }, box = () => [START.text, START.idea?.id ?? null];
+          const it = { id: "i1", topic: "Boxes", angle: "warm", source: "nasa", url: "https://nasa.gov/x", where: "" }; go("create");
+          """ + code)
+
+    def test_an_idea_goes_to_she_talks(self):
+        got = self.idea("""const out = [talkPreset()];                          // nothing in the box
+          startWith(null, "  my\\n own "); out.push(talkPreset());
+          startWith(it, "Why boxes?"); out.push(talkPreset());
+          CS.preset = { set: "park" }; out.push(talkPreset().set, talkPreset().idea);
+          CS.preset = { title: "", idea: "i2" }; out.push(talkPreset()); CS.preset = null;      // (the Ideas page's own button)
+          startSaved({ title: "Another" }); out.push(box()); SK.idea = "x"; startSaved(START.sent); out.push(box(), SK.idea);
           return out;""")
         self.assertEqual(got, [None, {"title": "my own"}, {"title": "Why boxes?", "topic": "Boxes - warm", "idea": "i1", "link": "https://nasa.gov/x", "where": ""},
-                               "Why boxes?", "", "Why boxes?", "", None, 300])
+                               "park", "i1", {"title": "", "idea": "i2"}, ["Why boxes?", "i1"], ["", None], ""])
+
+    def test_the_box_and_the_skits_field_are_one_idea(self):
+        got = self.idea("""const out = [];
+          startWith(it, "Boxes"); go("skits"); out.push(SK.idea); go("gameplay"); out.push(box());      // untouched: still the picked one
+          go("skits"); SK.idea = "Boxes that bite"; go("create"); out.push(box()); go("skits"); out.push(SK.idea);      // changed there
+          go("create"); startWith(null, ""); go("skits"); out.push(SK.idea);                            // cleared on the start page
+          go("create"); startWith(it, "Boxes"); go("skits"); SK.idea = ""; go("create"); out.push(box());      // its skit was started
+          startWith(null, "next"); SK.idea = ""; go("videos"); go("create"); out.push(box()); go("skits"); out.push(SK.idea);
+          go("create"); startWith(it, "x".repeat(400)); go("skits"); out.push(SK.idea.length); go("create"); out.push(START.idea.id);
+          return out;""")
+        self.assertEqual(got, ["Boxes", ["Boxes", "i1"], ["Boxes that bite", None], "Boxes that bite", "", ["", None], ["next", None], "next", 300, "i1"])
 
     def test_the_start_page_starts_no_fetch(self):
         import ideas

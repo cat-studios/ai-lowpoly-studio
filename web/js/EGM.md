@@ -45,8 +45,8 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 ### Create page: the editor (`create.js`, `videos.js`, `vtimeline.js`)
 
 - **Addresses:** `#create` = the start page (`drawCards`, `MAKE`), `#create/~talk` = She talks (`#create/new` too), `#create/~empty` = Empty, `#create/<id>` = that video. No video id has a `~`. [create.js:createKind,makingNow]
-- **The start page's box** is `START`: `text`, and `idea` when one was picked (typing drops it: typed text never claims a source). `startHand` gives it to Skits (`SK.idea`, 300 characters) or
-  She talks (`CS.preset`, the same `ideaPreset` as the Ideas page). It empties once the video is saved or the skit started. `drawFresh` reads `/api/ideas/fresh?look=1`, which never starts a fetch. [create.js]
+- **The start page's box** is `START`: `text`, and `idea` when one was picked (typing drops it: typed text never claims a source). It is one idea with the Skits field: `startRoute` copies it to `SK.idea` when Skits opens and back when it is left
+  (changed text is no picked idea any more). `talkPreset` gives it to She talks (`ideaPreset`, as the Ideas page). It empties once the video is saved or the skit started. `drawFresh` reads `/api/ideas/fresh?look=1`, which never starts a fetch. [create.js]
 - **Before there are shots** `.ve-page` has the class `ve-start`: the timeline is mounted as always, but only the title, the Script panel and a folded More (`drawText(true)`) show. The class goes with the first shots and never comes back while the video is open. [videos.js:stage]
 - A picked set is `S.place`: ✨ Write and 🎬 Make the shots keep it until it's taken off (`S.off`: an Undo can't bring that one back unseen). It is known while the video is open, and for a saved video without shots. [create.js:scriptPanel]
 - `pageCreate()` opens the editor on a new or saved video: `editorPage(id, root, preset)` [videos.js] with the timeline `veTimeline` [vtimeline.js] and the ✍ Script panel `scriptPanel` [create.js]. `openEpisodePicker` is 📂 Open.

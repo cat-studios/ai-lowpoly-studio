@@ -5491,4 +5491,4 @@ the dropdown belongs to the whole bar (`position: static` on the `<details>`). S
 The user: "the ideas should be integrated with the create tab". The start page has one box for an idea, the four cards, and five fresh ideas. Ideas left the menu: "All ideas".
 - A picked idea goes to She talks as from the Ideas page (page, angle, id; used once the video is saved). Typed text is only the title. A skit gets the words.
 - `GET /api/ideas` and `/fresh` both start a fetch when the list is older than 12 hours, so the start page asks with `look=1`, which doesn't.
-- The box keeps its text until a video or skit was made of it.
+- The box keeps its text until a video or skit was made of it. The box and the Skits field are one idea: the router carries it there and back.

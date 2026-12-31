@@ -71,7 +71,7 @@ function makingRow(on) {
   row.innerHTML = on ? MAKE.map(([k, to, icon, name]) => (k === on ? `<span aria-current="page">${icon} ${name}</span>` : `<a href="${to}">${icon} ${name}</a>`)).join("") : "";
 }
 async function pageCreate() {
-  const arg = createArg(), kind = createKind(arg), preset = kind === "talk" ? CS.preset : kind === "empty" ? { shots: [emptyShot()] } : null;
+  const arg = createArg(), kind = createKind(arg), preset = kind === "talk" ? talkPreset() : kind === "empty" ? { shots: [emptyShot()] } : null;
   CS.preset = null;
   if (kind === "cards") return drawCards();
   app.innerHTML = '<div id="create-ed"></div>';
@@ -79,19 +79,28 @@ async function pageCreate() {
   await editorPage(kind === "video" ? arg : "", $("#create-ed"), preset);
 }
 // the start page's box: text = what it says, idea = the picked one (null = typed by you), at = the first of the five shown.
-// It stays while you look at other pages, until a video or skit was made of it: sent = what She talks got, skit = the Skits page got it
-const START = { text: "", idea: null, at: 0, sent: null, skit: false };
-const startWith = (idea, text) => Object.assign(START, { idea, text, sent: null, skit: false });
+// It is ONE idea with the field on the Skits page (SK.idea): startRoute carries it there and back. sent = what She talks got of it
+const START = { text: "", idea: null, at: 0, sent: null, page: "" };
+const startWith = (idea, text) => Object.assign(START, { idea, text, sent: null });
 const startText = () => START.text.replace(/\s+/g, " ").trim();
-function startHand(kind) {
-  const text = startText();
-  if (!text) return;
-  if (kind === "skits") { SK.idea = text.slice(0, 300); START.skit = true; }                 // (its field takes 300)
-  if (kind === "talk") CS.preset = START.sent = START.idea ? ideaPreset(START.idea, text) : { title: text };
+const skitText = () => startText().slice(0, 300);            // (the Skits field takes 300)
+function startRoute(page) {
+  if (START.page === "skits" && page !== "skits" && SK.idea !== skitText()) startWith(null, SK.idea);      // changed there, or emptied: its skit was started
+  if (page === "skits" && START.page !== "skits") SK.idea = skitText();
+  START.page = page;
 }
-const startSaved = (preset) => { if (preset && preset === START.sent) startWith(null, ""); };
+// what a new She talks starts with: the box's idea, and a picked set. An idea that comes with its own (Ideas page) leaves the box alone
+function talkPreset() {
+  const text = startText(), own = CS.preset;
+  if (!text || own?.idea) return own;
+  return START.sent = { ...(START.idea ? ideaPreset(START.idea, text) : { title: text }), ...own };
+}
+function startSaved(preset) {
+  if (!preset || preset !== START.sent) return;
+  startWith(null, "");
+  if (!pageOpen("skits")) SK.idea = "";
+}
 async function drawCards() {
-  if (START.skit && !SK.idea) startWith(null, "");      // (the Skits page empties its field once the skit is started)
   app.innerHTML = `<div class="mk-start"><h2 class="page-title">What do you want to make?</h2>
     <div class="mk-box"><textarea id="mk-q" rows="1" maxlength="300" aria-label="What is it about?" placeholder="Type an idea, or pick one below"></textarea><button class="ghost" id="mk-x">Clear</button></div>
     <p class="mk-ask" id="mk-ask" role="status"></p>
@@ -113,7 +122,6 @@ async function drawCards() {
   q.oninput = () => { startWith(null, q.value); paint(); };
   q.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $(".mk-card").focus(); } };      // (one line: on to the choice)
   $("#mk-x").onclick = () => { startWith(null, ""); paint(); q.focus(); };
-  $$(".mk-card").forEach((a) => a.onclick = (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) startHand(a.dataset.make); });      // (those open a new tab)
   $("#mk-open").onclick = guard(() => openEpisodePicker());
   paint();
   drawFresh($("#mk-ideas"), paint);
@@ -479,7 +487,7 @@ function scriptPanel(o) {
         else if (r.source) setSource({ url: "", title: "", text: "", ...now, how: "old" });
         else setSource(now?.text ? { ...now, how: "new" } : undefined);
         S.wrote = used;
-        if (r.set) { ep.set = r.set; S.off = ""; if (S.place) S.place = r.set; }
+        if (r.set) { ep.set = r.set; if (S.place) S.place = r.set; }
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
         delete ep.staging;                                            // a new script: its staging is picked again
