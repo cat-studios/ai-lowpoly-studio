@@ -81,6 +81,10 @@ Clothes live apart from the characters; a base model is dressed from the closet 
   pages and the choice per video. The format is agreed first and written down before either side builds on it.
 - A base model is never shown without clothes: not in a video, preview, thumbnail, cover or on this page. No outfit, or one that fails to
   load = a plain default outfit, and the render says so.
+- Three dressable characters. The Closet shows what fits the picked one; "Show all" adds the rest with small faces of who each piece
+  fits, and a piece that doesn't fit says so instead of being put on.
+- Body has **Give a new base model**: pick the .vrm, see the character dressed in it, then "Use this one". The model before it is kept and
+  can be put back from the same place. Until "Use this one" videos keep using the old model.
 - Characters whose clothes are part of their model work as now. A video keeps the outfit it was made with.
 
 ### 6. "She talks", reworked (its own round)
