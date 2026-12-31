@@ -1,12 +1,11 @@
 /* Assets, actors: the extra people for scenes (pipeline/actors.py, web/actors_web.py).
    Main characters are not here - they live on the Characters page. Loaded after app.js (uses its helpers). */
-const ACT_KIND = { generic: "Body (the studio's own)", rigged: "Rigged model", imported: "Imported model" };
-const ACT_KIND_SHORT = { generic: "Body", rigged: "Rigged", imported: "Imported" };
+const ACT_KIND = { generic: "The studio's own body", rigged: "A VRoid model", imported: "An imported model" };
 const ACT_LOOK = [["hair", "Hair"], ["skin", "Skin"], ["dress", "Top"], ["pants", "Trousers"], ["shoes", "Shoes"]];
 const ACT_DEFAULT_LOOK = { hair: "#3a2d2a", skin: "#ffdcc6", dress: "#4a6fa5", pants: "#2b2f3a", shoes: "#2a2226" };
 const ACT_ROLES = ["store clerk", "customer", "waiter", "teacher", "office worker", "police officer", "doctor",
   "chef", "delivery driver", "passer-by", "neighbour", "security guard"];
-let AC_Q = "", AC_FILTER = "all";
+let AC_FILTER = "all";
 
 // a simple standing figure in the actor's colours - the picture of a generic body
 function actorFigure(look) {
@@ -47,45 +46,24 @@ const bindActorAsk = (root, a, after) => $$("[data-clothes]", root).forEach((b) 
 });
 
 function assetsActors(box, data) {
-  const filters = { all: "All", generic: "Bodies", rigged: "Rigged", imported: "Imported" };
-  const keep = (a) => (!AC_Q || `${a.name} ${a.role} ${a.description}`.toLowerCase().includes(AC_Q.toLowerCase()))
-    && (AC_FILTER === "all" || a.kind === AC_FILTER);
-  box.innerHTML = `
-    <div class="asset-toolbar">
-      <div class="search"><span>🔍</span><input type="text" id="ac-q" placeholder="Search actors…" value="${esc(AC_Q)}"></div>
-      <div class="chips-row">${Object.entries(filters).map(([k, v]) => `<button class="chip-btn ${k === AC_FILTER ? "on" : ""}" data-af="${k}">${v}</button>`).join("")}</div>
-      <button class="primary" id="ac-new">＋ New actor</button>
-      <span class="muted small" id="ac-count"></span>
-    </div>
-    <p class="muted small" style="margin:0 0 10px">Actors play the extra people in scenes: a store clerk behind the counter, a customer, a passer-by.
-      A scene that names one (<code>+clerk</code>, <code>+store clerk</code>) gets the actor whose role matches. Anyone no role fits is played by
-      <b>Generic male</b> or <b>Generic female</b> in a random look and voice of their own; your imported people only play people who don't speak. Main characters live on the Characters page.</p>
-    <div id="ac-grid"></div>`;
+  box.innerHTML = `${asSearch("actors", `<select id="ac-kind" aria-label="Which ones">${options(["all", "generic", "rigged", "imported"], AC_FILTER, { all: "All of them", generic: "The studio's bodies", rigged: "VRoid models", imported: "Imported models" })}</select>`)}
+    ${howHtml("<p>Actors play the extra people: a store clerk, a customer, a passer-by. A script that brings one on (<code>+clerk</code>) gets the actor whose role fits.</p><p>Whoever no role fits is played by Generic male or Generic female, with a random look and voice each time. Your imported people only play people who don't speak. Main characters are on the Characters page.</p>")}
+    <div id="as-list"></div>`;
+  const note = (a) => (a.builtin ? "A random look each time" : [a.role || "No role yet", a.regular ? "regular" : ""].filter(Boolean).join(", "));
+  const card = (a) => `<div class="asset-card" data-card="${esc(a.id)}" tabindex="0" role="button"><div class="asset-thumb checker">${actorPicture(a)}</div>
+      <div class="asset-info"><div class="asset-name">${esc(a.name)}</div><div class="muted small">${esc(note(a))}</div>${actorAsk(a)}</div></div>`;
   const draw = () => {
-    const list = data.actors.filter(keep);
-    $("#ac-count").textContent = `${list.length} of ${data.actors.length}`;
-    const card = (a) => `<div class="asset-card" tabindex="0" data-ac="${esc(a.id)}" title="${esc(a.description)}">
-        <div class="asset-thumb checker">${actorPicture(a)}</div>
-        <div class="asset-info"><div class="asset-name">${esc(a.name)}</div>
-          <div class="asset-meta">${a.regular ? '<span class="chip" title="A regular: offered on the Create page">⭐</span>' : ""}<span class="chip">${esc(a.builtin ? "random look" : a.role || "no role")}</span><span class="chip dim">${a.builtin ? "Built in" : ACT_KIND_SHORT[a.kind] || a.kind}</span></div></div></div>`;
-    // generic actors (the studio body in any colours) first, in their own group - they stand in when no role fits
-    const generic = list.filter((a) => a.kind === "generic"), others = list.filter((a) => a.kind !== "generic");
-    const group = (title, sub, items) => items.length ? `<h4 class="ac-group">${title} <span class="muted small">${sub}</span></h4><div class="asset-grid">${items.map(card).join("")}</div>` : "";
-    $("#ac-grid").innerHTML = (group("🧍 Generic actors", "- the studio's body; Generic male / female play anyone no role fits, each in a random look", generic)
-      + group("🎭 Your models", "- rigged and imported characters", others))
-      || `<div class="empty"><div class="empty-ic">🧍</div><p>${data.actors.length ? "Nothing matches." : "No actors yet."}</p></div>`;
-    $$("[data-ac]", $("#ac-grid")).forEach((card) => {
-      const who = data.actors.find((x) => x.id === card.dataset.ac), open = () => actorEditor(who, data);
-      if (who.ask) $(".asset-info", card).insertAdjacentHTML("beforeend", actorAsk(who));
-      bindActorAsk(card, who, () => pageAssets("actors"));
-      card.onclick = open;
-      card.onkeydown = (e) => { if (e.key === "Enter") open(); };
+    // whoever needs an answer first, then your own, then the studio's two
+    const list = data.actors.filter((a) => (AC_FILTER === "all" || a.kind === AC_FILTER) && asHas(`${a.name} ${a.role} ${a.description}`)).sort((a, b) => !!b.ask - !!a.ask || !!a.builtin - !!b.builtin);
+    asGrid("actors", list, data.actors.length, card, "No actors yet.", (el) => {
+      asCards(el, (id) => actorEditor(data.actors.find((a) => a.id === id), data));
+      $$("[data-card]", el).forEach((c) => bindActorAsk(c, data.actors.find((a) => a.id === c.dataset.card), () => pageAssets("actors")));
     });
   };
-  $("#ac-q").oninput = (e) => { AC_Q = e.target.value; draw(); };
-  $("#ac-new").onclick = () => actorEditor(null, data);
-  $$("[data-af]", box).forEach((b) => b.onclick = () => { AC_FILTER = b.dataset.af; $$("[data-af]", box).forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; delete PAGER.actors; draw(); };
+  $("#ac-kind").onchange = (e) => { AC_FILTER = e.target.value; delete PAGER.actors; draw(); };
   draw();
+  asDo([], ["New actor", () => actorEditor(null, data)]);
 }
 
 // the create / edit dialog: name, role, description, and what the body is made of
@@ -107,37 +85,39 @@ function actorEditor(a, data) {
       <div style="flex:0 0 150px"><div id="ae-pic" class="asset-thumb checker" style="width:150px;border-radius:12px"></div></div>
       <div style="flex:1 1 280px;min-width:240px">
         <label class="modal-field">Name<input type="text" id="ae-name" value="${esc(cur.name)}" placeholder="Store clerk"></label>
-        <label class="modal-field">Role <span class="muted">(what they are - cast names are matched against it)</span>
+        <label class="modal-field">Role <span class="muted">(what they are: a script finds them by it)</span>
           <input type="text" id="ae-role" list="ae-roles" value="${esc(cur.role)}" placeholder="store clerk">
           <datalist id="ae-roles">${ACT_ROLES.map((r) => `<option value="${esc(r)}">`).join("")}</datalist></label>
-        <label class="modal-field">About <span class="muted">(how they look and act - the script AI reads this)</span>
+        <label class="modal-field">About <span class="muted">(how they look and act: the writer reads it)</span>
           <textarea rows="2" id="ae-desc">${esc(cur.description)}</textarea></label>
-        <label class="modal-field">Personality <span class="muted">(how they talk and act - e.g. grumpy, says "back in my day")</span>
+        <details class="how" ${cur.personality || cur.catchphrase || cur.gag || (cur.history || []).length ? "open" : ""}><summary>What they are like</summary><div>
+        <label class="modal-field">Personality <span class="muted">(how they talk and act)</span>
           <input type="text" id="ae-pers" value="${esc(cur.personality || "")}" placeholder="cheerful, always hungry"></label>
         <label class="modal-field">Catchphrase <span class="muted">(said once in each video they're in)</span>
           <input type="text" id="ae-catch" value="${esc(cur.catchphrase || "")}" placeholder="Back in my day..."></label>
         <label class="modal-field">Running gag <span class="muted">(the writer works it in)</span>
           <input type="text" id="ae-gag" value="${esc(cur.gag || "")}" placeholder="always losing her glasses"></label>
-        ${(cur.history || []).length ? `<details class="small"><summary>💬 What they said last (the writer can call back to it)</summary>${cur.history.slice().reverse().map((h) =>
+        ${(cur.history || []).length ? `<details class="small"><summary>What they said last (the writer can come back to it)</summary>${cur.history.slice().reverse().map((h) =>
           `<div class="muted small"><b>${esc(h.title || "")}</b>: “${esc((h.lines || []).join(" / "))}”</div>`).join("")}</details>` : ""}
-        ${a && a.builtin ? "" : `<label class="check"><input type="checkbox" id="ae-reg" ${cur.regular ? "checked" : ""}> ⭐ Regular - offered on the Create page, and the script writer brings them back</label>`}
-        <div class="modal-field"><b>🎙 Voice</b>
+        </div></details>
+        ${a && a.builtin ? "" : `<label class="check"><input type="checkbox" id="ae-reg" ${cur.regular ? "checked" : ""}> Regular: offered in Create, and the writer brings them back</label>`}
+        <div class="modal-field"><b>Voice</b>
           <label class="check"><input type="checkbox" id="ae-ownvoice" ${ownVoice ? "checked" : ""}> Choose their voice myself</label>
           <p class="muted small" id="ae-autovoice" ${ownVoice ? "hidden" : ""}>Automatic: a man's, woman's, child's or older voice picked from their name and role.</p>
           <div id="ae-voice" ${ownVoice ? "" : "hidden"}></div>
           <div class="row" style="margin-top:6px"><input type="text" id="ae-say" data-nosave value="Hi! This is how I sound." style="flex:1">
-            <button id="ae-test" type="button">🔊 Test voice</button></div>
+            <button id="ae-test" type="button">🔊 Listen</button></div>
           <div id="ae-voicejob"></div></div>
-        <label class="modal-field">Kind<select id="ae-kind">${Object.entries(ACT_KIND).map(([k, v]) =>
+        <label class="modal-field">Played by<select id="ae-kind">${Object.entries(ACT_KIND).map(([k, v]) =>
           `<option value="${k}" ${k === cur.kind ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       </div></div>
     <div id="ae-box" style="margin-top:12px"></div>`;
   openModal({
-    title: a ? `🧍 ${a.name}` : "🧍 New actor", wide: true, body, changed: (typed) => typed() || model !== firstModel,
+    title: a ? a.name : "New actor", wide: true, body, changed: (typed) => typed() || model !== firstModel,
     buttons: [
       { label: "Cancel", value: null },
       ...(a && !a.builtin ? [{ label: "🗑 Delete", danger: true, closes: false, left: true, onClick: async (m, close) => {
-        if (!(await uiConfirm(`Delete the actor “${a.name}”? It goes to the trash.`, { title: "Delete actor", ok: "🗑 Delete", danger: true }))) return false;
+        if (!(await uiConfirm("It goes to the trash.", { title: `Delete ${a.name}?`, ok: "🗑 Delete", danger: true }))) return false;
         await api("DELETE", `/api/actors/${a.id}`);
         toast("Actor deleted");
         close(null);
@@ -195,20 +175,20 @@ function actorEditor(a, data) {
               `<label style="flex:1 1 120px">${label}<input type="color" id="ae-c-${key}" value="${esc(look[key])}"></label>`).join("")}</div>
             <label style="display:block;margin-top:10px">Height: <span id="ae-h-v">${(cur.height || 1).toFixed(2)}</span>×
               <input type="range" id="ae-height" min="0.8" max="1.25" step="0.01" value="${cur.height || 1}"></label>
-            <p class="muted small">Drawn by the studio's own body: she's the same build as the catgirl, dressed in these colours. A role like "chef" or "police" adds its outfit when no colour is set.</p>`;
+            <p class="muted small">The studio's own body in these colours. A role like "chef" or "police" adds its outfit when no colour is set.</p>`;
           $("#ae-height", m).oninput = (e) => { $("#ae-h-v", m).textContent = Number(e.target.value).toFixed(2); };
           $$("input[type=color]", el).forEach((i) => i.oninput = pic);
         } else if (k === "rigged") {
           const asked = data.actors.find((x) => x.id === madeId && x.model === model);
-          el.innerHTML = `<p class="muted small" style="margin:0 0 8px">A rigged model - a VRoid character like the main ones. It walks, talks (mouth, faces) and poses like a main character, with the voice set for this actor.</p>
+          el.innerHTML = `<p class="muted small" style="margin:0 0 8px">A VRoid model like the main characters. It walks, talks and makes faces, with the voice of this actor.</p>
             <div class="row" style="gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
               <label class="small-btn" style="cursor:pointer">📤 Upload a VRoid model (.vrm)<input type="file" id="ae-vrm" accept=".vrm" hidden></label>
-              <span class="muted small">Exported from VRoid Studio - made ready the same way as a main character (a minute or two).</span></div>
+              <span class="muted small">Exported from VRoid Studio. It takes a minute or two.</span></div>
             <div id="ae-vrm-job"></div>${asked ? actorAsk(asked) : ""}
             <div class="asset-grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-height:300px;overflow:auto">${data.models.rigs.map((r) =>
               `<div class="asset-card ${r.path === model ? "pick-on" : ""}" tabindex="0" data-pick="${esc(r.path)}">${r.preview ? `<div class="asset-thumb checker"><img src="${esc(r.preview)}" alt="" loading="lazy"></div>` : ""}<div class="asset-info">
                 <div class="asset-name">${esc(r.name)}</div><div class="asset-meta"><span class="chip">${esc(r.source)}</span></div></div></div>`).join("")
-              || '<div class="empty"><p>No rigged models yet - upload a VRoid .vrm above.</p></div>'}</div>`;
+              || '<div class="empty"><p>No VRoid models yet. Upload one above.</p></div>'}</div>`;
           bindPick(el);
           bindActorAsk(el, asked, async () => { Object.assign(data, await api("GET", "/api/actors")); box(); });
           $("#ae-vrm", el).onchange = guard(async (e) => {

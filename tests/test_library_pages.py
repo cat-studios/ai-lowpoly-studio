@@ -55,6 +55,14 @@ class Assets(unittest.TestCase):
           $("#as-q").oninput({ target: { value: "goo" } }); return [first, cards(), list.innerHTML.includes("Goose"), $("#as-count").textContent];""", "sets.js", "assets.js")
         self.assertEqual(got, [60, 1, True, "1 of 1000"])
 
+    def test_what_a_sound_offers(self):
+        sound = {"slot": "boom", "label": "Boom", "kind": "oneshot", "words": "bang", "builtin": True, "has_builtin": True, "custom": False}
+        for more, words in (({}, ["Make a new one", "Use my own file"]), ({"custom": True}, ["Make a new one", "Use my own file", "Back to the built-in one"]),
+                            ({"builtin": False, "has_builtin": False, "custom": True}, ["Make a new one", "Use my own file", "Delete"])):
+            got = page(f"""let got; globalThis.openModal = async (o) => {{ got = o.body; }}; await soundMore({json.dumps({**sound, **more})}, (s) => s.label, () => {{}});
+              return [...got.matchAll(/data-word="\\d+" class="\\w*">([^<]*)/g)].map((m) => m[1]);""", "sets.js", "assets.js")
+            self.assertEqual(got, words)
+
     def test_a_made_animation_keeps_its_buttons(self):
         self.assertEqual(page("""let got; globalThis.openModal = async (o) => { got = o.buttons.map((b) => b.label); };
           await showAnim({ name: "salute", description: "", length: 1, checked: false }); const made = got; await showAnim({ name: "wave", description: "", words: [] }); return [made, got];""", "sets.js", "assets.js"),

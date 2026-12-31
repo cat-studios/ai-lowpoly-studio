@@ -247,18 +247,19 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 Long lists come a page at a time; the search looks through all of it. Tap a card for everything about it.
 - **Stock props**: 1,073 low-poly things built in code, from a kettle to a shy ghost and a goose in a top hat. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
   mug") and tiny / small / giant change its size.
-- **🧊 Props (3D)**: things made for a video. Click one to fix its description, size or place, mark it as good, remake it as a
-  real 3D model (🧊) or delete it. A change counts for every set and video that uses it, from the next render.
-- **🖼 Sprites (2D)**: flat pictures, only made when you ask for one.
-- **📦 Imported**: upload a zip with OBJ, FBX, BLEND or MDL models. They are scaled to real size. New ones are **Unknown** and are never
-  picked until you sort them: **☑ Select**, tap them, **Move to** a category (Building parts are never picked either). ✏️ gives a model
-  your own name, and scripts find it by that name. **🧹 Remove duplicates**, and **Packs** at the bottom removes a whole pack.
-- **🧍 Actors**: the people who join her, see [Characters](#characters).
+- **Props**: things made for a video. Tap one to fix its description, size or place, say **It looks right**, make it a
+  real 3D model or delete it. A change counts for every set and video that uses it, from the next render.
+- **Sprites**: flat pictures, only made when you ask for one.
+- **Imported**: **Import a pack** takes a zip with OBJ, FBX, BLEND or MDL models. They are scaled to real size. New ones are **Unknown** and are never
+  picked until you sort them: **Select**, tap them, **Move to** a kind (Building parts are never picked either). Tap a model to give it
+  your own name, and scripts find it by that name. Under **More**: remove duplicates, remove a whole pack, and what can't be used and why.
+- **Actors**: the people who join her, see [Characters](#characters).
 - **Animations**: the built-in gestures and the ones made for videos. **Make an animation** makes a new one with the AI; a render does too when a script
   asks for one it doesn't know (`[do:juggle]`, one to two minutes). A made one can be renamed, marked **It looks right**, or deleted.
-- **✨ Effects**: change the colours, amount, speed and size of rain, sparkles and so on.
-- **🎵 Music**: upload royalty-free tracks, or ✨ Generate one. No music is the default.
-- **🔊 Sounds**: 17 effects, 3 story cues and 8 background loops. Upload your own to any slot, ✨ Generate one, or add slots with trigger words.
+- **Effects**: change the colours, amount, speed and size of rain, sparkles and so on.
+- **Music**: **Add music** from files, or let the studio make a track. No music is the default. How loud it is: Settings → Sound & voice.
+- **Sounds**: 17 effects, 3 story cues and 8 background loops. **More** beside a sound makes a new one, takes your own file or goes back to the built-in one.
+  **Add a sound** makes one that plays at the words you choose. More at the top: what plays under new videos.
 
 **Which thing is used?** When a line needs a thing, the studio takes the first that fits: your imported model of exactly that thing, a stock prop,
 a close imported model (an ambulance for a van), a prop from the library, a new real 3D model, shapes made by the AI. New ones are looked at by the picture model.

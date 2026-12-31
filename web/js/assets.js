@@ -13,156 +13,150 @@ async function saveSettingsPatch(patch) {
 // the Assets page is open on this tab
 const assetsOpen = (tab) => (pageOpen("assets") || pageOpen("audio")) && AS_TAB === tab;
 
+const kebab = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+// a sound to play, its name and one button for the rest
+const soundRow = (id, name, note, url) => `<div class="snd-row" data-snd="${esc(id)}"><div class="snd-name"><b>${esc(name)}</b>${note ? `<div class="muted small">${esc(note)}</div>` : ""}</div>
+    ${url ? `<audio controls preload="none" src="${esc(url)}" aria-label="${esc(name)}"></audio>` : '<span class="muted small">Nothing to play yet</span>'}<button data-sndmore aria-label="More about ${esc(name)}">More</button></div>`;
+const SND = { cls: "snd-list", size: 40 };
+
 async function audioMusic(box) {
   const music = await api("GET", "/api/music");
   if (!box.isConnected) return;
-  const st = META.settings;
-  box.innerHTML = `
-    <div class="panel"><h3>Add royalty-free music</h3>
-      <div class="row"><label style="flex:2">Upload tracks (mp3, wav, ogg, m4a, flac) - they stay here for every episode
-        <input type="file" id="m-up" accept=".mp3,.wav,.ogg,.m4a,.flac,audio/*" multiple></label></div>
-      <div class="setting" style="margin-top:10px"><label style="color:var(--text)">Music volume</label>
-        <input type="range" id="m-vol" min="0" max="0.5" step="0.01" value="${st.audio.music_volume}"><span class="val mono" id="m-volv">${Math.round(st.audio.music_volume * 100)}%</span>
-        <div class="help muted small">Quiet background bed under the voice (5% recommended). Fades in and out automatically.</div></div>
-      <p class="muted small" style="margin:8px 0 0">Only use music you have the rights to (royalty-free / licensed for social media).</p></div>
-    <div class="panel"><h3>Generate music</h3>
-      <label>Style (genre, mood, instruments)<input type="text" id="mg-style" value="cheerful retro chiptune, video game, cute, upbeat"></label>
-      <div class="chips" id="mg-chips">${["cheerful retro chiptune, video game, cute, upbeat", "lofi chill hip hop, soft piano, relaxed", "spooky halloween, music box, eerie", "epic orchestral adventure, heroic", "cute kawaii pop, bubbly synths", "funky bass groove, comedic", "dreamy ambient synth pads, calm", "fast 8-bit boss battle, intense"].map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
-      <div class="row" style="margin-top:10px">
-        <label>Length (seconds)<input type="number" id="mg-sec" min="10" max="240" step="5" value="60"></label>
-        <label>Engine<select id="mg-engine">${options(["auto", "ace", "synth"], "auto", { auto: "Auto (ACE-Step if available)", ace: "ACE-Step via ComfyUI", synth: "Retro chiptune synth (instant)" })}</select></label>
-        <label>Name (optional)<input type="text" id="mg-name" placeholder="from style"></label>
-        <button id="mg-go" class="primary">✨ Generate music</button></div>
-      <p class="muted small">ACE-Step (in your ComfyUI) composes real instrumental music in ~20 s per 30 s of audio. The synth makes a simple 8-bit loop instantly and needs nothing.</p>
-      <div id="mg-job" class="inline-job"></div></div>
-    <div class="panel"><h3>${music.length} track${music.length === 1 ? "" : "s"}</h3>
-      ${music.length ? music.map((m) => `
-        <div class="row" style="align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)">
-          <div style="flex:2;min-width:180px">${m.default ? '<span class="badge">DEFAULT</span> ' : ""}${esc(m.name)}<div class="muted small">${(m.size / 1048576).toFixed(1)} MB</div></div>
-          <audio controls preload="none" src="${esc(m.url)}" style="flex:3;min-width:220px"></audio>
-          <button data-def="${esc(m.path)}" ${m.default ? "disabled" : ""}>★ Make default</button>
-          <button data-del="${esc(m.name)}" title="Remove this track">🗑</button></div>`).join("")
-        : '<p class="muted">No music yet - upload some tracks above.</p>'}
-      ${music.some((m) => m.default) ? '<div class="btns"><button id="m-nodef">No default music</button></div>' : ""}</div>`;
-  $("#m-up").onchange = guard(async (e) => {
-    for (const f of e.target.files) {
-      toast(`Uploading ${f.name}…`);
-      await api("POST", "/api/music", undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-    }
-    toast("Music added"); audioMusic(box);
-  });
-  $$("#mg-chips .chip", box).forEach((c) => c.onclick = () => { $("#mg-style").value = c.textContent; });
-  $("#mg-go").onclick = guard(async () => {
-    const job = await api("POST", "/api/music/generate", { style: $("#mg-style").value, seconds: Number($("#mg-sec").value) || 60,
-      engine: $("#mg-engine").value, name: $("#mg-name").value });
-    watchJob(job, $("#mg-job"), (j) => {
-      if (j.status === "done") { toast("New track added to the library"); setTimeout(() => box.isConnected && audioMusic(box), 600); }
-      else jobFailed(j, "The music couldn't be made");
-    });
-  });
-  const vol = $("#m-vol");
-  vol.oninput = () => { $("#m-volv").textContent = Math.round(vol.value * 100) + "%"; };
-  vol.onchange = guard(async () => { await saveSettingsPatch({ audio: { music_volume: Number(vol.value) } }); toast("Music volume saved"); });
-  $$("[data-def]", box).forEach((b) => b.onclick = guard(async () => { await saveSettingsPatch({ audio: { default_music: b.dataset.def } }); toast("Default music set"); audioMusic(box); }));
-  if ($("#m-nodef")) $("#m-nodef").onclick = guard(async () => { await saveSettingsPatch({ audio: { default_music: "" } }); audioMusic(box); });
-  $$("[data-del]", box).forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Remove ${b.dataset.del} from the library? It goes to the trash.`, { title: "Remove track", ok: "🗑 Remove", danger: true }))) return;
-    await api("DELETE", `/api/music/${encodeURIComponent(b.dataset.del)}`); audioMusic(box);
-  }));
+  const again = () => (box.isConnected ? audioMusic(box) : undefined);
+  box.innerHTML = `${asSearch("music")}${howHtml(`<p>A video has no music unless you pick some, or make a track the default. It lies quietly under the voice and fades in and out. <a href="#settings" data-goset="sound" data-gokey="audio.music_volume">How loud it is</a> is in Settings.</p><p>Only add music you may use: royalty-free, or licensed for social media.</p>`)}<div id="as-list"></div>`;
+  const draw = () => asGrid("music", music.filter((m) => asHas(m.name)), music.length, (m) => soundRow(m.path, m.name.replace(/\.\w+$/, ""), m.default ? "The default: plays when a video doesn't pick its own" : "", m.url), "No music yet.</p><p><button data-asnew>Add music</button>", (el) => $$("[data-snd]", el).forEach((row) => {
+    const m = music.find((x) => x.path === row.dataset.snd);
+    $("[data-sndmore]", row).onclick = () => wordMenu(m.name, [
+      m.default ? ["Not the default any more", async () => { await saveSettingsPatch({ audio: { default_music: "" } }); toast("No default music"); again(); }]
+        : ["Make it the default", async () => { await saveSettingsPatch({ audio: { default_music: m.path } }); toast(`${m.name} is the default`); again(); }, { note: "It plays when a video doesn't pick its own" }],
+      ["Delete", async () => {
+        if (!(await uiConfirm("It goes to the trash.", { title: `Delete ${m.name}?`, ok: "🗑 Delete", danger: true }))) return;
+        await api("DELETE", `/api/music/${encodeURIComponent(m.name)}`);
+        toast(`${m.name} is in the trash`);
+        again();
+      }, { danger: true }],
+    ], `<p class="muted small">${(m.size / 1048576).toFixed(1)} MB</p>`);
+  }), SND);
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; delete PAGER.music; draw(); };
+  draw();
+  asDo([], ["Add music", () => wordMenu("Add music", [
+    ["From a file", () => pickFile(".mp3,.wav,.ogg,.m4a,.flac,audio/*", async (first, all) => {
+      for (const f of all) {
+        toast(`Uploading ${f.name}…`);
+        await api("POST", "/api/music", undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
+      }
+      toast(all.length > 1 ? `${all.length} tracks added` : `${first.name} is added`);
+      again();
+    }, true), { note: "One or more: mp3, wav, ogg, m4a or flac" }],
+    ["Make a new track", () => makeMusic(again), { note: "Say the style, the studio composes it" }],
+  ])]);
 }
 
+const MUSIC_STYLES = ["cheerful retro chiptune, video game, cute, upbeat", "lofi chill hip hop, soft piano, relaxed", "spooky halloween, music box, eerie", "epic orchestral adventure, heroic", "cute kawaii pop, bubbly synths", "funky bass groove, comedic", "dreamy ambient synth pads, calm", "fast 8-bit boss battle, intense"];
+function makeMusic(again) {
+  return openModal({ title: "Make a new track", body: `
+      <label class="modal-field">How does it sound?<input type="text" id="mg-style" autofocus value="${MUSIC_STYLES[0]}"></label>
+      <div class="chips" id="mg-chips">${MUSIC_STYLES.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("")}</div>
+      <details class="how"><summary>More</summary><div><div class="row"><label>Length in seconds<input type="number" id="mg-sec" min="10" max="240" step="5" value="60"></label>
+          <label>Made by<select id="mg-engine">${options(["auto", "ace", "synth"], "auto", { auto: "The best there is now", ace: "ComfyUI, real instruments", synth: "A simple 8-bit loop, at once" })}</select></label></div>
+        <label class="modal-field">Name<input type="text" id="mg-name" placeholder="Empty = from the style"></label></div></details>`,
+    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
+      const v = (id) => $(`#${id}`, m).value;
+      const job = await api("POST", "/api/music/generate", { style: v("mg-style"), seconds: Number(v("mg-sec")) || 60, engine: v("mg-engine"), name: v("mg-name") });
+      watchJob(job, $("#as-job"), (j) => { if (j.status === "done") { toast("The new track is ready"); setTimeout(again, 600); } else jobFailed(j, "The music couldn't be made"); });
+    } }],
+    onOpen: (m) => $$("#mg-chips .chip", m).forEach((c) => c.onclick = () => { const i = $("#mg-style", m); i.value = c.textContent; i.dispatchEvent(new Event("input", { bubbles: true })); }) });
+}
+
+let SND_KIND = "all";
 async function audioSfx(box) {
   const lib = await api("GET", "/api/sfx");
   if (!box.isConnected) return;
-  const st = META.settings;
-  const ambs = lib.filter((s) => s.kind === "ambience");
-  const row = (s) => `
-    <div class="row" style="align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)">
-      <div style="flex:2;min-width:200px"><b>${esc(s.label)}</b> <code class="small">${esc(s.slot)}</code>
-        ${s.credit ? `<span class="pill ok" title="${esc(s.description)}">recorded · CC0</span>` : s.generated ? `<span class="pill ok" title="${esc(s.description)}">generated</span>` : s.custom ? '<span class="pill ok">your upload</span>' : s.has_builtin ? '<span class="pill">built-in</span>' : '<span class="pill err">empty</span>'}
-        ${s.words ? `<div class="muted small">triggers: ${esc(s.words)}</div>` : ""}
-        ${s.credit ? `<div class="muted small">“${esc(s.credit.title || "")}” by ${esc(s.credit.creator || "?")} · ${esc(s.credit.license || "CC0")} · ${s.credit.page && /^https:\/\//.test(s.credit.page) ? `<a href="${esc(s.credit.page)}" target="_blank" rel="noopener">${esc(s.credit.provider || "source")}</a>` : esc(s.credit.provider || "")}</div>` : ""}</div>
-      ${s.url ? `<audio controls preload="none" src="${esc(s.url)}?v=${Date.now()}" style="flex:2;min-width:200px"></audio>` : '<span style="flex:2"></span>'}
-      <button data-gen="${esc(s.slot)}" data-desc="${esc(s.description || s.label.replace("Ambience: ", ""))}" title="Make a new version from a description">✨ Generate</button>
-      <label class="btn" style="cursor:pointer">⬆ Upload<input type="file" accept="audio/*" data-up="${esc(s.slot)}" hidden></label>
-      ${s.custom && s.has_builtin ? `<button data-reset="${esc(s.slot)}" title="Use the built-in sound again">↺ Built-in</button>` : ""}
-      ${s.builtin ? "" : `<button data-rm="${esc(s.slot)}" title="Remove this sound">🗑</button>`}</div>`;
-  box.innerHTML = `
-    <div class="grid2"><div>
-      <div class="panel"><h3>Sound effects</h3>
-        <p class="muted small" style="margin-top:0">Built-in sounds are synthesised retro effects. Upload your own file to any slot to replace it. ✨ Generate looks for a free CC0 recording on Openverse first (Settings → Sound &amp; voice), else synthesises one.
-          Effects are added automatically when a line contains a trigger word (or for jumps, surprises, celebrations), and you can pick or remove them per shot on the Create page - or write <code>[boom]</code> in the script.</p>
-        ${lib.filter((s) => s.kind === "oneshot").map(row).join("")}</div>
-      <div class="panel"><div class="row" style="align-items:center"><h3 style="margin:0;flex:1">Background ambience</h3>
-          <button id="amb-new">✨ Generate new ambience</button></div>
-        <p class="muted small">A quiet loop under the whole video, chosen to fit the set (arcade bleeps, waves, birds, wind…).</p>
-        ${ambs.map(row).join("")}</div>
-    </div><div class="side">
-      <div class="panel"><h3>Mix</h3>
-        <label class="check"><input type="checkbox" id="x-auto" ${st.sfx.auto ? "checked" : ""}> Add effects automatically</label>
-        <div class="setting"><label style="color:var(--text)">Effects volume</label><input type="range" id="x-vol" min="0" max="1" step="0.05" value="${st.sfx.volume}"><span class="val mono">${Math.round(st.sfx.volume * 100)}%</span></div>
-        <div class="setting"><label style="color:var(--text)">Ambience</label><select id="x-amb"><option value="">Off</option><option value="auto" ${st.sfx.ambience === "auto" ? "selected" : ""}>Auto from set theme</option>${options(ambs.map((a) => a.slot), st.sfx.ambience, Object.fromEntries(ambs.map((a) => [a.slot, a.label])))}</select><span></span></div>
-        <div class="setting"><label style="color:var(--text)">Ambience volume</label><input type="range" id="x-avol" min="0" max="1" step="0.05" value="${st.sfx.ambience_volume}"><span class="val mono">${Math.round(st.sfx.ambience_volume * 100)}%</span></div>
-        <div class="btns"><button class="primary" id="x-save">💾 Save mix</button></div></div>
-      <div class="panel"><h3>Add new sound effects</h3>
-        <label>Name<input type="text" id="n-label" placeholder="e.g. Fireworks"></label>
-        <label style="margin-top:8px">Describe the sound (for generating)<input type="text" id="n-desc" placeholder="fireworks whistling up then crackling"></label>
-        <label style="margin-top:8px">Trigger words in scripts (space separated)<input type="text" id="n-words" placeholder="fireworks sparkler celebration"></label>
-        <div class="row" style="margin-top:8px"><label>Type<select id="n-kind"><option value="oneshot">Sound effect</option><option value="ambience">Ambience loop</option></select></label></div>
-        <div class="btns"><button id="n-gen" class="primary">✨ Generate it</button>
-          <label class="btn" style="cursor:pointer">⬆ Upload a file instead<input type="file" id="n-file" accept="audio/*" hidden></label></div>
-        <p class="muted small">Generating uses Ollama (if enabled in Settings → Making videos → 🏠 Sets & props) to design the sound, then synthesises it. You can regenerate or replace it any time from the list.</p></div>
-      <div class="panel"><h3>Built-in sounds</h3><button id="x-regen">↻ Regenerate built-in sounds</button><div id="x-job" class="inline-job"></div></div>
-    </div></div>`;
-  $$("[data-up]", box).forEach((inp) => inp.onchange = guard(async () => {
-    const f = inp.files[0]; if (!f) return;
-    await api("POST", `/api/sfx/${inp.dataset.up}`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-    toast(`Saved your sound for '${inp.dataset.up}'`); audioSfx(box);
-  }));
-  $$("[data-reset]", box).forEach((b) => b.onclick = guard(async () => { await api("DELETE", `/api/sfx/${b.dataset.reset}/custom`); audioSfx(box); }));
-  $$("[data-rm]", box).forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Remove the sound “${b.dataset.rm}”? It goes to the trash.`, { title: "Remove sound", ok: "🗑 Remove", danger: true }))) return;
-    await api("DELETE", `/api/sfx/${b.dataset.rm}`); await refreshMeta(); audioSfx(box);
-  }));
-  $$("#x-vol, #x-avol", box).forEach((r) => r.oninput = () => { r.nextElementSibling.textContent = Math.round(r.value * 100) + "%"; });
-  $("#x-save").onclick = guard(async () => {
-    await saveSettingsPatch({ sfx: { auto: $("#x-auto").checked, volume: Number($("#x-vol").value), ambience: $("#x-amb").value, ambience_volume: Number($("#x-avol").value) } });
-    toast("Mix saved");
-  });
-  const newSlot = (generate) => ({ name: $("#n-label").value, label: $("#n-label").value, words: $("#n-words").value,
-    kind: $("#n-kind").value, description: $("#n-desc").value || $("#n-label").value, generate });
-  $("#n-gen").onclick = guard(async (e) => busy(e.currentTarget, "✨ Generating…", async () => {
-    if (!$("#n-label").value.trim()) throw new Error("Give the sound a name first");
-    const r = await api("POST", "/api/sfx/slots", newSlot(true));
-    await refreshMeta(); toast(`Made '${r.slot}' - press play to hear it`); audioSfx(box);
-  }));
-  $("#n-file").onchange = guard(async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    if (!$("#n-label").value.trim()) $("#n-label").value = f.name.replace(/\.[^.]+$/, "");
-    const r = await api("POST", "/api/sfx/slots", newSlot(false));
-    await api("POST", `/api/sfx/${r.slot}`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-    await refreshMeta(); toast(`Added '${r.slot}'`); audioSfx(box);
-  });
-  $$("[data-gen]", box).forEach((b) => b.onclick = guard(async () => {
-    const desc = await uiPrompt("✨ Generate a new sound", { label: "Describe the sound you want - a new version is made and the current one goes to the trash", value: b.dataset.desc, multiline: true, ok: "✨ Generate" });
-    if (desc === null) return;
-    await busy(b, "✨ …", () => api("POST", `/api/sfx/${b.dataset.gen}/generate`, { description: desc }));
-    toast("New sound generated"); audioSfx(box);
-  }));
-  $("#amb-new").onclick = guard(async (e) => {
-    const btn = e.currentTarget;             // gone from the event after the await
-    const desc = await uiPrompt("✨ New background ambience", { label: "Describe the ambience", placeholder: "e.g. busy café chatter, rain on a tin roof, spaceship engine hum", ok: "✨ Generate" });
-    if (!desc) return;
-    const name = desc.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 22) || "ambience";
-    await busy(btn, "✨ Generating…", async () => {
-      await api("POST", "/api/sfx/slots", { name, label: "Ambience: " + desc.slice(0, 40), words: "", kind: "ambience", description: desc, generate: true });
-    });
-    await refreshMeta(); toast("New ambience added"); audioSfx(box);
-  });
-  $("#x-regen").onclick = guard(async () => {
-    const job = await api("POST", "/api/sfx/regenerate");
-    watchJob(job, $("#x-job"), () => box.isConnected && audioSfx(box));
-  });
+  const again = () => (box.isConnected ? audioSfx(box) : undefined), ambs = lib.filter((s) => s.kind === "ambience");
+  const name = (s) => s.label.replace(/^Ambience: /, "");
+  const from = (s) => (s.credit ? `Recorded by ${s.credit.creator || "somebody"}` : s.generated ? "Made here" : s.custom ? "Your own" : s.has_builtin ? "" : "Empty");
+  box.innerHTML = `${asSearch("sounds", `<select id="snd-kind" aria-label="Which ones">${options(["all", "oneshot", "ambience"], SND_KIND, { all: "All of them", oneshot: "Sound effects", ambience: "Background sounds" })}</select>`)}
+    ${howHtml(`<p>A sound effect plays when a line has one of its words, when somebody jumps or cheers, or where a script says <code>[boom]</code>. You can pick or remove them for each shot in the editor.</p><p>A background sound is a quiet loop under the whole video that fits the place. <a href="#settings" data-goset="sound" data-gokey="sfx.auto">Volumes and automatic effects</a> are in Settings.</p><p>A new sound is a free recording when there is a good one, else the studio makes it.</p>`)}
+    <div id="as-list"></div>`;
+  const draw = () => asGrid("sfx", lib.filter((s) => (SND_KIND === "all" || (s.kind === "ambience") === (SND_KIND === "ambience")) && asHas(`${s.label} ${s.slot} ${s.words || ""}`)), lib.length,
+    (s) => soundRow(s.slot, name(s), [s.kind === "ambience" ? "Background" : "", from(s)].filter(Boolean).join(", "), s.url && `${s.url}?v=${Date.now()}`), "", (el) => $$("[data-snd]", el).forEach((row) => {
+      $("[data-sndmore]", row).onclick = () => soundMore(lib.find((s) => s.slot === row.dataset.snd), name, again);
+    }), SND);
+  const restart = () => { delete PAGER.sfx; draw(); };
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; restart(); };
+  $("#snd-kind").onchange = (e) => { SND_KIND = e.target.value; restart(); };
+  draw();
+  asDo([
+    ["What plays under new videos", () => pickAmbience(ambs, name)],
+    ["A new background sound", () => newAmbience(again)],
+    ["Make the built-in sounds again", async () => watchJob(await api("POST", "/api/sfx/regenerate"), $("#as-job"), again)],
+  ], ["Add a sound", () => addSound(again)]);
+}
+
+function soundMore(s, name, again) {
+  const c = s.credit, link = c?.page && /^https:\/\//.test(c.page);
+  const about = [s.words ? `Plays at the words: ${esc(s.words)}` : "", `In a script: <code>[${esc(s.slot)}]</code>`, s.description ? esc(s.description) : "",
+    c ? `“${esc(c.title || "")}” by ${esc(c.creator || "?")}, ${esc(c.license || "CC0")}, ${link ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.provider || "source")}</a>` : esc(c.provider || "")}` : ""].filter(Boolean);
+  return wordMenu(name(s), [
+    ["Make a new one", async () => {
+      const desc = await uiPrompt("Make a new one", { label: "What should it sound like? The one there now goes to the trash.", value: s.description || name(s), multiline: true, ok: "Make it" });
+      if (desc === null) return;
+      toast("Making it…");
+      await api("POST", `/api/sfx/${s.slot}/generate`, { description: desc });
+      toast("The new sound is there"); again();
+    }],
+    ["Use my own file", () => pickFile("audio/*", async (f) => {
+      await api("POST", `/api/sfx/${s.slot}`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
+      toast(`${name(s)} plays your file now`); again();
+    })],
+    s.custom && s.has_builtin && ["Back to the built-in one", async () => { await api("DELETE", `/api/sfx/${s.slot}/custom`); toast("The built-in sound is back"); again(); }],
+    !s.builtin && ["Delete", async () => {
+      if (!(await uiConfirm("It goes to the trash.", { title: `Delete ${name(s)}?`, ok: "🗑 Delete", danger: true }))) return;
+      await api("DELETE", `/api/sfx/${s.slot}`); await refreshMeta(); toast(`${name(s)} is in the trash`); again();
+    }, { danger: true }],
+  ], `<p class="muted small">${about.join("<br>")}</p>`);
+}
+
+function pickAmbience(ambs, name) {
+  const cur = META.settings.sfx.ambience;
+  return openModal({ title: "What plays under new videos", body: `<label class="modal-field">Background sound<select id="x-amb">${options(["", "auto", ...ambs.map((a) => a.slot)], cur, { "": "Nothing", auto: "What fits the place", ...Object.fromEntries(ambs.map((a) => [a.slot, `Always: ${name(a)}`])) })}</select></label>`,
+    buttons: [{ label: "Cancel", value: null }, { label: "💾 Save", primary: true, onClick: async (m) => { await saveSettingsPatch({ sfx: { ambience: $("#x-amb", m).value } }); toast("Saved"); } }] });
+}
+
+async function newAmbience(again) {
+  const desc = await uiPrompt("A new background sound", { label: "What should it sound like?", placeholder: "e.g. busy café chatter, rain on a tin roof, spaceship engine hum", ok: "Make it" });
+  if (!desc) return;
+  toast("Making it…");
+  await api("POST", "/api/sfx/slots", { name: kebab(desc).slice(0, 22) || "ambience", label: "Ambience: " + desc.slice(0, 40), words: "", kind: "ambience", description: desc, generate: true });
+  await refreshMeta(); toast("The new background sound is there"); again();
+}
+
+function addSound(again) {
+  const slot = (m, generate) => {
+    const v = (id) => $(`#${id}`, m).value;
+    return { name: v("n-label"), label: v("n-label"), words: v("n-words"), kind: v("n-kind"), description: v("n-desc") || v("n-label"), generate };
+  };
+  return openModal({ title: "Add a sound", body: `
+      <label class="modal-field">What is it called?<input type="text" id="n-label" autofocus placeholder="e.g. Fireworks"></label>
+      <label class="modal-field">What should it sound like? <span class="muted">(when the studio makes it)</span><input type="text" id="n-desc" placeholder="fireworks whistling up, then crackling"></label>
+      <label class="modal-field">It plays at these words in a line<input type="text" id="n-words" placeholder="fireworks sparkler celebration"></label>
+      <label class="modal-field">It is<select id="n-kind"><option value="oneshot">A sound effect</option><option value="ambience">A background sound, a loop</option></select></label>`,
+    buttons: [{ label: "Cancel", value: null },
+      { label: "Use my own file", closes: false, onClick: (m, close) => {
+        pickFile("audio/*", async (f) => {
+          if (!$("#n-label", m).value.trim()) $("#n-label", m).value = f.name.replace(/\.[^.]+$/, "");
+          const r = await api("POST", "/api/sfx/slots", slot(m, false));
+          await api("POST", `/api/sfx/${r.slot}`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
+          close(null);
+          await refreshMeta(); toast("The sound is added"); again();
+        });
+        return false;
+      } },
+      { label: "Make it", primary: true, onClick: async (m) => {
+        if (!$("#n-label", m).value.trim()) throw new Error("Give it a name first");
+        const r = await busy(m.querySelector(".modal-foot .primary"), "Making it…", () => api("POST", "/api/sfx/slots", slot(m, true)));
+        await refreshMeta(); toast(`${r.slot.replace(/_/g, " ")} is there: press play to hear it`); again();
+      } }] });
 }
 
 /* ------------------------------------------------------------------ ASSETS */
@@ -214,12 +208,13 @@ function asDo(more, primary) {
 const asSearch = (what, extra = "") => `<div class="asset-toolbar"><div class="search"><span>🔍</span><input type="text" id="as-q" aria-label="Search ${what}" placeholder="Search ${what}…" value="${esc(AS_Q)}"></div>${extra}<span class="muted small" id="as-count"></span></div>`;
 const asHas = (text) => AS_Q.toLowerCase().split(/\s+/).every((w) => text.toLowerCase().includes(w));
 // a long list, a page of cards at a time: the search and the count are over all of it
-function asGrid(key, list, total, card, none, bind, size = 60) {
+function asGrid(key, list, total, card, none, bind, { size = 60, cls = "asset-grid" } = {}) {
   const pg = pageSlice(key, list, size), box = $("#as-list");
   $("#as-count").textContent = list.length === total ? "" : `${list.length} of ${total}`;
-  box.innerHTML = `${pagerHtml(key, pg, list.length)}<div class="asset-grid">${pg.items.map(card).join("") || `<div class="empty"><p>${total ? "Nothing matches." : none}</p></div>`}</div>${pagerHtml(key, pg, list.length, true)}`;
-  bindPager(key, () => asGrid(key, list, total, card, none, bind, size), box);
+  box.innerHTML = `${pagerHtml(key, pg, list.length)}<div class="${cls}">${pg.items.map(card).join("") || `<div class="empty"><p>${total ? "Nothing matches." : none}</p></div>`}</div>${pagerHtml(key, pg, list.length, true)}`;
+  bindPager(key, () => asGrid(key, list, total, card, none, bind, { size, cls }), box);
   bind(box);
+  $$("[data-asnew]", box).forEach((b) => b.onclick = () => $("#as-new").click());      // an empty list offers the tab's one thing to do
 }
 const asCards = (box, open) => $$("[data-card]", box).forEach((c) => { c.onclick = () => open(c.dataset.card); c.onkeydown = (e) => { if (e.key === "Enter" && e.target === c) open(c.dataset.card); }; });
 const asCard = (id, name, pic, note = "", mark = "") => `<div class="asset-card" data-card="${esc(id)}" tabindex="0" role="button"><div class="asset-thumb checker">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : '<div class="asset-noimg"><small>No picture yet</small></div>'}${mark ? `<span class="badge-corner">${esc(mark)}</span>` : ""}</div>
@@ -241,8 +236,8 @@ async function assetsAnims(box, anims) {
   $$("[data-antab]", box).forEach((x) => x.onclick = () => { AN_TAB = x.dataset.antab; assetsAnims(box, anims); });
   const state = (a) => (a.made_up ? "Never used: not an action" : a.verified ? "Looks right to you" : a.checked === false ? "Not used: the check didn't like it" : a.checked ? "" : "Not checked yet");
   const draw = () => asGrid("anims-" + AN_TAB, list.filter((a) => asHas(`${a.name.replace(/_/g, " ")} ${a.description} ${(a.words || []).join(" ")}`)), list.length,
-    (a) => asCard(a.name, a.name.replace(/_/g, " "), a.gif || a.picture, made ? state(a) : ""), "None yet. They appear here when a script asks for one.",
-    (el) => asCards(el, (name) => showAnim(list.find((a) => a.name === name))), 40);
+    (a) => asCard(a.name, a.name.replace(/_/g, " "), a.gif || a.picture, made ? state(a) : ""), "None yet. They appear here when a script asks for one.</p><p><button data-asnew>Make an animation</button>",
+    (el) => asCards(el, (name) => showAnim(list.find((a) => a.name === name))), { size: 40 });
   $("#as-q").oninput = (e) => { AS_Q = e.target.value; delete PAGER["anims-" + AN_TAB]; draw(); };
   draw();
   const back = (done, failed) => async (j) => {

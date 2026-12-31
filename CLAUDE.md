@@ -412,7 +412,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   API areas in `*_web.py` (`AREAS` / `ROUTES`; `import server as SV`). PIN cookie (`config/cookie.key`), not on localhost, foreign Origin / Host refused.
 - Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`, never the browser's. Long lists: `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy: `copyText` (no clipboard on plain http).
+  `uiPrompt`, never the browser's. Long lists: `pageSlice`; rare things: `wordMenu`. Nothing scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, old episode save = 409. Copy: `copyText` (no clipboard on http).
 - Settings: 6 sections (`S_NAV`) of parts (`S_TABS`; `room` = Characters). Jumps: `openSettings`.
 - **Closet** (`closet_web.py`, `outfit_pick.py`): VRoid models' pictures only as `shown.py` allows.
 - Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Shots' words: `names.js`; cut / move / join: `vzKeep`.

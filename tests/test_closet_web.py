@@ -575,6 +575,8 @@ class RealCloset(Api):
             T.vrm(self.chars / f"{cid}.vrm", materials)
             T.blend(self.chars / f"{cid}.blend", materials)
             (self.chars / f"{cid}.preview.png").write_bytes(OLD)
+        for f in (closet.CLOSET / "test_a" / "one").iterdir():      # (of the body before)
+            os.utime(f, (5, 5))
 
     def test_right_after_the_update(self):
         got = self.ask("GET", "/api/closet")[1]

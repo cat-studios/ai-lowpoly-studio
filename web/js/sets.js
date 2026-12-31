@@ -148,10 +148,10 @@ async function makeSet(way) {
   if (way === "pattern") return makePattern();
   return makeFromIdea();
 }
-function pickFile(accept, run) {
+function pickFile(accept, run, several = false) {      // run(the first file, all of them)
   const input = document.createElement("input");
-  input.type = "file"; input.accept = accept;
-  input.onchange = guard(async () => { if (input.files[0]) await run(input.files[0]); });
+  input.type = "file"; input.accept = accept; input.multiple = several;
+  input.onchange = guard(async () => { if (input.files[0]) await run(input.files[0], [...input.files]); });
   input.click();
 }
 async function makeFromIdea() {

@@ -5635,3 +5635,5 @@ Making a set was spread over three tabs: one button now, and one question first.
 ### Step 5b: Assets, tidied
 Stock props drew all 1,073 cards at once and Animations 166 (149,000 and 68,000 px on a phone). `asGrid` draws a page; search and count go over all. The tabs are one row, on a phone a dropdown; the 72 kinds
 of stock prop are a dropdown too. A card is a picture and a name, the rest is in the popup it opens. Each tab has at most one lavender button; what is rarely needed is under More.
+- Sounds and music are rows: a name, play, More. The volumes were in two places; Settings keeps them, the page links there. What plays under new videos (`sfx.ambience`) isn't in Settings, so it stayed (More).
+- `tests/test_library_pages.py` holds every server call the four files could make before: none may go missing.
