@@ -5672,3 +5672,9 @@ of stock prop are a dropdown too. A card is a picture and a name, the rest is in
 - TikTok drafts: the lavender button is the next step (write, copy, I posted it). Nothing is ticked or sent by itself.
 - Stats: "No clear difference yet" stood above a bar of +46 %. It says it's too early to be sure, and those bars are paler. The small print is folded.
 - Logs: the last thing that didn't work stands on top with its reason. Copy for Claude is put together by the studio, which knows what to take out (`trace_web.clean`); a gameplay or skit job goes without its title. A stopped job no longer counts as failed.
+
+### Posting, after the check
+- A post whose answer got lost kept its text and tick, and nothing on the server stopped a second press. Now `schedule_web.claim` decides for every place's own post and for scheduling one (on its way, waits there, or posted since = refused); `again` = the page asked "a second post?" and got a yes.
+- A place's own Post now is an item on the calendar while it is sent (`schedule.sending`), so one that fails is on the card and in the Calendar with its text and Try again.
+- "Next free time" asked for Instagram only. It's free for all the ticked places, and asked once more right before sending.
+- `tests/post_boxes.json` has a second set of choices, recorded from the same old page (218b09c).

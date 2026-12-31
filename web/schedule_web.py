@@ -1,9 +1,9 @@
 """📅 The post calendar's API and its clock (pipeline/schedule.py).
 
 GET    /api/schedule?year=&month=      the month's posts (scheduled + posted), what didn't go out (wrong), platforms, the next free slot
-GET    /api/schedule/slot?platform=    the next free time slot
+GET    /api/schedule/slot?platform=a,b the next free time slot, free for all of them
 GET    /api/schedule/video/<key>       all of that video's posts (the Videos page opens one that didn't go out)
-POST   /api/schedule                   {video, platform, at (unix s, empty = next slot), spec}
+POST   /api/schedule                   {video, platform, at (unix s, empty = next slot), spec, again?}; refused as claim() says
 PUT    /api/schedule/<id>              {at} move it, and/or {spec} change caption etc.
 POST   /api/schedule/<id>/now          post it now; refused when it may be there, was posted there since, or is on its way
 POST   /api/schedule/answer            {video, platform, there}: you looked at a post without a clear answer
@@ -220,6 +220,38 @@ def _free(video, platform):
         raise ValueError("This video is being posted there right now. Wait until that is done.")
 
 
+def claim(video, platform, again=False):
+    """Under _PREP_LOCK, before a post box posts or schedules: an old page, or one whose answer got lost, must not make a second post.
+    `again` = the page asked "post it again?" and it was a yes."""
+    _free(video, platform)
+    name = schedule.PLATFORMS[platform]["label"]
+    if schedule.items(platform, video, active_only=True):
+        raise ValueError(f"This video is on the Calendar for {name} already. Change it there.")
+    rec = _posted(video, platform)
+    if rec and not again:
+        raise ValueError(f"It may already be on {name}. Look there first." if rec.get("maybe") else f"This video was posted on {name} meanwhile.")
+
+
+def post_job(kind, title, video, script, name, spec):
+    """Under _PREP_LOCK: a post box's own post, as a job; the calendar keeps how it ends."""
+    import json
+    import sys
+    f = SV.ROOT / "build" / f"{name}_{video}.json"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text(json.dumps(spec), encoding="utf-8")
+    at = time.time()                                           # (before it starts: what it records is newer)
+    job = SV.submit(SV.Job(kind, title, [sys.executable, "-u", str(SV.PIPE / script), video, "--spec", str(f)]))
+    try:
+        schedule.sending(video, kind, spec, job.id, at)
+    except (OSError, ValueError) as exc:                       # (it is on its way already)
+        print(f"[schedule] {exc}")
+    return job
+
+
+def settle():
+    schedule.settle(_state)
+
+
 def post_now(iid):
     """Post now / Try again. The page may be old (a retry in the job panel, another window), so it's decided here."""
     with _PREP_LOCK:
@@ -298,6 +330,7 @@ def handle(h, method, parts):
         now = time.localtime()
         y, m = int(q.get("year") or now.tm_year), int(q.get("month") or now.tm_mon)
         c = schedule.cfg()
+        settle()
         return h.send_json({"items": schedule.month(y, m, _busy()), "wrong": schedule.wrong(busy=_busy()), "year": y, "month": m,
                             "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()},
                             "next": schedule.next_slot(),
@@ -305,21 +338,28 @@ def handle(h, method, parts):
                             "upcoming": list(schedule.upcoming())[:30]})
     if method == "GET" and arg == "postall":
         every = q.get("all") == "1"           # the 📤 Post popup asks about TikTok too
-        return h.send_json({"plan": post_all_plan(q.get("video") or "", POST_TO if every else POST_ALL),
+        plan = post_all_plan(q.get("video") or "", POST_TO if every else POST_ALL)
+        if q.get("video") in PREPARING:                      # (its captions are being written: not on the calendar yet)
+            plan = {p: {"go": False, "why": "being posted right now", "item": None} for p in plan}
+        return h.send_json({"plan": plan,
                             "platforms": list(POST_TO if every else POST_ALL)})
     if method == "POST" and arg == "postall":
         b = h.body_json()
         return h.send_json({"ok": True, "plan": post_all(str(b.get("video") or ""), b.get("at"), bool(b.get("trial")),
                                                             [str(p) for p in b.get("platforms") or []] or None)})
     if method == "GET" and arg == "slot":
-        return h.send_json({"at": schedule.next_slot(q.get("platform") or "instagram")})
+        return h.send_json({"at": schedule.next_slot([p for p in (q.get("platform") or "").split(",") if p in schedule.PLATFORMS] or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:
         return h.send_json({"items": schedule.items(video=parts[1]),
                             "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()}})
     if method == "POST" and not arg:
         b = h.body_json()
-        item = schedule.add(str(b.get("video") or ""), str(b.get("platform") or "instagram"), b.get("at"),
-                            b.get("spec") or {})
+        video, platform = str(b.get("video") or ""), str(b.get("platform") or "instagram")
+        if platform not in schedule.PLATFORMS:
+            raise ValueError(f"the studio can't post to {platform}")
+        with _PREP_LOCK:
+            claim(video, platform, b.get("again") is True)
+            item = schedule.add(video, platform, b.get("at"), b.get("spec") or {})
         return h.send_json({"ok": True, "item": item})
     if method == "POST" and len(parts) == 2 and parts[1] == "delete":
         return h.send_json({"ok": True, "item": schedule.delete(arg)})

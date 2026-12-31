@@ -8,7 +8,7 @@ const BASE = { ok: true, ready: true, needs_zipline: false, problems: [], second
 const ANSWERS = [
   [/^\/api\/videos$/, () => [VIDEO]],
   [/^\/api\/schedule\/postall\?/, () => ({ plan: Object.fromEntries(Object.entries(PLAN).map(([p, x]) => [p, { go: true, why: "", item: null, ...x }])) })],
-  [/^\/api\/schedule\/slot/, () => ({ at: 1893500000 })],
+  [/^\/api\/schedule\/slot/, (url) => { (EXTRA.asked ||= []).push(url.split("platform=")[1]); return { at: EXTRA.slot || 1893500000 }; }],
   [/^\/api\/schedule\/video\//, () => ({ items: EXTRA.items || [] })],
   [/^\/api\/instagram\/prepare/, () => ({ ...BASE, songs: [{ id: "77", title: "S", artist: "A" }], defaults: { trial: true, graduation: "SS_PERFORMANCE", share_to_feed: true, first_comment: true, cover: "a", music: "auto" }, ...EXTRA.instagram })],
   [/^\/api\/instagram\/songs/, () => ({ songs: [] })],
@@ -24,9 +24,11 @@ const ANSWERS = [
 globalThis.fetch = async (url, o = {}) => {
   const J = (d, ok = true) => ({ ok, status: ok ? 200 : 400, json: async () => JSON.parse(JSON.stringify(d)) });
   const hit = ANSWERS.find(([re]) => re.test(url));
-  if (hit) return J(hit[1]());
+  if (hit) return J(hit[1](url));
   if (/^\/api\/jobs/.test(url)) return J(/\/jobs$/.test(url) ? [] : { id: "j", status: "running", log: [], log_len: 0 });
   NOTED.push([o.method, url, o.body ? JSON.parse(o.body) : null]);
+  if (EXTRA.slow) await nap(EXTRA.slow);
+  if (EXTRA.lost && url.includes(EXTRA.lost)) { EXTRA.after?.(); throw new TypeError("Failed to fetch"); }      // it arrived, its answer didn't
   if (EXTRA.fail && url.includes(EXTRA.fail)) return J({ error: "it said no" }, false);
   return J({ ok: true, id: "j", status: "queued", title: "x", item: { id: "n", at: 1893500000 }, jobs: [], plan: {} });
 };
@@ -44,9 +46,13 @@ const OTHER = { instagram: { igcap: "Mine", igcom: "Q", igtrial: false, iggradv:
   facebook: { fbas: "reel", fbtitle: "Mine", fbcap: "Mine", fbcom: "Q", fbcover: "frame" },
   youtube: { yttitle: "Mine", ytcap: "Mine", yttags: "a, b ,, c", ytcom: "", ytdc: true, ytdctext: "Look", ytpriv: "private", ytkids: true, ytcat: "28", ytcover: "off" },
   tiktok: { ttcap: "Mine" }, postiz: { pc: "Mine", pt: "Mine", pcm: "Q" } };
+// and another set, none of them the usual one
+const SECOND = { instagram: { igcap: "Second", igcom: "", igtrial: true, iggradv: "MANUAL", igfeed: true, igcover: "b", igmusic: "77" },
+  facebook: { fbas: "video", fbtitle: "", fbcap: "Second", fbcom: "", fbcover: "b" },
+  youtube: { yttitle: "Second", ytcap: "Second", yttags: "", ytcom: "", ytdc: true, ytdctext: "Second {title}", ytpriv: "private", ytkids: false, ytcat: "24", ytcover: "b" }, tiktok: { ttcap: "Second" } };
 function put(el, v) { if (typeof v === "boolean") el.checked = v; else el.value = v; el.dispatchEvent({ type: "input" }); el.dispatchEvent({ type: "change" }); }
 function type(m, p, direct, change) {
-  if (!direct) return Object.entries(OTHER[p]).forEach(([k, v]) => { const els = $$(`[data-${k}]`, m); if (!els.length) throw new Error("no field " + k); els.forEach((el) => put(el, v)); });
+  if (!direct) return Object.entries((change === "second" ? SECOND : OTHER)[p]).forEach(([k, v]) => { const els = $$(`[data-${k}]`, m); if (!els.length) throw new Error("no field " + k); els.forEach((el) => put(el, v)); });
   put($("[data-tdwho]", m), "PUBLIC_TO_EVERYONE");              // (nothing is picked for the user: without it nothing goes)
   if (change) { put($("[data-tdcap]", m), "Mine"); for (const k of ["comment", "stitch", "disclose", "brand", "ai"]) put($(`[data-td="${k}"]`, m), true); }
 }

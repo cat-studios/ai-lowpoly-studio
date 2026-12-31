@@ -478,11 +478,12 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
 /* ------------------------------------------------------------------ dialogs (used site-wide instead of prompt/confirm) */
 // Closing a popup with something changed in it: a click beside it does nothing; ✕, Escape and a button that only closes ask
 // first. Never asked: a primary button that only closes ("Done") = the changes count already; fields whose job was started.
+// enter: false = Enter in a field presses nothing (what goes out needs a tap on the button that says so).
 // changed: false = nothing to lose here; a function (touched) => bool for what isn't a field (a drawing, a picked card).
 const fieldWas = (el) => (/^(checkbox|radio)$/.test(el.type) ? el.defaultChecked : el.options ? ([...el.options].find((o) => o.defaultSelected) || el.options[0])?.value ?? "" : el.defaultValue);
 const fieldNow = (el) => (/^(checkbox|radio)$/.test(el.type) ? el.checked : el.value);
 const fieldKept = (el) => el.type === "file" || "nosave" in el.dataset || /^\W*search/i.test(el.placeholder || "");      // (nothing of these is saved with the popup)
-function openModal({ title, body = "", wide = false, buttons = [], onOpen, changed } = {}) {
+function openModal({ title, body = "", wide = false, buttons = [], onOpen, changed, enter = true } = {}) {
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
     wrap.className = "modal-wrap";
@@ -514,7 +515,8 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen, chang
       if ([...document.querySelectorAll(".modal-wrap")].pop() !== wrap) return;   // only the popup on top (a popup over the editor)
       if (e.key === "Escape") { e.preventDefault(); leave(null); }
       if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "range") {
-        const p = buttons.findIndex((b) => b.primary);
+        const p = enter ? buttons.findIndex((b) => b.primary) : -1;
+        if (!enter) e.preventDefault();
         if (p >= 0) { e.preventDefault(); $(`[data-mb="${p}"]`, wrap).click(); }
       }
     };

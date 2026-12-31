@@ -57,6 +57,13 @@ class Calendar(unittest.TestCase):
         schedule.move(it["id"], it["at"] + 3600)                            # a cancelled one comes back
         self.assertEqual(schedule.items(active_only=True)[0]["at"], it["at"] + 3600)
 
+    def test_a_time_that_is_free_for_several(self):
+        at = schedule.next_slot("instagram")
+        schedule.save({"items": [{"id": "a", "video": "w", "platform": "facebook", "at": at, "spec": {}, "status": "waiting"}]})
+        self.assertEqual(schedule.next_slot("instagram"), at)
+        self.assertEqual(schedule.next_slot(["instagram"]), at)
+        self.assertGreater(schedule.next_slot(["instagram", "facebook"]), at)
+
     def test_what_did_not_go_out(self):
         now = time.time()
         item = lambda iid, status, **more: {"id": iid, "video": more.pop("video", iid), "platform": "instagram", "at": now - 1000, "made": now - 2000, "spec": {}, "status": status, **more}      # noqa: E731

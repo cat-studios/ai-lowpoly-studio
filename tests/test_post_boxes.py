@@ -29,7 +29,7 @@ async function box(what, change, when) {
   }
   const b = await open(m, p);
   if (direct) { $('[name="tthow"][value="direct"]', b).click(); await nap(); type(b, p, true, change); put($("[data-tdwhen]", b), AT); $(when ? "[data-tdsched]" : "[data-tdgo]", b).click(); await nap(); await yes(); await nap(); return sent(); }
-  if (change) type(b, p);
+  if (change) type(b, p, false, change);
   main(b).click(); await nap();
   tick(m, [p]); at(m, when); main(m).click(); await nap(); await yes(); await nap();
   return sent();
@@ -62,6 +62,7 @@ class SameAsBefore(unittest.TestCase):
         got = run("""const out = {};
           for (const p of ["instagram", "facebook", "youtube", "tiktok", "direct", "postiz"]) for (const change of [false, true]) for (const when of p === "postiz" ? [true] : [false, true])
             out[`${p} ${change ? "changed" : "as it is"} ${when ? "scheduled" : "now"}`] = await box(p, change, when);
+          for (const p of ["instagram", "facebook", "youtube", "tiktok"]) for (const when of [false, true]) out[`${p} second ${when ? "scheduled" : "now"}`] = await box(p, "second", when);
           for (const [name, ticks, trial] of [["three", ["instagram", "facebook", "youtube"], false], ["with a trial reel", ["instagram", "facebook"], true], ["with tiktok", ["instagram", "tiktok"], false]]) for (const when of [false, true])
             out[`all: ${name} ${when ? "scheduled" : "now"}`] = await all(ticks, trial, when);
           return out;""")
@@ -113,12 +114,14 @@ class Popup(unittest.TestCase):
         got = run("""PLAN.instagram = { go: false, why: "already posted" }; PLAN.facebook = { go: false, why: "maybe posted: Facebook gave no clear answer, so..." };
           PLAN.youtube = { go: false, why: "not connected (Settings -> Posting -> YouTube)" }; VIDEO.instagram = { permalink: "https://i/1" };
           const m = await popup(), first = [row("instagram", m), row("facebook", m), row("youtube", m), $$("[data-pp]:checked", m).length, $$("[data-again] button", m).map((b) => b.textContent)];
-          const b = await open(m, "instagram"); main(b).click(); await nap(200); at(m, true); main(m).click(); await nap(); return [...first, sent().map((x) => x[1] + " " + x[2].platform)];""")
+          const b = await open(m, "instagram"); main(b).click(); await nap(200); at(m, true); main(m).click(); await nap(); const before = sent().length, q = text(); await yes(); await nap(); return [...first, before, q, sent().map((x) => [x[1], x[2].platform, x[2].again])];""")
         self.assertIn("Already posted", got[0])
         self.assertIn("Open it", got[0])
         self.assertIn("Maybe posted: look there", got[1])
         self.assertIn("Not connected yet", got[2])
-        self.assertEqual(got[3:], [0, ["Post to Instagram again", "Post to Facebook again"], ["/api/schedule instagram"]])
+        self.assertEqual(got[3:6], [0, ["Post to Instagram again", "Post to Facebook again"], 0])
+        self.assertIn("This makes a second post", got[6])
+        self.assertEqual(got[7], [["/api/schedule", "instagram", True]])      # (the flag only after the question)
 
     def test_one_that_waits_keeps_its_own_text(self):
         """Its text is changed in the calendar's popup; here it only moves, through post_all, and never becomes a second post."""
@@ -137,6 +140,55 @@ class Popup(unittest.TestCase):
         self.assertEqual(got[1:3], [True, ["facebook"]])
         self.assertIn("Facebook: it said no", got[3])
         self.assertEqual(got[4], ["/api/facebook/post"])
+
+    LOST = """const m = await popup(); main(await open(m, "instagram")).click(); await nap(200); tick(m, ["instagram"]); EXTRA.lost = "/api/"; """
+
+    def test_a_lost_answer_is_not_sent_twice(self):
+        """It was taken, its answer got lost: the place is on its way (or waits), so your text and its tick go, and a second press sends nothing."""
+        for now, plan in ((True, {"go": False, "why": "being posted right now"}), (True, {"go": False, "why": "already posted"}), (True, {"go": False, "why": "maybe posted: x"}), (False, {"go": True, "item": "c1"})):
+            got = run(self.LOST + f"""EXTRA.after = () => {{ PLAN.instagram = {json.dumps(plan)}; }}; at(m, {json.dumps(not now)}); main(m).click(); await nap(); await yes(); await nap(60);
+              const n = sent().length; EXTRA.lost = ""; main(m).click(); await nap(); await yes(); await nap(60); return [n, sent().length, row("instagram", m), $("#pp-instagram", m).checked, $("#toast").textContent];""")
+            with self.subTest(plan=plan):
+                self.assertEqual((got[0], got[1], got[3]), (1, 1, False))
+                self.assertNotIn("Your text", got[2])
+                self.assertIn("no answer came back", got[4])
+
+    def test_a_lost_answer_of_a_second_post(self):
+        """It was there already, so the plan looks the same before and after: never offered as if nothing happened."""
+        got = run("""PLAN.instagram = { go: false, why: "already posted" }; """ + self.LOST.replace('open(m, "instagram")', 'open(m, "instagram")') + """at(m, false); main(m).click(); await nap(); await yes(); await nap(60);
+          EXTRA.lost = ""; main(m).click(); await nap(); await yes(); await nap(60); return [sent().length, sent()[0][2].again];""")
+        self.assertEqual(got, [1, True])
+
+    def test_one_press_during_a_slow_answer(self):
+        got = run("""const m = await popup(); main(await open(m, "instagram")).click(); await nap(200); tick(m, ["instagram"]); at(m, true); EXTRA.slow = 60; main(m).click(); await nap(20);
+          $("[data-patrial]", m).dispatchEvent({ type: "change" }); $('[name="pwhen"][value="at"]', m).dispatchEvent({ type: "change" }); const off = main(m).disabled; main(m).click(); await nap(200); return [off, sent().length];""")
+        self.assertEqual(got, [True, 1])
+
+    def test_enter_sends_nothing(self):
+        got = run("""const m = await popup(), press = async (el) => { const e = { type: "keydown", key: "Enter" }; el.dispatchEvent(e); await nap(); return !!e.defaultPrevented; };
+          const stopped = [await press($("#pp-instagram", m)), await press($("[data-pawhen]", m))]; const q = await uiAsk(); return [stopped, sent().length, top_() === m, q];
+          async function uiAsk() { let done = null; uiPrompt("Name", { value: "x" }).then((v) => { done = v; }); await nap(); await press($("input", top_())); await nap(); return done; }""")
+        self.assertEqual(got, [[True, True], 0, True, "x"])          # (in other popups Enter still presses the main button)
+
+    def test_a_direct_tiktok_post_drops_the_draft(self):
+        got = run("""const m = await popup(); main(await open(m, "tiktok")).click(); await nap(200); const drafted = row("tiktok", m); const b = await open(m, "tiktok");
+          $('[name="tthow"][value="direct"]', b).click(); await nap(); type(b, "tiktok", true, true); $("[data-tdgo]", b).click(); await nap(); await yes(); await nap(); $(".modal-x", b).click(); await nap(200); await yes(); $('[data-mb="1"]', top_())?.click(); await nap(200);
+          const after = [row("tiktok", m), $("#pp-tiktok", m).checked]; tick(m, ["instagram"]); return [drafted, ...after, sent().filter((x) => /tiktok/.test(x[1])).length];""")
+        self.assertIn("Your text", got[0])
+        self.assertNotIn("Your text", got[1])
+        self.assertEqual(got[2:], [False, 1])
+
+    def test_the_next_free_time_is_free_for_all_that_is_ticked(self):
+        got = run("""const m = await popup(), first = EXTRA.asked.at(-1); tick(m, ["youtube"]); await nap(); const then = EXTRA.asked.at(-1), was = $("[data-pawhen]", m).value; EXTRA.slot = 1893600000;
+          main(m).click(); await nap(40); const moved = [sent().length, $("[data-pawhen]", m).value !== was, $("#toast").textContent, main(m).disabled]; main(m).click(); await nap(40); const n = sent().length;
+          return [first, then, moved, n];""")
+        self.assertEqual(got[:2], ["instagram,facebook,youtube", "youtube"])
+        self.assertEqual((got[2][0], got[2][1], got[2][3], got[3]), (0, True, False, 1))      # taken meanwhile: said, and it needs another press
+        self.assertIn("That time is taken now", got[2][2])
+
+    def test_a_time_of_your_own_is_not_moved(self):
+        got = run("""const m = await popup(); at(m, true); tick(m, ["youtube"]); EXTRA.slot = 1893600000; await nap(); const v = $("[data-pawhen]", m).value; main(m).click(); await nap(40); return [v === AT, sent().length];""")
+        self.assertEqual(got, [True, 1])
 
     def test_what_a_platform_would_refuse(self):
         got = run("""EXTRA.facebook = { problems: { video: [], reel: ["it is too long"] } }; EXTRA.youtube = { quota: { left_uploads: 0 } }; EXTRA.instagram = { ready: false };

@@ -160,7 +160,7 @@ const TT_WHO = { PUBLIC_TO_EVERYONE: "Everyone", FOLLOWER_OF_CREATOR: "Followers
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
 const byClaude = (v) => v.name.startsWith("claude_") && !v.episode;      // made outside the studio (its files are named so); an episode is the studio's own
 const VID_ON = { instagram: ["📸", "Instagram"], facebook: ["📘", "Facebook"], youtube: ["⏯", "YouTube"], tiktok: ["🎵", "TikTok"] };
-const vidMaybe = (v) => Object.keys(VID_ON).filter((p) => v[p]?.maybe);
+const vidMaybe = (v) => Object.keys(VID_ON).filter((p) => v[p]?.maybe && !v.scheduled?.some((s) => s.platform === p && s.status === "posting"));      // (while it is sent it says so already)
 const vidSure = (v) => Object.keys(VID_ON).filter((p) => isOn(v[p]) && (p !== "tiktok" || v.tiktok.direct));      // (a TikTok draft isn't posted yet)
 const vidIssues = (v) => (v.check || []).filter((i) => i.kind !== "pace");
 const VID_FILTERS = [
@@ -256,7 +256,7 @@ const vidWhere = (v, list) => list.map((p) => {
 }).join("");
 function vidLines(v) {
   const out = [], sure = vidSure(v), times = {}, key = esc(v.key);
-  for (const f of v.failed || []) out.push(`<button class="vid-say warn" data-vfail="${esc(f.id)}" data-key="${key}">⚠ ${f.status === "missed" ? `Missed its time for ${VID_ON[f.platform]?.[1] || esc(f.platform)}` : `Didn't post to ${VID_ON[f.platform]?.[1] || esc(f.platform)}`}</button>`);
+  for (const f of v.failed || []) out.push(`<button class="vid-say warn" data-vfail="${esc(f.id)}" data-key="${key}">⚠ ${f.look ? `Maybe posted to ${VID_ON[f.platform]?.[1] || esc(f.platform)}` : f.status === "missed" ? `Missed its time for ${VID_ON[f.platform]?.[1] || esc(f.platform)}` : `Didn't post to ${VID_ON[f.platform]?.[1] || esc(f.platform)}`}</button>`);
   for (const p of vidMaybe(v)) out.push(`<button class="vid-say warn" data-vmaybe="${p}" data-key="${key}">⚠ Maybe posted to ${VID_ON[p][1]}</button>`);
   const issues = vidIssues(v).length;
   if (issues) out.push(`<button class="vid-say warn" data-check="${key}">⚠ ${issues} thing${issues === 1 ? "" : "s"} to check</button>`);
@@ -491,16 +491,31 @@ async function openPost(video) {
   const bindOther = (m) => { $$("[data-pz]", m).forEach((b) => b.onclick = () => openPostiz(video)); bindVideoActs(m); };
   if (v.previous) return openModal({ title, body: `<p class="modal-msg">This is an earlier version. It can only go to Postiz, as a draft.</p>${other ? `<div class="btns">${other}</div>` : ""}`, onOpen: bindOther, buttons: [{ label: "Close", value: null }] });
 
-  const own = {};                                           // {place: what its box gave back}
-  let plan, slot = "", trial = false, m;
-  const load = async () => { plan = (await api("GET", `/api/schedule/postall?all=1&video=${encodeURIComponent(video)}`)).plan || {}; };
-  await Promise.all([load(), api("GET", "/api/schedule/slot?platform=instagram").then((s) => { slot = calLocal(s.at); }).catch(() => {})]);
+  const own = {};                                           // {place: what its box gave back, again = it's there already and you want it once more}
+  const ticks = new Set();
+  let plan, slot = "", asked = 0, sending = false, trial = false, m;
+  const posted = (p) => /^(already|maybe) /.test(plan[p].why);
+  // your text for a place goes when that place is taken meanwhile: a post whose answer got lost is on its way
+  const load = async () => {
+    plan = (await api("GET", `/api/schedule/postall?all=1&video=${encodeURIComponent(video)}`)).plan || {};
+    for (const p of Object.keys(own)) if (plan[p].item || (!plan[p].go && !(own[p].again && posted(p)))) { delete own[p]; ticks.delete(p); }
+  };
+  // the next time that is free for all the ticked places
+  const nextFree = async (list) => calLocal((await api("GET", `/api/schedule/slot?platform=${(list.length ? list : ["instagram"]).join()}`)).at);
+  await load();
   const places = Object.keys(VID_ON).filter((p) => plan[p]), can = (p) => plan[p].go || !!own[p];
-  const ticks = new Set(places.filter((p) => plan[p].go && p !== "tiktok"));      // (TikTok only when it's ticked by hand)
+  places.filter((p) => plan[p].go && p !== "tiktok").forEach((p) => ticks.add(p));      // (TikTok only when it's ticked by hand)
   const chosen = () => places.filter((p) => ticks.has(p) && can(p)), isNow = () => $('[name="pwhen"]:checked', m).value === "now", time = () => $("[data-pawhen]", m).value;
   const trialToo = () => !!(trial && plan.instagram?.go && !plan.instagram.item && !own.instagram);
   const how = (p) => (own[p] ? POST_BOX[p].say(own[p].spec) : p === "tiktok" ? "a draft in your inbox" : p === "instagram" && trialToo() ? "a trial reel" : "");
-  const posted = (p) => /^(already|maybe) /.test(plan[p].why);
+  const newSlot = async () => {
+    const mine = ++asked, s = await nextFree(chosen()).catch(() => "");
+    if (!s || mine !== asked) return;
+    if (!time() || time() === slot) $("[data-pawhen]", m).value = s;      // (a time of your own stays)
+    slot = s;
+    label();
+  };
+  slot = await nextFree([...ticks]).catch(() => "");
 
   const row = (p) => {
     const x = plan[p], [icon, name] = VID_ON[p], url = v[p]?.permalink || v[p]?.url, set = /^(not set up|not connected|needs Zipline)/.exec(x.why || "");
@@ -518,7 +533,7 @@ async function openPost(video) {
     $("[data-ptrial]", m).hidden = !plan.instagram?.go || !!plan.instagram.item || !!own.instagram;
     $$("[data-pbox]", m).forEach((b) => b.onclick = guard(() => change(b.dataset.pbox)));
     $$("[data-pitem]", m).forEach((b) => b.onclick = guard(async () => { await openPosting(v, b.dataset.pitem); await load(); draw(); }));
-    $$("[data-pp]", m).forEach((x) => x.onchange = () => { ticks[x.checked ? "add" : "delete"](x.dataset.pp); label(); });
+    $$("[data-pp]", m).forEach((x) => x.onchange = () => { ticks[x.checked ? "add" : "delete"](x.dataset.pp); label(); newSlot(); });
     label();
   };
   // the one button says what it does
@@ -526,25 +541,31 @@ async function openPost(video) {
     const go = $(".modal-foot .primary", m), list = chosen(), now = isNow(), at = time() && new Date(time());
     $("[data-pat]", m).textContent = time() && time() === slot ? "At the next free time" : "At this time";
     $("[data-pawhen]", m).hidden = now;
-    go.disabled = !list.length || (!now && !at);
+    go.disabled = sending || !list.length || (!now && !at);
     go.textContent = !list.length ? "Tick a place first" : now ? `Post now to ${list.length === 1 ? VID_ON[list[0]][1] : `${list.length} places`}`
       : at ? `Schedule for ${at.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Pick a day and time";
   };
   const change = async (p) => {
-    const got = await postBox(p, video, own[p], p === "instagram" && trial);
-    if (got === "usual") delete own[p]; else if (got) { own[p] = got; ticks.add(p); }
-    await load();                                           // (TikTok's box can have posted by itself)
-    draw();
+    const there = posted(p), got = await postBox(p, video, own[p], p === "instagram" && trial);
+    if (got === "usual") delete own[p];
+    else if (!got && own[p]?.r?.sent) { delete own[p]; ticks.delete(p); }      // (TikTok's box posted it by itself)
+    else if (got) { own[p] = { ...got, again: there || !!got.r?.posted }; ticks.add(p); }
+    await load();
+    draw(); newSlot();
   };
   // -> true when everything is on its way; what didn't work stays in the popup, what did is unticked
   const send = async (list, at) => {
     const failed = [], ok = (p) => { ticks.delete(p); delete own[p]; }, rest = list.filter((p) => !own[p]);
     for (const p of list.filter((x) => own[x])) {
+      const again = own[p].again ? { again: true } : {};      // (only after the question in go)
       try {
-        if (at) await api("POST", "/api/schedule", { video, platform: p, at, spec: own[p].spec });
-        else watchJob(await api("POST", `/api/${p}/post`, { video, ...own[p].spec }), null, ...postWatch(video, p, VID_ON[p][1], POST_BOX[p].done));
+        if (at) await api("POST", "/api/schedule", { video, platform: p, at, spec: own[p].spec, ...again });
+        else watchJob(await api("POST", `/api/${p}/post`, { video, ...own[p].spec, ...again }), null, ...postWatch(video, p, VID_ON[p][1], POST_BOX[p].done));
         ok(p);
-      } catch (e) { failed.push(`${VID_ON[p][1]}: ${e.message}`); }
+      } catch (e) {
+        failed.push(`${VID_ON[p][1]}: ${e.status ? e.message : "no answer came back. Look at the job list before you try again"}`);
+        if (!e.status && own[p].again) ok(p);                 // (it was there already, so the plan can't tell if this one went)
+      }
     }
     if (rest.length) {
       try {
@@ -560,22 +581,36 @@ async function openPost(video) {
     return false;
   };
   const go = async () => {
-    const list = chosen(), names = list.map((p) => VID_ON[p][1]).join(", ");
+    if (sending) return false;
+    sending = true; label();
+    try { return await out(); } finally { sending = false; label(); }
+  };
+  const out = async () => {
+    const list = chosen(), names = list.map((p) => VID_ON[p][1]).join(", "), twice = list.filter((p) => own[p]?.again).map((p) => VID_ON[p][1]).join(", ");
     if (!list.length) return false;
     if (!isNow()) {
+      if (time() === slot) {                                  // somebody may have taken that time since
+        const s = await nextFree(list).catch(() => slot);
+        if (s !== slot) {
+          slot = $("[data-pawhen]", m).value = s; label();
+          toast(`That time is taken now. The next free one is ${vidTime(new Date(s).getTime() / 1000)}. Press the button again.`, true);
+          return false;
+        }
+      }
       const at = new Date(time()).getTime() / 1000;
       if (!(at > Date.now() / 1000)) { toast("That time has already passed", true); return false; }
+      if (twice && !await uiConfirm(`This video is on ${twice} already, or may be. This makes a second post.`, { title: "Post it again?", ok: "Schedule it again" })) return false;
       if (!await send(list, at)) return false;
       return toast(`Goes out ${vidTime(at)}: ${names}. It's on the Calendar.`);
     }
     const no = list.map((p) => own[p]?.notNow).find(Boolean);
     if (no) { toast(no, true); return false; }
     const live = list.some((p) => p !== "tiktok"), said = list.map((p) => VID_ON[p][1] + (how(p) ? ` (${how(p)})` : "")).join(", ");
-    if (!await uiConfirm(`Post it now to ${said}?${live ? " It goes live straight away." : ""}`, { title: "Post now?", ok: "Post now" })) return false;
+    if (!await uiConfirm(`Post it now to ${said}?${live ? " It goes live straight away." : ""}${twice ? ` It is on ${twice} already, or may be: this makes a second post.` : ""}`, { title: "Post now?", ok: "Post now" })) return false;
     if (!await send(list, null)) return false;
     return toast(`On its way to ${names}. The job list shows how far it is.`);
   };
-  return openModal({ title, changed: () => Object.keys(own).length > 0,
+  return openModal({ title, enter: false, changed: () => Object.keys(own).length > 0,
     body: `<div data-rows></div>${v.nokw ? '<p class="muted small">Instagram gets the video with the comment word, the others the copy without it.</p>' : ""}
       <div class="post-when"><label class="check"><input type="radio" name="pwhen" value="at" checked> <span data-pat></span></label><input type="datetime-local" data-pawhen aria-label="Day and time" value="${slot}">
         <label class="check"><input type="radio" name="pwhen" value="now"> Now</label></div>
@@ -704,15 +739,17 @@ async function ttDirect(el, foot, caption, video, r, close) {
   $("[data-tdx]", foot).onclick = () => $(".modal-x", foot.closest(".modal")).click();      // (it asks when something was typed)
   $("[data-tdgo]", foot).onclick = guard(async () => {
     const s = spec();
-    if (!await uiConfirm(`Post this video to TikTok now as ${c.nickname || c.username}? Who can see it: ${d.privacy[s.privacy]}.`, { title: "Post to TikTok", ok: "🎵 Post now" })) return;
-    const job = await api("POST", "/api/tiktok/post", { video, ...s });
-    sent = true; draw();
+    if (!await uiConfirm(`Post this video to TikTok now as ${c.nickname || c.username}? Who can see it: ${d.privacy[s.privacy]}.${prev ? " It was sent to TikTok before, so this can make a second post." : ""}`, { title: "Post to TikTok", ok: "🎵 Post now" })) return;
+    const job = await api("POST", "/api/tiktok/post", { video, ...s, ...(prev ? { again: true } : {}) });
+    sent = r.sent = true; draw();
     watchJob(job, $("[data-tdjob]", el), ...postWatch(video, "tiktok", "TikTok", "Posted to TikTok ✓"));
   });
   $("[data-tdsched]", foot).onclick = guard(async (e) => busy(e.currentTarget, "📅 Scheduling…", async () => {
     const v = $("[data-tdwhen]", el).value;
     if (!v) throw new Error("Pick a day and time first");
-    const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: spec() });
+    if (prev && !await uiConfirm("It was sent to TikTok before, so this can make a second post.", { title: "Post it again?", ok: "Schedule it again" })) return;
+    const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: spec(), ...(prev ? { again: true } : {}) });
+    r.sent = true;
     close(null);
     toast(`Goes out ${vidTime(r2.item.at)}: TikTok. It's on the Calendar.`);
     videosChanged();

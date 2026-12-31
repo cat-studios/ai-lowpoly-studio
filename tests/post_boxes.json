@@ -512,5 +512,137 @@
     ]
    }
   ]
+ ],
+ "instagram second now": [
+  [
+   "POST",
+   "/api/instagram/post",
+   {
+    "video": "v",
+    "caption": "Second",
+    "comment": "",
+    "trial": true,
+    "graduation": "MANUAL",
+    "share_to_feed": true,
+    "cover": "b",
+    "music": "77"
+   }
+  ]
+ ],
+ "instagram second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "instagram",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "Second",
+     "comment": "",
+     "trial": true,
+     "graduation": "MANUAL",
+     "share_to_feed": true,
+     "cover": "b",
+     "music": "77"
+    }
+   }
+  ]
+ ],
+ "facebook second now": [
+  [
+   "POST",
+   "/api/facebook/post",
+   {
+    "video": "v",
+    "as": "video",
+    "title": "",
+    "caption": "Second",
+    "comment": "",
+    "cover": "b"
+   }
+  ]
+ ],
+ "facebook second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "facebook",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "as": "video",
+     "title": "",
+     "caption": "Second",
+     "comment": "",
+     "cover": "b"
+    }
+   }
+  ]
+ ],
+ "youtube second now": [
+  [
+   "POST",
+   "/api/youtube/post",
+   {
+    "video": "v",
+    "title": "Second",
+    "caption": "Second",
+    "tags": [],
+    "comment": "",
+    "privacy": "private",
+    "made_for_kids": false,
+    "category": "24",
+    "cover": "b",
+    "discord": "Second {title}"
+   }
+  ]
+ ],
+ "youtube second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "youtube",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "title": "Second",
+     "caption": "Second",
+     "tags": [],
+     "comment": "",
+     "privacy": "private",
+     "made_for_kids": false,
+     "category": "24",
+     "cover": "b",
+     "discord": "Second {title}"
+    }
+   }
+  ]
+ ],
+ "tiktok second now": [
+  [
+   "POST",
+   "/api/tiktok/post",
+   {
+    "video": "v",
+    "caption": "Second"
+   }
+  ]
+ ],
+ "tiktok second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "tiktok",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "Second"
+    }
+   }
+  ]
  ]
 }

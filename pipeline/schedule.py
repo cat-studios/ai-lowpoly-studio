@@ -84,11 +84,11 @@ def items(platform=None, video=None, active_only=False):
 
 
 def next_slot(platform="instagram", now=None, db=None):
-    """The next free time slot (Settings -> Posting -> 📅 Times & hashtags: times of day + weekdays, local time), like Postiz's."""
+    """The next free time slot (`platform` can be several: free for all of them) (Settings -> Posting -> 📅 Times & hashtags: times of day + weekdays, local time), like Postiz's."""
     now = time.time() if now is None else now
-    c = cfg()
+    c, wanted = cfg(), {platform} if isinstance(platform, str) else set(platform)
     taken = [i["at"] for i in (db or load())["items"]
-             if i.get("platform") == platform and i.get("status") in ("waiting", "posting")]
+             if i.get("platform") in wanted and i.get("status") in ("waiting", "posting")]
     day = datetime.datetime.fromtimestamp(now).date()
     for k in range(120):
         d = day + datetime.timedelta(days=k)
@@ -134,6 +134,14 @@ def add(video, platform, at, spec):
         db["items"].append(item)
         save(db)
     return item
+
+
+def sending(video, platform, spec, job, at):
+    """A post from its own Post box is on its way: on the calendar like any other, so one that fails is said, with its text and Try again."""
+    with _LOCK:
+        db = load()
+        db["items"].append({"id": uuid.uuid4().hex[:10], "video": video, "platform": platform, "at": at, "spec": dict(spec), "status": "posting", "made": at, "job": str(job)})
+        save(db)
 
 
 def move(iid, at):
@@ -293,6 +301,32 @@ def _there(item, rec):
     return bool(rec) and not rec.get("maybe") and (rec.get("at") or 0) >= item["at"]
 
 
+def _ended(i, job_state, now):
+    """A posting one takes its job's outcome -> did it end?"""
+    state = job_state(i.get("job"))
+    if state is None:
+        return False
+    rec = _posted_record(i)
+    if state == "done" or _there(i, rec):
+        i.update(status="posted", posted_at=now)
+        if rec.get("permalink"):
+            i["permalink"] = rec["permalink"]
+    else:
+        i.update(status="failed", error=maybe(i["platform"]) if _lost(i, rec) else
+                 "the posting job failed - its log is in the job panel" if state == "failed" else f"the studio restarted while it was posting - check "
+                                           f"{PLATFORMS.get(i['platform'], {}).get('label', 'it')} "
+                                           "before posting it again")
+    return True
+
+
+def settle(job_state):
+    """What ended since the last tick, for a page that is drawn right now."""
+    with _LOCK:
+        db = load()
+        if [i for i in db["items"] if i.get("status") == "posting" and _ended(i, job_state, time.time())]:
+            save(db)
+
+
 def tick(start_job, job_state, now=None, log=print):
     """One round of the calendar: posts whose time came start a job (`start_job(item) -> job id`); posting ones
     take their job's outcome (`job_state(job id) -> "done" | "failed" | None` (still running) | "gone"). "Posting" is
@@ -304,20 +338,7 @@ def tick(start_job, job_state, now=None, log=print):
         for i in db["items"]:
             st = i.get("status")
             if st == "posting":
-                state = job_state(i.get("job"))
-                if state is None:
-                    continue
-                rec = _posted_record(i)
-                if state == "done" or _there(i, rec):
-                    i.update(status="posted", posted_at=now)
-                    if rec.get("permalink"):
-                        i["permalink"] = rec["permalink"]
-                else:
-                    i.update(status="failed", error=maybe(i["platform"]) if _lost(i, rec) else
-                             "the posting job failed - its log is in the job panel" if state == "failed" else f"the studio restarted while it was posting - check "
-                                                       f"{PLATFORMS.get(i['platform'], {}).get('label', 'it')} "
-                                                       "before posting it again")
-                changed = True
+                changed = _ended(i, job_state, now) or changed
             elif st == "waiting" and (i.get("at") or 0) <= now:
                 if now - i["at"] > LATE_HOURS * 3600:
                     i.update(status="missed", error="its time passed while the studio was off - pick a new time")

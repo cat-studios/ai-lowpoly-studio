@@ -154,6 +154,94 @@ class NotOut(unittest.TestCase):
                 self.assertEqual([x["id"] for x in W._not_out(items, {"instagram": posts, "youtube": None})], want)
 
 
+    def test_a_studio_that_stopped_while_posting_is_a_maybe(self):
+        stopped = "the studio restarted while it was posting - check Instagram before posting it again"
+        it = {"id": "a", "platform": "instagram", "at": 100, "made": 50, "status": "failed", "error": stopped}
+        self.assertEqual([x["look"] for x in W._not_out([it], {})], [True])
+        self.assertEqual([x["look"] for x in W._not_out([{**it, "error": "the posting job failed"}], {})], [False])
+        self.assertEqual(W._not_out([{**it, "status": "missed", "error": ""}], {"instagram": [{"at": 80}]}), [])      # by hand, before its time
+
+
+class OwnBox(Case):
+    """Post now and Schedule in a place's own box: the studio decides, not the page."""
+    ROUTES = {"instagram": "igpost", "facebook": "fbpost", "youtube": "ytpost", "tiktok": "ttpost"}
+
+    def setUp(self):
+        super().setUp()
+        self.jobs = {}
+        self.patch((SV, "ROOT", self.root), (SV, "OUTPUT", self.out), (SV, "JOBS", self.jobs), (schedule, "ROOT", self.root), (schedule, "STORE", self.out / "schedule.json"),
+                   (SV, "Job", lambda kind, title, cmd: mock.Mock(kind=kind, title=title, cmd=cmd, status="queued", id=f"j{len(self.jobs)}", to_dict=lambda: {"id": "x"})),
+                   (SV, "submit", lambda j: self.assertTrue(schedule_web._PREP_LOCK.locked()) or self.jobs.__setitem__(j.id, j) or j))
+        (self.out / "v.mp4").write_bytes(b"v")
+
+    def post(self, platform, **more):
+        h = mock.Mock()
+        h.body_json.return_value = {"video": "v", "caption": "mine", **more}
+        W.handle(h, "POST", [platform, "post"])
+
+    def plan(self, platform, **more):
+        h = mock.Mock(path="/api/schedule")
+        h.body_json.return_value = {"video": "v", "platform": platform, "at": time.time() + 9999, "spec": {"caption": "mine"}, **more}
+        schedule_web.handle(h, "POST", [])
+
+    def reset(self, platform, recs=()):
+        self.jobs.clear()
+        schedule.save({"items": []})
+        S.write_json(self.out / f"{platform}.json", {"v": list(recs)} if recs else {})
+
+    def test_not_twice_and_not_while_it_waits(self):
+        for p, script in self.ROUTES.items():
+            for first in (self.post, self.plan):
+                for second in (self.post, self.plan):
+                    with self.subTest(p=p, first=first.__name__, second=second.__name__):
+                        self.reset(p)
+                        first(p)
+                        for more in ({}, {"again": True}):                    # (a yes to "post it again?" is no yes to this)
+                            with self.assertRaises(ValueError):
+                                second(p, **more)
+                        self.assertEqual((len(self.jobs), len(schedule.items())), (1 if first == self.post else 0, 1))
+            self.reset(p)
+            self.post(p)
+            self.assertEqual([Path(j.cmd[2]).name for j in self.jobs.values()], [f"{script}.py"])
+            self.reset(p)
+            with mock.patch.object(schedule_web, "PREPARING", {"v"}), self.assertRaises(ValueError):
+                self.post(p)
+
+    def test_again_only_after_the_question(self):
+        for p in self.ROUTES:
+            for rec in ({"at": 5}, {"at": 5, "maybe": True}):
+                for send in (self.post, self.plan):
+                    with self.subTest(p=p, rec=rec, send=send.__name__):
+                        self.reset(p, [rec])
+                        for wrong in ({}, {"again": "yes"}):
+                            with self.assertRaises(ValueError):
+                                send(p, **wrong)
+                        self.assertEqual(schedule.items(), [])
+                        send(p, again=True)
+                        self.assertNotIn("again", schedule.items()[0]["spec"])
+
+    def test_one_that_fails_is_on_the_card_with_its_text(self):
+        for end, recs, look in (("failed", [], False), ("gone", [], True), ("done", None, None)):
+            self.reset("instagram")
+            self.post("instagram", trial=True)
+            card = lambda: next(v for v in W.list_videos() if v["key"] == "v")      # noqa: E731
+            self.assertEqual([s["status"] for s in card()["scheduled"]], ["posting"])
+            if end == "gone":
+                self.jobs.clear()
+            else:
+                self.jobs["j0"].status = end
+            got, it = card(), schedule.items()[0]
+            self.assertIsNone(got["scheduled"])
+            self.assertEqual([(f["platform"], f["look"]) for f in got["failed"] or []], [] if look is None else [("instagram", look)], end)
+            self.assertEqual((it["spec"]["caption"], it["spec"]["trial"], it["status"]), ("mine", True, "posted" if end == "done" else "failed"))
+
+    def test_the_popup_knows_while_the_captions_are_written(self):
+        h = mock.Mock(path="/api/schedule/postall?all=1&video=v")
+        with mock.patch.object(schedule_web, "PREPARING", {"v"}):
+            schedule_web.handle(h, "GET", ["postall"])
+        self.assertEqual({p["go"] for p in h.send_json.call_args.args[0]["plan"].values()}, {False})
+
+
 class Posts(Case):
     def setUp(self):
         super().setUp()
@@ -270,7 +358,7 @@ class Posts(Case):
 
     def test_a_direct_post_sees_the_one_that_came_back(self):
         import ttpost
-        self.patch((SV, "ROOT", self.root), (SV, "OUTPUT", self.out), (SV, "JOBS", {}), (ttpost, "approved", lambda key, b: {"direct": True}))
+        self.patch((SV, "ROOT", self.root), (SV, "OUTPUT", self.out), (SV, "JOBS", {}), (schedule, "sending", mock.Mock()), (ttpost, "approved", lambda key, b: {"direct": True}))
         (self.out / "v.mp4").write_bytes(b"v")
         self.gone(platform="tiktok", spec={"direct": True})
         h = mock.Mock()
