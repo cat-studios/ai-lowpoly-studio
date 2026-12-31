@@ -14,9 +14,8 @@ module promises, this file = the developer map: what is true **today**, by topic
 **Development and production**
 - This repo (`%USERPROFILE%\git\ai-lowpoly-studio-dev`, GitHub) is the development copy: ALL code changes, straight on `main`.
 - Production = `%USERPROFILE%\ai-lowpoly-studio`, a clone, port **8765** with `--lan`, holding all
-  their data. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> ask the user to update
-  (Settings -> Maintenance, or `git pull` + restart) -> test there on :8765.
-- Only the user presses Update / Restart. Never start :8765 from dev.
+  their data. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> tell Mocha (main session): only she, for the user,
+  or the user presses Update, never with a job open -> test there. Never start :8765 from dev.
 - All personal data is gitignored so a pull never touches it: a new data folder goes into `.gitignore`. The repo and its wiki are
   public (code MIT, `LICENSE`; the characters, pictures and videos are not): no private addresses, names or paths in tracked files.
 - Test scenes and videos run in production after their pull (dev has no voice-venv and not their assets). Dev: code, unit tests,
@@ -68,7 +67,7 @@ module promises, this file = the developer map: what is true **today**, by topic
 - **Every session and sub agent is a catgirl** with a name and a job (new = a free name, first in the agent's description or the session title; not a
   character's). She signs her commits: `git commit --author="Name <name@catgirl.email>"` (their domain; git config stays).
 
-Designs: `docs/superpowers/specs/`. Plans + our pages: `~/git/mindmap`
+Designs: `docs/superpowers/specs/`. Plans, our pages, house rules: `~/git/mindmap`
 (one-method = built; **gameplay-tab**: to do 3, the editor; **studio-redesign** = being built).
 
 ## Run it
