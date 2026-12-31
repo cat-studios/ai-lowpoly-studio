@@ -100,6 +100,7 @@ const COMFY_MODES = { required: "Required (always)", auto: "Only when needed", o
 /* ------------------------------------------------------------------ leaving a page */
 // a job can end long after its page was left: a page is only drawn again while it's the open one
 const pageOpen = (name) => (location.hash || "#create").slice(1).split("/")[0] === name;
+// (so every page stops after its first wait when it isn't the open one any more)
 const redrawOpen = (name) => (pageOpen(name) ? PAGES[name]() : undefined);
 
 // the open page's own check, true = something in it isn't saved (the editor, Settings); boot.js asks before another page opens

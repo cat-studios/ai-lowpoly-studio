@@ -32,6 +32,7 @@ function drawGifGallery(made) {
 
 async function pageGif() {
   const d = await api("GET", "/api/gif");
+  if (!pageOpen("gif")) return;
   const sources = new Map(d.sources.map((s) => [s.id, s]));
   app.innerHTML = `
     <h2>Video → GIF</h2>

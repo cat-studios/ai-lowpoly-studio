@@ -15,6 +15,7 @@ const assetsOpen = (tab) => (pageOpen("assets") || pageOpen("audio")) && AS_TAB 
 
 async function audioMusic(box) {
   const music = await api("GET", "/api/music");
+  if (!box.isConnected) return;
   const st = META.settings;
   box.innerHTML = `
     <div class="panel"><h3>Add royalty-free music</h3>
@@ -72,6 +73,7 @@ async function audioMusic(box) {
 
 async function audioSfx(box) {
   const lib = await api("GET", "/api/sfx");
+  if (!box.isConnected) return;
   const st = META.settings;
   const ambs = lib.filter((s) => s.kind === "ambience");
   const row = (s) => `
@@ -170,6 +172,7 @@ const ON_ICON = { floor: "🧍 floor", table: "🍽 table", wall: "🖼 wall" };
 async function pageAssets(tab) {
   if (tab) AS_TAB = tab;
   const [props, fx, music, imp, actors, anims, stock] = await Promise.all([api("GET", "/api/assets/props"), api("GET", "/api/assets/fx"), api("GET", "/api/music"), api("GET", "/api/imported"), api("GET", "/api/actors"), api("GET", "/api/anims"), api("GET", "/api/assets/stock")]);
+  if (!pageOpen("assets") && !pageOpen("audio")) return;
   const nSfx = Object.keys(META.sfx || {}).length;
   const nImp = imp.packs.reduce((n, p) => n + p.models.length, 0);
   // a made prop is a 3D model OR a 2D sprite, never both (propgen.shown_as_sprite): two tabs
@@ -207,6 +210,7 @@ let AN_TAB = "builtin";
 async function assetsAnims(box, anims) {
   const own = anims.filter((a) => !a.builtin);
   const built = await api("GET", "/api/anims/builtin");
+  if (!box.isConnected) return;
   box.innerHTML = `<div class="seg" role="tablist" style="margin-bottom:12px">
       <button class="${AN_TAB === "builtin" ? "on" : ""}" data-antab="builtin">⭐ Built-in <span class="seg-n">${built.length}</span></button>
       <button class="${AN_TAB === "made" ? "on" : ""}" data-antab="made">🤖 Made on demand <span class="seg-n">${own.length}</span></button></div>

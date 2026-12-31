@@ -10,9 +10,9 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 
 **From idea to video**
 
-1. **Idea**: type a title on the **Create** page, or take one from the **Ideas** page.
+1. **Idea**: type one on the **Create** page or pick a fresh one there, then press **She talks**.
 2. **Script**: write it yourself, or press ✨ Write the script.
-3. **Direct**: the lines become shots with cameras, actions, faces and places. `[closeup, angry, boom]` in front of a
+3. **Make the shots**: the lines become shots with cameras, actions, faces and places. `[closeup, angry, boom]` in front of a
    line decides it yourself.
 4. **Render**: voices, 3D pictures, captions, sound, a cover and an automatic check.
 5. **Post**: to Instagram, Facebook and YouTube, or as a draft to TikTok and Postiz.
@@ -88,19 +88,33 @@ The menu has three dropdowns: **Library** (Characters, Sets, Assets), **Info** (
 
 ### Create
 
-The Create page is the video editor. At the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New**,
+Every video starts here. Type an idea or tap one of the **Fresh ideas** (tap again to let it go), then pick what to make of it. You can also start without one.
+- **Skit**: two characters, a joke story. See [Skits](#skits).
+- **She talks**: she tells it, you can edit everything.
+- **Gameplay**: drop in a recording. See [Gameplay](#gameplay). Your idea isn't used here, and not in Empty, but it waits for you on the start page.
+- **Empty**: the editor with one empty shot, to build it shot by shot. Nothing is saved until you press Save.
+
+Below the cards: **Go on with** your last video, and **📂 Open** for all the others. A set you pick on its page goes straight to She talks.
+**Show others** shows five more ideas, **All ideas** opens the [Ideas](#ideas) page. The start page only shows ideas that are there already. When there are none, **Get ideas** fetches some.
+
+**She talks** first shows only the title and the script. Write it, press **🎬 Make the shots**, and the page becomes the video editor.
+- **Options** (closed until you change something in it): who stars, co-stars, regulars, length, places, vibe, brain rot, the kind of video.
+- **More**: language, caption style, comment keyword.
+- A set you picked shows as **Place**. It stays when you write and direct again, until you press its ✕ or close the video.
+
+**The editor** has at the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New** (back to the four choices),
 **📂 Open**, **💾 Save** (Ctrl+S) and **🎬 Render**. Below it: the player, a column of panels and the timeline.
 At most about half of the titles the studio makes are questions, the others are statements like "I never knew why cats purr". A title you typed or picked never changes.
 
 **✍ Script**
-- **Advanced: force a kind** picks one of the 21 old kinds. Left alone, **the method** decides the style from the script.
+- **Options → Force a kind of video** picks one of the 21 old kinds. Left alone, **the method** decides the style from the script.
 - Who stars, **Also in it** (co-stars, they talk too), **⭐ Regulars**, length (about 20 seconds to a minute), places (one place, a little journey, or
   let the AI decide), vibe, a note, and **🧠 Brain rot mode** (very fast, one word at a time, with your own word bank).
 - **What is this based on?**: a link or text for the facts, see [Facts and sources](#facts-and-sources).
 - **✨ Write the script**, or type it yourself.
 - **What's wrong with it?** + **🪄 Make it better** rewrites the script and makes the shots again. Without a note the AI looks for
   what doesn't follow. A direction you wrote is put back when the AI drops it.
-- **🎬 Direct it** makes the shots. **🔎 Check facts** compares the claims with your source and Wikipedia.
+- **🎬 Make the shots** turns the script into shots with cameras, actions and faces. **🔎 Check facts** compares the claims with your source and Wikipedia.
 
 **The other panels:** ✏ Clip (the picked shot), 🗺 Scenes (where each part plays, ✨ Make a new place), 🎨 Look, 🔤 Text (captions,
 language, on-screen extras, a shot in her room, comment keyword), 🏷 Brand (watermark, end card), 🎵 Sound, 👥 Cast (who plays whom).
@@ -134,6 +148,8 @@ office, cinema, Theatre Stage...) they go on it and she points. Anywhere else th
 - A picture stays with its word when you split, merge or move shots. Changing one is a **full** re-render.
 
 ### Ideas
+
+Open it with **All ideas** on the [Create](#create) page. Tap a title to take it to the start page, then choose Skit or She talks.
 
 What's trending, turned into video ideas by your AI, plus your own ideas.
 - **Sources:** Google Trends and News (US, UK, Lithuania), Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube (needs a free
@@ -244,7 +260,7 @@ Names that aren't one solid object ("rain", "an idea") show nothing: better noth
 A recording of a game you played goes in, a vertical video (1080×1920) of its best parts comes out, with your character in the corner talking about it.
 The game stays sharp: no VHS look on it.
 
-1. **Drop a recording** on the page, or press **📂 Choose a recording**. That's all: the video is made by itself. Any size works. If the connection
+1. Press **Gameplay** on the [Create](#create) page. **Drop a recording** on it, or press **📂 Choose a recording**. That's all: the video is made by itself. Any size works. If the connection
    breaks, it goes on by itself. If you closed the page, choose the same file again and it goes on where it stopped. Keep the studio open until the
    file is sent (on a phone the screen too), after that you can leave.
 2. Or press **🎮 Pick a Steam recording** and tap one of the recordings and clips Steam saved on this PC. The studio works on its own copy, nothing in
@@ -296,7 +312,7 @@ them there; empty the trash to really free the space. Finished videos and your m
 
 A skit is a short joke story told in pictures: your character and a second one, many quick scenes, short lines, music on the beat.
 
-1. Open **Skits**. Type an idea ("our toaster wants a holiday") or leave it empty for a surprise.
+1. Press **Skit** on the [Create](#create) page. Type an idea ("our toaster wants a holiday") or leave it empty for a surprise.
 2. Pick the second character.
 3. Press **Make a skit**. The video lands on the Videos page.
 
@@ -433,7 +449,7 @@ A video about real facts can be written from a page you choose. Then its numbers
 - A number or "a study found" that isn't in the source is written again or left out. The studio's own code checks that, not the AI. 🪄 Make it better keeps to it too.
 - **Made-up kinds** (Mini story, POV, Talk show, Fake lore, Couch date...) only use a source you gave. Ideas from NASA, Hacker News and English
   Wikipedia bring their own page.
-- **The fact check** starts by itself after 🎬 Direct it (fact kinds, and every video with a source) and again before a render: your
+- **The fact check** starts by itself after 🎬 Make the shots (fact kinds, and every video with a source) and again before a render: your
   source first, then Wikipedia. **✏ Use the fixed lines** takes the corrections. Switch it off in Settings → Making videos → 💡 Ideas & fact check.
 - **Honest limits:** the check makes mistakes (15 of 164 verdicts were wrong in the last test), and a false number on the page itself gets through.
   **Read important facts yourself and use pages you trust.**
@@ -473,7 +489,7 @@ the prop that acts (what it shows, its word, 🗑 Remove) and the things in the 
 
 ### The 21 kinds
 
-*Advanced: force a kind* in the Script panel. A kind changes the content and the pace, never the look. Each also has its own home places.
+*Options → Force a kind of video* in the Script panel. A kind changes the content and the pace, never the look. Each also has its own home places.
 
 - 💭 **What if…**: she imagines something silly and acts it out.
 - 🔧 **How it works**: she opens up a model of one real thing and shows its parts.

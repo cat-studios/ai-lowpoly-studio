@@ -1,0 +1,128 @@
+"""Create starts with a choice: the addresses, the row above the pages, and an editor that stays one (web/js/create.js, videos.js,
+run in Node; skipped without it). python -m unittest discover tests"""
+import re
+import unittest
+from unittest import mock
+
+from test_pages_js import js as page_js
+from test_source_box import NODE, ROOT, js
+
+PLACE = """globalThis.location = { hash: "" }; globalThis.pageOpen = (n) => (location.hash || "#create").slice(1).split("/")[0] === n;"""
+
+
+@unittest.skipUnless(NODE, "needs Node")
+class Start(unittest.TestCase):
+    def test_the_addresses(self):
+        got = js(PLACE + """return ["", "#create", "#create/new", "#create/~talk", "#create/~empty", "#create/empty", "#create/my_video_ab12c", "#skits", "#gameplay", "#ideas", "#videos"]
+          .map((h) => { location.hash = h; return [pageOpen("create") ? createKind(createArg()) : "", makingNow()]; });""")
+        self.assertEqual(got, [["cards", ""], ["cards", ""], ["talk", "talk"], ["talk", "talk"], ["empty", ""], ["video", ""], ["video", ""],
+                               ["", "skits"], ["", "gameplay"], ["", "ideas"], ["", ""]])
+
+    def test_no_video_has_a_reserved_address(self):
+        ids = re.compile(re.search(r'^ID_RE = re\.compile\(r"(.+)"\)', (ROOT / "web/server.py").read_text(encoding="utf-8"), re.M)[1])
+        made = js("""return ["", "new", "~talk", "~empty", "Talk"].map(episodeId).map((id) => [id, createKind(id)]);""")
+        self.assertTrue(all(ids.fullmatch(x) and kind == "video" for x, kind in made), made)
+        self.assertFalse(ids.fullmatch("~talk") or ids.fullmatch("~empty"))
+
+    def test_an_editor_stays_an_editor(self):
+        page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
+        stage = page[page.index("  let starting = "):page.index("  const VZ = visualPanel(")]
+        got = js(PLACE + """let on; const rows = [], makingRow = (x) => rows.push(x), $ = () => ({ classList: { toggle: (c, v) => { on = v; } } });
+          const ep = { shots: [] }, root = { isConnected: true }, seen = [], look = () => { stage(); seen.push(on); };
+          """ + stage + """
+          look(); ep.shots = [{}]; look(); ep.shots = []; look();      // written, directed, undone
+          location.hash = "#gameplay"; look();                         // (its row isn't drawn over another page)
+          return [seen, rows];""")
+        self.assertEqual(got, [[True, False, False, False], ["talk", "", ""]])
+
+    def test_a_picked_place_is_kept_till_its_taken_off(self):
+        got = js("""say["/api/ai/script"] = (b) => ({ script: "Hi", set: b.set });
+          say["/api/autodirect"] = (b) => ({ shots: [{ line: "Hi" }], set: b.set === "auto" ? "park" : b.set });
+          const sets = (url) => asked.filter((a) => a[0] === url).map((a) => a[1].set);
+          const { ep, html, press } = panel({ set: "moon" }, { place: "moon" }), shown = [html().includes("Place: <b>moon")];
+          await press("write"); await press("direct"); await press("write"); await press("direct"); shown.push(ep.set, html().includes("Place: <b>moon"));
+          await press("noplace"); await press("direct"); shown.push(ep.set, html().includes("Place:"));
+          return [shown, sets("/api/ai/script"), sets("/api/autodirect")];""")
+        self.assertEqual(got, [[True, "moon", True, "park", False], ["moon", "moon"], ["moon", "moon", "auto"]])
+
+    def test_a_place_taken_off_stays_off(self):
+        got = js("""let bring = "beach"; say["/api/ai/script"] = (b) => ({ script: "Hi", set: bring || b.set });
+          say["/api/autodirect"] = (b) => ({ shots: [{ line: "Hi" }], set: b.set === "auto" ? "park" : b.set });
+          const sets = () => asked.filter((a) => a[0] === "/api/autodirect").map((a) => a[1].set), out = [];
+          for (const shots of [[], [{ line: "Old" }]]) {
+            const { ep, html, press } = panel({ set: "moon", script: "Hi", shots }, { place: "moon" });
+            await press("noplace"); await press("direct"); ep.set = "moon"; ep.shots = shots; html();       // directed, then undone
+            await press("direct"); out.push(sets().slice(-2));
+          }
+          const { press } = panel({ set: "moon", script: "Hi", shots: [{ line: "Old" }] }, { place: "moon" });
+          await press("noplace"); await press("write"); await press("direct"); out.push(sets().at(-1));     // the writer's place
+          const u = panel({ set: "moon", script: "Hi", shots: [{ line: "Old" }] }, { place: "moon" });
+          await u.press("noplace"); await u.press("write"); u.ep.set = "moon"; u.html(); await u.press("direct"); out.push(sets().at(-1));      // written, undone
+          return out;""")
+        self.assertEqual(got, [["auto", "auto"], ["auto", "auto"], "beach", "auto"])
+
+    def test_undo_shows_when_there_is_something_to_undo(self):
+        got = js("""say["/api/ai/fix"] = { script: "Better" }; say["/api/ai/script"] = { script: "New" };
+          const steps = [], { html, press } = panel({ script: "Hi" }, { undoPoint: () => steps.push(1), undo: () => steps.pop(), canUndo: () => steps.length > 0 });
+          const seen = () => html().includes('data-sp="undo"'), out = [seen()];
+          await press("fix"); await press("fix"); await press("write"); out.push(steps.length, seen());
+          await press("undo"); await press("undo"); out.push(seen()); await press("undo"); out.push(seen());
+          return out;""")
+        self.assertEqual(got, [False, 3, True, True, False])
+
+    def test_the_open_choice_is_no_link(self):
+        got = (ROOT / "web/js/create.js").read_text(encoding="utf-8")
+        self.assertIn('k === on ? `<span aria-current="page">', got)
+
+    def idea(self, code):
+        ideas = (ROOT / "web/js/ideas.js").read_text(encoding="utf-8")
+        return js(PLACE + 'globalThis.SK = { idea: "" }; globalThis.ideaPreset = ' + ideas.split("const ideaPreset = ")[1].split("\n")[0] + """
+          const go = (page) => { location.hash = "#" + page; startRoute(page); }, box = () => [START.text, START.idea?.id ?? null];
+          const it = { id: "i1", topic: "Boxes", angle: "warm", source: "nasa", url: "https://nasa.gov/x", where: "" }; go("create");
+          """ + code)
+
+    def test_an_idea_goes_to_she_talks(self):
+        got = self.idea("""const out = [talkPreset()];                          // nothing in the box
+          startWith(null, "  my\\n own "); out.push(talkPreset());
+          startWith(it, "Why boxes?"); out.push(talkPreset());
+          CS.preset = { set: "park" }; out.push(talkPreset().set, talkPreset().idea);
+          CS.preset = { title: "", idea: "i2" }; out.push(talkPreset()); CS.preset = null;      // (the Ideas page's own button)
+          startSaved({ title: "Another" }); out.push(box()); SK.idea = "x"; startSaved(START.sent); out.push(box(), SK.idea);
+          return out;""")
+        self.assertEqual(got, [None, {"title": "my own"}, {"title": "Why boxes?", "topic": "Boxes - warm", "idea": "i1", "link": "https://nasa.gov/x", "where": ""},
+                               "park", "i1", {"title": "", "idea": "i2"}, ["Why boxes?", "i1"], ["", None], ""])
+
+    def test_the_box_and_the_skits_field_are_one_idea(self):
+        got = self.idea("""const out = [];
+          startWith(it, "Boxes"); go("skits"); out.push(SK.idea); go("gameplay"); out.push(box());      // untouched: still the picked one
+          go("skits"); SK.idea = "Boxes that bite"; go("create"); out.push(box()); go("skits"); out.push(SK.idea);      // changed there
+          go("create"); startWith(null, ""); go("skits"); out.push(SK.idea);                            // cleared on the start page
+          go("create"); startWith(it, "Boxes"); go("skits"); SK.idea = ""; go("create"); out.push(box());      // its skit was started
+          startWith(null, "next"); SK.idea = ""; go("videos"); go("create"); out.push(box()); go("skits"); out.push(SK.idea);
+          go("create"); startWith(it, "x".repeat(400)); go("skits"); out.push(SK.idea.length); go("create"); out.push(START.idea.id);
+          return out;""")
+        self.assertEqual(got, ["Boxes", ["Boxes", "i1"], ["Boxes that bite", None], "Boxes that bite", "", ["", None], ["next", None], "next", 300, "i1"])
+
+    def test_the_start_page_starts_no_fetch(self):
+        import ideas
+        import ideas_web
+        for path, started in (("/api/ideas/fresh?n=5&look=1", 0), ("/api/ideas/fresh?n=5", 1)):
+            h, submit = mock.Mock(path=path), mock.Mock()
+            with mock.patch.object(ideas, "load", return_value={"ideas": []}):               # (never fetched: stale)
+                ideas_web.handle(h, "GET", ["fresh"], submit=submit, Job=mock.Mock(), root=ROOT, jobs={})
+            self.assertEqual(submit.call_count, started)
+            self.assertEqual(h.send_json.call_args[0][0]["ideas"], [])
+
+    def test_a_slow_page_isnt_drawn_over_another(self):
+        for page, name in (("Ideas", "ideas"), ("Sets", "sets"), ("Videos", "videos"), ("Assets", "assets"), ("Tiktok", "tiktok"), ("Gif", "gif"),
+                           ("Logs", "logs"), ("Calendar", "calendar")):
+            with self.subTest(page):
+                files = ["videos.js"] * (name == "calendar") + [f"{name}.js"]
+                got = page_js(f"""location.hash = "#{name}"; let go; const wait = new Promise((r) => {{ go = r; }});
+                  globalThis.fetch = async () => {{ await wait; return {{ ok: true, json: async () => ({{}}) }}; }};
+                  const drawn = page{page}(); location.hash = "#create"; app.innerHTML = "cards"; go(); await drawn; return app.innerHTML;""", *files)
+                self.assertEqual(got, "cards")
+
+
+if __name__ == "__main__":
+    unittest.main()

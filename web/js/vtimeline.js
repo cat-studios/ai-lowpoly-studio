@@ -14,6 +14,7 @@ const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone",
 const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file", "taken_off"];    // what directing sets besides the shots
 let VT_N = 0;
 const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
+const emptyShot = () => ({ action: "idle", camera: "medium", move: "static", expression: "neutral", line: "" });
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
     .sort(([a], [b]) => (a < b ? -1 : 1)));                    // (undo puts a removed one back at the end)
@@ -29,7 +30,7 @@ const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, 
 // The editor lives on the Create page (#create/<id>); `c.id` is read each time (a new video gets its id on its first save).
 function veTimeline(c) {
   const { ep } = c;
-  const T = { z: 0, sel: null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "clip" };
+  const T = { z: 0, sel: ep.shots.length === 1 ? 0 : null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "clip" };
   const narrow = () => matchMedia("(max-width: 760px)").matches;
   // the times of a render belong to the shots as they were sent to it (T.sent): each finds its own, wherever it is now
   const says = (s) => JSON.stringify([s.line || "", s.speaker || "", s.beat_group ?? null]);
@@ -288,7 +289,7 @@ function veTimeline(c) {
   const add = () => {            // a new standing shot after the one under the playhead, in its place
     const i = ep.shots.length ? shotAt(T.t, lay()) : -1, prev = ep.shots[i] || {};
     push();
-    vzKeep(ep.shots, () => { ep.shots.splice(i + 1, 0, { action: "idle", camera: "medium", move: "static", expression: "neutral", line: "", ...(prev.set ? { set: prev.set } : {}) }); });
+    vzKeep(ep.shots, () => { ep.shots.splice(i + 1, 0, { ...emptyShot(), ...(prev.set ? { set: prev.set } : {}) }); });
     T.sel = i + 1;
     T.panel = "clip";
     refresh();
@@ -500,12 +501,12 @@ function veTimeline(c) {
       return $("#ve-save", T.m).click();
     }
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.closest?.(".top") || document.querySelector(".modal")) return;   // typing, in the menu, or a popup is open
-    if (e.key === " ") { e.preventDefault(); play(!T.playing); }
-    else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
-    else if (ctrl || e.altKey) return;
+    if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (ctrl || e.altKey || !ep.shots.length) return;         // (no shots: the timeline may be out of sight)
+    else if (e.key === " ") { if (e.target.closest?.("button, summary, a")) return; e.preventDefault(); play(!T.playing); }      // (there it presses)
     else if (e.key === "s" || e.key === "S") split();
     else if (e.key === "Delete") del();
   };
   document.addEventListener("keydown", key);
-  return { mount, refresh, push, reload, order, panel, stop: () => play(false) };
+  return { mount, refresh, push, undo, canUndo: () => T.undo.length > 0, reload, order, panel, stop: () => play(false) };
 }

@@ -5472,6 +5472,27 @@ The user: too much on the Create page, boring videos, too much in the menu. Desi
 14 links became 8 items and three dropdowns (`<details>`): Library, Info, Other. On a phone the menu row scrolls and would cut a dropdown off, so there
 the dropdown belongs to the whole bar (`position: static` on the `<details>`). Skits and Gameplay keep their links until Create starts with a choice.
 
+### Step 2: Create starts with a choice
+`#create` shows four cards (Skit, Gameplay, She talks, Empty) and no longer opens the last video by itself. Skits and Gameplay left the menu.
+- The row with the four choices is `#making`, outside `#app`, because both pages overwrite `#app`. The router draws it before the page, and the editor
+  only while Create is still the open page.
+- She talks = `#create/~talk` (`#create/new` still works), Empty = `#create/~empty`: a video's id can't have a `~`.
+- Before there are shots the timeline is mounted as always and hidden with one class (`ve-start`), so directing, saving and undo needed no second way.
+  The toolbar with Undo is hidden then, so 🪄 Make it better has an Undo of its own there.
+- The lavender button is the next thing to do: Write, then Direct, then Render.
+- A set picked on the Sets page was overwritten by ✨ Write, which always sent "auto". Now it is sent and shown. Not known any more after a video with shots is
+  closed: its file doesn't say who picked the place.
+- Going to Create or ＋ New with unsaved changes asks. The router used to ignore that click.
+- After the review: a slow page was drawn over the one opened meanwhile (every page now checks `pageOpen` after its first wait); the choice that is open is no link;
+  the timeline takes no keys while there are no shots, and Space presses the button that has the focus. She talks has three numbered steps, and "Direct it" is called
+  "Make the shots" on the page.
+
+### Step 2b: Ideas are part of Create
+The user: "the ideas should be integrated with the create tab". The start page has one box for an idea, the four cards, and five fresh ideas. Ideas left the menu: "All ideas".
+- A picked idea goes to She talks as from the Ideas page (page, angle, id; used once the video is saved). Typed text is only the title. A skit gets the words.
+- `GET /api/ideas` and `/fresh` both start a fetch when the list is older than 12 hours, so the start page asks with `look=1`, which doesn't.
+- The box keeps its text until a video or skit was made of it. The box and the Skits field are one idea: the router carries it there and back.
+
 ### Step 4: Settings
 23 sections became 6 (`S_NAV`), each made of folding parts (`S_TABS`). The parts kept the 23 old names, so one `openSettings(name)` needs no second list, and
 an old `lp_stab` still opens the right place. New parts: `branding`, `story`, `when` (times and hashtags), `zipline`, `room`.

@@ -187,7 +187,7 @@ class Box(unittest.TestCase):
         for html in (fact[0], fact[4], auto[2], directed[1], gone[1]):
             self.assertNotIn(note, html)
 
-    def test_the_method_is_the_default_and_advanced_forces_a_kind(self):
+    def test_the_method_is_the_default_and_options_force_a_kind(self):
         new, old, back, sent = js("""
             META.catalog.templates = [{ id: "what_if", name: "What if" }, { id: "method", name: "The method" }];
             say["/api/ai/script"] = { script: "Hi" };
@@ -195,13 +195,13 @@ class Box(unittest.TestCase):
             y.kind(""); out.push([y.ep.template, y.html()]);
             await x.press("write"); out.push([x.ep.template, asked.some((a) => a[0] === "/api/ai/kind"), asked.at(-1)[1].template]);
             return out;""")
-        self.assertIn('<details class="sp-adv" ><summary class="muted small">Advanced: force a kind</summary>', new)
+        self.assertIn('data-sp-opts ><summary>Options ', new)                    # (folded: nothing in it was changed)
         self.assertIn('<option value="" selected>✨ The method - the script decides</option>', new)
         self.assertEqual(new.count("The method"), 1)                                   # (not twice: once as the default)
-        self.assertIn('<details class="sp-adv" open>', old)
+        self.assertIn('data-sp-opts open>', old)
         self.assertIn('<option value="what_if" selected>', old)
         self.assertEqual(back[0], "method")
-        self.assertIn('<details class="sp-adv" >', back[1])
+        self.assertIn('data-sp-opts >', back[1])
         self.assertEqual(sent, ["method", False, "method"])
 
     def test_a_removed_page_pasted_again_is_the_users(self):
@@ -386,7 +386,7 @@ class Box(unittest.TestCase):
 
     def editor(self):                # editorPage's own save
         page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
-        return "let known = null; const castChoice = {}; " + page[page.index("  const cleanEp = "):page.index("  const savedOld = ")]
+        return "let known = null; const preset = null, castChoice = {}; " + page[page.index("  const cleanEp = "):page.index("  const savedOld = ")]
 
     def test_a_video_changed_elsewhere_is_asked_about(self):
         for pick, forced, err in (("mine", [False, True], None), ("other", [False], "the other version"), (None, [False], "Not saved")):

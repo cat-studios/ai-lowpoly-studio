@@ -1,7 +1,8 @@
 "use strict";
 /* Low Poly Studio - TikTok page: the drafts in your TikTok inbox, each with its caption to copy (TikTok takes none with a draft). */
 async function pageTiktok() {
-  drawTiktok((await api("GET", "/api/tiktok/drafts")).drafts);
+  const d = await api("GET", "/api/tiktok/drafts");
+  if (pageOpen("tiktok")) drawTiktok(d.drafts);
 }
 PAGES.tiktok = pageTiktok;
 let TD_ALL = null;             // the list last drawn

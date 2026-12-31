@@ -2,7 +2,8 @@
 The Ideas page (mounted by web/server.py under /api/ideas; data in pipeline/ideas.py).
 
     GET    /api/ideas                  -> {ideas, fetched, fetching, regions} (starts a fetch when older than 12 h)
-    GET    /api/ideas/fresh?n=6        -> a few new ideas for cards (the Create page, random videos)
+    GET    /api/ideas/fresh?n=6        -> {ideas, sources, fetching}: a few new ideas (the editor's 🎲); &look=1 = only what is
+                                          there, never starts a fetch (Create's start page)
     POST   /api/ideas/fetch {source?}  -> job: read what's trending now (every source, or one) and add ideas
     POST   /api/ideas {topic, angle?, template?} -> your own idea
     PUT    /api/ideas/<id> {starred?, hidden?}
@@ -65,9 +66,10 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
     if method == "GET" and arg == "fresh":
         q = parse_qs(urlparse(h.path).query)
         n = max(1, min(30, int((q.get("n") or ["6"])[0])))
-        if ideas.stale() and not _running(jobs):
+        if not q.get("look") and ideas.stale() and not _running(jobs):
             start_fetch(submit, Job, root, jobs)
-        return h.send_json({"ideas": [case_file.unnamed(it) or it for it in ideas.fresh(n)]})   # (the editor's 🎲)
+        return h.send_json({"ideas": [case_file.unnamed(it) or it for it in ideas.fresh(n)], "fetching": bool(_running(jobs)),
+                            "sources": {k: label for k, (_switch, label) in ideas.SOURCES.items()}})
     if method == "POST" and arg == "fetch":
         src = str((h.body_json() or {}).get("source") or "")
         if src and (src not in ideas.SOURCES or src in ("mine", "ai")):

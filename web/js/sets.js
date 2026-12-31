@@ -16,6 +16,7 @@ async function pageSets(cached = false) {
   const [allSets, props, themes] = cached && SETS_CACHE ? SETS_CACHE
     : await Promise.all([api("GET", "/api/sets"), api("GET", "/api/props"), api("GET", "/api/themes")]);
   SETS_CACHE = [allSets, props, themes];
+  if (!pageOpen("sets")) return;
   // a map's spots side by side (where its newest one is), each card saying which spot of how many
   const byMap = {}, mapSpots = {};
   allSets.forEach((s) => { if (s.map) (byMap[s.map] = byMap[s.map] || []).push(s); });
@@ -134,7 +135,7 @@ async function pageSets(cached = false) {
       await refreshMeta(); toast("New set ready"); redrawOpen("sets");
     }));
   });
-  $$("[data-use]").forEach((b) => b.onclick = () => { CS.preset = { set: b.dataset.use, start: "front" }; location.hash = "#create/new"; });
+  $$("[data-use]").forEach((b) => b.onclick = () => { CS.preset = { set: b.dataset.use, start: "front" }; location.hash = "#create/~talk"; });
   $$("[data-sedit]").forEach((b) => b.onclick = () => editSet(sets.find((s) => s.id === b.dataset.sedit)));
   $$("[data-mregion]").forEach((b) => b.onclick = guard(() => openMapRegion({ set: b.dataset.mregion })));
   $$("[data-mspot]").forEach((b) => b.onclick = guard(() => openMapRegion({ from_set: b.dataset.mspot })));

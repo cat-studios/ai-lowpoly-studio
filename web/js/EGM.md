@@ -9,7 +9,7 @@ These are plain browser scripts with no modules and no build step. They share on
 3. Then the page files.
 4. `boot.js` comes last.
 
-Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The menu with its dropdowns is in `web/index.html`; `boot.js` marks the open page and closes them. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
+Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The menu with its dropdowns is in `web/index.html`; `boot.js` marks the open page (Create for Skits, Gameplay and Ideas too) and closes them. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
 
 ## Interface
 
@@ -36,13 +36,19 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ### Routing (`boot.js`)
 
-- `route()` reads the first part of the hash, and `create` is the default.
+- A page that waits for the server checks `pageOpen(...)` before it draws. `route()` shows an error only while its address is still open.
+- `route()` reads the first part of the hash, and `create` is the default. It draws the row with the four choices (`makingRow(makingNow())`) into `#making`, outside `#app`, before the page.
 - The start IIFE calls `refreshMeta`, `route`, `updateQueue` and `askInterrupted`.
 - `askInterrupted` uses `GET /api/jobs/interrupted` and `POST .../resume|dismiss`.
 - `refreshStatus` and `openStatus` use `GET /api/status`. [boot.js:route,askInterrupted,refreshStatus]
 
 ### Create page: the editor (`create.js`, `videos.js`, `vtimeline.js`)
 
+- **Addresses:** `#create` = the start page (`drawCards`, `MAKE`), `#create/~talk` = She talks (`#create/new` too), `#create/~empty` = Empty, `#create/<id>` = that video. No video id has a `~`. [create.js:createKind,makingNow]
+- **The start page's box** is `START`: `text`, and `idea` when one was picked (typing drops it: typed text never claims a source). It is one idea with the Skits field: `startRoute` copies it to `SK.idea` when Skits opens and back when it is left
+  (changed text is no picked idea any more). `talkPreset` gives it to She talks (`ideaPreset`, as the Ideas page). It empties once the video is saved or the skit started. `drawFresh` reads `/api/ideas/fresh?look=1`, which never starts a fetch. [create.js]
+- **Before there are shots** `.ve-page` has the class `ve-start`: the timeline is mounted as always, but only the title, the Script panel and a folded More (`drawText(true)`) show. The class goes with the first shots and never comes back while the video is open. [videos.js:stage]
+- A picked set is `S.place`: ✨ Write and 🎬 Make the shots keep it until it's taken off (`S.off`: an Undo can't bring that one back unseen). It is known while the video is open, and for a saved video without shots. [create.js:scriptPanel]
 - `pageCreate()` opens the editor on a new or saved video: `editorPage(id, root, preset)` [videos.js] with the timeline `veTimeline` [vtimeline.js] and the ✍ Script panel `scriptPanel` [create.js]. `openEpisodePicker` is 📂 Open.
 - `CS` holds the asked AI model and the preset for the next new video (from the Ideas and Sets pages). `blankEpisode()`, `episodeId(title)`, `brainrotOn()`, `ctaWord`, `ctaDefault`; `ctaSecret` (`POST /api/ai/secret`) and `ctaForget` (drops the AI's secret when the script changes, never the user's text). [create.js]
 - The timeline's `VT_SKIP_TOP` / `VT_SKIP_SHOT` copy run_episode's `PICTURE_SKIP` / `SHOT_SKIP`: they decide "Quick" or "Full re-render". [vtimeline.js:vtPicture]

@@ -25,9 +25,10 @@ function logsAgo(t) {
 
 async function pageLogs() {
   clearTimeout(LV.timer);
-  const [, kind, id] = location.hash.slice(1).split("/");      // #logs/job/<id> or #logs/app/<day>
+  const at = location.hash, [, kind, id] = location.hash.slice(1).split("/");      // #logs/job/<id> or #logs/app/<day>
   LV.filter = new Set();
   const list = await api("GET", "/api/trace");
+  if (location.hash !== at) return;
   if (!kind) {                    // nothing picked: the running job, else the newest
     const run = list.jobs.find((j) => j.status === "running") || list.jobs[0];
     LV.sel = run ? { kind: "job", id: run.id } : list.days[0] ? { kind: "app", id: list.days[0] } : null;

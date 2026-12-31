@@ -12,13 +12,15 @@ let IDEA_PICK = null;            // a Set of idea ids while "☑ Pick several" i
 const ideaSrc = (it) => (it.source === "calendar" ? "holidays" : it.source);      // older ideas said "calendar"
 const tplOf = (id) => (META.catalog.templates || []).find((t) => t.id === id) || {};
 // a new video in the editor (Create page) from an idea (and maybe one of its titles)
+const ideaPreset = (it, title) => ({ title: title || "", topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), idea: it.id, link: ideaPage(it), where: it.where || "" });
 function customFromIdea(it, title) {
-  CS.preset = { title: title || "", topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), idea: it.id, link: ideaPage(it), where: it.where || "" };
-  if (location.hash === "#create/new") pageCreate(); else location.hash = "#create/new";
+  CS.preset = ideaPreset(it, title);
+  if (location.hash === "#create/~talk") pageCreate(); else location.hash = "#create/~talk";
 }
 
 async function pageIdeas() {
   const d = await api("GET", "/api/ideas");
+  if (!pageOpen("ideas")) return;
   const regions = d.regions || {};
   const keep = (it) => (IDEA_FILTER === "all" || (IDEA_FILTER === "new" && !it.hidden && !it.used.length)
       || (IDEA_FILTER === "starred" && it.starred) || (IDEA_FILTER === "used" && it.used.length)
@@ -32,7 +34,7 @@ async function pageIdeas() {
   app.innerHTML = `
     <div class="assets-head"><div><h2>Ideas</h2>
       <p class="muted small">What's trending today - Google Trends and News, Wikipedia, NASA, holidays, Reddit, Bluesky,
-        Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title to start a video with it on the Create page.
+        Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title, then choose what to make of it.
         Hide the ones you don't want; 🗑 Clear all empties the list (a copy is kept).</p></div></div>
     <div class="id-top">
       <div class="panel id-trend"><h3>Trending now</h3>
@@ -86,7 +88,7 @@ async function pageIdeas() {
       <h4>${it.starred ? "⭐ " : ""}${esc(it.topic)}</h4>
       ${it.angle ? `<p class="muted small" style="white-space:pre-line">${esc(it.angle.replace(/ Keep it honest: .*/s, "").replace(/^(Opens with: .*?) (?=Then: )/s, "$1\n").replace(/; /g, "\n· ").replace(/ (?=Ends with: ")/, "\n"))}</p>` : ""}
       ${it.trend && it.trend.toLowerCase() !== it.topic.toLowerCase() ? `<p class="idea-trend">trending: ${esc(it.trend)}</p>` : ""}
-      <div class="chips idea-titles">${(it.titles || []).map((x, k) => `<button class="chip-btn" data-title="${k}" title="Make a video with this title">${esc(x)}</button>`).join("")}</div>
+      <div class="chips idea-titles">${(it.titles || []).map((x, k) => `<button class="chip-btn" data-title="${k}" title="Use this title">${esc(x)}</button>`).join("")}</div>
       ${it.used.length ? `<span class="pill ok">used in ${it.used.length} video${it.used.length > 1 ? "s" : ""}</span>` : ""}
       <div class="btns">
         <button data-ia="titles">✨ ${(it.titles || []).length ? "New titles" : "Titles"}</button>
@@ -158,7 +160,7 @@ async function pageIdeas() {
   }
   $$(".idea-card").forEach((c) => {
     const it = d.ideas.find((x) => x.id === c.dataset.idea);
-    $$("[data-title]", c).forEach((b) => b.onclick = () => { customFromIdea(it, it.titles[Number(b.dataset.title)]); });
+    $$("[data-title]", c).forEach((b) => b.onclick = () => { startWith(it, it.titles[Number(b.dataset.title)]); location.hash = "#create"; });
     $("[data-ia=titles]", c).onclick = guard(async (e) => busy(e.currentTarget, "✨ Thinking…", async () => {
       await api("POST", `/api/ideas/${encodeURIComponent(it.id)}/titles`, { model: CS.model });
       pageIdeas();
