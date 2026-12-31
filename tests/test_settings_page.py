@@ -47,7 +47,7 @@ OLD = {
     "plan.co_star_chance plan.guest_chance plan.new_set_chance plan.calendar plan.calendar_skip_warn",
     "ai": "story.simple story.drafts ai.local ai.cloud ai.summary ollama.url ollama.model ollama.temperature "
     "ollama.big_server ollama.design_url ollama.design_model ollama.design_scope "
-    "ollama.critic_model crew.on crew.list",                    # new since then
+    "ollama.critic_model crew.on crew.list story.varied",                    # new since then
     "cloud": "openrouter.key openrouter.check openrouter.daily_limit openrouter.text openrouter.model "
     "openrouter.vision openrouter.vision_model openrouter.design openrouter.design_model",
     "comfy": "comfy.mode comfy.url comfy.checkpoint comfy.steps comfy.cfg comfy.texture_size comfy.style",
@@ -87,7 +87,7 @@ def js(code, saved=None):
 @unittest.skipUnless(pages.NODE, "needs Node")
 class Settings(unittest.TestCase):
     def test_the_list_is_whole(self):
-        self.assertEqual((len(OLD), len(KEYS), len(set(KEYS))), (23, 256, 256))
+        self.assertEqual((len(OLD), len(KEYS), len(set(KEYS))), (23, 257, 257))
 
     def test_every_setting_is_drawn_once(self):
         got = js("""const st = %s, places = [...Object.values(S_NAV).flatMap(([, parts]) => parts), "room"];

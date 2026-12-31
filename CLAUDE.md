@@ -174,7 +174,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 
 ## Writer and story
 - **Story mode** (`story.simple`, default): `llm_writer.story_script`: plan (`story_editor.plan`: one problem, worse, turn,
-  ending, ONE object for `ONE_OBJECT` kinds) -> 4 drafts with example scripts -> knock-out (`best_draft`, `judge_pair`) -> cleanup
+  ending, ONE object for `ONE_OBJECT` kinds) -> 4 drafts with example scripts -> knock-out (`best_draft`; `story.varied`, off: plan a draft, marks) -> cleanup
   -> cold read and edit (`story_editor.read` / `edit`: over `WEAK` 25 % lines not following = rewritten, `ROUNDS`) -> `stage` puts the
   object on. Still weak = `weak` + `why`. Off: `generate_script` and the director's automatic extras.
 - **The crew** (`crew.py`, off): `ollama.critic_model` judges, `crew.on` = characters, notes in prompts (never off this PC, in traces or skits).
@@ -439,7 +439,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 ## Gotchas
 **Tooling / Windows**
 - No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF.
-- PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Temp scripts, no long `python -c`.
+- PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. No long `python -c`.
 - Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
   JSON list must never be read as empty.
 - Probes raise `SystemExit`: catch it.
@@ -464,7 +464,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 - Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up.
-- Physics proxies: origin in the middle of the shape.
+- Physics proxies: centred origin.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.
 
 **Framing / layout**

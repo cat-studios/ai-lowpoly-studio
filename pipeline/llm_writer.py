@@ -4,6 +4,7 @@ import json
 import re
 import unicodedata
 from collections import Counter
+import difflib
 from pathlib import Path
 import urllib.error
 import urllib.parse
@@ -906,8 +907,47 @@ def best_draft(url, model, title, drafts, lines, log=print):
     return ok[0]
 
 
+MARKS = ("title", "flow", "funny", "ending")
+MARK = ("You are a strict judge of scripts for short vertical videos. You read one script and give it four marks, each a whole number from 1 "
+        "(bad) to 10 (great). Use the whole range: most scripts get a 4 to 6. Ignore the [brackets]. The marks: title = every line is about "
+        "the title; flow = every line follows from the one before; funny = funny or surprising; ending = the last line lands. Answer with "
+        "JSON only, first the weakness, then the four numbers, like this: {\"weakness\": \"at most 12 words\", \"title\": 0, \"flow\": 0, "
+        "\"funny\": 0, \"ending\": 0}")
+ALIKE = 0.8            # two drafts this much the same text are one draft (measured 2026-12-31: others at most 0.74, copies 0.98)
+
+
+def alike(a, b):
+    return difflib.SequenceMatcher(None, "\n".join(a), "\n".join(b), autojunk=False).ratio() >= ALIKE
+
+
+def draft_marks(url, model, title, draft):
+    """The sum of the four marks a draft gets on its own; None when the answer can't be read."""
+    try:
+        who = crew.critic(url, model)
+        r = llm.chat_json(url, who, crew.brief("critic", who) + MARK, f"Title: {title}\n\n" + "\n".join(draft), 0.1, max_tokens=200)
+        got = [float(r[k]) for k in MARKS]
+        return sum(got) if all(1 <= x <= 10 for x in got) else None
+    except Exception:
+        return None
+
+
+def best_marked(url, model, title, drafts, lines, log=print):
+    """The best draft by its own marks (asked in pairs the model takes the second one), a tie by the code score, then the longer
+    text: never by the order. No marks at all: the pairs of best_draft."""
+    ok = [d for d in drafts if len(d) >= max(3, int(lines * 0.6))] or [max(drafts, key=len)]
+    if len(ok) == 1:
+        return ok[0]
+    crew.working("critic", f"reading {len(ok)} drafts")
+    marks = [draft_marks(url, model, title, d) for d in ok]
+    log("  [writer] marks: " + ", ".join("?" if m is None else f"{m:g}" for m in marks))
+    if not any(marks):
+        return best_draft(url, model, title, ok, lines, log)
+    return max(zip(marks, ok), key=lambda x: (x[0] or 0, score_script(x[1], 0, title, want=lines), len("\n".join(x[1])), x[1]))[1]
+
+
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind="", shape="", own=(), answer=""):
+                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind="", shape="", own=(), answer="",
+                 varied=False):
     """Story mode's script: the story planned round one problem and one object (story_editor.plan), a few drafts, the
     best one read by the script editor (rewritten when it doesn't hold together), then the cleanup every script gets.
     tools: the kind's own bracket words (Party chaos: big-text facts, a search bar, things flung across the room) -
@@ -915,15 +955,21 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     check: the source's whole text, for grounded.fix (None = not checked).
     example_kind: whose example scripts it is shown (a method video: its shape), else the kind's.
     shape: a method video's, "" for the old kinds. own: your best scripts, shown before the starters (examples.best).
-    answer: what the source says to the title's question (story_editor.answer)."""
+    answer: what the source says to the title's question (story_editor.answer).
+    varied: a plan of its own for every draft, a copy written once more, and marks instead of pairs."""
     import grounded
     import method
     import story_editor as SE
     import templates
+    # several drafts (a little warmer and cooler around the asked temperature), the model picks the best
+    temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
+    varied = varied and len(temps) > 1
     chain = bool(templates.wants_game(kind)) if kind else True       # a Top 5's entries don't follow from each other
     if chain:
         crew.working("writer", "planning the story")
-    spine = SE.plan(url, model, title, extra, facts, with_object=kind in SE.ONE_OBJECT, log=log, answer=answer) if chain else None
+    about = {"with_object": kind in SE.ONE_OBJECT, "log": log, "answer": answer}
+    spines = [None] if not chain else SE.plans(url, model, title, len(temps), extra, facts, **about) if varied \
+        else [SE.plan(url, model, title, extra, facts, **about)]
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
         f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
@@ -934,7 +980,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     system = crew.brief("writer", model) + (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
               f", a low-poly 3D character who talks to the camera. " + rules + AUDIENCE_RULE + "\n"
               + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
-    user = (f"Video title: {title}\n"
+    ask = (f"Video title: {title}\n"
             f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
             + ("Other characters who talk with her (start their lines with the name and a colon):\n"
                + "".join(f"- {o['name']}: {str(o.get('about') or '')[:200]}\n" for o in others) if others else "")
@@ -944,19 +990,36 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
             + grounded.note(facts, "True facts you can use (say them simply)", 1000)
-            + examples_note(example_kind or kind, title, others, own) + SE.note(spine) + SE.tell(answer)
-            + "Write the script now.")
-    # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
-    temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
+            + examples_note(example_kind or kind, title, others, own))
+    asks = [ask + SE.note(s) + SE.tell(answer) + "Write the script now." for s in spines]         # a plan's draft is written from its own
     bare = ("walk_off",) if "[walk_off]" in tools else ()       # (a method fake-out's)
     crew.working("writer", f"writing {len(temps)} drafts")
-    outs = [_draft(url, model, system, user, tp, lines, others, character, bare)[0] for tp in temps]
     claim = method.CLAIM_RULE in extra
+    full = lambda d: len(d) >= max(3, int(lines * 0.6)) and not silent(d, others) and (not claim or method.asks(d))  # noqa: E731
+    # (a copy of one the filters below drop anyway isn't a copy: it may be the only one with the co-star or the question)
+    copy = lambda d: any(alike(d, x) and full(x) >= full(d) for x in outs)  # noqa: E731
+    outs, of, again = [], [], False                             # of: which plan each draft is from
+    for i, tp in enumerate(temps):
+        at = i % len(asks)
+        new = _draft(url, model, system, asks[at], tp, lines, others, character, bare)[0]
+        if varied and copy(new):
+            if not again:                                       # the first copy is written once more, any other one is left out
+                again = True
+                last = "says the same in the same words. Tell it differently." if claim \
+                    else f"ends with: \"{(new or [''])[-1]}\". Tell it differently and end it in another way."
+                new = _draft(url, model, system, asks[at] + "\nAnother draft of this video already " + last, tp, lines, others, character, bare)[0]
+            if copy(new):
+                continue
+        outs.append(new)
+        of.append(at)
+    written = list(zip(outs, of))
     if claim:                                  # one that forgot its last question only wins when they all did
         outs = [d for d in outs if method.asks(d)] or outs
     talk = [d for d in outs if len(d) >= max(3, int(lines * 0.6)) and not silent(d, others)]
     outs = talk or outs                        # a co-star who was asked for and says nothing isn't in the video
-    out = best_draft(url, model, title, outs, lines, log) if len(outs) > 1 else outs[0]
+    out = outs[0] if len(outs) == 1 else (best_marked if varied else best_draft)(url, model, title, outs, lines, log)
+    won = next((at for d, at in written if d is out), 0)
+    spine, user = spines[won], asks[won]                        # the winner's object goes on screen, a rewrite keeps to its plan
     if len(out) < max(3, int(lines * 0.6)):
         log(f"  [writer] only {len(out)} of {lines} lines - writing it once more")
         again, _ = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines, others,
@@ -1005,7 +1068,7 @@ def examples_note(kind, title, others, own=()):
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
-                    kind="", drafts=4, log=print, report=None, source=None, sentences=False,
+                    kind="", drafts=4, varied=False, log=print, report=None, source=None, sentences=False,
                     source_idea=False, idea="", idea_where="", learned=False, note=""):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
@@ -1122,7 +1185,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         import templates
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
-                                    tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
+                                    tools=story_tools, kind=kind, drafts=drafts, varied=varied, report=report, check=check,
                                     example_kind=shape_examples, shape=shape, own=own, answer=answer or ""), shape, alone, claim, note)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     bare = ("walk_off",) if shape == "fakeout" else ()

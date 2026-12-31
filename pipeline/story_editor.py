@@ -110,18 +110,43 @@ def tell(answer):
             "title has it wrong, she says so and tells how it really is. Never make up another cause or reason.\n") if answer else ""
 
 
+# Varied drafts (story.varied): one plan and four temperatures gave the same joke four times (the critic test, 2026-12-31)
+MORE_PLANS = (" Make {n} such plans for the same title. They are {what} different videos: each has another problem, another turn and another ending, "
+              "not the same story in other words. Reply with JSON only: {{\"plans\": [the {what} plans, each an object with the keys above]}}.")
+
+
 def plan(url, model, title, extra="", facts="", with_object=True, log=print, answer=""):
     """{"object", "problem", "worse", "turn", "ending"} or None when the model can't say."""
+    got = _ask_plan(url, model, title, extra, facts, log, answer)
+    return got and _plan(got, with_object, log)
+
+
+def plans(url, model, title, n, extra="", facts="", with_object=True, log=print, answer=""):
+    """n plans that differ, one a draft. Too few usable ones: the rest share one plan as today (None when that fails too)."""
+    got = (_ask_plan(url, model, title, extra, facts, log, answer, n) or {}).get("plans") if n > 1 else None
+    out = [p for p in (_plan(x, with_object, log) for x in (got if isinstance(got, list) else []) if isinstance(x, dict)) if p][:n]
+    if len(out) < n:
+        out += [plan(url, model, title, extra, facts, with_object, log, answer)] * (n - len(out))
+    return out
+
+
+def _ask_plan(url, model, title, extra, facts, log, answer, n=1):
     import grounded
     user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700) \
         + (f"The true answer: {answer}\n" if answer else "")
     try:
         rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra or grounded.UNANSWERED in extra else PLAN
         rule += f" {OPEN_END}" if OPEN_END in extra else ""
-        r = llm.chat_json(url, model, crew.brief("writer", model) + rule, user, 0.6, max_tokens=400)
+        if n > 1:
+            what = {2: "two", 3: "three"}.get(n, "four")
+            rule += MORE_PLANS.format(n=what.upper(), what=what)
+        return llm.chat_json(url, model, crew.brief("writer", model) + rule, user, 0.6, max_tokens=400 * n)
     except Exception as exc:
         log(f"  [writer] no story plan ({exc.__class__.__name__})")
         return None
+
+
+def _plan(r, with_object, log):
     p = {k: _text(r.get(k)) for k in ("problem", "worse", "turn", "ending")}
     if not p["problem"] or not p["ending"]:
         return None

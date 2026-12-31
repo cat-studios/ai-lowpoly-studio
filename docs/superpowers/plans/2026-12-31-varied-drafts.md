@@ -36,8 +36,8 @@ winner's object is the one on screen; a rewritten draft that is still the same i
 
 **4. Together.** All tests, docs, push, then one real video in production by the user.
 
-**State (2026-12-31), task 1 done:** the user read 6 pairs blind: the new way won 3, today's way 0, 3 were "the same". That misses the bar of 4, so tasks 2 and 3 are not
-started; the user decides. Two drafts were less alike (0.36 instead of 0.56, 1 = the same text), none nearly the same (6 of 48 pairs before), four plans came in 7 of 7
+**State (2026-12-31), task 1 done:** the user read 6 pairs blind: the new way won 3, today's way 0, 3 were "the same". That misses the bar of 4; the user
+chose to build it all the same, off by default (`story.varied`). 2 and 3 done; 4: their own video is still to do. Two drafts were less alike (0.36 instead of 0.56, 1 = the same text), none nearly the same (6 of 48 pairs before), four plans came in 7 of 7
 kinds that have a plan, one tie in the marks, about 31 s a video instead of 38 s. The bath-or-shower pair had no plans on either side (a list kind).
 Also seen: all four of today's elevator drafts hold the same 7 lines of an example script (`starters.json`); none of the new drafts copied a line.
 

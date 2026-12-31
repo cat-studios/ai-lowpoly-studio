@@ -71,7 +71,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `dress.py` | Dressed places (part 7): `plan` finds up to `MAX_DRESS` 4 stock props the lines name and a free spot for each; `check` / `mend` for a save. `ready_sets.dress` puts them in the recipe [dress.py:plan,mend] |
 | `dm_secret.py` | The little secret of a comment keyword's DM: the AI's, checked in code, else one of the built-in `SECRETS` (always the same one for a video) [dm_secret.py:SECRETS,problem] |
 | `body_danger.py` | `to_her(...)`: is the topic a danger to her own body (then a Cosy explainer gets an HP bar and a risk dial). Rules in code, unsure = no [body_danger.py:to_her] |
-| `story_editor.py` | `plan`, `stage`, `read`, `edit`, `best_of`; `CANDIDATES` 3, `WEAK`, `ROUNDS` [story_editor.py:plan,read,edit] |
+| `story_editor.py` | `plan`, `plans` (one a draft, `story.varied`), `stage`, `read`, `edit`, `best_of`; `CANDIDATES` 3, `WEAK`, `ROUNDS` [story_editor.py:plan,read,edit] |
 | `script_fix.py` | 🪄 Make it better: `improve`, `keep_brackets` [script_fix.py:improve] |
 | `crew.py` | Who does which part of a video (`ROLES`), the critic's own model (`critic`: missing or online = the writer's), the text before a role's prompt (`brief`), its notes (`notes`, `remove`); `unseen` keeps the notes out of the trace, `working` tells the job's line. Off by default [crew.py:critic,brief,notes] |
 | `examples.py` | The example scripts the writer imitates: `load`, `save`, `pick`, `note`; `best` = your own best-scoring scripts, only for videos made without you while learning is active [examples.py:best] |

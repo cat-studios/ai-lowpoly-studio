@@ -464,6 +464,9 @@ words** (Settings → 🔊 Sound & voice, off by default) puts a beep over them 
   opens with another move than the last ones when it can (your brackets, and words like "Hi!" = a wave, come first). One line about
   death, illness or an accident keeps the whole video calm.
 
+**Make the versions really different** (same place, off by default): every draft gets a story idea of its own, and each one is marked on its own instead of in pairs. In a small blind test
+it was picked 3 times out of 6, the usual way never, and 3 were the same.
+
 **The crew** (Settings → AI → 🧠 AI models, off by default): five helpers share the work: Biscuit writes, Olive picks the best script, Pepper builds props, Waffle directs, Clementine
 checks the pictures. Give Olive a model of her own if you like (it didn't choose better in our small test, and changing models takes extra time, roughly 20 to 90 seconds a video). "Let the crew remember what you like" gives them
 short notes on videos and props you marked as good; you can read and remove each note, and they never leave this PC.

@@ -435,6 +435,7 @@ const S_TABS = {
     ["✍ How videos are made", [
       ["story.simple", "Simple, calm videos", "bool", {}, "On: one short story, and only what the script asks for happens. Off: the studio adds things by itself too, like props beside her, more gestures, signs, sound cues and the cat's own shots."],
       ["story.drafts", "  ↳ Drafts to choose from", "range", { min: 1, max: 6, step: 1 }, "The AI writes this many versions of the script and picks the best. Each one takes about 10-20 s more on this PC."],
+      ["story.varied", "  ↳ Make the versions really different", "bool", {}, "Each version gets a story idea of its own, instead of one idea written several times. In our small test it was picked 3 times out of 6 and the old way never; 3 were the same. It takes about the same time. Needs simple, calm videos and at least 2 drafts."],
     ]],
   ]],
   examples: ["✍ Example scripts", null],

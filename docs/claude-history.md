@@ -5680,3 +5680,11 @@ of stock prop are a dropdown too. A card is a picture and a name, the rest is in
 - `tests/post_boxes.json` has a second set of choices, recorded from the same old page (218b09c).
 - "It's there" left a post waiting for the same video: it went out at its time as a second one (`schedule.answer`). An answer names the "maybe" it is about (`maybe_at`), so an old page can't clear a newer one.
 - Copy for Claude hid what looked private; too many forms slipped through (percent-coded paths, tokens in headers, names in folders with spaces) and the lines held titles, prompts and spoken lines. Turned round: `trace_web.for_claude` copies only what it recognises, the sentences being read from the studio's own code (`_own`).
+
+## 2026-12-31: varied drafts (Ginger; checked by Saffron)
+From the critic test: four drafts of one plan are one idea four times, and the judge took the last one. Now, with `story.varied` (off by default), `story_editor.plans` asks once for four plans,
+each draft is written from its own, a copy (`alike`, 0.8) is written once more, and `best_marked` gives each draft marks on its own.
+- Blind test, 6 pairs, 8 made-up topics: the new way won 3, the old way 0, 3 the same. The bar was 4; the user chose to build it switched off. About 31 s a video against 38 s.
+- All four old drafts of one topic held the same 7 lines of an example in `starters.json`. That can still happen with the switch off; not mended.
+- The winner's plan and prompt go on together: the object on screen and the editor's rewrite belong to it, also after the filters for claims and co-stars dropped a draft.
+- Off = byte for byte the old calls (66 runs of `generate_script` compared: 22 kinds, 1, 2 and 4 drafts).

@@ -150,7 +150,7 @@ DEFAULTS = {
     # Story mode (the user, 2026-12-12: "too many checks and issues now that has degraded the output"): one short
     # story, one writing call, the director's automatic extras off. Off = the full pipeline (plan, drafts, review,
     # visual plan, gestures, emotes, demo props, cold open...).
-    "story": {"simple": True, "drafts": 4},
+    "story": {"simple": True, "drafts": 4, "varied": False},
     "crew": {"on": False},                   # each role's character and notes in its prompts (crew.py)
     "brainrot": {"words": ["skibidi", "rizz", "sigma", "ohio", "aura", "mewing", "fanum tax", "bussin", "no cap",
                            "lowkey", "sus", "it's giving", "delulu", "npc", "main character energy", "goofy", "chat",
