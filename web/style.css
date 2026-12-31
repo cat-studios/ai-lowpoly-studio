@@ -818,7 +818,7 @@ a.tab { text-decoration: none; }
 .vt-top { display: grid; grid-template-columns: 60px minmax(280px, 400px) minmax(calc(var(--h) * 9 / 16), 1fr) minmax(280px, 400px); gap: 12px; align-items: start; }
 .vt[data-tool=""] .vt-top { grid-template-columns: 60px minmax(calc(var(--h) * 9 / 16), 1fr) minmax(280px, 400px); }
 .vt[data-tool=""] .vt-tool { display: none; }
-.vt-stage { display: grid; place-items: center; height: var(--h); background: var(--deep); border-radius: 12px; overflow: hidden; }
+.vt-stage { position: relative; display: grid; place-items: center; height: var(--h); background: var(--deep); border-radius: 12px; overflow: hidden; }
 .vt-rail { display: flex; flex-direction: column; gap: 4px; }
 .vt-rail button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 60px; padding: 10px 2px; font-size: 12px;
   color: var(--text2); background: transparent; border: 1px solid transparent; box-shadow: none; }
@@ -831,6 +831,24 @@ a.tab { text-decoration: none; }
 .vt-mon { height: 100%; aspect-ratio: 9 / 16; background: #000; overflow: hidden; display: grid; place-items: center; }
 .vt-video, .vt-img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .vt-none { padding: 12px; text-align: center; }
+/* one shot in 3D (shot3d.js): over the video, in the same place */
+.s3 { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--deep); outline: none; }
+.s3-top, .s3-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.s3-top button, .s3-bar button { padding: 6px 10px; }
+.s3-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; }
+.s3-view canvas { display: block; }
+.s3.around .s3-view { touch-action: none; cursor: grab; } .s3.around .s3-side { display: none; }
+.s3-side { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(15, 15, 16, .6); pointer-events: none; } .s3-side + .s3-side { left: auto; right: 0; }
+.s3-pic { position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; background-size: cover; background-position: center; image-rendering: pixelated; opacity: .55; }
+.s3-say { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 20px);
+  margin: 0; padding: 8px 12px; text-align: center; background: rgba(15, 15, 16, .88); border: 1px solid var(--line-strong); border-radius: 9px; pointer-events: none; }
+.s3-say[hidden] { display: none; } .s3-say.bad { top: 30%; pointer-events: auto; }
+.s3-bar input { flex: 1; min-width: 60px; accent-color: var(--accent); } .s3-time { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.s3-strip { display: flex; justify-content: center; gap: 4px; padding: 0 10px 8px; }
+.s3-strip button { flex: 0 1 45px; min-width: 0; padding: 0; background: none; border: 2px solid transparent; border-radius: 6px; overflow: hidden; }
+.s3-strip button.on { border-color: var(--accent); } .s3-strip canvas { display: block; width: 100%; height: auto; }
+.s3-notes { padding: 0 12px 8px; font-size: 12px; color: var(--text2); } .s3-notes ul { margin: 4px 0 0; padding-left: 18px; }
+.s3-old { margin: 0; padding: 4px 10px; text-align: center; } .s3-old button { padding: 4px 10px; }
 .vt-insp { height: var(--h); overflow-y: auto; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
 .vt-hint { margin: 24px 8px; text-align: center; color: var(--text2); }
 .vt-insp .row > label { min-width: 110px; }
@@ -916,7 +934,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
   /* phone: the video, toolbar, tracks, one row of tools, then the open one (a picked shot opens in a popup instead) */
   .vt { display: flex; flex-direction: column; }
   .vt-top { display: contents; }
-  .vt { --h: 34vh; }
+  .vt { --h: 34vh; } .vt.s3-on { --h: 74vh; }
   .vt-stage { order: 1; }
   .vt-bar { order: 2; } .vt-tracks { order: 3; }
   .vt-rail { order: 4; flex-direction: row; margin-top: 12px; }

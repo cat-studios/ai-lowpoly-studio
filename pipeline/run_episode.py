@@ -2244,7 +2244,7 @@ def resolve_animations(ep, log=print):
             if isinstance(a, dict) and a.get("anim") in animlib.NOT_ACTIONS:
                 a["anim"] = "idle"
     wants = {s["want"] for s in ep["shots"] if s.get("want")}
-    if not wants:
+    if not wants or os.environ.get("STUDIO_PREVIEW"):       # (a preview makes nothing new: she stands)
         return
     import animgen
     made = {}
@@ -3071,7 +3071,8 @@ def set_exists(sid):
 
 
 PREVIEW = {"storyboard": {"res": [216, 384], "fps": 2}, "rough": {"res": [270, 480], "fps": 12},
-           "blender": {"res": [540, 960], "fps": 24}}    # built, not rendered: opened in the open Blender (--shot)
+           "blender": {"res": [540, 960], "fps": 24},    # built, not rendered: opened in the open Blender (--shot)
+           "3d": {"res": [216, 384], "fps": 30}}         # built, only the place of --shot: the editor's 3D view (shot_export.py)
 
 
 def preview_sets(ep, log=print):
@@ -3759,8 +3760,9 @@ def main():
     ap.add_argument("--preview", choices=sorted(PREVIEW), help="quick look before the full render: storyboard "
                     "(one still per shot, no voice) or rough (small moving video with the voice, plain look); "
                     "nothing new is made (sets, props, animations) - stand-ins are used; blender = build the "
-                    "scenes and open --shot N in the Blender that's open (MCP for Blender add-on)")
-    ap.add_argument("--shot", type=int, default=0, help="with --preview blender: the shot to open (0-based)")
+                    "scenes and open --shot N in the Blender that's open (MCP for Blender add-on); 3d = only build the place "
+                    "of --shot N, for the editor's 3D view")
+    ap.add_argument("--shot", type=int, default=0, help="with --preview blender / 3d: the shot to open (0-based)")
     args = ap.parse_args()
     global FRESH, AUDIO_LEAD, TAIL_PAD
     FRESH = args.fresh_voice
@@ -3783,11 +3785,11 @@ def main():
     name = slug(args.episode.stem)
     if args.preview:
         os.environ["STUDIO_PREVIEW"] = "1"        # propgen: stand-in props, no look checks or drawings
-        if args.preview == "storyboard":
+        if args.preview in ("storyboard", "3d"):
             args.no_tts = True
         args.no_render = False
         ep.pop("_no_render", None)
-        if args.preview == "blender":
+        if args.preview in ("blender", "3d"):
             ep["_no_render"] = True               # the .blend files are the point: no frames
     kw_kept = None
     if args.no_keyword:                           # the copy without the comment keyword (keyword_copy)
@@ -3804,7 +3806,7 @@ def main():
         ep["shots"] = [ep["shots"][i] for i in kw_kept]
         ep.pop("cta", None)
         name = name + igreply.NOKW
-    build = ROOT / "build" / (name + ("__preview" if args.preview else ""))
+    build = ROOT / "build" / (name + ("__3d" if args.preview == "3d" else "__preview" if args.preview else ""))
     audio_dir, frames_dir = build / "audio", build / "frames"
     audio_dir.mkdir(parents=True, exist_ok=True)
     redo_undo(build)                              # a redo of the check was stopped: back to the render before it
@@ -3843,6 +3845,8 @@ def main():
     if home_bookends(ep, cfg):
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))
+    if args.preview:                          # (--shot counts the episode's own shots, not her room's at the ends)
+        args.shot = ([i for i, s in enumerate(ep["shots"]) if not s.get("bookend")][args.shot:] or [0])[0]
     ep.setdefault("simple", bool((cfg.get("story") or {}).get("simple", True)))   # Story mode: fewer extras
     import pet
     pet.add_to_episode(ep, cfg)               # her cat, only in her room (Characters -> Her room and cat)
@@ -3861,7 +3865,7 @@ def main():
         if FC.applies(ep, cfg):
             FC.check_episode(ep, build)
     ep["_language"] = out_language(ep, cfg)
-    if args.preview == "storyboard":
+    if args.preview in ("storyboard", "3d"):
         ep["_language"] = "en"                    # no voice, so the English lines are enough
     if ep["_language"] != "en":
         report(0.05, "Translating")
@@ -4048,6 +4052,8 @@ def main():
         print("Rendering in Blender..." + (f" ({len(segs)} scenes: {' -> '.join(s for s, _ in segs)})" if multi else ""))
         merged, offset = {"fps": None, "total_frames": 0, "shots": [None] * len(ep["shots"])}, 0
         for gi, (sid, idxs) in enumerate(segs):
+            if args.preview == "3d" and args.shot not in idxs:
+                continue
             seg_dir = build / f"scene{gi}" if multi else build
             seg_dir.mkdir(parents=True, exist_ok=True)
             seg_json = seg_dir / "resolved.json"

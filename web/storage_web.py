@@ -6,7 +6,7 @@ Settings -> This PC -> Maintenance (mounted by web/server.py under /api/storage)
     POST /api/storage/clean {what}    -> what = "frames" | "previous" | "old" | "leftover" | "logs" | "previous" | "trash" | "generated" | "posting" | "recordings"
 
 What can be cleaned, and what it costs:
-  frames   - render work files in build/<episode>/ (PNG frames, Blender scenes, gameplay cuts). Deleted for good. Renders make them
+  frames   - render work files in build/<episode>/ (PNG frames, Blender scenes, gameplay cuts) and the 3D view's shots. Deleted for good. Renders make them
              again; until then "Re-apply look only" doesn't work for those videos. Voices, timing and logs stay.
   old      - the same work files, only of videos whose last render is more than OLD_DAYS ago.
   leftover - the same, only of videos that aren't in the studio any more (no episode, no finished video).
@@ -38,7 +38,7 @@ TRASH_DIRS = [".trash", "output/.trash", "episodes/.trash", "sets/.trash", "asse
 OLD_DAYS, LOG_DAYS = 3, 7
 LOG_GLOBS = ["logs/trace/app-*.jsonl", "logs/trace/jobs/*.jsonl", "logs/trace/img/*.*", "logs/jobs/*.log", "logs/server-*.log"]
 FRAME_GLOBS = ["build/*/frames", "build/*/scene*/frames", "build/*/scene.blend", "build/*/scene*/scene.blend",
-               "build/*/scene.blend1", "build/*/scene*/scene.blend1", "build/*/game.mp4"]
+               "build/*/scene.blend1", "build/*/scene*/scene.blend1", "build/*/game.mp4", "build/shot3d/*"]
 
 
 def _size(p):
@@ -142,8 +142,8 @@ def _old_paths(root):
 def _leftover_paths(root):
     there = {re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_") for d, g in (("episodes", "*.json"), ("output", "*.mp4"))
              for p in (root / d).glob(g)}
-    return [p for name, ps in _by_video(root).items()
-            if re.sub(r"[^a-z0-9]+", "_", name.removesuffix("_nokw").lower()).strip("_") not in there for p in ps]
+    return [p for name, ps in _by_video(root).items() if name != "shot3d"
+            and re.sub(r"[^a-z0-9]+", "_", name.removesuffix("_nokw").removesuffix("__3d").lower()).strip("_") not in there for p in ps]
 
 
 def _log_paths(root):

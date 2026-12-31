@@ -1,0 +1,380 @@
+// 🧊 One shot in 3D, in the editor's big middle place (vtimeline.js opens it). Two parts:
+//   shot3dScene(three, meta, bin) puts everything where Blender had it (pipeline/shot_read.py): shapes once, places per frame, z up,
+//   nothing worked out here, never between two frames. show(k) is all there is to it; changes by hand come on top of it later.
+//   openShot3d(o) is the page's part: the picture while it opens, Play, the strip of pictures, Look around.
+// Checked against Blender in pixels by pipeline/shot_measure.py: run it after changing anything in shot3dScene.
+const S3_TILT = Math.tan(8 * Math.PI / 180), S3_NEAR = 0.2;        // looking around: never more than 8 degrees up at a hem, 20 cm round the body
+
+function shot3dScene(THREE, meta, bin) {
+  const T = {}, kind = { f4: Float32Array, u1: Uint8Array, u2: Uint16Array, u4: Uint32Array };
+  for (const [name, [at, shape, type]] of Object.entries(meta.parts)) T[name] = new kind[type](bin, at, shape.reduce((a, b) => a * b, 1));
+  const scene = new THREE.Scene(), many = meta.objs.length, place = new Map(meta.moving.map((j, i) => [j, i])), things = [];
+  scene.matrixWorldAutoUpdate = false;
+  const still = (o) => { o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
+  const put = (M, a, at) => M.set(a[at], a[at + 1], a[at + 2], a[at + 3], a[at + 4], a[at + 5], a[at + 6], a[at + 7], a[at + 8], a[at + 9], a[at + 10], a[at + 11], 0, 0, 0, 1);
+
+  // ---- how things look (simpler than the video: its light without shadows, no VHS)
+  const images = meta.images.map((im, i) => {
+    const t = new THREE.DataTexture(T[`img${i}`], im.w, im.h);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = im.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  });
+  const disc = new THREE.DataTexture(new Uint8Array(64 * 64 * 4).map((_, i) => {        // blender_sets.contact_material: dark, fading out to the rim
+    const x = ((i >> 2) % 64 - 31.5) / 32, y = ((i >> 8) - 31.5) / 32;
+    return i % 4 === 3 ? 255 * 0.45 * Math.min(1, Math.max(0, 3 * (1 - Math.hypot(x, y)))) : 0;
+  }), 64, 64);
+  disc.needsUpdate = true;
+  const haze = { value: new THREE.Color() };
+  const looks = meta.looks.map((l) => {
+    const map = l.disc ? disc : l.img === undefined ? null : images[l.img], col = new THREE.Color(...l.col);
+    if (l.near && map) map.minFilter = map.magFilter = THREE.NearestFilter;
+    const m = new (l.unlit ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color: col, map, vertexColors: l.paint !== undefined,
+      side: l.cull ? THREE.FrontSide : THREE.DoubleSide, alphaTest: l.cut ? 0.5 : 0, transparent: !!l.disc || l.see !== undefined,
+      opacity: l.see ?? 1, depthWrite: !l.disc && l.see === undefined });
+    if (l.glow && !l.unlit) { m.emissive = col.clone().multiplyScalar(l.glow); m.emissiveMap = map; }
+    m.onBeforeCompile = (sh) => {
+      if (l.paint !== undefined) sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor;");
+      if (!l.fog) return;                    // blender_build.add_fog: by the distance to the lens
+      sh.uniforms.s3Fog = haze;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float s3Far;").replace("#include <fog_vertex>", "#include <fog_vertex>\ns3Far = length(mvPosition.xyz);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float s3Far;\nuniform vec3 s3Fog;")
+        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, s3Fog, clamp((s3Far - ${l.fog[0].toFixed(4)}) / ${Math.max(0.01, l.fog[1] - l.fog[0]).toFixed(4)}, 0., 1.));`);
+    };
+    m.customProgramCacheKey = () => `s3 ${l.paint !== undefined} ${l.fog}`;
+    return m;
+  });
+
+  // ---- the shapes
+  const rigs = [];
+  for (let i = 0; T[`bones${i}`]; i++) {
+    const n = meta.parts[`bones${i}`][1][1], bones = Array.from({ length: n }, () => still(new THREE.Bone())), sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
+    sk.update = () => { if (sk.boneTexture) sk.boneTexture.needsUpdate = true; };       // (its matrices are written by show)
+    rigs.push(sk);
+  }
+  for (const g of meta.shapes) {
+    const j = g.o, geo = new THREE.BufferGeometry(), at = (name, size, C = THREE.BufferAttribute) => new C(T[name + j], size);
+    geo.setAttribute("position", at("pos", 3));
+    geo.setAttribute("normal", at("nor", 3));
+    geo.setAttribute("uv", at("uv", 2));
+    if (T[`col${j}`]) geo.setAttribute("color", at("col", 3));
+    geo.setIndex(at("idx", 1));
+    g.groups.forEach(([first, n], i) => geo.addGroup(first, n, i));
+    if (g.keys?.length) { geo.morphAttributes.position = g.keys.map((b) => new THREE.BufferAttribute(T[`key${j}_${b}`], 3)); geo.morphTargetsRelative = true; }
+    const mats = g.groups.map(([, , l]) => looks[l]);
+    let o;
+    if (g.rig !== undefined) {
+      geo.setAttribute("skinIndex", at("who", 4));
+      geo.setAttribute("skinWeight", at("how", 4));
+      o = still(new THREE.SkinnedMesh(geo, mats));
+      o.bindMode = "detached";
+      o.bind(rigs[g.rig], new THREE.Matrix4());
+    } else o = still(new THREE.Mesh(geo, mats));
+    if (g.rig !== undefined || g.keys?.length) o.frustumCulled = false;                  // (they leave the box they were measured in)
+    scene.add(o);
+    things.push({ j, g, o });
+  }
+
+  // ---- its light: the sun, the light from everywhere, the lamps (watts as Blender counts them)
+  const soft = still(new THREE.AmbientLight()), sky = new THREE.Color(), lamps = meta.lamps.map((l) => {
+    const o = l.type === "SUN" ? new THREE.DirectionalLight() : l.type === "POINT" ? new THREE.PointLight(0, 1, 0, 2)
+      : new THREE.SpotLight(0, 1, 0, l.type === "SPOT" ? l.cone / 2 : Math.PI / 2 - 0.01, l.type === "SPOT" ? l.soft : 1, 2);
+    if (o.target) scene.add(still(o.target));
+    scene.add(still(o));
+    return { o, share: l.type === "SUN" ? 1 : l.type === "AREA" ? 1 / Math.PI : 1 / (4 * Math.PI) };
+  });
+  scene.add(soft);
+  scene.background = sky;
+
+  const camera = still(new THREE.PerspectiveCamera());
+  const S = { meta, T, scene, camera, things, rigs, frames: meta.frames, fps: meta.fps, k: -1,
+    aim: (k) => new THREE.Vector3(...T.aim.subarray(k * 3, k * 3 + 3)),
+    // the lowest a camera may be at p while looking around: seated and jumping people as in the video, a hem never from below
+    floor: (p, k) => {
+      let low = 0.1;
+      for (let i = k * meta.parts.people[1][1] * 4, end = i + meta.parts.people[1][1] * 4; i < end; i += 4) {
+        const [x, y, hem, least] = T.people.subarray(i, i + 4), d = Math.hypot(p.x - x, p.y - y);
+        low = Math.max(low, hem - Math.max(0, d - S3_NEAR) * S3_TILT, d < 3.6 ? least : 0);
+      }
+      return low;
+    },
+    show: (k) => {
+      S.k = k;
+      for (const { j, g, o } of things) {
+        o.visible = T.vis[k * many + j] > 0;
+        if (!o.visible) continue;
+        if (g.rig === undefined) { if (place.has(j)) put(o.matrixWorld, T.move, (k * place.size + place.get(j)) * 12); else put(o.matrixWorld, T.still, j * 12); }
+        if (g.keys) { const n = meta.parts[`keys${g.keyed}`][1][1]; g.keys.forEach((b, i) => { o.morphTargetInfluences[i] = T[`keys${g.keyed}`][k * n + b]; }); }
+      }
+      const M = new THREE.Matrix4();
+      rigs.forEach((sk, i) => { const n = sk.bones.length; for (let b = 0; b < n; b++) put(M, T[`bones${i}`], (k * n + b) * 12).toArray(sk.boneMatrices, b * 16); });
+      const s = T.sky.subarray(k * 9, k * 9 + 9);
+      soft.color.setRGB(s[0], s[1], s[2]).multiplyScalar(Math.PI);
+      sky.setRGB(s[3], s[4], s[5]);
+      haze.value.setRGB(s[6], s[7], s[8]);
+      lamps.forEach(({ o, share }, i) => {
+        const l = T.lamps.subarray((k * lamps.length + i) * 9, (k * lamps.length + i) * 9 + 9);
+        o.matrixWorld.setPosition(l[0], l[1], l[2]);
+        o.target?.matrixWorld.setPosition(l[0] - l[3], l[1] - l[4], l[2] - l[5]);
+        o.color.setRGB(l[6], l[7], l[8]).multiplyScalar(share);
+      });
+      const c = T.cam.subarray(k * 32, k * 32 + 32);
+      camera.matrixWorld.set(...c.subarray(0, 16));
+      camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      camera.projectionMatrix.set(...c.subarray(16));
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    },
+    dispose: () => { things.forEach(({ o }) => o.geometry.dispose()); looks.forEach((m) => m.dispose()); [...images, disc].forEach((t) => t.dispose()); rigs.forEach((sk) => sk.dispose()); },
+  };
+  return S;
+}
+
+const s3Three = () => (window.__THREE ? Promise.resolve(window.__THREE) : import("/static/three/three.module.js").then((t) => (window.__THREE = t)));
+
+// o = { host (the editor's big place), id, shot (0-based), picture (css of the picture the timeline has, "" = none),
+//       changed() -> was the video changed since?, again() -> open it anew, closed() }  ->  { close, check }
+function openShot3d(o) {
+  const who = Math.random().toString(36).slice(2), vt = o.host.closest(".vt"), box = document.createElement("div");
+  let S = null, R = null, THREE = null, k = 0, playing = false, last = 0, over = false, key = "", around = null, size = [0, 0, 0], raf = 0, job = "", strip = 0;
+  box.className = "s3";
+  box.tabIndex = -1;
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-label", `Shot ${o.shot + 1} in 3D`);
+  box.innerHTML = `<div class="s3-top"><b>Shot ${o.shot + 1} in 3D</b><span class="vt-gap"></span>
+      <button data-s3="look" disabled title="Walk round in the shot">👀 Look around</button><button class="ghost" data-s3="close" title="Close (Escape)" aria-label="Close the 3D view">✕</button></div>
+    <div class="s3-view"><div class="s3-pic" style="${esc(o.picture)}"></div><i class="s3-side"></i><i class="s3-side"></i>
+      <p class="s3-say" role="status"><span>Opening in 3D…</span></p></div>
+    <p class="s3-old warn-text" hidden>Changed since. <button data-s3="again">🔄 Open again</button></p>
+    <div class="s3-bar"><button data-s3="play" disabled title="Play / pause (Space)" aria-label="Play">▶</button>
+      <input type="range" min="0" max="0" value="0" disabled aria-label="Moment of the shot"><span class="s3-time mono"></span></div>
+    <div class="s3-strip" aria-label="Pictures of the shot"></div>
+    <details class="s3-notes" hidden><summary></summary><ul></ul></details>`;
+  o.host.append(box);
+  vt?.classList.add("s3-on");
+  const at = (sel) => $(sel, box), view = at(".s3-view"), say = (text, bad) => {
+    const p = at(".s3-say");
+    p.hidden = !text;
+    p.classList.toggle("bad", !!bad);
+    p.innerHTML = `<span>${esc(text)}</span>${bad ? `<span class="btns"><button data-s3="again">🔄 Open again</button>${job ? '<button class="linklike" data-s3="details">Details</button>' : ""}</span>` : ""}`;
+  };
+
+  // ---- the picture
+  const cam = () => S.look;
+  const measure = () => {
+    const w = view.clientWidth, h = view.clientHeight;
+    if (!w || !h || (w === size[0] && h === size[1])) return;
+    size = [w, h, Math.min(w, h * 9 / 16)];
+    R.setPixelRatio(Math.min(2, devicePixelRatio));
+    R.setSize(w, h);
+    $$(".s3-side", box).forEach((x) => { x.style.width = `${(w - size[2]) / 2}px`; });
+  };
+  // the shot's own camera on a wider canvas: its 9:16 picture stays in the middle, what is beside it is seen too
+  const through = (w, h, frame) => {
+    const c = cam(), tall = Math.min(1, frame * 16 / 9 / h);
+    c.matrixWorld.copy(S.camera.matrixWorld);
+    c.projectionMatrix.makeScale(frame / w, tall, 1).multiply(S.camera.projectionMatrix);
+  };
+  const walking = () => {
+    const c = cam(), a = around, p = a.eye(), room = S.meta.room;
+    if (room) for (const [i, x] of [[0, "x"], [1, "y"]]) if (room[1][i] - room[0][i] > 1) p[x] = Math.min(room[1][i] - 0.3, Math.max(room[0][i] + 0.3, p[x]));
+    p.z = Math.max(S.floor(p, k), Math.min(p.z, room ? Math.max(2.4, room[1][2] - 0.1) : 40));
+    const back = p.clone().sub(a.to).normalize(), right = new THREE.Vector3(0, 0, 1).cross(back).normalize();
+    c.matrixWorld.makeBasis(right, back.clone().cross(right), back).setPosition(p);
+    c.projectionMatrix.makePerspective(...((t) => [-t * size[0] / size[1], t * size[0] / size[1], t, -t])(0.05 * Math.tan(0.42)), 0.05, 300);
+  };
+  const paint = () => {
+    if (over || !S) return;
+    measure();
+    S.show(k);
+    if (around) walking(); else through(size[0], size[1], size[2]);
+    cam().matrixWorldInverse.copy(cam().matrixWorld).invert();
+    cam().projectionMatrixInverse.copy(cam().projectionMatrix).invert();
+    R.render(S.scene, cam());
+    at("input").value = k;
+    at(".s3-time").textContent = `${(k / S.fps).toFixed(1)} of ${(S.frames / S.fps).toFixed(1)} s`;
+    const marks = $$(".s3-strip button", box), on = Math.round(k / Math.max(1, S.frames - 1) * (marks.length - 1));
+    marks.forEach((b, i) => b.classList.toggle("on", i === on));
+  };
+  let wanted = false;
+  const draw = () => { wanted = true; };
+  const tick = (now) => {
+    if (over) return;
+    if (!box.isConnected) return close();
+    raf = requestAnimationFrame(tick);
+    if (!S) return;
+    if (playing && now - last >= 1000 / S.fps - 2) {
+      const n = last ? Math.min(5, Math.max(1, Math.round((now - last) * S.fps / 1000))) : 1;      // (a slow device leaves pictures out, it isn't slower)
+      last = now;
+      k = Math.min(S.frames - 1, k + n);
+      if (k === S.frames - 1) play(false);
+      wanted = true;
+    }
+    if (strip) return thumb();
+    if (wanted) { wanted = false; paint(); }
+  };
+  // the strip, one picture a tick: drawn by the same canvas, small
+  const thumb = () => {
+    const all = $$(".s3-strip canvas", box), i = all.length - strip, c = all[i], was = around, keepK = k;
+    strip--;
+    around = null;
+    k = Math.round(i / Math.max(1, all.length - 1) * (S.frames - 1));
+    paint();
+    const d = R.getPixelRatio(), h = size[2] * 16 / 9;
+    c.getContext("2d").drawImage(R.domElement, (size[0] - size[2]) / 2 * d, (size[1] - h) / 2 * d, size[2] * d, h * d, 0, 0, c.width, c.height);
+    around = was;
+    k = keepK;
+    paint();
+  };
+
+  // ---- what you can do
+  const play = (on) => {
+    if (!S) return;
+    if (on && k >= S.frames - 1) k = 0;
+    playing = on;
+    last = 0;
+    const b = at('[data-s3="play"]');
+    b.textContent = on ? "⏸" : "▶";
+    b.setAttribute("aria-label", on ? "Pause" : "Play");
+    draw();
+  };
+  const step = (n) => { if (!S) return; play(false); k = Math.max(0, Math.min(S.frames - 1, k + n)); draw(); };
+  const look = (on) => {
+    const b = at('[data-s3="look"]');
+    b.textContent = on ? "🎥 Through the camera" : "👀 Look around";
+    b.title = on ? "Back to what the video shows" : "Walk round in the shot";
+    box.classList.toggle("around", on);
+    if (!on) { around = null; return draw(); }
+    const p = new THREE.Vector3().setFromMatrixPosition(S.camera.matrixWorld), to = S.aim(k), d = p.clone().sub(to);
+    around = { to, dist: Math.max(1.2, d.length()), turn: Math.atan2(d.y, d.x), up: Math.asin(Math.max(-1, Math.min(1, d.z / (d.length() || 1)))),
+      eye() { return new THREE.Vector3(Math.cos(this.up) * Math.cos(this.turn), Math.cos(this.up) * Math.sin(this.turn), Math.sin(this.up)).multiplyScalar(this.dist).add(this.to); } };
+    say("Drag to walk round. Scroll or pinch to come nearer.");
+    setTimeout(() => { if (!over && S) say(""); }, 3500);
+    draw();
+  };
+  const fingers = new Map();
+  view.addEventListener("pointerdown", (e) => {
+    if (!around || e.target.closest("button")) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    try { view.setPointerCapture(e.pointerId); } catch { /* a pointer the page never saw */ }
+    e.preventDefault();                       // (else the page's text is picked out, and dragged instead)
+  });
+  view.addEventListener("pointermove", (e) => {
+    const was = fingers.get(e.pointerId);
+    if (!was || !around) return;
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1], now = [e.clientX, e.clientY], dx = now[0] - was[0], dy = now[1] - was[1];
+    const slide = (x, y) => {                 // two fingers or the right button: the whole view along
+      const m = around.dist / size[1], s = Math.sin(around.turn), c = Math.cos(around.turn), room = S.meta.room;
+      around.to.add(new THREE.Vector3(s * x * m, -c * x * m, y * m));
+      around.to.z = Math.max(0.2, Math.min(3, around.to.z));
+      if (room) for (const [i, a] of [[0, "x"], [1, "y"]]) around.to[a] = Math.max(room[0][i], Math.min(room[1][i], around.to[a]));
+    };
+    if (other) {
+      const before = Math.hypot(was[0] - other[0], was[1] - other[1]), after = Math.hypot(now[0] - other[0], now[1] - other[1]);
+      if (before > 10 && after > 10) near(before / after);
+      slide(dx / 2, dy / 2);
+    } else if (e.buttons === 2) slide(dx, dy);
+    else { around.turn -= dx * 0.007; around.up = Math.max(-0.5, Math.min(1.45, around.up + dy * 0.006)); }
+    fingers.set(e.pointerId, now);
+    draw();
+  });
+  const near = (by) => { around.dist = Math.max(0.7, Math.min(25, around.dist * by)); draw(); };
+  for (const n of ["pointerup", "pointercancel"]) view.addEventListener(n, (e) => fingers.delete(e.pointerId));
+  view.addEventListener("wheel", (e) => { if (!around) return; e.preventDefault(); near(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+  for (const n of ["contextmenu", "dragstart"]) view.addEventListener(n, (e) => e.preventDefault());
+  at("input").oninput = (e) => { play(false); k = +e.target.value; draw(); };
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-s3]"), pic = e.target.closest(".s3-strip button");
+    if (pic) { play(false); k = +pic.dataset.k; return draw(); }
+    const a = b?.dataset.s3;
+    if (a === "close") close();
+    if (a === "again") { close(); o.again(); }
+    if (a === "play") play(!playing);
+    if (a === "look") look(!around);
+    if (a === "details") { e.stopPropagation(); showJob(job); }
+  });
+  // while it's open Space, Escape and the arrows are the 3D view's, not the timeline's (caught before it hears them)
+  const keys = (e) => {
+    if (over) return;
+    if (!box.isConnected) return close();
+    if (document.querySelector(".modal") || e.ctrlKey || e.altKey || e.metaKey) return;
+    const el = e.target, typing = /INPUT|SELECT|TEXTAREA/.test(el.tagName) && !box.contains(el);
+    const mine = e.key === "Escape" ? close : e.key === " " ? () => play(!playing) : e.key === "ArrowRight" ? () => step(1) : e.key === "ArrowLeft" ? () => step(-1) : null;
+    if (!mine || typing || el.closest?.(".top, .jobs, .vt-insp") || (e.key === " " && el.closest?.("button, summary, a"))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    mine();
+  };
+  document.addEventListener("keydown", keys, true);
+  const watch = new ResizeObserver(() => { if (S) { size = [0, 0, 0]; paint(); } });
+  watch.observe(view);
+
+  // ---- opening and closing
+  const close = () => {
+    if (over) return;
+    over = true;
+    cancelAnimationFrame(raf);
+    watch.disconnect();
+    document.removeEventListener("keydown", keys, true);
+    if (key && !S) api("POST", `/api/shot3d/${key}/close`, { who }).catch(() => {});       // (nobody waits: the building stops)
+    S?.dispose();
+    R?.dispose();
+    R?.forceContextLoss();                    // (a browser keeps only so many of these)
+    box.remove();
+    vt?.classList.remove("s3-on");
+    o.closed?.();
+  };
+  const check = () => { if (!over) at(".s3-old").hidden = !o.changed(); };
+  const show = async () => {
+    const base = `/api/shot3d/${key}/`, get = async (f) => { const r = await fetch(base + f); if (!r.ok) throw new Error("The shot is gone. Open it again."); return r; };
+    say("Opening in 3D…");
+    const [three, meta, bin] = await Promise.all([s3Three(), get("shot.json").then((r) => r.json()), get("shot.bin").then((r) => r.arrayBuffer())]);
+    if (over) return;
+    if (Object.keys(meta.wrong || {}).length) {
+      at(".s3-say").classList.add("bad");
+      at(".s3-say").innerHTML = "<span>This shot can't be shown exactly yet, so it isn't shown in 3D. The video itself is fine.</span>";
+      return;
+    }
+    THREE = three;
+    try { R = new THREE.WebGLRenderer({ antialias: true }); } catch { throw new Error("This browser can't show 3D here. Try another browser, or this computer's graphics settings."); }
+    S = shot3dScene(THREE, meta, bin);
+    S.look = Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
+    view.prepend(R.domElement);
+    at("input").max = S.frames - 1;
+    paint();
+    at(".s3-pic").remove();
+    say("");
+    for (const x of $$("[disabled]", box)) x.disabled = false;
+    const n = Math.min(S.frames, box.clientWidth < 420 ? 6 : 10);
+    at(".s3-strip").innerHTML = Array.from({ length: n }, (_, i) => Math.round(i / Math.max(1, n - 1) * (S.frames - 1)))
+      .map((f) => `<button data-k="${f}" aria-label="At ${(f / S.fps).toFixed(1)} seconds"><canvas width="72" height="128"></canvas></button>`).join("");
+    strip = n;
+    const notes = ["Everything stands where it stands in the video. Light and colours are simpler here.", ...(meta.notes || [])];
+    at(".s3-notes summary").textContent = notes.length > 1 ? notes[1] : "Light and colours are simpler here";
+    at(".s3-notes ul").innerHTML = notes.map((t) => `<li>${esc(t)}</li>`).join("");
+    at(".s3-notes").hidden = false;
+    check();
+  };
+  const open = async () => {
+    const r = await api("POST", "/api/shot3d", { id: o.id, shot: o.shot, who });
+    key = r.key;
+    job = r.job || "";
+    if (over) return api("POST", `/api/shot3d/${key}/close`, { who }).catch(() => {});
+    for (let lost = 0; !r.ready && !over;) {
+      await new Promise((done) => { setTimeout(done, 1000); });
+      if (over) return;
+      let j;
+      try { j = await api("GET", `/api/shot3d/${key}?who=${who}`); lost = 0; } catch (e) { if (e.status || ++lost > 60) throw e; say("The studio doesn't answer. Trying again…"); continue; }
+      job = j.job || job;
+      if (j.error) throw new Error(j.error);
+      if (j.ready) break;
+      say(j.paused ? "Waiting while you play" : j.place ? `Waiting its turn${j.place > 1 ? `, ${j.place - 1} before it` : ""}…` : `Opening in 3D… ${j.stage || ""}`);
+    }
+    if (!over) await show();
+  };
+  box.focus({ preventScroll: true });
+  raf = requestAnimationFrame(tick);
+  open().catch((e) => { if (over) return; if (isBug(e)) reportError(e); say(e.message, true); });
+  return { close, check, shot: o.shot, get scene() { return S; }, get around() { return around; } };
+}

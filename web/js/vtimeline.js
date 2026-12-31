@@ -122,6 +122,7 @@ function veTimeline(c) {
       <button data-vt="split" data-need title="Cut the picked shot in two, at the playhead when it's in there (S: the shot under the playhead)">✂ Split</button>
       <button data-vt="merge" data-need title="Join the picked shot with the next one">🔗 Merge</button>
       <button data-vt="del" data-need title="Delete the picked shot (Delete)">🗑 Delete</button>
+      <button data-vt="d3" data-need title="The picked shot in 3D: play it, look around in it">🧊 3D</button>
       <span class="vt-zoom"><button data-vt="zout" title="Zoom out" aria-label="Zoom out">−</button><button data-vt="zin" title="Zoom in" aria-label="Zoom in">+</button></span>
       <details class="vt-menu"><summary class="btn">👀 Preview</summary><div>
         <button data-vt="storyboard"><b>👀 Storyboard</b><span>A picture of every shot</span></button>
@@ -227,6 +228,7 @@ function veTimeline(c) {
     if (i >= 0) { T.t = L.st[i] + (vt - ep.shots[i]._tl.start); showAt(T.t); }
   };
   const play = (on) => {
+    if (on) T.d3?.close();                 // (the video would play behind it)
     T.playing = on;
     const b = $('[data-vt="play"]', T.m);
     if (b) b.textContent = on ? "⏸" : "▶";
@@ -302,7 +304,7 @@ function veTimeline(c) {
         <span class="vt-gap"></span>
         <button data-vt="left" title="Move this shot earlier" aria-label="Move this shot earlier" ${i ? "" : "disabled"}>←</button><button data-vt="right" title="Move this shot later" aria-label="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>→</button>
         <button class="ghost" data-vt="unpick" title="Close" aria-label="Close">✕</button></div>
-      ${c.fixBody(i, `<div class="btns"><button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>`)}`,
+      ${c.fixBody(i, `<div class="btns"><button data-vt="d3" title="Play it and look around in it, here">🧊 See it in 3D</button><button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>`)}`,
       () => c.bindFix(box, i, () => { refresh(); }));
   };
   // a field that changed is being left: the boxes wait until the click or Tab that left it has landed, else its target is gone
@@ -466,6 +468,18 @@ function veTimeline(c) {
     watchJob(job, $("#ve-job", T.m), (j) => j.status === "done"
       ? toast(`Shot ${i + 1} is open in Blender`) : toast("It didn't open - Details shows why (is Blender open with Start MCP Server?)", true));
   };
+  const in3d = async (i) => {              // 🧊 the shot in the big middle place (shot3d.js)
+    const s = ep.shots[i];
+    if (!s) return;
+    play(false);
+    T.d3?.close();
+    if (!c.id || unsaved()) await c.save(T.m);
+    const was = vtPicture(ep), p = s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
+    const d3 = T.d3 = openShot3d({ host: $(".vt-stage", T.m), id: c.id, shot: i, picture: p ? `background-image:url('${p}')` : s._tl ? c.tile(s._tl.tile) : "",
+      changed: () => vtPicture(ep) !== was, again: () => in3d(Math.max(0, ep.shots.indexOf(s))).catch((err) => toast(err.message, true)),
+      closed: () => { if (T.d3 === d3) T.d3 = null; } });
+    if (narrow()) $(".vt-stage", T.m).scrollIntoView({ block: "start" });
+  };
   const reload = async (src, sent) => {    // show another source (a preview, or the render again); sent = the order() it was made from
     const nt = await api("GET", `/api/episodes/${c.id}/timeline${src ? "?src=" + src : ""}`);
     for (const k of Object.keys(c.TL)) delete c.TL[k];
@@ -492,6 +506,7 @@ function veTimeline(c) {
       + (c.TL.stale ? ` · <span class="warn-text">changed since</span>` : "");
     if (dragging !== true) inspect();
     showAt(T.t);
+    T.d3?.check();
     c.changed?.();
   };
   const screen = () => {                   // the video, or the pictures of a preview
@@ -575,6 +590,7 @@ function veTimeline(c) {
       if (a === "split") split(T.sel);
       if (a === "merge") merge();
       if (a === "del") del();
+      if (a === "d3") in3d(T.sel).catch((err) => toast(err.message, true));
       if (a === "undo") undo();
       const menu = b.closest("details");
       if (a === "pictures") Promise.resolve(c.pictures(b)).finally(() => { menu.open = false; });      // (its label says it's busy)
@@ -589,6 +605,7 @@ function veTimeline(c) {
       const b = e.target.closest("[data-vt]");
       if (!b || T.sel === null) return;
       if (b.dataset.vt === "unpick") { T.sel = null; T.side = "tool"; return refresh(); }
+      if (b.dataset.vt === "d3") return in3d(T.sel).catch((err) => toast(err.message, true));
       if (b.dataset.vt === "blender") return inBlender(T.sel).catch((err) => toast(err.message, true));
       move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
     });
@@ -615,5 +632,5 @@ function veTimeline(c) {
     else if (e.key === "Delete") del();
   };
   document.addEventListener("keydown", key);
-  return { mount, refresh, push, undo, canUndo: () => T.undo.length > 0, reload, order, panel, stop: () => play(false) };
+  return { mount, refresh, push, undo, canUndo: () => T.undo.length > 0, reload, order, panel, in3d, stop: () => { play(false); T.d3?.close(); } };
 }

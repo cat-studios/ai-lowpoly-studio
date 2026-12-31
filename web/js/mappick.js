@@ -1,6 +1,6 @@
 // Sets page: the map spot picker (2026-12-03, the user: "manually set the point on the map where the video takes
 // place ... some maps are big and I'd like to use multiple spots", "both [2D and 3D] but can swap between").
-// A Source map (.bsp) drawn from above (floors, walls, one level at a time) or in 3D (three.js from unpkg, roof cut
+// A Source map (.bsp) drawn from above (floors, walls, one level at a time) or in 3D (three.js, roof cut
 // away); click to put a spot, drag its arrow (or ⟲ ⟳) to turn which way the camera looks. Each spot becomes its own
 // set (pipeline/bsp_set.py --center "x,y,z,yaw" in Hammer units); spots of sets already made from the map show as
 // grey pins. Data: GET /api/sets/mapview?file= (an upload) or /api/sets/<id>/mapview (pipeline/bsp_view.py).
@@ -313,8 +313,8 @@ async function openMapRegion(data) {
       if (!st.three) {
         host.innerHTML = `<p class="muted small" style="padding:12px">Loading the 3D view…</p>`;
         let THREE;
-        try { THREE = window.__THREE || (window.__THREE = await import("https://unpkg.com/three@0.160.0/build/three.module.js")); }
-        catch (err) { host.innerHTML = `<p class="muted small" style="padding:12px">The 3D view needs the internet (three.js from unpkg.com): ${esc(err.message)}</p>`; return; }
+        try { THREE = window.__THREE || (window.__THREE = await import("/static/three/three.module.js")); }
+        catch (err) { host.innerHTML = `<p class="muted small" style="padding:12px">The 3D view couldn't be loaded: ${esc(err.message)}</p>`; return; }
         st.three = make3d(THREE, host);
       }
       st.three.start();

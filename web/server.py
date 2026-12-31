@@ -35,6 +35,7 @@ WEB = ROOT / "web"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("model/gltf-binary", ".glb")
+mimetypes.add_type("text/javascript", ".js")      # (Windows may say text/plain, and then a browser refuses a module)
 mimetypes.add_type("font/woff2", ".woff2")
 PIPE = ROOT / "pipeline"
 sys.path.insert(0, str(PIPE))
@@ -125,7 +126,7 @@ LANE_LOCK = threading.Condition()
 
 
 def lane_of(job):
-    return "render" if job.kind in ("render", "preview", "gameplay", "skit") else "scene" if job.kind == "set" else \
+    return "render" if job.kind in ("render", "preview", "gameplay", "skit") else "scene" if job.kind in ("set", "shot3d") else \
         "post" if job.kind in gaming.LIGHT else "other"
 
 
@@ -758,6 +759,7 @@ AREAS = {
     "gameplay_web": ("gameplay",),
     "skits_web": ("skits",),
     "crew_web": ("crew",),
+    "shot3d_web": ("shot3d",),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 

@@ -1166,9 +1166,9 @@ async function editorPage(id, root, preset) {
           VT.push();
           vzKeep(ep.shots, () => { ep.shots.splice(ep.shots.indexOf(s), 1); });
         } },
-        { label: "Done", primary: true }],
+        { label: "🧊 See it in 3D", value: "3d" }, { label: "Done", primary: true }],
       onOpen: (pm) => bindFix($(".modal-body", pm), i),
-    }).then(() => draw(m));
+    }).then((v) => { draw(m); if (v === "3d") return VT.in3d(ep.shots.indexOf(s)); }).catch((err) => toast(err.message, true));
   };
   // what saving costs: a re-encode when only sound / text / look changed, else every 3D frame again
   let base = JSON.stringify(ep), baseKey = vtPicture(ep, true);      // the video as the last render drew it (its key again once it's known what they usually wear)
