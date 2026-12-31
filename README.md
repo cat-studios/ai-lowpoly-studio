@@ -366,7 +366,7 @@ The studio must be running at that time. A post up to 12 hours late still goes o
 
 - On top: the views of all platforms together, then YouTube, Facebook and Instagram.
 - **What works best** compares kinds, first lines, lengths, places and more with your usual video: right of the middle line is better, left is
-  worse. One sentence says what stands out. A pale bar (**early hint** = fewer than 8 videos, or **not proven yet**) can still be luck. Behind a click: how much people watch on YouTube, and the keyword comments per video.
+  worse. One sentence says what stands out. A pale bar (**early hint** = fewer than 8 videos, or **not proven yet**) can still be luck. Behind a click: how this is worked out, how much people watch on YouTube, and the keyword comments per video.
 - **Your videos**: the ones with numbers. Click one for its likes, comments and links, to type its views yourself or to link its Instagram post.
   **Show videos without numbers** lists the rest.
 

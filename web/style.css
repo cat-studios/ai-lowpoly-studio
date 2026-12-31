@@ -782,7 +782,7 @@ a.tab { text-decoration: none; }
 .st-bar i::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--line-strong); }
 .st-bar u { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--muted); }
 .st-bar u.up { background: var(--accent); }
-.st-bar.hint u { opacity: .45; }
+.st-bar.hint u { opacity: .3; } .st-bar.hint b { color: var(--text2); }
 .st-bar em { font-style: normal; white-space: nowrap; }
 .st-page .st-say { margin: 0 0 8px; }
 .st-say b { font-weight: 500; }
