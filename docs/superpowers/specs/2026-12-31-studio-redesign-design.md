@@ -94,6 +94,9 @@ Clothes live apart from the characters; a base model is dressed from the closet 
   by itself (today every import does): the first picture is a dressed one.
 - Whole outfits first; a women / men filter; an outfit not tried on somebody yet says so and offers **Fit it**. Page texts use the
   character's name or "they".
+- **The base is each character's default model** (the user), one entry a character, and every new video dresses them. The default outfit is
+  their old clothing, remade. The switch comes last: when dressing works everywhere (videos, skits, gameplay, previews) and the user has
+  seen it. The model with clothes stays as a backup.
 - Characters whose clothes are part of their model work as now. A video keeps the outfit it was made with.
 
 ### 6. "She talks", reworked (its own round)
