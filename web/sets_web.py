@@ -293,7 +293,7 @@ def handle(h, method, parts):
                     rec0 = json.loads((SV.SETS_DIR / f"{this}.json").read_text(encoding="utf-8-sig"))
                     source = (rec0.get("map") or {}).get("source") or src.name
                 recs = []
-                for js in SV.SETS_DIR.glob("*.json"):
+                for js in SV.SETS_DIR.glob("[!.]*.json"):          # (not .hidden.json: a list)
                     try:
                         rec = json.loads(js.read_text(encoding="utf-8-sig"))
                     except Exception:

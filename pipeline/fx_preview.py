@@ -25,7 +25,7 @@ NIGHT_FX = {"stars", "fireflies"}     # invisible in daylight: previewed on a ni
 
 
 def night_set():
-    for js in sorted((ROOT / "sets").glob("*.json")):
+    for js in sorted((ROOT / "sets").glob("[!.]*.json")):          # (not .hidden.json: a list)
         try:
             rec = json.loads(js.read_text(encoding="utf-8-sig"))
         except Exception:
