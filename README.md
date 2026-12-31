@@ -366,9 +366,17 @@ The studio must be running at that time. A post up to 12 hours late still goes o
 
 The tab **Her room and cat** holds her room's options and how her cat looks. They are the same for all characters and have their own Save.
 
-**Main characters** star in videos: a name, an *about* text (the AI reads it), a VRoid model, a voice, a camera distance and an optional
-simple tail. Import a `.vrm`, **🔊 Test voice**, **Make active**. A replaced model is kept as a backup. **🗑 Delete** moves a
-character to the trash; the active one can't be deleted.
+**Main characters** star in videos. Pick who at the top, then change their clothes, name, *about* text (the AI writer reads it), voice
+(**🔊 Listen**) or body. **Replace model** takes a `.vrm` from VRoid Studio; the model from before is kept, and **Put an earlier model back** brings it
+back. Until a new model is ready the old one stays in use. Under **More**: camera distance, a simple tail, a new picture, model details and **🗑 Delete**
+(to the trash; not for the main character). Leaving with unsaved changes asks first.
+
+**Closet:** a character with a base model (one without clothes) is dressed from here, like a doll.
+- Tap an outfit to try it on, turn them around, then **Wear this in videos**.
+- You see what has been tried on this character. **Show all** adds the rest, and **Fit it** makes one fit them.
+- Filter by women, men or a word. **✏ Edit** changes the name and the words. **Select** deletes several at once, after telling who wears them and
+  which videos use them. **🗑 Trash** puts them back.
+- A base model is never shown without clothes. A model with its own clothes stays as it is.
 
 **Clothes** live apart from the characters. A main character can be a **base model**: a `.vrm` exported without clothes. The studio sees that
 by itself and dresses them each time something is filmed:

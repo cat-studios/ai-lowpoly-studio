@@ -53,7 +53,8 @@ def _picture(a, root):
         if rig.exists():
             return f"/actorimg/{stem}.preview.png?v={int(rig.stat().st_mtime)}"
         img = root / "assets" / "characters" / f"{stem}.preview.png"
-        if img.exists():
+        import closet_web                  # (a base only in a picture of what they wear)
+        if img.exists() and closet_web.look(stem)["picture"]:
             return f"/charimg/{stem}.preview.png?v={int(img.stat().st_mtime)}"
     if a["kind"] == "imported" and a.get("model_id"):
         img = root / "assets" / "imported" / "previews" / f"{a['model_id']}.png"

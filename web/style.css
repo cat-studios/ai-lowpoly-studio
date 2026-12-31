@@ -1087,3 +1087,61 @@ button.linklike { background: none; border: 0; padding: 0; min-height: 0; color:
   .mk-row > * { padding: 10px 6px; font-size: 14px; }
   .mk-row svg.ic { display: none; }
 }
+
+/* --- Characters and the Closet: the character on the left, what you change on the right */
+.cl-cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
+.cl-left { position: sticky; top: 70px; display: grid; gap: 12px; }
+.cl-left > * { margin: 0; }
+.cl-who { display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-who button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 3px 12px 3px 3px; color: var(--text2); }
+.cl-who [aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.cl-face { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 5px; object-fit: cover; object-position: 50% 0; background: var(--raised); color: var(--text2); font-size: 14px; }
+.cl-stage { height: min(560px, calc(100vh - 320px)); min-height: 320px; display: grid; place-items: center; overflow: hidden; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; }
+#closet .cl-stage { height: min(560px, calc(100vh - 456px)); }      /* the button under it stays in sight */
+.cl-stage img { display: block; max-width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.cl-stage p { margin: 0; padding: 24px; text-align: center; color: var(--text2); }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cl-turn { justify-content: center; }
+.cl-now, .cl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.cl-now > div { display: grid; min-width: 0; }
+.cl-now b { font-weight: 500; overflow-wrap: anywhere; }
+.cl-row > span { min-width: 0; overflow-wrap: anywhere; } .cl-row > button, .cl-row > .btn { flex: none; }
+.cl-wide { width: 100%; min-height: 40px; }
+.cl-worn { display: flex; align-items: center; justify-content: center; min-height: 40px; color: var(--text2); }
+.cl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cl-bar > .cl-chips { flex: 1; }
+.cl-bar .switch { margin-right: 8px; }
+.cl-words { margin-bottom: 16px; }
+.cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; margin: 16px 0; }
+.cl-card { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.cl-card.on { border-color: var(--accent); background: var(--accent-soft); }
+.cl-card > img, .cl-none { display: block; width: 100%; height: 216px; object-fit: cover; object-position: 50% 40%; background: var(--deep); }
+.cl-none { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.cl-new > img { opacity: .55; }
+.cl-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.cl-name b { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.cl-name small { flex: none; color: var(--text2); } .cl-card.on small { color: var(--accent-ink); }
+.cl-fit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding: 0 12px 12px; }
+.cl-fit > .small { flex: 1 1 100%; }
+.cl-fit > button { margin-left: auto; }
+.cl-fits { display: flex; gap: 4px; } .cl-fits .cl-face { width: 24px; height: 24px; font-size: 12px; }
+.cl-sec { display: grid; gap: 12px; padding: 0 0 24px; margin: 0 0 24px; border-bottom: 1px solid var(--line); }
+.cl-sec > * { margin: 0; }
+.cl-say { display: flex; align-items: end; gap: 8px; } .cl-say > label { flex: 1; min-width: 0; }
+.cl-row > a.btn { color: var(--text); }
+.cl-file { position: relative; display: inline-flex; align-items: center; color: var(--text); font-size: 14px; cursor: pointer; }
+.cl-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cl-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cl-more > summary { padding: 8px 0; }
+.cl-more h4 { margin: 24px 0 8px; font-size: 14px; font-weight: 500; }
+details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row { margin-top: 12px; }
+.cl-tabs { margin-bottom: 24px; }
+@media (max-width: 1100px) { .cl-cols { grid-template-columns: 280px minmax(0, 1fr); gap: 24px; } }
+@media (max-width: 760px) {
+  .cl-cols { grid-template-columns: minmax(0, 1fr); }
+  .cl-left { position: static; }
+  .cl-stage, #closet .cl-stage { height: 360px; }
+  .cl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cl-card > img, .cl-none { height: 176px; }
+  .cl-tabs { margin-bottom: 16px; }
+}

@@ -5530,6 +5530,16 @@ Words, who says them, place, camera, action and face, then the picture. The rest
 - After the review: a finished preview rebuilt the whole editor and dropped what was being typed (now only the video is replaced), a tap on a shot lost a number that saves when you leave its field and made a
   running "Writing" button free again, and a dropdown opened right after typing closed. `tests/test_editor_boxes.py`.
 
+### Step 5: Characters and the Closet, the pages
+Characters has the character on the left and Clothes, About, Voice, Body and a folded More on the right; the Closet is a tab of its own. The clothes, the fitting
+and the dressing are another session's (`pipeline/closet.py`), imported lazily: without it the page says so and all else works.
+- **Never without clothes**: a page can ask for `/charimg/<id>.preview.png` from anywhere (skits, actors), so the route itself decides: a base gets the picture of what
+  they wear, else 404. An old preview may show a base, so it's kept with the model it was made of, as `.picture.png`, and not offered as a stand-in.
+- An import used to replace the `.vrm` at once and the `.blend` minutes later. If it failed, the two didn't belong together, and "is this a base?" is read from the
+  `.vrm`. Now the new model is made in `.new/` and all files change places at the end, or none.
+- Saving a profile never writes the outfit: a page opened before the choice would have undone it.
+- Leaving a character with changes now asks (it didn't before).
+
 ## 2026-12-31: The closet: base models, clothes sewn by code, cloth that hangs
 
 The user makes the main characters as base models without clothes and wants them dressed when a video is made, "like dolls".

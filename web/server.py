@@ -151,6 +151,9 @@ def revive(e):
         p = EPISODES / f"{res['episode']}.json"
         name = Path(str(res.get("video") or "")).stem or slug(p.stem)
         on_done = lambda j: schedule_web.after_render(p, name)      # noqa: E731
+    if e.get("kind") == "import" and res.get("imports"):       # the new model still has to take the old one's place
+        import characters_web
+        on_done = characters_web.imported(res["imports"])
     title = e.get("title") or e.get("kind") or "job"
     return Job(e.get("kind") or "other", title if title.endswith("(resumed)") else f"{title} (resumed)",
                list(e.get("cmd") or []), on_done, res)
@@ -731,6 +734,7 @@ AREAS = {
     "sets_web": ("sets", "themes", "comfy", "home"),
     "assets_web": ("assets", "props", "music", "sfx", "voices"),
     "characters_web": ("characters",),
+    "closet_web": ("closet",),
     "settings_web": ("settings", "ollama", "fonts", "examples"),
     "visuals_web": ("visuals",),
     "method_web": ("method",),
@@ -1038,7 +1042,11 @@ class Handler(BaseHTTPRequestHandler):
                 name = path[len("/charimg/"):]
                 if not re.fullmatch(r"[a-z0-9_-]+\.preview\.png", name):
                     return self.fail("not found", 404)
-                return self.send_file(S.CHAR_DIR / name)
+                import closet_web
+                return closet_web.send_picture(self, name)
+            if method == "GET" and path.startswith("/closetimg/"):        # somebody dressed in an outfit
+                import closet_web
+                return closet_web.send_closet_picture(self, path[len("/closetimg/"):])
             if method == "GET" and path.startswith("/actorimg/"):         # rigged actors' previews (VRoid uploads)
                 name = path[len("/actorimg/"):]
                 if not re.fullmatch(r"[a-z0-9_-]+\.preview\.png", name):

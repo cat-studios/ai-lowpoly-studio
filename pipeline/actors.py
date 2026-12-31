@@ -236,8 +236,8 @@ def model_choices():
     for folder in (ROOT / "assets" / "characters", DIR / "rigs"):
         if folder.exists():
             for p in sorted(folder.glob("*.blend")):
-                if folder.name == "characters" and p.stem.startswith(main):
-                    continue
+                if folder.name == "characters" and (p.stem.startswith(main) or re.search(r"-\d{8}-\d{6}$", p.stem)):
+                    continue                  # (the second: a model somebody had before, it may be a base without clothes)
                 pic = folder / f"{p.stem}.preview.png"
                 img = ("/charimg/" if folder.name == "characters" else "/actorimg/") + f"{p.stem}.preview.png"
                 rigs.append({"path": str(p.relative_to(ROOT)).replace("\\", "/"), "name": p.stem.replace("_", " "),
