@@ -104,8 +104,18 @@ class Closet(unittest.TestCase):
         self.assertEqual(self.dress("star")["outfit"], "one")
         self.assertEqual(self.dress("star", outfits={"star": "two"})["outfit"], "two")
         self.fail = {"three"}
-        self.assertEqual(self.dress("star", outfits={"star": "three"})["outfit"], "own")
+        self.assertEqual(self.dress("star", outfits={"star": "three"})["outfit"], "one")
         self.assertIn("a seam broke", " ".join(self.log))
+
+    def test_when_the_videos_outfit_fails_the_chosen_default_is_next(self):
+        """The page shows this order too: episode, profile, own default, plain."""
+        self.character("star", BASE, outfit="one")
+        self.fail = {"three"}
+        for asked in ("three", "deleted"):
+            self.assertEqual(self.dress("star", outfits={"star": asked})["outfit"], "one")
+        self.fail = {"three", "one"}
+        self.character("star", {**BASE, "N00_000_Hair_00_HAIR": 9}, outfit="one")       # (another body: nothing sewn for it yet)
+        self.assertEqual(self.dress("star", outfits={"star": "three"})["outfit"], "own")
 
     def test_sewn_once_and_again_for_another_body(self):
         first = self.dress()["model"]
@@ -228,7 +238,7 @@ class Closet(unittest.TestCase):
         for oid in ("two", C.PLAIN, "nothing"):
             with self.assertRaises(ValueError):
                 C.delete(oid)
-        self.assertEqual(self.dress(outfits={"kit": "one"})["outfit"], C.PLAIN)
+        self.assertEqual(self.dress(outfits={"kit": "one"})["outfit"], "two")
         self.assertEqual([(o["id"], o["name"]) for o in C.trash()], [("one", "One")])
         C.restore("one")
         self.assertEqual((C.get("one")["tried"], C.trash()), (["kit"], []))

@@ -314,8 +314,8 @@ def dress(prof, ep=None, log=print):
     if not base:
         return prof
     cid = prof.get("id") or ""
-    wanted = ((ep or {}).get("outfits") or {}).get(cid) or prof.get("outfit")
-    first = wanted or _own(cid) or PLAIN
+    order = [o for o in (((ep or {}).get("outfits") or {}).get(cid), prof.get("outfit"), _own(cid), PLAIN) if o]
+    first = order[0]
     if not sew:
         prof["outfit"] = first
         return prof
@@ -323,7 +323,7 @@ def dress(prof, ep=None, log=print):
         log("  (the closet is empty: the folder assets/closet/patterns is missing on this PC)")
     elif not vrm:
         log(f"  ({prof['name']}: the .vrm of this base model isn't beside it, so nothing can be sewn. Import the character again)")
-    for oid in dict.fromkeys(filter(None, (first, _own(cid), PLAIN))) if vrm else ():
+    for oid in dict.fromkeys(order) if vrm else ():
         outfit = get(oid)
         if not outfit:
             log(f"  ({prof['name']}: there is no outfit '{oid}' in the closet)")
