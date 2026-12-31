@@ -5446,3 +5446,11 @@ The second real skit: "why their legs cut off with an object", and it told somet
 - **At most half of a joke's lines may stay** (`KEPT`). In the last tries all 12 retold jokes were thrown out, 8 of them by a limit of four, some of those good; replayed with half, 6 of 7 of them pass (the reader still comes after that) and the bad skit doesn't.
 - 15 real stories were written (text only); the last three with everything but `KEPT` as it is now. No video rendered.
 - Left: a wide thing "behind" can stick out past the couch when only one sits; in crowds the outer copies are cut off; made-up stories sometimes tell what a third one does ("the ghost sighs").
+
+### Later that day: the first skit rendered with it (movie night)
+
+- Sitting is right in the stills (legs, feet, lap blanket), 36 s, made in 4.5 minutes.
+- **One of the two was missing**: the idea named only the second character, and the model put only them in every scene. An English idea now is for both, unless the other's name is in it (away, asleep) or it says alone (`LONELY`). Other languages: as the model says. Left: an own story without a thing often gets hearts twice (`_enough_events`), odd in a scary one.
+- **A pile of blankets stood in front of the couch**: the thing of an own story. Who sits has one on the lap, so an own story with a couch, a bed or somebody sitting never places a blanket. The hand-built jokes about a blanket keep theirs.
+- An idea with a couch: the living room's "cosy" / "dark" becomes evening, or nobody sits.
+- Not there: nobody can hide under a blanket, and there is no film to watch. No new real story was tried after this.

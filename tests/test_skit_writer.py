@@ -430,6 +430,36 @@ class Own(unittest.TestCase):
         story = self.write(self.ai(steps={"scenes": [{**s, "here": "Poppy"} for s in SCENES]}, read={"about": "She is lonely.", "lines": [1] * 12}), "Poppy is lonely at home")
         self.assertEqual((story["engine"], [s["b"] for s in story["scenes"]]), ("own", [None] * len(story["scenes"])))
 
+    def test_an_idea_that_names_only_one_is_still_for_both(self):
+        people, scenes = [{"name": "Poppy"}, {"name": "Basil"}], {"scenes": [{**s, "here": "Basil"} for s in SCENES]}
+        for there, ideas in {"ab": ("Basil picks a scary movie and hides under the blanket", "Basil missed the bus", "Nobody believes that Basil saw the moon", "Basil is not alone with the ghost"),
+                             "b": ("Basil is alone and picks a scary movie", "Basil bakes a cake while Poppy sleeps", "Basil waits for Poppy to come home", "Basil has the house to herself",
+                                   "Basil ist allein zu Hause und spricht mit der Lampe", "Basil viena namuose žiūri filmą",
+                                   "Basil viena grizta is darbo ir kalbasi su lempa", "Nobody is home and Basil dances")}.items():
+            for idea in ideas:
+                with mock.patch.object(W.llm, "chat_json", lambda *a, **k: scenes):
+                    steps = W._steps(idea, people, {"poppy", "basil"}, lambda text: None)[2]
+                self.assertEqual({x[2] for x in steps}, {there}, idea)
+        reeds = [{"name": "Poppy Reed"}, {"name": "Basil Reed"}]
+        with mock.patch.object(W.llm, "chat_json", lambda *a, **k: scenes):
+            self.assertEqual({x[2] for x in W._steps("Basil Reed picks the movie", reeds, {"poppy", "basil", "reed"}, lambda text: None)[2]}, {"ab"})
+
+    def test_who_is_on_the_couch_sits(self):
+        scenes = {"scenes": [{**s, "here": "both", "place": "living_room", "light": x} for s, x in zip(SCENES, ("cosy", "dark", "night"))]}
+        for idea, lights in (("Movie night on the couch", ["evening", "evening", "night"]), ("Movie night", ["cosy", "dark", "night"])):
+            with mock.patch.object(W.llm, "chat_json", lambda *a, **k: scenes):
+                self.assertEqual([x[1] for x in W._steps(idea, PLANTS, {"poppy", "basil"}, lambda text: None)[2]], lights)
+
+    def test_no_pile_of_blankets_in_an_own_story(self):
+        for it, place, under, there in (("blanket", "", "", False), ("blankets", "", "", False), ("blanket", "street", "", True), ("blanket", "street", " and hides under it", False),
+                                        ("lamp", "", "", True)):
+            told = [x.replace("The lamp", f"The {it}").replace("Lamp,", f"{it.title()},") for x in OWN]
+            scenes = [{**s, "place": place or s["place"]} for s in COURSE["scenes"]]
+            ai = self.ai(steps={"thing": it, "scenes": scenes}, tell={"lines": dict(zip(map(str, range(1, 20)), told))}, faces={"props": {"2": it}})
+            story = self.write(ai, ALONE + f" with the {it}{under}")
+            self.assertEqual(story["engine"], "own")
+            self.assertEqual(any(x["name"] == it for s in story["scenes"] for x in s["things"]), there, it)
+
     def test_what_people_say_is_no_telling(self):
         for x in ("I'm the king.", "I am nothing.", "I'm bringing cake!", "I'm going home.", "I'm a king.", "I like singing.", "I said, nothing.", "I'm still coming."):
             self.assertFalse(W._tells(x, "Poppy"), x)

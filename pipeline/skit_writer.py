@@ -1174,6 +1174,9 @@ def _middle(name, idea, names):
     return left if left == it or _marks(left) & _marks(idea) else ""
 
 
+ENGLISH = set("the and we our my with she he his".split())       # not "is" or "to": words in other languages too
+
+
 def _english(idea, names, steps):
     """Is the idea English? The lines always are; for another language the AI's own words for the idea have to count too."""
     return bool({"the", "and", "we", "our", "my", "with"} & set(_words(idea))) or _names(_nameless(idea, names), [x[3] for x in steps], 1)
@@ -1235,6 +1238,9 @@ trying|listening|kidding|joking|asking|telling|buying|selling|working|counting|m
 SPEAKS, ALONE = 12, 6                                       # lines of such a story; so many of one alone, each is a picture of its own
 
 
+LONELY = re.compile(r"(?<!not )\b(?:alone|lonel\w+|lonesome|solo|(?:by|to) (?:her|him|them|my)sel(?:f|ves)|on (?:her|his|their|my) own|only one (?:awake|home|there|left)|nobody (?:else )?is home)\b", re.I)
+
+
 def _tells(say, name):
     """Does somebody tell what they do, "I'm humming" or "Poppy looks at the lamp"? A name may be an ordinary word: "Will this work?" doesn't."""
     each = "|".join(map(re.escape, _words(name)))
@@ -1272,6 +1278,11 @@ def _steps(idea, people, names, log):
     log(f"  [skit] the idea in {len(steps)} scenes, there: {', '.join(x[2] for x in steps)}; {len(told)} told by it")
     moves = len({x[2] for x in steps}) > 1                  # somebody comes or goes
     alone = not moves and bool(steps) and steps[0][2] != "ab"          # a joke for two would bring the other one in
+    if any(x in _words(idea) for x in ("couch", "sofa")):   # there they sit in the evening and at night
+        steps = [(x[0], "evening" if x[0] == "living_room" and x[1] in ("cosy", "dark") else x[1], *x[2:]) for x in steps]
+    mine, other = (set(_words(who["ab".index(steps[0][2]) - k])) for k in (0, 1)) if alone else (set(), set())
+    if alone and ENGLISH & set(_words(idea)) and not (other - mine - SMALL) & set(_words(idea)) and not LONELY.search(idea):      # it only names one of the two: the other is at home too
+        steps, alone = [(*x[:2], "ab", *x[3:]) for x in steps], False
     course = alone or len(told) > (1 if moves else 2)       # (asked if there is one, the model says yes to every idea)
     if not course and moves:                                # nobody comes or goes in the idea: the model made that up
         steps = [(*x[:2], "ab", *x[3:]) for x in steps]
@@ -1549,7 +1560,12 @@ def write(idea, people, avoid, find, log=print):
     r = _ask(llm.chat_json, ask, f"The sketch: {premise}\nThe main thing: {thing or 'none'}\n" + "\n".join(f"{n}. {who}: {say}" for n, (who, say) in enumerate(said(rows), 1)),
              .6, max_tokens=600)
     size = _known(r.get("size"), S.SIZES, "small")
-    scenes = pictures(rows, thing, alive, size, _get(r, "faces", dict), _get(r, "props", dict), find)
+    props = _get(r, "props", dict)
+    if engine == "own" and ({"couch", "sofa", "bed", "under"} & set(_words(idea)) or any(r[0] == "place" and (SEATS.get(r[1:3]) or SEATS.get(r[1])) in ("sit", "bed") for r in rows)):
+        pile = {"blanket", "blankets", "quilt", "quilts"}   # who sits has one on the lap; as a thing it is a big pile in front of them
+        thing = "" if pile & set(_words(thing)) else thing
+        props = {k: v for k, v in props.items() if not pile & set(_words(str(v)))}
+    scenes = pictures(rows, thing, alive, size, _get(r, "faces", dict), props, find)
     story, notes = S.mend({"title": r.get("title") or ("" if idea else premise), "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
     for note in notes:
         log(f"  [skit] {note}")
