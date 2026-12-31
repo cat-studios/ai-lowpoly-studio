@@ -119,7 +119,7 @@ The page alone doesn't make the videos better. Seen in stills: the older ones ar
 the ones the user likes have two characters, several places, and things that drive the story. First a proposal with example stories to
 choose from, then code.
 
-### 7. The 3D view (its own design first)
+### 7. The 3D view (design: `2027-01-01-view3d-design.md`, approved)
 Tap a shot, then 🧊 3D: the shot's real place with its people and things, seen through its camera.
 - By hand: move, turn and lift characters and things, set where the camera starts and ends, bend arms, legs and head.
 - A change counts for this moment, softly around it, or from here to the end. ↩ Undo for everything, and "Back to the studio's own".
