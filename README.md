@@ -348,10 +348,12 @@ Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **M
 - **Good method video**: teaches auto-make (method videos only).
 
 **The check after every render** looks for what goes wrong: she is missing or hidden, captions over a face, things too quick to see, props that don't look like
-themselves, two sounds at once, silence, wrong facts, a broken file. The card says **⚠️ N to look at** (tap it) or **✓ checked**. For one-place videos the
-flagged shots are rendered once more by themselves. "⏱ pace" is only a tip.
+themselves, two sounds at once, silence, wrong facts, a broken file. The card says **N things to check** (tap it); nothing there = nothing found. For one-place videos the
+flagged shots are rendered once more by themselves. Notes on the pace are only tips, under More.
 
-The chips at the top filter by where a video went, what the check found, and **✨ Made by Claude** (files in `output/` named `claude_...`, which weren't made by the studio). **☑ Select** deletes several at once. The version before
+Under its name a card says what is going on: made, goes out at a time, posted (tap a platform to open the post), or **didn't post** and **maybe posted** (tap for what to do). On top: **All**, **Not posted**, **Posted** and
+**Needs a look** (a post that didn't go out or has no clear answer, or something the check found). **More filters** has each platform, Postiz, Zipline, what the check found, and **Made by Claude** (files in `output/` named `claude_...`,
+which weren't made by the studio). **Select several** deletes more than one at once. The version before
 a re-render is kept as "Earlier version". A video remembers the look it was made with.
 
 ### Calendar

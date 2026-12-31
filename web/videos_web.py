@@ -86,6 +86,20 @@ def thumb(name):
         return src
 
 
+def _not_out(items, posts):
+    """A video's posts that failed or were missed and that nothing followed: [{id, platform, at, status}]. items = its calendar
+    entries, posts = {platform: its records}. One with no clear answer is no failure: its record says maybe."""
+    out, last = [], {}
+    for it in sorted(items, key=lambda i: i.get("at") or 0):
+        if it.get("status") != "cancelled":
+            last[it["platform"]] = it
+    for p, it in last.items():
+        if it["status"] in ("failed", "missed") and not str(it.get("error") or "").startswith("maybe posted") \
+                and not any((r.get("at") or 0) >= it["at"] for r in posts.get(p) or [] if isinstance(r, dict)):
+            out.append({k: it.get(k) for k in ("id", "platform", "at", "status")})
+    return out
+
+
 def list_videos():
     out = []
     eps, files = _files(SV.EPISODES, ".json"), _files(SV.OUTPUT)
@@ -117,12 +131,14 @@ def list_videos():
         fb_posts = {}
     try:                                         # 📅 waiting on the post calendar (pipeline/schedule.py)
         import schedule
-        waiting = {}
-        for it in schedule.items(active_only=True):
-            waiting.setdefault(it["video"], []).append({"id": it["id"], "platform": it["platform"], "at": it["at"],
-                                                        "status": it["status"]})
+        waiting, planned = {}, {}
+        for it in schedule.items():
+            planned.setdefault(it["video"], []).append(it)
+            if it["status"] in ("waiting", "posting"):
+                waiting.setdefault(it["video"], []).append({"id": it["id"], "platform": it["platform"], "at": it["at"],
+                                                            "status": it["status"]})
     except Exception:
-        waiting = {}
+        waiting, planned = {}, {}
     try:                                         # ✅ "Good method video" (pipeline/method.py)
         import method
         good = set(method.approved(SV.OUTPUT / "method_ok.json"))
@@ -157,6 +173,8 @@ def list_videos():
                     "youtube": (yt_posts.get(stem) or [None])[-1],
                     "tiktok": (tt_posts.get(stem) or [None])[-1],
                     "scheduled": waiting.get(stem),
+                    "failed": _not_out(planned.get(stem) or [], {"instagram": ig_posts.get(stem), "facebook": fb_posts.get(stem),
+                                                                 "youtube": yt_posts.get(stem), "tiktok": tt_posts.get(stem)}) or None,
                     "zipline": (zip_links.get(name) or {}).get("url")
                     if (zip_links.get(name) or {}).get("size") == st.st_size else None,
                     "sheet": f"/media/{stem}_shots.png" if stem + "_shots.png" in files else None,

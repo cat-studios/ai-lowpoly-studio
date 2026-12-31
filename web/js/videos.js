@@ -133,8 +133,7 @@ function openCover(key, episode, img, title, imgB = "") {
   });
 }
 
-// a post whose answer got lost (igpost.publish): it may be there, so nothing here calls it posted
-const maybeChip = (icon, name, rec) => `<span class="check-chip warn" title="${name} gave no clear answer ${esc(new Date(rec.at * 1000).toLocaleString())}, so it may already be there - look before you post it again">${icon} maybe posted</span>`;
+// a post whose answer got lost (igpost.publish) is `maybe`: it may be there, so nothing here calls it posted
 const isOn = (rec) => !!rec && !rec.maybe;
 // the Post boxes' line about the last post of this video; `sure` = what they say when it's known to be there
 const postedBefore = (prev, name, sure) => !prev ? "" : `<p class="small" style="margin:0 0 6px">${prev.maybe
@@ -156,21 +155,28 @@ const TT_WHO = { PUBLIC_TO_EVERYONE: "Everyone", FOLLOWER_OF_CREATOR: "Followers
 
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
 const byClaude = (v) => v.name.startsWith("claude_") && !v.episode;      // made outside the studio (its files are named so); an episode is the studio's own
+const VID_ON = { instagram: ["📸", "Instagram"], facebook: ["📘", "Facebook"], youtube: ["⏯", "YouTube"], tiktok: ["🎵", "TikTok"] };
+const vidMaybe = (v) => Object.keys(VID_ON).filter((p) => v[p]?.maybe);
+const vidSure = (v) => Object.keys(VID_ON).filter((p) => isOn(v[p]) && (p !== "tiktok" || v.tiktok.direct));      // (a TikTok draft isn't posted yet)
+const vidIssues = (v) => (v.check || []).filter((i) => i.kind !== "pace");
 const VID_FILTERS = [
   ["all", "All", () => true],
-  ["claude", "✨ Made by Claude", byClaude],
-  ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
-  ["posted", "✅ Posted", (v) => [v.instagram, v.facebook, v.youtube].some(isOn) || (v.tiktok?.direct && isOn(v.tiktok)) || Object.values(v.postiz || {}).includes("PUBLISHED")],
-  ["unsent", "📭 Not sent yet", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
-  ["instagram", "📸 On Instagram", (v) => isOn(v.instagram)],
-  ["facebook", "📘 On Facebook", (v) => isOn(v.facebook)],
-  ["youtube", "▶ On YouTube", (v) => isOn(v.youtube)],
-  ["tiktok", "🎵 Sent to TikTok", (v) => isOn(v.tiktok)],
-  ["maybe", "⚠️ Maybe posted", (v) => [v.instagram, v.facebook, v.youtube, v.tiktok].some((r) => r?.maybe)],
-  ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
-  ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
-  ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
+  ["unsent", "Not posted", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
+  ["posted", "Posted", (v) => vidSure(v).length > 0 || Object.values(v.postiz || {}).includes("PUBLISHED")],
+  ["look", "Needs a look", (v) => !!(v.failed?.length || vidMaybe(v).length || vidIssues(v).length)],
+  // the rest is in the dropdown
+  ["instagram", "On Instagram", (v) => isOn(v.instagram)],
+  ["facebook", "On Facebook", (v) => isOn(v.facebook)],
+  ["youtube", "On YouTube", (v) => isOn(v.youtube)],
+  ["tiktok", "Sent to TikTok", (v) => isOn(v.tiktok)],
+  ["maybe", "Maybe posted", (v) => vidMaybe(v).length > 0],
+  ["postiz", "Sent to Postiz", (v) => !!v.postiz],
+  ["zipline", "On Zipline", (v) => !!v.zipline],
+  ["clean", "Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
+  ["issues", "The check found something", (v) => Array.isArray(v.check) && v.check.length > 0],
+  ["claude", "Made by Claude", byClaude],
 ];
+const VID_FIRST = 4;           // so many as buttons
 let VID_FILTER = localStorage.getItem("lp_vidfilter") || "all";
 const VID_PAGE = 24;                                   // cards per page (each has a video + a cover picture)
 let VID_ALL = [];
@@ -186,36 +192,25 @@ function drawVideos() {
   for (const k of [...VID_SEL.picked]) if (!all.some((v) => v.key === k)) VID_SEL.picked.delete(k);
   const pg = pageSlice("videos", vids, VID_PAGE);
   const sel = VID_SEL.on, picked = VID_SEL.picked;
-  const tools = vids.length ? `<div class="vid-tools"><button id="vid-sel">${sel ? "Done" : "☑ Select"}</button>
-    ${sel ? `<button id="vid-page">Pick this page (${pg.items.length})</button>
+  const n = Object.fromEntries(VID_FILTERS.map(([id, , f]) => [id, all.filter(f).length]));
+  const tools = sel ? `<div class="vid-tools"><button id="vid-page">Pick this page (${pg.items.length})</button>
       ${vids.length > pg.items.length ? `<button id="vid-all">Pick all ${vids.length} shown</button>` : ""}
       <button id="vid-none" ${picked.size ? "" : "disabled"}>Clear</button>
       <button class="danger" id="vid-del" ${picked.size ? "" : "disabled"}>🗑 Delete ${picked.size || ""} picked</button>
-      <span class="muted small">Tap videos to pick them.</span>` : ""}</div>` : "";
-  const pzState = (v) => { const s = Object.values(v.postiz || {}); return s.includes("PUBLISHED") ? "posted" : s.includes("QUEUE") ? "scheduled" : "sent to Postiz"; };
-  const filterRow = all.length ? `<div class="chips vid-filters">${VID_FILTERS.map(([id, label, f]) => { const n = all.filter(f).length;
-    return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
-  app.innerHTML = `<h2>Videos</h2>${filterRow}${tools}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map((v) => `
-    <div class="card ${sel ? "pickable" : ""} ${picked.has(v.key) ? "picked" : ""}" data-vkey="${esc(v.key)}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${picked.has(v.key) ? "checked" : ""}>` : ""}<video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="none" playsinline></video>
-      <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${byClaude(v) ? '<span class="pill" title="Made by Claude, outside the studio">✨ Claude</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
-      <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
-        ${v.check ? (v.check.some((i) => i.kind !== "pace") ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.filter((i) => i.kind !== "pace").length} to look at</button>`
-          : v.check.length ? `<button class="check-chip ok" data-check="${esc(v.key)}" title="Nothing to fix - only notes on the pace (aims, not rules)">✓ checked · ⏱ pace</button>`
-          : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
-        ${v.nokw ? `<a class="check-chip" href="${esc(v.nokw)}" target="_blank" rel="noopener" title="A copy without the comment keyword line - Facebook, YouTube, TikTok and Postiz get this one, Instagram the full video">💬 + copy without keyword</a>` : ""}
-        ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
-        ${v.instagram?.maybe ? maybeChip("📸", "Instagram", v.instagram) : v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
-        ${v.facebook?.maybe ? maybeChip("📘", "Facebook", v.facebook) : v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
-        ${v.youtube?.maybe ? maybeChip("▶", "YouTube", v.youtube) : v.youtube ? `<a class="check-chip ok" href="${esc(v.youtube.url || "#")}" target="_blank" rel="noopener" title="Uploaded to YouTube ${esc(new Date(v.youtube.at * 1000).toLocaleString())} (${esc(v.youtube.privacy || "")})">▶ ${v.youtube.privacy === "public" ? (v.youtube.short ? "short" : "posted") : esc(v.youtube.privacy || "posted")}</a>` : ""}
-        ${v.tiktok?.maybe ? maybeChip("🎵", "TikTok", v.tiktok) : v.tiktok?.direct ? `<${v.tiktok.permalink ? `a href="${esc(v.tiktok.permalink)}" target="_blank" rel="noopener"` : "span"} class="check-chip ok" title="Posted to TikTok ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} (${esc(TT_WHO[v.tiktok.privacy] || "")})">🎵 posted</${v.tiktok.permalink ? "a" : "span"}>` : v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
-        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${{ facebook: "📘", youtube: "▶", tiktok: "🎵" }[it.platform] || "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
-        ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
-      <div class="btns">${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
-        <button data-post="${esc(v.key)}" title="Instagram, Facebook, YouTube, TikTok, Postiz - pick in the popup">📤 Post</button>
-        <button data-more="${esc(v.key)}" title="Download, shots, cover, variation, remix, rename, delete">More</button></div></div>`).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
-    : all.length ? "" : '<p class="muted">No videos yet. Make one on the Create page.</p>'}`;
+      <span class="muted small">Tap videos to pick them.</span></div>` : "";
+  const rest = VID_FILTERS.slice(VID_FIRST), mine = rest.some(([id]) => id === VID_FILTER);
+  const bar = `<div class="vid-bar"><h2>Videos</h2>${all.length ? `
+    <div class="seg" role="group" aria-label="Which videos">${VID_FILTERS.slice(0, VID_FIRST).map(([id, label]) => `<button class="seg-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" aria-pressed="${id === VID_FILTER}">${label} <span class="seg-n">${n[id]}</span></button>`).join("")}</div>
+    <select id="vid-more" class="${mine ? "on" : ""}" aria-label="More filters"><option value="${mine ? "all" : ""}">${mine ? "Show all again" : "More filters"}</option>${rest.map(([id, label]) =>
+      `<option value="${id}" ${id === VID_FILTER ? "selected" : ""} ${n[id] || id === VID_FILTER ? "" : "disabled"}>${label} (${n[id]})</option>`).join("")}</select>
+    ${vids.length || sel ? `<button class="ghost" id="vid-sel">${sel ? "Done" : "Select several"}</button>` : ""}` : ""}</div>`;
+  app.innerHTML = bar + tools + (vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map(vidCard).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
+    : all.length ? '<div class="empty"><p>No videos like that.</p><button data-vf="all">Show all</button></div>'
+      : '<div class="empty"><p>No videos yet.</p><a class="btn primary" href="#create">Make a video</a></div>');
   bindPager("videos", drawVideos);
-  $$("[data-vf]").forEach((b) => b.onclick = () => { VID_FILTER = b.dataset.vf; localStorage.setItem("lp_vidfilter", VID_FILTER); PAGER.videos = 1; drawVideos(); });
+  const show = (id) => { VID_FILTER = id; localStorage.setItem("lp_vidfilter", id); PAGER.videos = 1; drawVideos(); };
+  $$("[data-vf]").forEach((b) => b.onclick = () => show(b.dataset.vf));
+  if ($("#vid-more")) $("#vid-more").onchange = (e) => show(e.target.value);
   if ($("#vid-sel")) $("#vid-sel").onclick = () => { VID_SEL.on = !VID_SEL.on; if (!VID_SEL.on) picked.clear(); drawVideos(); };
   if (sel) {
     $("#vid-page").onclick = () => { pg.items.forEach((v) => picked.add(v.key)); drawVideos(); };
@@ -246,6 +241,65 @@ function drawVideos() {
   bindVideoActs(app);
 }
 
+/* ---- one card: the video, its name, what is going on with it in words, and Post / Edit / More */
+const vidDay = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short", ...(Math.abs(Date.now() / 1000 - t) < 180 * 86400 ? {} : { year: "numeric" }) });
+const vidTime = (t) => `${vidDay(t)}, ${new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+// the platforms as small pictures, each a link to the post when it is known
+const vidWhere = (v, list) => list.map((p) => {
+  const [icon, name] = VID_ON[p], rec = v[p] || {}, url = rec.permalink || rec.url;
+  const say = `${name}${rec.trial ? ", a trial reel" : ""}${p === "youtube" && rec.privacy && rec.privacy !== "public" ? `, ${rec.privacy}` : ""}${p === "tiktok" && rec.privacy ? `, ${TT_WHO[rec.privacy] || ""}` : ""}`;
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener" title="Open it on ${esc(say)}" aria-label="Open it on ${esc(say)}">${icon}</a>` : `<span title="${esc(say)}" aria-label="${esc(say)}" role="img">${icon}</span>`;
+}).join("");
+function vidLines(v) {
+  const out = [], sure = vidSure(v), times = {}, key = esc(v.key);
+  for (const f of v.failed || []) out.push(`<button class="vid-say warn" data-vfail="${esc(f.id)}" data-key="${key}">⚠ ${f.status === "missed" ? `Missed its time for ${VID_ON[f.platform]?.[1] || esc(f.platform)}` : `Didn't post to ${VID_ON[f.platform]?.[1] || esc(f.platform)}`}</button>`);
+  for (const p of vidMaybe(v)) out.push(`<button class="vid-say warn" data-vmaybe="${p}" data-key="${key}">⚠ Maybe posted to ${VID_ON[p][1]}</button>`);
+  const issues = vidIssues(v).length;
+  if (issues) out.push(`<button class="vid-say warn" data-check="${key}">⚠ ${issues} thing${issues === 1 ? "" : "s"} to check</button>`);
+  for (const it of v.scheduled || []) (times[it.status === "posting" ? 0 : it.at] ||= []).push(it.platform);
+  for (const [at, list] of Object.entries(times)) out.push(`<a class="vid-say" href="#calendar">📅 ${+at ? `Goes out ${vidTime(+at)}` : "Being posted now"} ${vidWhere({}, list)}</a>`);
+  if (sure.length) {
+    const odd = [v.instagram?.trial && sure.includes("instagram") ? "trial reel" : "", v.youtube?.privacy && v.youtube.privacy !== "public" && sure.includes("youtube") ? `YouTube: ${esc(v.youtube.privacy)}` : ""].filter(Boolean);
+    out.push(`<p class="vid-say good">✓ Posted ${vidDay(Math.max(...sure.map((p) => v[p].at)))} ${vidWhere(v, sure)}${odd.length ? `<small>${odd.join(", ")}</small>` : ""}</p>`);
+  }
+  if (isOn(v.tiktok) && !v.tiktok.direct) out.push('<a class="vid-say" href="#tiktok">🎵 In your TikTok inbox</a>');
+  if (v.postiz) { const s = Object.values(v.postiz); out.push(`<p class="vid-say ${s.includes("PUBLISHED") ? "good" : ""}">${s.includes("PUBLISHED") ? "✓ Posted with Postiz" : s.includes("QUEUE") ? "📅 Waits in Postiz" : "Draft in Postiz"}</p>`); }
+  if (!out.length || (out.length === 1 && issues)) out.push(`<p class="vid-say">${v.previous ? "Earlier version, " : "Made "}${Date.now() / 1000 - v.updated < 86400 ? ago(v.updated) : vidDay(v.updated)}</p>`);
+  if (v.remix) out.push(`<p class="vid-say">${esc(v.remix.what || "Remix")}${v.remix.picked ? ", the one you kept" : ""}</p>`);      // (a remix has its first one's name)
+  return out.join("");
+}
+const vidNew = (v) => !v.previous && !v.scheduled?.length && !v.failed?.length && VID_FILTERS[1][2](v);      // nothing done with it yet
+function vidCard(v) {
+  const sel = VID_SEL.on, on = VID_SEL.picked.has(v.key), key = esc(v.key);
+  return `<div class="card ${sel ? "pickable" : ""} ${on ? "picked" : ""}" data-vkey="${key}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${on ? "checked" : ""}>` : ""}
+    <video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="none" playsinline></video>
+    <div class="title">${esc(v.title || v.name)}</div><div class="vid-now">${vidLines(v)}</div>
+    <div class="btns"><button data-post="${key}" class="${vidNew(v) ? "primary" : ""}">Post</button>${v.episode ? `<button data-redit="${esc(v.episode)}">Edit</button>` : ""}<button data-more="${key}">More</button></div></div>`;
+}
+// what used to stand on the card: under More
+function vidAbout(v) {
+  const from = [byClaude(v) ? "Made by Claude, outside the studio" : "", v.series ? `Part ${v.series.part} of ${v.series.of}: ${v.series.idea || ""}` : "", v.batch ? `Video ${v.batch.part} of ${v.batch.of} made together` : "",
+    v.variation ? `${v.variation.mode === "part2" ? "Part 2 of" : "Another kind of"} “${v.variation.title || ""}”` : ""].filter(Boolean);
+  const facts = [["Made", esc(vidTime(v.updated))], ["Size", fmtBytes(v.size)], ["From", esc(from.join(". "))],
+    ["Check", !Array.isArray(v.check) || vidIssues(v).length ? "" : v.check.length ? `Nothing wrong. <button class="linklike" data-check="${esc(v.key)}">Notes on the pace</button>` : "Nothing wrong"],
+    ["Without the comment word", v.nokw ? `<a href="${esc(v.nokw)}" target="_blank" rel="noopener">This copy</a> goes everywhere but Instagram` : ""],
+    ["Postiz", v.postiz ? esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", ")) : ""],
+    ["Zipline", v.zipline ? `<a href="${esc(v.zipline)}" target="_blank" rel="noopener">Open the link</a>` : ""]].filter(([, x]) => x);
+  return `<dl class="kv vid-about">${facts.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl>`;
+}
+// a post that didn't go out: the calendar's own popup, with what went wrong, its text and its time
+async function openPosting(v, id) {
+  const d = await api("GET", `/api/schedule/video/${encodeURIComponent(v.key)}`), it = d.items.find((x) => x.id === id);
+  if (!it) { videosChanged(); throw new Error("This post isn't on the calendar any more"); }
+  await calItem(it, v.title || v.name, d.platforms);
+  videosChanged();
+}
+function openMaybe(v, p) {
+  const name = VID_ON[p][1], url = v[p].permalink || v[p].url;
+  return openModal({ title: `Maybe posted to ${name}`, body: `<p class="modal-msg">${name} gave no clear answer on ${esc(vidTime(v[p].at))}, so the video may already be there. Look on ${name} before you post it again.</p>
+    ${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener">Look on ${name}</a></p>` : ""}`, buttons: [{ label: "Close", value: null }] });
+}
+
 // the card's actions - on the page, and again inside the 📤 Post / More popups that hold the buttons now
 function bindVideoActs(root) {
   $$("[data-cover]", root).forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
@@ -264,6 +318,8 @@ function bindVideoActs(root) {
       } }] : []), { label: "Close" }],
     });
   });
+  $$("[data-vfail]", root).forEach((b) => b.onclick = guard(() => openPosting(VID_ALL.find((x) => x.key === b.dataset.key), b.dataset.vfail)));
+  $$("[data-vmaybe]", root).forEach((b) => b.onclick = () => openMaybe(VID_ALL.find((x) => x.key === b.dataset.key), b.dataset.vmaybe));
   $$("[data-guests]", root).forEach((b) => b.onclick = guard(() => openGuests(b.dataset.guests)));
   $$("[data-vary]", root).forEach((b) => b.onclick = () => openVariation(b.dataset.vary, b.dataset.title));
   $$("[data-remix]", root).forEach((b) => b.onclick = () => openRemix(b.dataset.remix, b.dataset.title));
@@ -355,7 +411,7 @@ function bindVideoActs(root) {
         ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
         ${!v.previous && v.method !== null && v.method !== undefined ? `<button data-mgood="${esc(v.episode)}" data-ok="${v.method ? "" : "1"}" title="Three good method videos and auto-make may use the method">${v.method ? "✅ Good method video (take it back)" : "✅ Good method video"}</button>` : ""}
         <button data-rename="${esc(v.key)}" data-title="${t}">✏️ Rename</button>
-        <button data-delete="${esc(v.key)}" data-title="${t}" class="danger">🗑 Delete</button></div>`,
+        <button data-delete="${esc(v.key)}" data-title="${t}" class="danger">🗑 Delete</button></div>${vidAbout(v)}`,
       buttons: [{ label: "Close", primary: true }],
       onOpen: (m, close) => {
         bindVideoActs(m);

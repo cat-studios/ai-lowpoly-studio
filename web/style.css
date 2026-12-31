@@ -248,7 +248,7 @@ button, .btn, select, input { touch-action: manipulation; }
   .st-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 /* small ✕ and status chips get a finger-sized tap area on touch screens */
-@media (hover: none) { .chip-x { min-width: 28px; min-height: 28px; } .check-chip { padding: 4px 10px; } }
+@media (hover: none) { .chip-x { min-width: 28px; min-height: 28px; } }
 @media (max-width: 380px) {
   .row > label, .shot .row > label { flex: 1 1 100%; }
   .setgrid, .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -568,9 +568,6 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .id-batch { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .batch-list { display: grid; gap: 6px; margin-bottom: 10px; }
 .pill.bad { background: rgba(232, 192, 106, .12); color: var(--accent2); }
-.check-chip { font-size: 11px; padding: 0 6px; border-radius: 4px; margin-left: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--text2); cursor: pointer; box-shadow: none; }
-.check-chip.warn { border-color: rgba(232, 192, 106, .45); color: var(--accent2); }
-.check-chip.ok { cursor: default; color: var(--good); border-color: rgba(76, 195, 138, .3); }
 .check-list { display: grid; gap: 8px; }
 .check-item { padding: 8px 12px; border-radius: 8px; background: var(--panel2); border-left: 2px solid var(--line-strong); }
 .check-item.warn { border-left-color: var(--accent2); }
@@ -671,9 +668,6 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
   .lg-ev summary { grid-template-columns: 44px 20px 1fr; }
   .lg-meta { grid-column: 3; text-align: left; }
 }
-.vid-filters { margin: 0 0 12px; flex-wrap: wrap; }
-.vid-filters .chip-btn:disabled { opacity: .45; cursor: default; }
-a.check-chip { text-decoration: none; }
 
 /* Sets page: the map spot picker (web/mappick.js) */
 .mp-desk { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin: 6px 0; }
@@ -1202,4 +1196,29 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
   .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .lib-bar .seg { flex: 1; } .lib-bar .seg-btn { flex: 1 0 auto; justify-content: center; padding: 8px 6px; } .lib-bar .seg-n { display: none; }
   .setcard .btns button { padding: 8px; }
+}
+
+/* Videos: the bar on top, and a card's lines in words (web/js/videos.js) */
+.vid-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.vid-bar h2 { margin: 0 16px 0 0; font-family: var(--pixel); font-weight: 400; font-size: 32px; line-height: 1; }
+.vid-bar .seg { margin: 0; } .vid-bar .seg-btn .seg-n { min-width: 0; padding: 0; }
+.vid-bar select { width: auto; margin: 0; } .vid-bar select.on { border-color: var(--accent); background: var(--accent-soft); }
+.vid-bar #vid-sel { margin-left: auto; border-color: transparent; box-shadow: none; color: var(--text2); } .vid-bar #vid-sel:hover { color: var(--text); }
+.vid-tools { margin: 0 0 16px; }
+.cards > .card { display: flex; flex-direction: column; } .cards > .card > .btns { flex-wrap: nowrap; gap: 6px; margin-top: auto; padding-top: 12px; }
+.cards > .card > .btns > * { flex: 1; min-width: 0; padding: 8px 4px; text-align: center; white-space: nowrap; }
+.vid-now { display: grid; gap: 4px; padding: 0 4px; }
+.vid-say { display: block; margin: 0; padding: 0; min-height: 20px; border: 0; background: none; box-shadow: none; color: var(--text2); font-size: 13px; line-height: 20px;
+  text-align: left; text-decoration: none; }
+.vid-say:hover { background: none; } a.vid-say:hover { color: var(--text); }
+.vid-say.good { color: var(--good); } .vid-say.warn { color: var(--accent2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(232, 192, 106, .4); }
+.vid-say a, .vid-say span { padding: 2px 4px; color: inherit; } .vid-say small { color: var(--text2); }
+.vid-about { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--line); } .vid-about dd { min-width: 0; overflow-wrap: anywhere; }
+.empty .btn, .empty button { margin-top: 12px; } .empty p { margin: 0; }
+@media (max-width: 760px) {
+  .vid-bar h2 { width: 100%; font-size: 28px; }
+  .vid-bar .seg { width: 100%; } .vid-bar .seg-btn { flex: 1 0 auto; justify-content: center; padding: 8px 6px; } .vid-bar .seg-n { display: none; }
+  .vid-bar select { flex: 0 1 180px; min-width: 0; }
+  .cards > .card > .btns { flex-wrap: wrap; } .cards > .card > .btns > * { padding: 10px 4px; } .cards > .card > .btns > :first-child:nth-last-child(3) { flex-basis: 100%; }
+  .vid-now { gap: 8px; } .vid-say a, .vid-say span { padding: 6px; }
 }

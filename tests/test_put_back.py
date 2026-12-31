@@ -136,6 +136,24 @@ class Videos(Case):
             ask("POST", ["videos", "restore"], {"videos": r["undo"]})
 
 
+class NotOut(unittest.TestCase):
+    def test_what_the_card_says_did_not_go_out(self):
+        def item(status, at=100, platform="instagram", **more):
+            return {"id": f"{status}{at}", "platform": platform, "at": at, "status": status, **more}
+        failed = item("failed")
+        for items, posts, want in (
+                ([failed], [], ["failed100"]), ([item("missed")], [], ["missed100"]),
+                ([failed], [{"at": 150}], []),                                   # posted since, from its own box
+                ([failed], [{"at": 50}], ["failed100"]),                         # an older post of it is no answer to this one
+                ([failed], [{"at": 150, "maybe": True}], []),                    # said as maybe, never as failed
+                ([item("failed", error="maybe posted: no clear answer")], [], []),
+                ([failed, item("waiting", 200)], [], []), ([failed, item("posted", 200)], [], []),
+                ([failed, item("cancelled", 200)], [], ["failed100"]),
+                ([failed, item("posted", 200, "youtube")], [], ["failed100"]), ([item("waiting"), item("cancelled", 300)], [], [])):
+            with self.subTest(items=items, posts=posts):
+                self.assertEqual([x["id"] for x in W._not_out(items, {"instagram": posts, "youtube": None})], want)
+
+
 class Posts(Case):
     def setUp(self):
         super().setUp()

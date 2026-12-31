@@ -2,7 +2,7 @@
 
 GET    /api/schedule?year=&month=      the month's posts (scheduled + posted) + platforms + the next free slot
 GET    /api/schedule/slot?platform=    the next free time slot
-GET    /api/schedule/video/<key>       that video's waiting posts (the Videos card chip)
+GET    /api/schedule/video/<key>       all of that video's posts (the Videos page opens one that didn't go out)
 POST   /api/schedule                   {video, platform, at (unix s, empty = next slot), spec}
 PUT    /api/schedule/<id>              {at} move it, and/or {spec} change caption etc.
 POST   /api/schedule/<id>/now          post it now
@@ -280,7 +280,8 @@ def handle(h, method, parts):
     if method == "GET" and arg == "slot":
         return h.send_json({"at": schedule.next_slot(q.get("platform") or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:
-        return h.send_json({"items": schedule.items(video=parts[1], active_only=True)})
+        return h.send_json({"items": schedule.items(video=parts[1]),
+                            "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()}})
     if method == "POST" and not arg:
         b = h.body_json()
         item = schedule.add(str(b.get("video") or ""), str(b.get("platform") or "instagram"), b.get("at"),
