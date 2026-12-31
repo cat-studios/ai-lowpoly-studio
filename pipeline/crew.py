@@ -21,17 +21,17 @@ KEEP_S = 600                     # seconds the found notes are used again
 MODELS_S = 60                    # and the list of models
 NOTES = "What the user liked before (their taste only: never copy a subject, a joke or a line from it):\n"
 ROLES = {                        # role -> name, what they do, who they are (what the AI reads)
-    "writer": ("Biscuit", "Plans and writes the scripts",
+    "writer": ("Inky", "Plans and writes the scripts",
                "a warm, quick-witted scriptwriter who likes small everyday trouble, plain words and an ending that surprises"),
-    "critic": ("Olive", "Picks the best script and reads it like a viewer",
+    "critic": ("Whiskers", "Picks the best script and reads it like a viewer",
                "a calm, honest script critic who is bored by nice but empty lines and wants every line to earn its place"),
-    "props": ("Pepper", "Builds props and explainer models, and animations with the writer's model",
+    "props": ("Domino", "Builds props and explainer models, and animations with the writer's model",
               "a careful prop maker who wants a thing to be recognised at one glance from its few simple parts"),
-    "director": ("Waffle", "Picks the shape of a video and what each line shows",
+    "director": ("Tango", "Picks the shape of a video and what each line shows",
                  "a clear-headed director who shows what a line is about and never adds anything it doesn't need"),
-    "checker": ("Clementine", "Looks at the finished pictures", ""),        # no text: the picture checks are asked plainly, small models see worse with more
+    "checker": ("Iris", "Looks at the finished pictures", ""),        # no text: the picture checks are asked plainly, small models see worse with more
 }
-TELL = contextvars.ContextVar("crew_tell", default=None)       # called with "Olive is reading 4 drafts" (the server: the job's line)
+TELL = contextvars.ContextVar("crew_tell", default=None)       # called with "Whiskers is reading 4 drafts" (the server: the job's line)
 _LOCK, _SAID, _MODELS, _FOUND, _FAR = threading.Lock(), set(), {}, {}, {}
 
 

@@ -90,7 +90,7 @@ class Crew(unittest.TestCase):
         self.cfg["crew"]["on"] = True
         with mock.patch.object(crew, "_find", lambda role: [f"note [{n}]\n x" for n in range(8)]):
             text = crew.brief("critic")
-            self.assertIn("Olive", text)
+            self.assertIn("Whiskers", text)
             self.assertEqual(text.count("- note"), crew.MOST)
             self.assertNotIn("[", text)
             self.assertTrue(all(s.startswith(text) for _, s in self.judge()))
@@ -110,8 +110,8 @@ class Crew(unittest.TestCase):
             with contextlib.suppress(Exception):            # (the answer is no animation: only the question counts)
                 animgen.write("wave", "she waves", o, log=quiet)
             method.pick_shape("Cats", [], None, "http://localhost:1", "w", quiet)
-        self.assertTrue(self.calls[0][1].startswith("You are Pepper") and self.calls[0][1].endswith(animgen.GUIDE))
-        self.assertTrue(self.calls[-1][1].startswith("You are Waffle") and self.calls[-1][1].endswith(method.PICK))
+        self.assertTrue(self.calls[0][1].startswith("You are Domino") and self.calls[0][1].endswith(animgen.GUIDE))
+        self.assertTrue(self.calls[-1][1].startswith("You are Tango") and self.calls[-1][1].endswith(method.PICK))
 
     def test_notes_never_leave_this_pc(self):
         self.cfg["crew"]["on"] = True
@@ -141,7 +141,7 @@ class Crew(unittest.TestCase):
     def test_notes_stay_out_of_the_trace(self):
         kept = []
         with mock.patch("studiotrace.event", lambda *a, **k: kept.append(repr((a, k)))):
-            llm._trace_ai({"model": "w", "messages": [{"role": "system", "content": f"You are Olive.\n{crew.NOTES}- secret taste\n- more taste\n\nThe rules."},
+            llm._trace_ai({"model": "w", "messages": [{"role": "system", "content": f"You are Whiskers.\n{crew.NOTES}- secret taste\n- more taste\n\nThe rules."},
                                                       {"role": "user", "content": "Hi"}]}, "x", False, 0, False, answer="ok")
         self.assertIn("The rules.", kept[0])
         self.assertIn("notes not kept", kept[0])
@@ -188,7 +188,7 @@ class Crew(unittest.TestCase):
         tok = crew.TELL.set(said.append)
         self.addCleanup(crew.TELL.reset, tok)
         llm_writer.best_draft("u", "w", "t", [A, B], 3, lambda *a: None)
-        self.assertEqual(said, ["Olive (the critic) is reading 2 drafts"])
+        self.assertEqual(said, ["Whiskers (the critic) is reading 2 drafts"])
 
     def test_the_settings_page_reads_and_removes(self):
         import crew_web
@@ -210,11 +210,11 @@ class Crew(unittest.TestCase):
         with mock.patch.dict(server.JOBS, {"job1": job}):
             server.Handler.route(h, "GET")
             crew.working("writer", "writing 4 drafts")
-            self.assertEqual(job.stage, "Biscuit (the writer) is writing 4 drafts")
+            self.assertEqual(job.stage, "Inky (the writer) is writing 4 drafts")
             h.headers = {}
             server.Handler.route(h, "GET")
             crew.working("critic", "reading 4 drafts")
-        self.assertEqual(job.stage, "Biscuit (the writer) is writing 4 drafts")
+        self.assertEqual(job.stage, "Inky (the writer) is writing 4 drafts")
 
     def test_people(self):
         self.cfg["ollama"].update(critic_model="judge:8b", design_model="builder:1b")
