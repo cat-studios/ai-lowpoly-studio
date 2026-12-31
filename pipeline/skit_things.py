@@ -971,9 +971,11 @@ class Shower:
     KINDS = {"rain": (90, 5.0, 0, 3), "snow": (90, .7, 0, 3), "confetti": (220, 1.3, 0, 2.6), "hearts": (24, .8, .8, 2.5)}
     #        how many, metres a second, from how low to how high
 
-    def __init__(self, kind, seed=0):
+    def __init__(self, kind, seed=0, low=None):
+        """low = from how high hearts go up, for faces that are somewhere else than usual."""
         r = random.Random(f"{kind} {seed}")
         self.kind, (count, self.speed, self.low, self.high) = kind, self.KINDS[kind]
+        self.low = low or self.low
         self.bits = []
         for _ in range(count):
             wide = .8 if kind == "hearts" else 1.5

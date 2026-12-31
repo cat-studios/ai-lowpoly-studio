@@ -319,6 +319,8 @@ A skit is a short joke story told in pictures: your character and a second one, 
 - **Let me read the story first**: the studio stops after writing, so you can change the title and the lines or take lines out.
 - **Where the jokes come from**: most are written by hand and come with the studio. The AI on your PC picks one and fits it to a thing or to your idea. If no joke fits your idea, it tells the idea as its own little story. Without an idea a joke stays away for 30 skits.
 - **Other pictures** films the same story again with other rooms and poses. **New story** makes a new skit.
+- **Hugs and kisses**: write it in your idea ("they hug at the end") and the last picture shows it: a hug, a kiss, a kiss on the cheek, a pat on the head, a nose boop, holding hands, a high
+  five or leaning together. Kisses need the box **They're a couple**, or an idea in which the two kiss. An idea that says no to it ("she hates hugs") gets none.
 - **Length**: never under 30 seconds, and over 60 is fine.
 - Both characters need their `.vrm` beside the model; the page says what is missing.
 - Instagram gets no extra song on top of the skit's own music. Your idea and the lines stay in the skit's own files, not in the logs.

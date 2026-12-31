@@ -5507,3 +5507,13 @@ an old `lp_stab` still opens the right place. New parts: `branding`, `story`, `w
 - Settings, Characters and Stats stop after loading when another page was opened meanwhile: a slow one was drawn over it.
 - Every part starts folded: the look presets pushed the other parts out of sight. The post days are seven buttons.
 - `tests/test_settings_page.py` holds the list of the 253 old keys and the 23 names.
+
+### Skits: they touch (2026-12-31)
+Asked for: hugs, kisses "and such", with the videos made by hand as advice. There a touch comes after the last line, in silence, close up, once a video. So it is a scene of its own
+(`touch` = `do`, `by`), always the last one: no line, act, blanket or thing is in its way. Eight: hug, kiss, cheek_kiss, pat, boop, hold_hands, high_five, lean.
+- `skit_touch.Touch` measures both bodies and moves them until the points meet, for any two heights; the pose blends from what `Actor.play` gives. Long hair hangs down when somebody leans.
+- Who may: kisses for a couple only (box on the page, or an idea in which the two kiss), never relatives or children, nobody asleep. An idea that says no in any way = no touch: better none
+  than a wrong one, so "no money but they hug" loses its hug.
+- The check found: "zombies kiss them" unlocked a kiss, "scared of hugs" gave a hug, and the kisses hid both faces. All mended.
+- Weak still: in the kiss on the cheek a taller kisser is mostly hidden; a knee moves up to 7 cm between two pictures. No moving video and no real AI was tried.
+- Clothes: back, shoulder and chest are measured on the mesh "Body". Once clothes are objects of their own, `points()` has to measure them too.

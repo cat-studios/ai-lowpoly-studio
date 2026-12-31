@@ -3,7 +3,7 @@
 JOB_ICON.skit = JOB_ICON.skit_write = "🎭";
 PAGES.skits = pageSkits;
 
-const SK = { idea: "", second: "", read: localStorage.getItem("lp_skits_read") === "1", d: null, jobs: {}, mark: "", mine: new Set() };      // mine: written to be read, started in this window
+const SK = { idea: "", second: "", read: localStorage.getItem("lp_skits_read") === "1", couple: localStorage.getItem("lp_skits_couple") === "1", d: null, jobs: {}, mark: "", mine: new Set() };      // mine: written to be read, started in this window
 const skBusy = (s) => !!s.job && s.job.status !== "failed";
 const skOther = () => SK.d.characters.filter((c) => c.id !== SK.d.main);
 // who is picked: the last choice, else who has played in a skit, else the first that can
@@ -30,6 +30,7 @@ function skFormHtml() {
   return `<label>Idea (optional)<textarea id="sk-idea" rows="4" maxlength="300" placeholder="Leave it empty for a surprise, or write something like: an umbrella that is afraid of rain">${esc(SK.idea)}</textarea></label>
     ${skOther().length ? `<p class="sk-head">Second character</p>${skPeopleHtml()}` : ""}
     ${missing ? `<p class="warn">${esc(missing)}</p>` : ""}
+    <label class="check"><input type="checkbox" id="sk-couple" ${SK.couple ? "checked" : ""}> They're a couple (they may kiss)</label>
     <label class="check"><input type="checkbox" id="sk-read" ${SK.read ? "checked" : ""}> Let me read the story first</label>
     <div class="btns"><button class="primary" id="sk-make" ${missing ? "disabled" : ""}>🎬 Make a skit</button></div>`;
 }
@@ -39,6 +40,7 @@ function skDrawForm() {
   box.innerHTML = skFormHtml();
   $("#sk-idea").oninput = (e) => { SK.idea = e.target.value; };
   $("#sk-read").onchange = (e) => { SK.read = e.target.checked; localStorage.setItem("lp_skits_read", SK.read ? "1" : ""); };
+  $("#sk-couple").onchange = (e) => { SK.couple = e.target.checked; localStorage.setItem("lp_skits_couple", SK.couple ? "1" : ""); };
   $$("[data-sksecond]", box).forEach((b) => { b.onclick = () => {
     SK.second = b.dataset.sksecond;
     localStorage.setItem("lp_skits_second", SK.second);
@@ -46,12 +48,12 @@ function skDrawForm() {
     $(`[data-sksecond="${SK.second}"]`)?.focus();
   }; });
   $("#sk-make").onclick = guard((e) => busy(e.currentTarget, "Starting…", async () => {
-    await skStart(SK.idea, skSecond().id, SK.read);
+    await skStart(SK.idea, skSecond().id, SK.read, SK.couple);
     SK.idea = $("#sk-idea") ? $("#sk-idea").value = "" : "";
   }));
 }
-async function skStart(idea, second, read) {
-  const r = await api("POST", "/api/skits", { idea, with: second, read });
+async function skStart(idea, second, read, couple) {
+  const r = await api("POST", "/api/skits", { idea, with: second, read, couple });
   if (read) SK.mine.add(r.key);
   toast(read ? "Writing the story. You can read it here when it's done." : "Making the skit. You can leave this page.");
   updateQueue();
@@ -68,7 +70,7 @@ async function skMake(key, more = {}) {
 const skStoryHtml = (d) => `<label>Title<input type="text" data-sktitle maxlength="60" value="${esc(d.title)}"></label>
   <p class="muted small">Change any line. Short ones work best, up to 9 words. An empty line is left out.</p>
   ${d.scenes.map((s, i) => `<div class="sk-scene" data-skscene><p class="muted small"><b>${i + 1}</b> · ${esc([s.where, s.things].filter(Boolean).join(" · "))}</p>
-    ${s.lines.map((x) => `<label>${esc(x.name)}<textarea rows="1" maxlength="200" data-skline>${esc(x.say)}</textarea></label>`).join("") || `<p class="small">Nobody says anything.</p>`}</div>`).join("")}`;
+    ${s.lines.map((x) => `<label>${esc(x.name)}<textarea rows="1" maxlength="200" data-skline>${esc(x.say)}</textarea></label>`).join("") || `<p class="small">${esc(s.touch || "Nobody says anything")}.</p>`}</div>`).join("")}`;
 async function skRead(key) {
   const d = await api("GET", `/api/skits/${key}`);
   const save = async (m) => {
@@ -105,7 +107,7 @@ function skBind(el, s) {
   on("[data-skread]", guard(() => skRead(s.key)));
   on("[data-skmake]", start(() => skMake(s.key)));
   on("[data-skpictures]", start(() => skMake(s.key, { pictures: true })));
-  on("[data-sknew]", start(() => skStart(s.idea, s.second, s.read)));
+  on("[data-sknew]", start(() => skStart(s.idea, s.second, s.read, s.couple)));
   on("[data-skvideos]", () => { VID_FILTER = "all"; PAGER.videos = 1; });      // the newest are on its first page
   on("[data-skdel]", guard(async () => {
     if (!await uiConfirm(s.video ? `Remove “${s.title}”? The video moves to output/.trash, its story to skits/.trash.` : `Remove “${s.title || "this skit"}”? Its story moves to the trash (skits/.trash).`,

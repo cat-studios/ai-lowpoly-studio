@@ -253,6 +253,69 @@ for mood in ("huffy", "flat"):
         hem = sum(hem, V((0, 0, 0))) / len(hem)
         out["legs"].append([mood, math.atan2(knees.x - hips.x, hips.y - knees.y), math.atan2(hem.x - hips.x, hips.y - hem.y), knees.z - low])
 '''
+K.CHECKS["touches"] = K.CHECKS["scenes"].replace("person(1, 1); person(1.15, .9)", "[person(legs, arms) for legs, arms in ((1, 1), (1.02, 1), (1.12, .95), (1.24, 1.1))]").replace(
+    "stage.a, stage.b = (P", "people = [P").replace('person*.blend")))', 'person*.blend"))]; stage.a, stage.b, *_ = people') + r'''
+Touch, made = skit_scene.Touch, []
+skit_scene.Touch = lambda *a: made.append(Touch(*a)) or made[-1]
+
+def palm(one, i):
+    a, b = (where(one.who, f"J_Bip_{'LR'[i]}_{n}") for n in ("Hand", "Middle1"))
+    turned = one.who.arm.matrix_world.to_3x3() @ (one.who.arm.pose.bones[f"J_Bip_{'LR'[i]}_Hand"].matrix @ one.who.rest[f"J_Bip_{'LR'[i]}_Hand"].inverted()).to_3x3()
+    return a + (b - a).normalized() * .45 * one.who.body["hand"] + turned @ V((0, 0, -.012))
+
+def apart(touch):
+    a, b, by, other = touch.two["a"], touch.two["b"], touch.by, touch.other
+    return {"kiss": lambda: (a.at("mouth") - b.at("mouth")).length, "cheek_kiss": lambda: (by.at("mouth") - other.at("cheek" + "LR"[other.inner])).length,
+            "pat": lambda: (palm(by, by.inner) - other.at("crown")).length, "high_five": lambda: (palm(a, 0) - palm(b, 1)).length,
+            "boop": lambda: (where(by.who, f"J_Bip_{'LR'[by.inner]}_Index3", "tail") - other.at("nose")).length, "hold_hands": lambda: (palm(a, 0) - palm(b, 1)).length
+            }.get(touch.do, lambda: abs((a.at("head") - b.at("head")).length - a.who.head_wide - b.who.head_wide))()
+
+def near(p, a, b):                                                         # how far p is from the line a to b
+    k = max(0, min(1, (p - a).dot(b - a) / (b - a).length_squared))
+    return (p - a.lerp(b, k)).length
+
+out = []
+for do in T.TOUCHES:
+    for x, y in (0, 1), (2, 0), (0, 3):                                    # as tall as each other, 10 and 20 cm
+        for by, pose in (("a", "stand"), ("b", "stand")) if y == 3 and do in ("cheek_kiss", "pat", "boop") else (("a", "stand"), ("a", "sit")) if do == "lean" else (("a", "stand"),):
+            for p in people:
+                p.show(False)
+            stage.a, stage.b = people[x], people[y]
+            scene = one("both", part(pose, "flat"), part(pose, "happy"), place="living_room", silent=True)
+            shot, = T._shots([{**scene, "touch": {"do": do, "by": by}, "event": "hearts" if do in T.WARM else "none"}])
+            skit_scene.doors([shot]); skit_scene.rests([shot], stage.seed)
+            stage.at, stage.a.loud, stage.b.loud = [], 0, 0
+            mine = bpy.data.collections.new("things"); stage.scene.collection.children.link(mine); K.into(mine)
+            step = skit_scene.scene(stage, shot)
+            touch, r, last = made[-1], {"what": [do, by, pose, x, y], "jump": 0, "head": 9, "body": 9, "low": 9, "off": 0, "faces": [], "ends": [], "eye": 9, "heart": 9}, None
+            end = round(shot["dur"] * 30) - 1
+            step(0, shot["dur"], shot["v"]); bpy.context.view_layer.update()
+            r["look"] = [(V(one.actor.focus[0][1](0)) - stage.camera.matrix_world.translation).length for one in touch.two.values()]
+            for f in (*range(11, 75 if touch.back else 50), end):
+                step(f / 30, shot["dur"], shot["v"])
+                bpy.context.view_layer.update()
+                now, who = [], (stage.a, stage.b)
+                for p in who:
+                    now += [where(p, b, e) for b, e in (("J_Bip_C_Head", "head"), ("J_Bip_L_Hand", "head"), ("J_Bip_R_Hand", "head"), ("J_Bip_L_Middle3", "tail"), ("J_Bip_R_Middle3", "tail"))]
+                    feet = [where(p, f"J_Bip_{e}_Foot").z - p.body["ankle"] for e in "LR"]
+                    r["low"], r["off"] = min(r["low"], *feet), max(r["off"], min(feet))
+                    head = where(p, "J_Bip_C_Head")
+                    r["faces"] += [picture(head + V((0, -.08, -.03))), picture(head + V((0, 0, .18)))]
+                r["jump"] = max([r["jump"]] + [(a - b).length for a, b in zip(now, last if last and f < end else now)])
+                last = now
+                for p in who:                                              # everybody's hands against everybody
+                    ball, spine = where(p, "J_Bip_C_Head") + V((0, 0, .08)), (where(p, "J_Bip_C_Hips"), where(p, "J_Bip_C_Neck"))
+                    r["head"] = min([r["head"]] + [(q - ball).length for i, q in enumerate(now) if i % 5])
+                    r["body"] = min([r["body"]] + [near(q, *spine) for i, q in enumerate(now) if i % 5])
+                eye = stage.camera.matrix_world.translation.z
+                r["eye"] = min(r["eye"], eye - max(where(p, "J_Bip_L_UpperLeg").z for p in who))
+                if f == round(T.TOUCHING * 30) or f == end:
+                    r["ends"].append(apart(touch))
+                r["heart"] = min([r["heart"]] + [o.location.z - max(where(p, "J_Bip_C_Head").z for p in who) for o in mine.objects if do in T.WARM and not o.hide_render and "heart" in o.name.lower()])
+            out.append(r)
+            for o in list(mine.objects):
+                bpy.data.objects.remove(o)
+'''
 K.CHECKS["all events"] = K.CHECKS["scenes"] + '''
 two = {"a": part("stand", "shocked"), "b": part("stand", "happy")}
 seats = {"a": part("sit", "shocked"), "b": part("sit", "happy")}
@@ -371,6 +434,26 @@ class Scenes(unittest.TestCase):
             with self.subTest(mood):
                 self.assertAlmostEqual(knees, hem, delta=.06)
                 self.assertGreater(below, .24)
+
+    def test_every_touch(self):
+        out = K.blender("touches")
+        self.assertEqual({r["what"][0] for r in out}, set(T.TOUCHES))
+        for r in out:
+            do = r["what"][0]
+            with self.subTest(r["what"]):
+                there, end = r["ends"]
+                self.assertLess(there, .02)                               # mouth on mouth, hand in hand, head at head
+                (self.assertGreater if do in ("boop", "high_five") else self.assertLess)(end, .02)
+                self.assertLessEqual(r["jump"], .06)
+                self.assertGreater(r["head"], .1)                         # no hand in a head, none in a body
+                self.assertGreater(r["body"], .025 if do == "hug" else .07)          # (the dummies have no back: a hug's hands lie where it would be)
+                self.assertGreater(r["low"], -.005)
+                self.assertLess(r["off"], .051)                           # on the toes at most
+                self.assertGreater(r["eye"], .2)
+                self.assertGreater(min(r["look"]), .8)                    # at each other, not into the camera
+                self.assertLess(max(abs(x) for x, y in r["faces"]), .95)
+                self.assertLess(max(abs(y) for x, y in r["faces"]), .95)
+                self.assertGreater(r["heart"], .15)                       # over the faces
 
     def test_every_movement_has_its_moment(self):
         *moods, points = self.moves

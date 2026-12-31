@@ -9,10 +9,10 @@ sound maker all read it.
     scene_cues, scene_cuts, turn_of   the sound effects, the sudden pictures and the song's turn, made from those moments
 
     STORY = {"title", "idea", "song", "seed": int, "characters": [id, id], "cover": number of a scene, from 1, "scenes": [SCENE],
-             "weak": bool, "why", "typed": True (only when the user has changed the lines)}
+             "weak": bool, "why", "typed": True (only when the user has changed the lines), "couple": True (only when they are one)}
     SCENE = {"place", "light", "view", "a": {"pose", "mood", "act"} or None, "b": the same or None (= not there),
              "things": [up to 2 {"name", "looks", "size", "alive", "at", "text"}], "event", "beyond": place or None,
-             "lines": [{"who": "a" or "b", "say"}]}
+             "lines": [{"who": "a" or "b", "say"}], "touch": {"do", "by": "a" or "b"} (only in a scene of its own: no lines, no things)}
 """
 import copy
 import re
@@ -80,6 +80,13 @@ SPOTS = {
     "window": "outside, looking in at the window (only inside)",
 }
 SIZES = {"hand": .22, "small": .35, "normal": .7, "big": 1.3, "giant": 2.4}      # metres of the largest side
+TOUCHES = {                 # what the page says; `by` does it to the other one
+    "hug": "They hug", "kiss": "They kiss", "cheek_kiss": "{by} kisses {other} on the cheek", "pat": "{by} pats {other} on the head",
+    "boop": "{by} boops {other} on the nose", "hold_hands": "They hold hands", "high_five": "They give each other a high five",
+    "lean": "They lean on each other",
+}
+KISSES = {"kiss", "cheek_kiss"}                         # only for a couple
+WARM = KISSES | {"hug", "lean"}                         # these bring hearts
 SONGS = {
     "sneaky": "tiptoe, minor", "happy": "bouncy, major", "dreamy": "slow and floating", "silly": "wobbly and proud",
     "grand": "a tiny orchestra that takes itself far too seriously",
@@ -111,6 +118,10 @@ STORY_SOUNDS = {
     "s_step": "a footstep: wood(230)",
     "s_shock": "oh no: vibe 63 and 57 (.7) together",
     "s_turn": "a head turns: slide(600, 420, .1)",
+    "s_hug": "soft cloth: noise 200-1500 Hz, .35 s, up and down",
+    "s_kiss": "a tiny pop: boop(1500)",
+    "s_boop": "a finger on a nose: boop(1000)",
+    "s_clap": "two hands: noise 800-5000 Hz, gone in a moment",
     "s_end": "the last joke has landed: vibe 72, 76, 79, 84 (1.4), .09 s apart",
 }
 # How a joke works. The jobs in order: every story does all of them
@@ -157,6 +168,8 @@ EVENT_SECONDS = {"appear": .6, "drop": .7, "grow": 1.5, "shrink": 1.2, "multiply
 DROP_LANDS = .6             # the falling thing touches the floor after this part of its event; the rest is the bounce
 COPIES = (0, .25, .5, .75)  # multiply: the parts of the event at which another one is there
 WALK, STEP = 1.5, .375      # walking in or off; a foot lands every STEP
+TOUCH, TOUCHING = .4, 1.2   # two who touch begin to move, and are there
+TOUCH_SECONDS = 3, 3.5      # such a scene, and when it is the last one
 HOP = .5                    # a hop, from the floor to the floor
 FIRST_LINE, NEXT_LINE, TAIL = .3, .25, .5       # the pause before a scene's first line, before the others, and after the last one
 
@@ -282,7 +295,8 @@ def _scene(raw, last, typed, say):
     return {"place": _pick(raw.get("place"), PLACES, last["place"] if last else "living_room"),
             "light": _pick(raw.get("light"), LIGHTS, last["light"] if last else "day"), "view": _pick(raw.get("view"), VIEWS, "both"),
             **{p: _person(raw[p]) if raw.get(p) else None for p in "ab"}, "things": things[:2],
-            "event": _pick(raw.get("event"), EVENTS, "none"), "beyond": _pick(raw.get("beyond"), PLACES, None), "lines": lines}
+            "event": _pick(raw.get("event"), EVENTS, "none"), "beyond": _pick(raw.get("beyond"), PLACES, None), "lines": lines,
+            **({"touch": raw["touch"]} if raw.get("touch") else {})}
 
 
 # ---- one scene that makes sense in itself
@@ -342,8 +356,32 @@ def _fit(scene, say):
         taken.append(thing["at"])
 
 
+def _touches(scenes, couple, say):
+    """A touch is a scene of its own, the last one of a story counts. Better none than a wrong one."""
+    had = False
+    for i, s in reversed(list(enumerate(scenes))):
+        if "touch" not in s:
+            continue
+        raw = s.pop("touch")
+        raw = raw if isinstance(raw, dict) else {}
+        do = _pick(raw.get("do"), TOUCHES, None)
+        if not do or had or s["lines"] or any(s[p] and s[p]["mood"] == "asleep" for p in "ab"):
+            say(i, "no touch there")
+            continue
+        if do in KISSES and not couple:
+            say(i, "a hug, no kiss: they aren't a couple")
+            do = "hug"
+        had = True
+        a, b = (s[p] or _person(None) for p in "ab")
+        pose = "sit" if do == "lean" and a["pose"] == b["pose"] == "sit" else "stand"
+        s.update(a={**a, "pose": pose, "act": "talk"}, b={**b, "pose": pose, "act": "talk"}, view="both", things=[], beyond=None,
+                 event="hearts" if do in WARM else "none", touch={"do": do, "by": _pick(raw.get("by"), ("a", "b"), "a")})
+
+
 def _allowed(scene):
     """The views that show everything the scene needs, the best one first."""
+    if scene.get("touch"):
+        return ["both"]
     there = [p for p in "ab" if scene[p]]
     speak = {line["who"] for line in scene["lines"]}
     views = ["both"] if len(there) == 2 else []
@@ -365,6 +403,7 @@ def _after(scene):
     elif s["event"] == "lights_off":
         s["light"] = "dark"
     s.update(event="none", beyond=None, lines=[])
+    s.pop("touch", None)
     for p in "ab":
         if s[p]:
             s[p]["act"] = "talk"
@@ -392,17 +431,22 @@ def _quiet(scenes):
 
 
 def _eventful(scenes):
-    return [s for s in scenes if s["event"] != "none"]
+    return [s for s in scenes if s["event"] != "none" or s.get("touch")]
+
+
+def _end(scenes):
+    """The number of the last joke's scene: a touch may come after it."""
+    return len(scenes) - 1 - bool(scenes[-1].get("touch"))
 
 
 def _count(scenes, typed, say):
     while len(scenes) < SCENES[0]:
         say(None, "the story was too short: a scene in which they only look at each other")
-        at = min(2 * (len(scenes) // 2) - 1, len(scenes) - 1) if len(scenes) > 1 else 0
+        at = min(2 * (len(scenes) // 2) - 1, _end(scenes)) if len(scenes) > 1 else 0
         scenes.insert(max(at, 0), _pause(scenes[max(at - 1, 0)]))
     while len(scenes) > SCENES[1]:
         middle = len(scenes) / 2
-        out = min(scenes[1:-1], key=lambda s: (len(s["lines"]), abs(_at(scenes, s) - middle)))
+        out = min((s for s in scenes[1:-1] if not s.get("touch")), key=lambda s: (len(s["lines"]), abs(_at(scenes, s) - middle)))
         say(None, "too many scenes: one from the middle is out")
         del scenes[_at(scenes, out)]
 
@@ -414,7 +458,8 @@ def _at(scenes, scene):
 def _enough_quiet(scenes, typed, say):
     while len(_quiet(scenes)) < QUIET:
         if len(scenes) < SCENES[1] and (typed or _length(scenes) + 3 <= SECONDS[1]):
-            at = len(scenes) - 1 if scenes[-2]["lines"] else len(scenes) // 2          # best right before the last joke
+            end = _end(scenes)
+            at = end if scenes[end - 1]["lines"] else len(scenes) // 2          # best right before the last joke
             scenes.insert(at, _pause(scenes[at - 1]))
             say(None, "a scene without words was added")
         elif typed:
@@ -432,7 +477,7 @@ def _enough_events(scenes, typed, say):
         if new and s["event"] == "none" and s is not scenes[-1] and len(_eventful(scenes)) < QUIET:
             s["event"] = "appear"
             say(_at(scenes, s), "an event was added")
-    for s in scenes[len(scenes) // 2:]:
+    for s in scenes[len(scenes) // 2:] if not any(s.get("touch") for s in scenes) else ():       # (it has its own hearts)
         if s["event"] == "none" and len(_eventful(scenes)) < QUIET:
             s["event"] = "hearts"
             say(_at(scenes, s), "an event was added")
@@ -445,7 +490,7 @@ def _views(scenes, typed, say):
         s, last = scenes[i], [x["view"] for x in scenes[max(i - 2, 0):i]]
         ok = _allowed(s)
         view = s["view"] if s["view"] in ok else ok[0]
-        if last == [view, view]:
+        if last == [view, view] and not s.get("touch"):
             other = [v for v in ok if v != view]
             if not other and not (s["a"] and s["b"]):
                 s["a"], s["b"] = s["a"] or _person(None), s["b"] or _person(None)
@@ -477,14 +522,15 @@ def _trim(scenes, typed, say):
     """Not too long and not too many lines: they go out of the middle, the end stays."""
     while not typed and (_length(scenes) > SECONDS[1] or sum(len(s["lines"]) for s in scenes) > LINES[1]):
         middle = scenes[1:-1]
-        spare = [s for s in middle if not s["lines"] and (s["event"] == "none" or len(_eventful(scenes)) > QUIET)]
+        spare = [s for s in middle if not s["lines"] and not s.get("touch") and (s["event"] == "none" or len(_eventful(scenes)) > QUIET)]
         if sum(len(s["lines"]) for s in scenes) <= LINES[0]:
             if len(scenes) > SCENES[0] and len(_quiet(scenes)) > QUIET and spare:
                 del scenes[_at(scenes, spare[len(spare) // 2])]
                 say(None, "too long: a scene without words is out")
                 continue
             if len(_eventful(scenes)) > QUIET:
-                _eventful(scenes)[len(_eventful(scenes)) // 2]["event"] = "none"
+                happens = [s for s in _eventful(scenes) if not s.get("touch")]
+                happens[len(happens) // 2]["event"] = "none"
                 say(None, "too long: an event is out")
                 continue
         talking = [s for s in middle if s["lines"]] or [s for s in scenes if s["lines"]]
@@ -502,7 +548,8 @@ def _fill(scenes, typed, say):
     """At least ten lines. An answer that fits everywhere is no good joke: `mend` calls such a story weak."""
     while not typed and sum(len(s["lines"]) for s in scenes) < LINES[0]:
         quiet = len(_quiet(scenes)) > QUIET
-        room = [s for s in scenes[:-1] if (s["lines"] or quiet) and len(s["lines"]) < 3] or [scenes[-1]]
+        end = _end(scenes)
+        room = [s for s in scenes[:end] if (s["lines"] or quiet) and len(s["lines"]) < 3 and not s.get("touch")] or [scenes[end]]
         s = min(room, key=lambda s: len(s["lines"]))
         who = seen(s) or ["a", "b"]
         who = next((p for p in who if s["lines"] and s["lines"][-1]["who"] != p), who[0])
@@ -549,6 +596,8 @@ def mend(story, characters, find):
     """(a story that can be filmed, [what was changed]). Pure, and nothing an AI may send makes it stop. Every scene is possible in
     itself, who speaks is in the picture (or it's a thing view); 8 to 13 scenes, 10 to 18 lines of at most 9 words, 35 to 65 seconds by
     `guess_seconds`, two scenes without a line, two with an event, no view three times in a row, at most 4 places.
+    A touch is always seen from "both", also a third time in a row, counts as an event and as a scene without a line, and is enough of an event
+    alone: no hearts are put in for a second one.
     `find(name, looks)` -> the thing's definition or None; its "face" None = it has no place for eyes.
     A story with "typed" was changed by the user: their words stay, so no line is cut, dropped for its length or invented there, and the
     number of lines and the length are what they made them (only brackets, links, emoji and forbidden lines go)."""
@@ -561,6 +610,8 @@ def mend(story, characters, find):
     typed, scenes = story.get("typed") is True, []
     for i, raw in enumerate(_list(story.get("scenes")) or [{}]):
         scenes.append(_scene(raw, scenes[-1] if scenes else None, typed, lambda what, i=i: say(i, what)))
+    couple = story.get("couple") is True
+    _touches(scenes, couple, say)
     number = story.get("cover")
     cover = scenes[number - 1] if type(number) is int and 0 < number <= len(scenes) else None
 
@@ -593,6 +644,8 @@ def mend(story, characters, find):
            "why": why if isinstance(why, str) and why else "The story had too few lines, so some were added." if filled else ""}
     if typed:
         out["typed"] = True
+    if couple:
+        out["couple"] = True
     return out, notes
 
 
@@ -614,7 +667,7 @@ def _gags(scenes):
             lines.append((f"{line['who']}{count[line['who']]}", round(pause, 3)))
         last = scene is scenes[-1]
         tail = WALK + .3 if "walk_off" in acts else 1.2 if last else TAIL
-        least = 1.5 if lines else max(2.5, EVENT_AT + long + 1)
+        least = TOUCH_SECONDS[last] if scene.get("touch") else 1.5 if lines else max(2.5, EVENT_AT + long + 1)
         gags.append({"id": f"s{n + 1:02d}", "lines": lines, "tail": tail, "least": least, "scene": {**scene, "last": last}})
     return gags
 
@@ -668,18 +721,19 @@ def shape_of(story):
 
 # ---- the moments: the scene (Blender) and the sound both ask here
 def moments(shot, at):
-    """{"event", "event_end", "act"}: seconds in the shot, None = there is none. shot: one of `clock` with its "scene"; at: `pieces_at` of
+    """{"event", "event_end", "act", "touch"}: seconds in the shot, None = there is none. shot: one of `clock` with its "scene"; at: `pieces_at` of
     every line.
     An event begins in silence, never while somebody speaks. What arrives, the door that opens and the light come before the first line
     (the line is about it), everything else between the first and the second line (one sets it up, one reacts), before the line when there
     is only one. Rain and snow are there all the time; they, confetti and hearts last to the end.
     The act: walking in begins with the scene, walking off after the last line. Any other one begins with the first line of who does it,
-    hands go up with that line's last caption, and without a line shortly after the scene began. Two acts in one scene begin together."""
+    hands go up with that line's last caption, and without a line shortly after the scene began. Two acts in one scene begin together.
+    A touch: when they are there. Its hearts wait for it."""
     scene, v, dur = shot["scene"], shot["v"], shot["dur"]
     start = end = act = None
     event = scene["event"]
     if event != "none":
-        start = 0 if event in WEATHER else EVENT_AT if _before(scene) else round(v[0][1] + AFTER_LINE, 3)
+        start = 0 if event in WEATHER else TOUCHING if scene.get("touch") else EVENT_AT if _before(scene) else round(v[0][1] + AFTER_LINE, 3)
         end = dur if event in TO_THE_END else round(min(start + EVENT_SECONDS[event], dur), 3)
     who, does = _act_of(scene)
     if does == "walk_in":
@@ -691,7 +745,7 @@ def moments(shot, at):
         act = EVENT_AT if k is None else v[k][0]
         if does == "hands_up" and k is not None:
             act = round(act + max(at.get(shot["keys"][k], [0])[-1] - .12, 0), 3)
-    return {"event": start, "event_end": end, "act": act}
+    return {"event": start, "event_end": end, "act": act, "touch": TOUCHING if scene.get("touch") else None}
 
 
 def scene_cues(shot, at):
@@ -717,6 +771,11 @@ def scene_cues(shot, at):
             "lights_off": ("s_switch", .6, False), "lights_on": ("s_switch", .6, False), "rain": ("s_rain", .12, True), "snow": ("s_wind", .12, True),
             "confetti": ("s_confetti", .12, False), "hearts": ("s_hearts", .1, False)}[event]
         put(sound, t, loud, **({"long": end - t} if has_length else {}))
+    if scene.get("touch"):
+        sound, before, loud = {"hug": ("s_hug", .25, .3), "kiss": ("s_kiss", 0, .12), "cheek_kiss": ("s_kiss", 0, .12), "boop": ("s_boop", 0, .16),
+                               "high_five": ("s_clap", 0, .4)}.get(scene["touch"]["do"], (None, 0, 0))
+        if sound:
+            put(sound, m["touch"] - before, loud)
     for p in seen(scene):
         act, side = scene[p]["act"], {"a": -.2, "b": .2}[p] if scene["view"] == "both" else 0
         if act in ("walk_in", "walk_off"):

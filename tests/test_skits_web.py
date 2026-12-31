@@ -73,6 +73,17 @@ class Api(unittest.TestCase):
         card = self.ask("GET")[1]["skits"][0]
         self.assertEqual((card["key"], card["written"], card["job"]["status"]), (got["key"], False, "queued"))
 
+    def test_a_couple_is_one_from_the_box_to_the_story_that_is_read(self):
+        for box in (True, False):
+            key = self.ask("POST", "", {"idea": "", "with": "two", "couple": box})[1]["key"]
+            self.assertIs(self.story(key)["couple"], box)
+            self.assertIs(self.ask("GET")[1]["skits"][0]["couple"], box)
+            server.JOBS.clear()
+        scenes = [*STORY["scenes"], {**STORY["scenes"][0], "lines": [], "things": [], "touch": {"do": "cheek_kiss", "by": "b"}}]
+        self.story(seed=3, couple=True, scenes=scenes)
+        d = self.ask("GET", f"/{KEY}")[1]
+        self.assertEqual([s["touch"] for s in d["scenes"]], [*[""] * len(STORY["scenes"]), "Two kisses One on the cheek"])
+
     def test_reading_first_only_writes(self):
         got = self.ask("POST", "", {"idea": "", "with": "two", "read": True})[1]
         job = server.JOBS[got["job"]["id"]]
@@ -143,6 +154,15 @@ class Page(unittest.TestCase):
             self.assertIn(says, got[0])
             self.assertEqual('id="sk-make" disabled' in got[1], bool(says))
         self.assertIn("&lt;Two&gt;", got[1])
+
+    def test_the_box_for_a_couple_and_what_they_do(self):
+        got = self.js("""const html = [skFormHtml()]; SK.couple = true; html.push(skFormHtml());
+          return html;""")
+        self.assertEqual([re.search(r'id="sk-couple" ?(checked)?', x)[1] for x in got], [None, "checked"])
+        scene = {"where": "garden, day", "things": "", "lines": []}
+        html = self.js(f"return skStoryHtml({json.dumps({'title': 'T', 'scenes': [{**scene, 'touch': 'They <hug>'}, {**scene, 'touch': ''}]})});")
+        self.assertIn(">They &lt;hug&gt;.<", html)
+        self.assertEqual(html.count("Nobody says anything."), 1)
 
     def test_the_row_offers_what_can_be_done(self):
         def row(**s):

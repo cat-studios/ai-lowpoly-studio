@@ -391,13 +391,13 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - The studio never deletes a recording by itself; removing = `recordings/.trash`.
 
 ## Skits (`skit.py`, `skit_*.py`, page `skits_web.py` / `skits.js`)
-- No episode: idea or none + second character -> `skits/<key>.json` (idea, characters, seed, then the story) -> `skit.py write` / `make --key`.
-  Never written twice; one key runs once (`alone`). "Other pictures" = new seed.
-- **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one; an idea none fits is told as its own story. Names are never things.
+- No episode: idea or none + second character -> `skits/<key>.json` -> `skit.py write` / `make --key`. Never written twice; one key runs once. "Other pictures" = new seed.
+- **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one, else the idea is its own story.
 - `skit_story.mend` makes any story filmable; lines the user typed (`typed`) are never cut.
-- **The idea and lines stay in the files**: only numbers and kinds in commands, logs, trace; the title may be seen.
-- `skit_beats`: every moment seen AND heard, once; cuts on a 120 bpm beat. No skit file is named `blender_*` (picture key).
-- Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, a blanket on the lap, kneeling only behind something or from above.
+- **The idea and lines stay in the files**, never in commands, logs, trace; the title may be seen.
+- **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only for a `couple`, none if the idea says no.
+- `skit_beats`: every moment seen AND heard, once; cuts on a 120 bpm beat. No file named `blender_*`.
+- Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, a blanket on the lap, no open kneeling.
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
 ## Web app, jobs, logs

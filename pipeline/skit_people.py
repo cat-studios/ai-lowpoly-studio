@@ -243,12 +243,32 @@ class Person:
         self._point(lower, joint, end)
         return end
 
+    def _bend_wrist(self, e, goal, bend, k, fingers, palm):
+        """After an arm has reached: the hand bends at the wrist, the fingertip stays at `goal` (in the armature). fingers, palm = where
+        they point, in the world; k = 0 straight on from the forearm, 1 quite like that."""
+        upper, lower, hand = (self.arm.pose.bones[f"J_Bip_{e}_{n}"] for n in ("UpperArm", "LowerArm", "Hand"))
+        turned, rest = self.arm.matrix_world.inverted().to_3x3(), self.rest[hand.name].to_3x3()
+
+        def frame(way, face):
+            way = way.normalized()
+            face = (face - way * face.dot(way)).normalized()
+            return Matrix((way, face, way.cross(face))).transposed()
+        own = frame(V(((1 if e == "L" else -1), 0, 0)), V((0, 0, -1)))    # in the rest pose the arms are out and the palms down
+        goal_turn = frame(turned @ V(fingers), turned @ V(palm)) @ own.transposed()
+        turn = (hand.matrix.to_3x3() @ rest.inverted()).to_quaternion().slerp(goal_turn.to_quaternion(), k)
+        wrist = self._reach(upper, lower, goal - turn @ own.col[0] * self.body["hand"], self.body["upper_arm"], self.body["forearm"], .995, bend)
+        m = (turn.to_matrix() @ rest).to_4x4()
+        m.translation = wrist
+        hand.matrix = m
+
     def pose(self, loc=(0, 0, 0), yaw=0, head=(0, 0), tilt=0, gaze=(0, 0), L=None, R=None, lean=(0, 0), curl=(.25, .25),
-             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0, shoulders=0):
+             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), wrist=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0, shoulders=0, hang=0):
         """Every part of her, in the world. Pairs are (left, right).
 
         head, gaze: turned (to her left, down); tilt: head to the side; lean: body (sideways, forward); twist: body round; shoulders: pulled up
+        hang: 1 = the hair behind her head hangs straight down, however she leans
         L, R: the middle fingertip, None = the arm hangs; elbow: where it points; curl: bent fingers; poke: 1 = index out
+        wrist: (how much it bends, where the fingers point, where the palm faces), None = the hand goes straight on from the forearm
         hip: how far she sinks; feet: the ankles, None = legs as they were made; knee: outward; toes: + = pointed down
         keys: her face (see `face`); breathe: 0 = not
         """
@@ -278,7 +298,8 @@ class Person:
         for e in "LR":
             self._turn(f"J_Adj_{e}_FaceEye", (Z, gaze[0]), (X, gaze[1]))
         for i, name in enumerate(self.hair):
-            self._turn(name, (Y, .025 * math.sin(t * 1.7 + i * .8)), (X, .02 * math.sin(t * 1.3 + i)))
+            down = hang * (self.rest[name].translation.y > self.rest["J_Bip_C_Head"].translation.y)
+            self._turn(name, (Y, .025 * math.sin(t * 1.7 + i * .8) - down * (tilt + lean[0])), (X, .02 * math.sin(t * 1.3 + i) - down * (head[1] + lean[1])))
         for k in self.face_mesh.data.shape_keys.key_blocks:
             k.value = keys.get(k.name, 0)
         for i, (e, side, goal) in enumerate((("L", 1, L), ("R", -1, R))):
@@ -292,8 +313,10 @@ class Person:
                 self._turn(f"J_Bip_{e}_LowerArm", (Z, -side * .18))
                 continue
             bpy.context.view_layer.update()
-            self._reach(bones[f"J_Bip_{e}_UpperArm"], bones[f"J_Bip_{e}_LowerArm"], self.arm.matrix_world.inverted() @ V(goal),
-                        self.body["upper_arm"], self.body["forearm"] + self.body["hand"], .995, elbow[i] or (side * .35, .3, -1))
+            goal, bend = self.arm.matrix_world.inverted() @ V(goal), elbow[i] or (side * .35, .3, -1)
+            self._reach(bones[f"J_Bip_{e}_UpperArm"], bones[f"J_Bip_{e}_LowerArm"], goal, self.body["upper_arm"], self.body["forearm"] + self.body["hand"], .995, bend)
+            if wrist[i]:
+                self._bend_wrist(e, goal, bend, *wrist[i])
 
     # ---- moves
 

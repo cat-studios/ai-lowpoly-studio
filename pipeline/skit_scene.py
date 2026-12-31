@@ -16,6 +16,7 @@ What nobody needs to look after in a story, because it holds by construction:
     skirts    people sit only in a box or bed, or on the couch under a blanket; the camera looks down on people, never up; a hop is 6 cm
     faces     the camera stands as far away as faces and things need; a thing before a face gets smaller; captions go under faces
 """
+import functools
 import itertools
 import math
 import random
@@ -26,8 +27,9 @@ from mathutils import Matrix
 import skit_rooms
 from skit_kit import S, V, box, cam, empty, mat, mesh, obj
 from skit_people import DEAD, FUN, IN_BED, JOY, OH, SEAT, SOFT, blink
-from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, TO_THE_END, WALK, WEATHER, moments, seen
+from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, TO_THE_END, TOUCH, TOUCHING, WALK, WEATHER, moments, seen
 from skit_things import Shower, Thing, growth
+from skit_touch import Touch
 
 SIDE = {"a": -1, "b": 1}                                                  # a stands left in the picture, b right
 FACE_LIGHT = {"day": .35, "cosy": .4, "evening": .4, "night": .5, "dark": .5}
@@ -390,9 +392,9 @@ class Actor:
         left = math.atan2(way.x, max(.4, -way.y)) - self.yaw_now          # what passes behind it goes softly through the middle: no sudden turn
         return max(-.85, min(.85, left)), max(-.40, min(.48, math.atan2(-way.z, math.hypot(way.x, way.y))))
 
-    def play(self, t, act, react, jolt, lines, walk=None):
+    def play(self, t, act, react, jolt, lines, walk=None, touch=None):
         """The pose at t. act = when the act begins; react = when it is surprised, jolt = when a shock begins; lines = [(start, end)] it says;
-        walk = the y to walk round something."""
+        walk = the y to walk round something; touch = makes the pose of two who touch from this one."""
         who, side, awake = self.who, self.side, self.mood != "asleep"
         _, nods, pushes, _, reply = MANNER[self.mood]
         calm = 1 - .8 * S(t, act, act + .35) if self.act == "think" else 1         # a finger is at the mouth: head and body keep still
@@ -566,9 +568,10 @@ class Actor:
         how = dict(L=hands[0], R=hands[1], head=head, tilt=tilt, gaze=eyes, lean=lean, shoulders=shoulders, curl=curl, poke=poke, elbow=elbow,
                    keys=who.face(face, shut))
         if self.pose == "sit":                                            # only the body moves: the hips stay on the seat, the feet on the floor
-            who.sit(self.x, self.y, t, yaw=self.legs, turn=yaw + body - self.legs, **how)
+            put, how = who.sit, dict(how, x=self.x, y=self.y, yaw=self.legs, turn=yaw + body - self.legs)
         else:
-            who.put(x, y, t, yaw=yaw, turn=body, sway=sway, ph=ph, m=m, z=self.z, bend=min(bend, .045), up=up, **how)
+            put, how = who.put, dict(how, x=x, y=y, yaw=yaw, turn=body, sway=sway, ph=ph, m=m, z=self.z, bend=min(bend, .045), up=up)
+        put(t=t, **(touch(t, how) if touch else how))
 
     @property
     def legs(self):
@@ -614,7 +617,8 @@ def _places(story, poses, room, things):
     if "behind" in at or story["event"] in DOOR_EVENTS | {"grow"} or list(poses.values()).count("in_box") == 2:
         gap = max(gap, .46 if "behind" in at or story["event"] == "grow" else .42)
     cuddle = len(poses) == 2 and not low and all(story[p]["mood"] == "cuddly" for p in poses)             # shoulder to shoulder
-    apart = min(.46, max(gap, .21 if cuddle else .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
+    touch = (story.get("touch") or {}).get("do")
+    apart = .26 if touch == "lean" and low else min(.46, max(gap, .21 if cuddle else .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
     sitting = [p for p in poses if poses[p] == "sit"]
     if sitting and len(poses) > len(sitting):                             # the other one is next to the couch
         apart = max(apart, .46 if "in_box" in low else .42)
@@ -792,6 +796,16 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
     return shot, None
 
 
+def _touch_cameras(stage, number, actors, touch):
+    """From both as they come to both as they touch, near. Who goes back again needs the room all the time."""
+    turn = ANGLES[(number + stage.seed) % len(ANGLES)]
+    start = [(p, UNDER_FACES) for a in actors.values() for p in a.head_points()]
+    there = [(p, UNDER_FACES) for p in touch.ends] + [(p, -.9) for p in touch.low]
+    if touch.back:
+        return Shot(start + there, turn, .06, FAR["close"][0], top=.55), None
+    return Shot(start, turn, .06, FAR["both"][0], top=.55), Shot(there, turn, .06, FAR["close"][0], top=.45)
+
+
 def _hides(shot, thing, actors):
     """It stands before somebody's face."""
     box_ = [shot.sees(p) for p in corners(thing)]
@@ -821,6 +835,9 @@ def _focus(stage, story, actors, things, places, poses, lines, start, end, dur):
             friend = lambda t, place=place: place
         else:
             friend = lens
+        if story.get("touch"):                                            # they only have eyes for each other
+            a.focus = [(0, friend)]
+            continue
         a.target = thing or (lambda t, a=a: V((a.x + 2 * a.side, -1.5, 1.4)))
         there = thing and event not in ("appear", "drop", "roll_in", "pop_up")
         a.focus = [(0, thing if there else friend if lines or event != "none" else lens)]
@@ -911,7 +928,8 @@ def scene(stage, shot):
         elif a.pose == "in_box":
             carton(a.x, a.y, CARTONS[n % len(CARTONS)])
     falls = shot["wet"] or (event if event in ("confetti", "hearts") else None)
-    shower = Shower(falls, stage.seed) if falls else None
+    touch = Touch(story["touch"]["do"], story["touch"]["by"], actors) if story.get("touch") else None
+    shower = Shower(falls, stage.seed, touch and touch.top) if falls else None          # (over their heads: none before a face)
     lines = [(line["who"], a, b) for line, (a, b) in zip(story["lines"], shot["v"])]
 
     def set_things(t):
@@ -923,7 +941,7 @@ def scene(stage, shot):
         if event in THING_EVENTS:
             things[0].event(event, t, start, end, *(things[1:2] if event == "swallow" else ()))
 
-    camera, camera_after = _cameras(stage, story["view"], number, actors, things, set_things, event, start, end, dur)
+    camera, camera_after = _touch_cameras(stage, number, actors, touch) if touch else _cameras(stage, story["view"], number, actors, things, set_things, event, start, end, dur)
     _focus(stage, story, actors, things, places, poses, lines, start, end, dur)
     for p, a in actors.items():
         said = [(who, x, y, at.get(key, [0])) for (who, x, y), key in zip(lines, shot["keys"])]
@@ -949,11 +967,12 @@ def scene(stage, shot):
             shower.at(t, start or 0, end or dur)
         k = t / dur
         camera.look(1 + (.05 if actors else .16) * (1 - k if number % 3 else k), (-1) ** number * .05 * (k - .5),
-                    camera_after, S(t, start or 0, end or 0))
+                    camera_after, S(t, TOUCH, TOUCHING) if touch else S(t, start or 0, end or 0))
         for p in "ab":
             getattr(stage, p).show(p in actors)
         for p, a in actors.items():
-            a.play(t, act, start if event in SURPRISES else None, jolt, [(x, y) for who, x, y in lines if who == p], a.y + (.30 + round_ if round_ else 0))
+            a.play(t, act, start if event in SURPRISES else None, jolt, [(x, y) for who, x, y in lines if who == p], a.y + (.30 + round_ if round_ else 0),
+                   touch and functools.partial(touch.pose, p))
         for a in actors.values():
             a.who.thicken()
     return step

@@ -70,12 +70,15 @@ def broken(rnd):
              "lines": one([one({"who": one("a", "b", "A"), "say": rnd.choice(SAID[:14] + SAID)}) for _ in range(rnd.randrange(5))])}
         for key in rnd.sample(sorted(s), rnd.choice([0, 0, 0, 2])):
             del s[key]
+        if rnd.random() < .15:
+            s["touch"] = one({"do": one(*S.TOUCHES), "by": one("a", "b")})
+            s["lines"] = [] if rnd.random() < .7 else s.get("lines")
         return s
     if rnd.random() < .3:               # all scenes alike: the same view, the same talk
         s = scene()
         return {"scenes": [copy.deepcopy(s) for _ in range(rnd.randrange(18))]}
     return {"title": one("A title", "Heil Hitler"), "idea": one("an idea"), "song": one(*S.SONGS), "seed": one(5), "cover": one(1, 4, 99),
-            "scenes": one([one(scene()) for _ in range(rnd.randrange(20))]), "why": one("x"), "weak": one(True, False), "extra": 1}
+            "scenes": one([one(scene()) for _ in range(rnd.randrange(20))]), "why": one("x"), "weak": one(True, False), "extra": 1, "couple": one(True, False)}
 
 
 def find_most(name, looks):
@@ -86,15 +89,24 @@ class Promises(unittest.TestCase):
     def filmable(self, story):
         """What holds for every story, also for one with the user's own words."""
         scenes = story["scenes"]
-        self.assertEqual(set(story) - {"typed"}, {"title", "idea", "song", "seed", "characters", "cover", "scenes", "weak", "why"})
+        self.assertEqual(set(story) - {"typed", "couple"}, {"title", "idea", "song", "seed", "characters", "cover", "scenes", "weak", "why"})
         self.assertTrue(S.SCENES[0] <= len(scenes) <= S.SCENES[1])
         self.assertTrue(1 <= story["cover"] <= len(scenes))
         self.assertTrue(story["title"])
         self.assertLessEqual(len({s["place"] for s in scenes}), S.MANY_PLACES)
-        self.assertGreaterEqual(sum(s["event"] != "none" for s in scenes), 2)
+        self.assertGreaterEqual(sum(s["event"] != "none" or "touch" in s for s in scenes), 1 if any("touch" in s for s in scenes) else 2)
+        touched = [s for s in scenes if "touch" in s]
+        self.assertLessEqual(len(touched), 1)
+        for s in touched:
+            self.assertEqual((s["view"], s["lines"], s["things"], s["a"]["act"], s["b"]["act"]), ("both", [], [], "talk", "talk"))
+            self.assertIn(s["touch"]["do"], set(S.TOUCHES) - (set() if story.get("couple") else S.KISSES))
+            self.assertIn(s["touch"]["by"], ("a", "b"))
+            self.assertEqual(s["event"], "hearts" if s["touch"]["do"] in S.WARM else "none")
+            self.assertNotIn("asleep", (s["a"]["mood"], s["b"]["mood"]))
+            self.assertEqual({s["a"]["pose"], s["b"]["pose"]} - {"stand"}, {"sit"} & {s["a"]["pose"]} if s["touch"]["do"] == "lean" else set())
         alive, looks = set(), {}
         for s in scenes:
-            self.assertEqual(set(s), {"place", "light", "view", "a", "b", "things", "event", "beyond", "lines"})
+            self.assertEqual(set(s) - {"touch"}, {"place", "light", "view", "a", "b", "things", "event", "beyond", "lines"})
             place, there = S.PLACES[s["place"]], [p for p in "ab" if s[p]]
             self.assertIn(s["light"], S.LIGHTS)
             self.assertIn(s["event"], S.EVENTS)
@@ -147,7 +159,8 @@ class Promises(unittest.TestCase):
         """What only holds when nobody has typed into it."""
         scenes = story["scenes"]
         views = [s["view"] for s in scenes]
-        self.assertFalse([v for v in zip(views, views[1:], views[2:]) if len(set(v)) == 1])
+        free = [None if "touch" in s else v for s, v in zip(scenes, views)]
+        self.assertFalse([v for v in zip(free, free[1:], free[2:]) if len(set(v)) == 1])
         said = texts(story)
         self.assertTrue(S.LINES[0] <= len(said) <= S.LINES[1], len(said))
         self.assertTrue(all(len(x.split()) <= S.WORDS for x in said))
@@ -205,6 +218,66 @@ class Examples(unittest.TestCase):
         self.assertNotIn("hole", [t["name"] for s in story["scenes"] for t in s["things"]])
         self.assertIn("there is no 'hole' to show", notes)
         self.assertEqual(texts(story), texts(HAND["the_hole"]))
+
+
+class Touching(unittest.TestCase):
+    """A touch is a scene of its own: two who touch after the last line."""
+
+    def told(self, do="hug", by="b", couple=True, **scene):
+        story = copy.deepcopy(HAND["the_hole"])
+        last = {**copy.deepcopy(story["scenes"][-1]), "lines": [], "things": [], "event": "none", "touch": {"do": do, "by": by}, **scene}
+        for p in "ab":
+            last[p] = last[p] or {"pose": "stand", "mood": "soft", "act": "talk"}
+        return {**story, "couple": couple, "scenes": [*story["scenes"], last]}
+
+    def test_every_touch_is_the_last_scene_and_changes_nothing_else(self):
+        for do in S.TOUCHES:
+            with self.subTest(do):
+                story, notes = S.mend(self.told(do), [], anything)
+                self.assertEqual(story["scenes"][-1]["touch"], {"do": do, "by": "b"})
+                self.assertEqual((texts(story), notes), (texts(HAND["the_hole"]), []))
+                self.assertEqual(S.mend(story, [], anything), (story, []))
+                self.assertTrue(S.TOUCHES[do].format(by="One", other="Two"))
+
+    def test_better_none_than_a_wrong_one(self):
+        self.assertEqual([mended(self.told(do, couple=False))["scenes"][-1]["touch"]["do"] for do in ("kiss", "cheek_kiss", "lean")], ["hug", "hug", "lean"])
+        self.assertNotIn("couple", mended(self.told(couple=False)))
+        asleep = {"pose": "stand", "mood": "asleep", "act": "talk"}
+        for wrong in (self.told(a=asleep), self.told("tickle"), self.told(lines=[{"who": "a", "say": "Wait for me."}])):
+            story = mended(wrong)
+            self.assertFalse([s for s in story["scenes"] if "touch" in s])
+        self.assertIn("Wait for me.", texts(story))                      # the touch goes, not the line
+        twice = self.told()
+        twice["scenes"].insert(4, copy.deepcopy(twice["scenes"][-1]))
+        self.assertEqual(["touch" in s for s in mended(twice)["scenes"]].count(True), 1)
+
+    def test_only_two_who_sit_lean_on_each_other_there(self):
+        sit = {"pose": "sit", "mood": "soft", "act": "talk"}
+        for do, pose in (("lean", "sit"), ("hug", "stand")):
+            last = mended(self.told(do, place="living_room", a=sit, b=sit))["scenes"][-1]
+            self.assertEqual((last["a"]["pose"], last["b"]["pose"]), (pose, pose))
+
+    def test_a_story_too_long_or_too_short_keeps_it(self):
+        long, short = self.told(), self.told()
+        long["scenes"][3:3] = copy.deepcopy(long["scenes"][1:7])
+        del short["scenes"][3:-1]
+        for story in (long, short):
+            *_, joke, touch = mended(story)["scenes"]
+            self.assertEqual(touch.get("touch"), {"do": "hug", "by": "b"})
+            self.assertTrue(joke["lines"])                              # nothing between the joke and it
+
+    def test_the_clock_the_hearts_and_the_sound_wait_for_it(self):
+        shot = shots_of(mended(self.told()))[-1]
+        self.assertEqual(shot["dur"], 3.5)
+        m = S.moments(shot, {})
+        self.assertEqual((m["touch"], m["event"], m["event_end"]), (1.2, 1.2, 3.5))
+        sounds = {do: {c["sound"] for c in S.scene_cues(shots_of(mended(self.told(do)))[-1], {})} for do in S.TOUCHES}
+        for do, sound in {"hug": "s_hug", "kiss": "s_kiss", "cheek_kiss": "s_kiss", "boop": "s_boop", "high_five": "s_clap"}.items():
+            self.assertIn(sound, sounds[do])
+        early = self.told()
+        early["scenes"].insert(6, early["scenes"].pop())
+        shot, = [x for x in shots_of(mended(early)) if "touch" in x["scene"]]
+        self.assertEqual(shot["dur"], 3)
 
 
 class Mending(unittest.TestCase):

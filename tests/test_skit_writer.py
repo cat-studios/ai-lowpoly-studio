@@ -86,6 +86,9 @@ class HandBuilt(unittest.TestCase):
         for engine, who, what, rows in hand_built():
             thing = "" if who == "they" else who.split("; ")[0] or "kettle"
             sketch = plain(W._taken(what, rows, thing)[1])
+            touch = sketch.pop() if sketch[-1][0] == "touch" else None
+            rows = rows[:-1] if touch else rows
+            self.assertTrue(not touch or touch[1] in S.TOUCHES and touch[2] in ("a", "b"), touch)
             want = [r[1] for r in W.said(sketch)]
             for models in (find, lambda name, looks="": None, skit_things.find):
                 with self.subTest(what, models=models):
@@ -105,7 +108,7 @@ class HandBuilt(unittest.TestCase):
         self.assertEqual([(x, y) for x in ids for y in ids if x is not y and f" {x} " in f" {y} "], [])
         self.assertEqual([what for _, who, what, rows in hand_built() if who in ("", "they") and not any(map(W.BLANK.search, rows)) and not W.CHOICE.search(what)
                           and "could say something" not in what], [])
-        last = [rows[-1] for *_, rows in hand_built()]
+        last = [W.said(plain(rows))[-1] for *_, rows in hand_built()]
         self.assertEqual(len(set(last)), len(last))
         self.assertTrue(all(len(items) >= 5 for items in W.SITUATIONS.values()))
 
@@ -190,6 +193,79 @@ class Without(unittest.TestCase):
             chosen = W._situation_of([], lambda name, looks: name in ("mug", "key", "sofa") or None)
             self.assertEqual(len(chosen), 3)
             self.assertLessEqual({x[1] for x in chosen}, {"mug", "key", "sofa", ""})
+
+
+class Touches(unittest.TestCase):
+    def named(self, idea):
+        import skit_things
+        return W._touch(idea, PEOPLE, lambda name, looks="": None if name in ("mika", "pip") else skit_things.find(name))
+
+    def test_a_touch_of_the_two_in_the_idea(self):
+        a, b = (p["name"] for p in PEOPLE)
+        for idea, touch in {"They hug at the end": ("hug", ""), f"{a} opens the door and hugs {b}": ("hug", "a"), f"{b} gives {a} a big hug": ("hug", "b"),
+                            "at the end they kiss.": ("kiss", ""), f"{b} kisses {a} on the cheek": ("cheek_kiss", "b"), f"{a} pats {b} on the head": ("pat", "a"),
+                            f"{a} gets a pat on the head from {b}": ("pat", "b"), f"{a} boops {b}'s nose": ("boop", "a"), "they walk home hand in hand": ("hold_hands", ""),
+                            "they give each other a high five": ("high_five", ""), "the two of them cuddle on the couch": ("lean", "")}.items():
+            self.assertEqual(self.named(idea), touch, idea)
+
+    def test_a_thing_that_is_hugged_isnt_one_of_them(self):
+        a, b = (p["name"] for p in PEOPLE)
+        for idea in (f"{a} hugs a cactus", f"{a} hugs her cactus", "the cactus wants a hug", f"{a} gives the cactus a hug", f"{a} is hugged by the snowman", "a huge storm",
+                     f"{a}'s cactus hugs {b}", f"{a} pats {b} on the back", "we rob a bank",
+                     f"zombies kiss {b}", "strangers kiss them", f"{b} gives a chef's kiss"):
+            self.assertEqual(self.named(idea), ("", ""), idea)
+
+    def test_an_idea_that_says_no_to_it(self):
+        for idea in ("they never kiss", "one of them hates hugs", "she doesn't want a hug", "the ghost refuses to hug them", "they stop hugging", "a day without a kiss", "she is scared of hugs", "they almost kiss",
+                     "too shy to kiss", "she tries to kiss her but she ducks", "hugs are banned", "they dont kiss"):
+            self.assertIsNone(self.named(idea), idea)
+
+    def test_the_story_ends_with_it(self):
+        def last(idea, couple=False, people=PEOPLE, **faces):
+            ai = AI(faces=faces)
+            with mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+                story = W.write(idea, people, [], find, lambda text: None, couple=couple)
+            self.assertEqual(lines_of(story)[-1], "We left our address.")
+            self.assertFalse([s for s in story["scenes"][:-1] if "touch" in s])
+            return (story["scenes"][-1].get("touch") or {}).get("do"), story.get("couple", False)
+        bank = "we rob a bank but we're too polite"
+        sister = [PEOPLE[0], {**PEOPLE[1], "about": "her little sister"}]
+        self.assertEqual(last(f"{bank}, they are little kids and they kiss", True)[0], "hug")
+        self.assertEqual(last(f"{bank}, and they hug"), ("hug", False))
+        self.assertEqual(last(f"{bank}, and they kiss"), ("kiss", True))              # as if the box was ticked
+        self.assertEqual(last(f"{bank}, and they kiss", True, sister), ("hug", False))
+        self.assertEqual(last(f"{bank}, and they never hug", True, touch="hug"), (None, True))
+        self.assertEqual(last(bank, touch="boop"), ("boop", False))                   # the AI's answer
+        self.assertEqual(last(bank, touch="kiss"), ("hug", False))
+        self.assertEqual(last(bank, True, touch="kiss"), ("kiss", True))
+        for wrong in ("none", "tickle", None, 3, ["hug"] * 0):
+            self.assertEqual(last(bank, touch=wrong)[0], None)
+        self.assertEqual(last(bank, touch="hug", faces={str(n): "a huffy talk" for n in range(1, 19)})[0], None)
+
+    def test_only_a_couple_is_offered_a_kiss_and_a_joke_without_an_idea_has_its_own(self):
+        asked = []
+
+        class Asks(AI):
+            def __call__(self, url, model, system, user, *more, **kw):
+                if system.startswith(W.FACES[:40]):
+                    asked.append(system)
+                return super().__call__(url, model, system, user, *more, **kw)
+        for idea, couple in (("we rob a bank", False), ("we rob a bank", True), ("", True)):
+            ai = Asks()
+            with mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+                W.write(idea, PEOPLE, [], find, lambda text: None, couple=couple)
+        self.assertEqual([("\"touch\"" in x, "cheek_kiss" in x) for x in asked], [(True, False), (True, True), (False, False)])
+
+    def test_marks_of_hand_built_jokes(self):
+        rows = W.parse("a: Hello.\n(hug)\nb: Oh.\n(shake)\nb: You.\n(pat: b)")
+        self.assertEqual(rows, [("a", "Hello."), ("b", "Oh."), ("see", "shake"), ("b", "You."), ("touch", "pat", "b")])
+        self.assertEqual(W.parse(W.talk(rows)), rows)
+        self.assertGreaterEqual(sum(plain(rows)[-1][0] == "touch" for *_, rows in hand_built()), 9)
+        wish = next(x for x in W.SITUATIONS["possibility"] if "can fly" in x[1])
+        with mock.patch.object(W, "SITUATIONS", {"possibility": [wish]}):
+            story = AI().write()
+        self.assertEqual(story["scenes"][-1]["touch"]["do"], "hug")
+        self.assertFalse([r for x in W._offer("we fly", find) for r in x[3] if r[0] == "touch"])          # the user's idea gets its own
 
 
 class Pictures(unittest.TestCase):

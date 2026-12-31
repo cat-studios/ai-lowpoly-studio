@@ -42,7 +42,7 @@ traffic cone, trash can, trophy, vacuum cleaner, watering can""".replace("\n", "
 # (event of S.EVENTS), which comes with the next line; (drop: big piano) = with this thing, (open: office) = with this place behind the door,
 # (with: suitcase) = it is there from now on, until the place changes. An event comes after the first line that follows it when the other one answers,
 # else before it; what arrives, the door and the light always come before. The same [place, light] once more = a new picture.
-# Without a or b in front: what somebody does, a picture without words.
+# Without a or b in front: what somebody does, a picture without words. (hug) after the last line: a touch of S.TOUCHES that answers it, (pat: a) = a does it.
 # To add a situation, add a block
 SITUATIONS = """
 person: wants a divorce
@@ -269,7 +269,7 @@ b: The neighbors have one! It hasn't moved since March! / a: That's not talent. 
 [street, day] b: It's shaking! It's nervous! (shake) / a: So is mine. My leg, I mean.
 b: They're reading out the names! / a: Breathe.
 b: Second place! Second place! (confetti) / a: How many took part?
-b: One.
+b: One. (high_five)
 possibility: may be worth a fortune
 [living room, day] b: One like this was sold for a million! / a sits up for the first time today / a: Give me the phone.
 a: Hello, boss. I never liked you. / b: Tell him about {his hair|something about the boss that everybody sees and nobody says}!
@@ -471,7 +471,7 @@ b: He asks what you're good at! / a: I prepared something. / b: She's good at {s
 b: Now the money! I told him it doesn't matter! / a: That was my only question.
 b: He's laughing! He loves us! / a: Us?
 [hallway, day] b: He made up his mind! (look) / b: He wants me. From Monday. Are you sad?
-a: It's fine. I'm a bit shy.
+a: It's fine. I'm a bit shy. (pat: b)
 belief, they: don't know what b's new job is
 [living room, evening] b: My first day at work! It went so well! / a: What do they make there?
 b: I didn't dare to ask! / a: Good. Never ask.
@@ -488,7 +488,7 @@ b: And you? What are you looking for? / a: My left glove. Since March.
 b: You're so mysterious! Ask me something! / a: Do you snore? / b: Never! / a: Interesting.
 [hallway, night] b: This is my place! I had a lovely time! / a: You have my keys.
 b: I should tell you. I live with somebody. / a: Is she at home? (look)
-b: No. She has a date tonight.
+b: No. She has a date tonight. (cheek_kiss: a)
 small_win, they: cook for guests, and b has eaten it all
 [kitchen, evening] a: The guests are here. Where is the soup? / b: I had to taste it!
 a: All of it? / b: I wasn't sure! / a: And the roast? / b: I was very unsure!
@@ -524,7 +524,7 @@ b: Now there are nine of them! / a: One of them asked for a photo.
 [bedroom, night] b: What if I catch it? / a: You sneezed at dinner. You're fine.
 b: Try to stand up very fast! / a: Ow. My back. / b: It hurts! You're healthy! (confetti)
 b: What was it? What did the doctor say?
-a: Happiness. It goes away by itself.
+a: Happiness. It goes away by itself. (lean)
 small_win, they: are at the museum, and people think that a is a statue
 [office, day] b: Don't move! They think you're art! / a: I'm only waiting for you.
 b: They turned on a lamp for you! / a: Finally. I was cold.
@@ -559,7 +559,7 @@ b: They ask who we belong to! / a: To the buffet.
 b: I made a speech! Everybody cried! / a: What did you say? / b: That I'll never forget {Linda|a first name}! / a: Who is Linda? / b: No idea!
 [garden, evening] (with: flowers) (hearts) b: I caught the flowers! / a: Good. We should go over there now.
 b: Whose wedding is it over there, anyway? (look)
-a: Ours. After the cake.
+a: Ours. After the cake. (kiss)
 belief, they: plan a surprise party, and a knows everything
 [living room, day] b: Tonight at eight I'll surprise you! / a: Thank you for telling me.
 b: You come in, and I scream! / a: How loud? / b: Like this! Aaah! / a: A little less.
@@ -609,7 +609,7 @@ b: Your hair is all messy! It's true! / a: That's the wind up there.
 [garden, day] b: I invited people! Eighty! All with their eyes closed! / a: Ready? (look) / b: Bravo! Bravo!
 a: One of them looked. / b: What happened? / a: I had to walk.
 [living room, night] b: I have to tell you something. I looked. / a: When?
-b: Every time. You were wonderful.
+b: Every time. You were wonderful. (hug)
 offers, they: have aliens at the front door
 [hallway, day] b: Aliens! At our door! / a: We're not buying anything.
 b: They come in peace! / a: Then they can leave in peace.
@@ -700,7 +700,7 @@ offers, they: tell each other the truth, but only in the dark
 (lights_off) a: I hid your trumpet. / b: I hid your alarm clock. / a: Thank you.
 a: I'm glad that you're here. (look)
 (lights_on) b: What did you say?
-a: Nothing. Turn it off again.
+a: Nothing. Turn it off again. (hold_hands)
 person, bucket; trash can; toaster; mug; cactus: grows when somebody praises it
 [living room, day] (with: small $) (grow) b: You're so beautiful! / a: Did it just grow?
 (shrink) a: It's only a $. / b: Don't listen to her!
@@ -710,7 +710,7 @@ person, bucket; trash can; toaster; mug; cactus: grows when somebody praises it
 (grow) b: You're a king! / a: Now it doesn't fit through the door.
 b: Quick! Say something mean!
 (grow) a: I can't. I like it now. / b: You never say that to me! (look)
-a: You'd hit the ceiling.
+a: You'd hit the ceiling. (pat: a)
 possibility, they: get everything they wish for, from above
 [garden, day] (drop: hat) b: I wish I had a hat! / a: Coincidence.
 (drop: cake) b: I wish I had a cake! / a: Don't wish for anything heavy.
@@ -737,7 +737,7 @@ b: Windows open! / a: I'm wearing {four pairs of socks|something warm that nobod
 [living room, night] (shake) b: It's sweating! Stop breathing! / a: I'll do it outside.
 a: It's warmer there, anyway. / b: Say hello to December! (look)
 [hallway, night] b: You were gone so long! / b: Why do you smell of carrot?
-a: The neighbors gave me a nose.
+a: The neighbors gave me a nose. (boop: b)
 offers, they: order a small {pizza; cake}
 [garden, day] (drop: normal $) b: I ordered a small $! / a: That's not small.
 b: I called them! They're so sorry! / a: Good.
@@ -755,7 +755,7 @@ belief, they: tidy up until nothing is left
 [garden, day] (with: giant house) (vanish) b: That was the house! / a: Less to clean. / b: And the garden? / a: Too much work.
 [space, night] b: Now it's really tidy! / a: Finally. (look)
 b: And me? Do you need me?
-a: Who else would ask?
+a: Who else would ask? (hug)
 person, teddy bear; kettle; toaster; lamp; pillow: is afraid of the storm
 [bedroom, night] (with: small $) (shake) a: It's afraid of the storm. / b: Oh no!
 b: Now it looks calm! / a: Inside, it's screaming.
@@ -763,7 +763,7 @@ a: It has to sleep in our bed. / b: In the middle? / a: Closer to me.
 (lights_off) a: It wants you to {sing something|what calms somebody down, a verb first}. / b: Is it trembling? / b: No, wait. That's the bed.
 (look) (lights_on) b: The storm is over! / a: It wants to be sure. (look)
 b: It fell asleep an hour ago.
-b: You can let go of my hand.
+b: You can let go of my hand. (hold_hands)
 belief, they: have a picnic, and it always rains on them
 [garden, day] (with: basket) b: A picnic! Not a cloud in the sky!
 (rain) a: My bread is swimming.
@@ -887,12 +887,16 @@ the joke at once. 3 to 8 words of natural spoken English, dry and exact. No feel
 Reply with JSON only: {{"last": ["...", "...", "...", "...", "...", "...", "...", "..."]}}"""
 
 FACES = """You direct a tiny comedy sketch. You get its lines with numbers. Reply with JSON only:
-{{"title": "2 to 5 plain words that make curious and don't give the end away",
+{{"title": "2 to 5 plain words that make curious and don't give the end away",{touch}
 "song": one of {songs},
 "size": how big the main thing really is, one of {sizes},
 "faces": {{"1": "mood act", ...}}: the face of who speaks, for every line. Moods: {moods}. Acts, mostly talk: {acts}. a says the oddest things flat, \
 without any expression, and is huffy, soft or shocked only at two or three lines. b shows everything, and changes the face with every line,
 "props": {{"3": "thing"}}: for at most three lines another thing that the line names and that can stand in the room, one word of that line}}"""
+
+
+TOUCH = """
+"touch": what a and b do right after the last line, without a word: "none", or when it ends warmly for both of them, one of {touches},"""
 
 
 class NoStory(RuntimeError):
@@ -944,17 +948,19 @@ def parse(text):
         elif m["place"]:
             rows.append(("place", _known(m["place"], S.PLACES), _known(m["place"], S.LIGHTS, "day")))
         else:
-            event, _, name = m["see"].partition(": ")
-            if event := "none" if event.lower() == "look" else _known(event, [*S.EVENTS, "with"]):
+            what, _, name = m["see"].partition(": ")
+            if what in S.TOUCHES:
+                rows.append(("touch", what, name or "a"))
+            elif event := "none" if what.lower() == "look" else _known(what, [*S.EVENTS, "with"]):
                 rows.append(("see", event, name) if name and event != "none" else ("see", event))
-    while rows and rows[-1][0] in ("place", "see"):         # nothing comes after the last line
+    while rows and rows[-1][0] in ("place", "see"):         # nothing comes after the last line but a touch
         rows.pop()
-    return rows
+    return [r for r in rows if r[0] != "touch" or r is rows[-1]]
 
 
 def talk(rows):
     """The rows as text."""
-    return "\n".join(f"[{(r[1] or 'living_room').replace('_', ' ')}, {r[2]}]" if r[0] == "place" else f"({': '.join(r[1:])})".replace("none", "look") if r[0] == "see" else f"{r[0]}: {r[1]}" for r in rows)
+    return "\n".join(f"[{(r[1] or 'living_room').replace('_', ' ')}, {r[2]}]" if r[0] == "place" else f"({': '.join(r[1:])})".replace("none", "look") if r[0] in ("see", "touch") else f"{r[0]}: {r[1]}" for r in rows)
 
 
 def said(rows):
@@ -1158,6 +1164,8 @@ def _offer(idea, find):
             what, rows = _taken(what, rows, who.split("; ")[0])
             kept = []                                       # the things of its marks aren't the idea's; in a skit about a thing, that one is there anyway
             for r in parse("\n".join(BLANK.sub(lambda m: m[1], x) for x in rows)):
+                if r[0] == "touch":                         # it answers a last line that will be another one
+                    continue
                 named = r[0] == "see" and len(r) > 2 and r[2] not in S.PLACES
                 if not named or who == "they" and r[1] != "with":
                     kept.append(r[:2] if named else r)
@@ -1529,16 +1537,81 @@ def pictures(rows, thing, alive, size, faces, props, find):
     return out
 
 
+# ---- the touch after the last line
+NAMED = {                                                   # the last one that fits counts, so what says more comes later
+    "hug": r"hug(?:s|ged|ging)?|embrac(?:e|es|ed|ing)", "lean": r"(?:cuddl|snuggl)(?:e|es|ed|ing)", "boop": r"boop(?:s|ed|ing)?", "high_five": r"high[- ]fiv(?:e|es|ed|ing)",
+    "pat": r"(?:head[- ]?)?pat(?:s|ted|ting)?(?![^.!?]* (?:back|shoulder)\b)", "hold_hands": r"(?:hold(?:s|ing)?|held) hands|hand in hand", "kiss": r"(?<!chef's )(?<!chefs )kiss(?:es|ed|ing)?",
+    "cheek_kiss": r"kiss(?:es|ed|ing)?(?=[^.!?]* cheeks?\b)",
+}
+TOUCHY = re.compile(rf"\b(?:touch\w*|{'|'.join(NAMED.values())})\b", re.I)
+REFUSED = re.compile(r"\b(?:not?|never|nobody|none|without|cannot|instead|(?:refus|dislik|avoid|forbid|allerg|disgust|reject|stop|hat(?=e|ing)|ban(?=s|ned)|illegal|afraid|scared|dodg|escap|declin|pretend|fail|duck(?=s|ed)|gross)\w*|almost|nearly|hardly|(?:do|wo|ca|does|did|is|are)nt|too shy|tired of|runs? away|push\w*)\b|n['’]t\b", re.I)
+# shortcut: English words only; for an idea in another language the box on the page and the AI's answer are all there is
+RELATED = re.compile(r"\b(?:(?:step[- ]?|half[- ]?|grand|god)?(?:sister|brother|mother|father|daughter|son|child|children|parent)s?|(?:grand)?(?:ma|pa|mama|papa|mom|mum|dad)(?:my|dy)?s?|sis|siblings?|twins?"
+                     r"|cousins?|aunt(?:ie|y)?s?|uncles?|nieces?|nephews?|(?:step|grand|god)?(?:mom|mum|dad)|kids?|bab(?:y|ies)|toddlers?|teen\w*|pupils?|schoolgirls?|minors?|nana|grann(?:y|ies)|kin|in[- ]laws?|family|relatives?|related)\b", re.I)
+THEY = "they she he we i you both me us each".split()       # as the one who does it
+THEM = r"each other|one another|they|them|her|him|me|us|you|both"
+MORE = r"and|under|up|during|outside|at|in|on|when|while|until|after|before|because|as|so|then|again|back|good(?:bye|night)|now|once|anyway|but|too|tightly|softly|gently"
+COLD = {"huffy", "shocked", "scared", "asleep"}             # after a last line with such a face nobody touches
+
+
+def _touch(idea, people, find):
+    """(a touch of the two that the idea names, who does it: "a", "b" or ""), ("", "") = none, None = the idea says no to it. "Hugs a cactus" is none."""
+    if not TOUCHY.search(idea):
+        return "", ""
+    if REFUSED.search(idea):
+        return None
+    each = [{w for w in _words(p.get("name") or "") if len(w) > 1 and w not in SMALL} for p in people]
+    each = [each[0] - each[1], each[1] - each[0]]
+    names = "|".join(map(re.escape, sorted(each[0] | each[1]))) or "-"
+    idea = re.sub(r"\b(?:the|a|my|our) (?:two(?: of (?:them|us))?|couple|girls|other(?: one)?)\b", "they", idea, flags=re.I)
+
+    def whose(word):
+        return next((p for p, own in zip("ab", each) if (word or "").lower() in own), "")
+
+    def subject(text):
+        """Who does it: a word for one of the two, "" = a thing, None = nobody is named."""
+        text = re.sub(r"\b(?:in|at|on|by|under|behind|near|after|before|for|with|during|into|from|of|over) (?:the|a|an|their|our) \w+", " ", text, flags=re.I)
+        for w in re.findall(r"[^\W_]+(?:'\w+)?", text.lower()):
+            if whose(w) or w.split("'")[0] in THEY:
+                return w
+            if w in ("a", "an", "the", "my", "our", "your", "their", "his", "her", "this", "that") or w.endswith("'s") and w[:-2] not in ("it", "let", "there") or find(w, ""):
+                return ""
+        return None
+    found = "", ""
+    for do, words in NAMED.items():
+        for m in re.finditer(rf"\b(?:{words})\b", idea, re.I):
+            before = re.split(r"[.!?]", idea[:m.start()])[-1]
+            to = re.match(rf"\W*$|[.,;:!?)]|\s+(?:(?P<by>from |by )|for |with |to )?(?P<who>{names}|{THEM})(?:(?:'s)? (?:cheek|nose|head|hand)s?)?(?=\W*$|[.,;:!?)]| (?:{MORE})\b)|\s+(?:{MORE})\b",
+                          idea[m.end():], re.I)
+            noun = re.search(r"(?:\b(?:a|an|the|their|one|another|big|little|long|quick|first|last|warm|tiny)\s+)+$", before, re.I)
+            before = before[:noun.start()] if noun else before
+            given = noun and re.search(r"\bg(?:ive|ives|ave|iving)\s+(.+?)\s*$", before, re.I)
+            if not to or given and not re.fullmatch(rf"{names}|{THEM}", given[1], re.I):
+                continue
+            who = subject(re.split(r"[,;:]|\b(?:and|then|when|while|because|until|so|but|that|if|after|before)\b", before, flags=re.I)[-1])
+            who = subject(before) if who is None else who
+            if who == "" or who is None and to["who"] and before.strip():     # "strangers kiss them"
+                continue
+            by, other = whose(who), whose(to["who"]) or whose(given and given[1])
+            if to["by"] or noun and re.search(r"\b(?:gets?|got|wants?|needs?|asks?)\b", before, re.I):          # who gets it is named first
+                by, other = other, by
+            found = do, by or "ba"["ab".index(other)] if other else by
+    return found
+
+
 # ---- the whole way
-def write(idea, people, avoid, find, log=print):
+def write(idea, people, avoid, find, log=print, couple=False):
     """A story (see skit_story), mended, without characters and seed, plus "engine" and "premise": keep them, a later `avoid` reads them.
     people: [{"name", "about"}] of a and b; avoid: the last stories, the newest last (or just their titles); find: skit_things.find.
+    couple: they may kiss. An idea in which they do says so too; relatives never.
     NoStory with a sentence for the user when the AI can't be asked or writes nothing that can be used."""
     idea, alive, models = S.clean(idea)[:300], True, find
     names = {w for p in people for w in _words(p.get("name") or "") if len(w) > 1 and w not in SMALL}
 
     def find(name, looks=""):                               # somebody's name is no thing, whatever else it means
         return None if name and not _nameless(str(name), names) else models(name, looks)
+    touch = _touch(idea, people, find) if idea else ("", "")
+    couple = (couple or bool(touch) and touch[0] in S.KISSES) and not any(RELATED.search(str(x or "")) for x in (idea, *(p.get("about") for p in people)))
     if idea:
         about = [f"{p.get('name')}, {S.clean(p.get('about')) or 'an ordinary grown-up'}" for p in people]
         sounds = [_sounds(p.get("about")) for p in people]
@@ -1555,8 +1628,12 @@ def write(idea, people, avoid, find, log=print):
     (engine, thing, premise, rows), why = _follows(sketches, best, english, names, log) if idea else (sketches[best], "")       # the hand-built ones follow
     if engine == "own":
         engine, thing, premise, rows = _landed((engine, thing, premise, rows), sounds, log)
+    if rows[-1][0] == "touch":
+        *rows, (_, *touch) = rows
 
-    ask = FACES.format(songs=", ".join(S.SONGS), sizes=", ".join(f"{k} ({v} m)" for k, v in S.SIZES.items()), moods=", ".join(S.MOODS), acts=", ".join(FACE_ACTS))
+    may = idea and touch == ("", "")                        # (a joke built by hand has its touch, or none)
+    ask = FACES.format(touch=TOUCH.format(touches=", ".join(x for x in S.TOUCHES if couple or x not in S.KISSES)) if may else "",
+                       songs=", ".join(S.SONGS), sizes=", ".join(f"{k} ({v} m)" for k, v in S.SIZES.items()), moods=", ".join(S.MOODS), acts=", ".join(FACE_ACTS))
     r = _ask(llm.chat_json, ask, f"The sketch: {premise}\nThe main thing: {thing or 'none'}\n" + "\n".join(f"{n}. {who}: {say}" for n, (who, say) in enumerate(said(rows), 1)),
              .6, max_tokens=600)
     size = _known(r.get("size"), S.SIZES, "small")
@@ -1565,8 +1642,14 @@ def write(idea, people, avoid, find, log=print):
         pile = {"blanket", "blankets", "quilt", "quilts"}   # who sits has one on the lap; as a thing it is a big pile in front of them
         thing = "" if pile & set(_words(thing)) else thing
         props = {k: v for k, v in props.items() if not pile & set(_words(str(v)))}
-    scenes = pictures(rows, thing, alive, size, _get(r, "faces", dict), props, find)
-    story, notes = S.mend({"title": r.get("title") or ("" if idea else premise), "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
+    faces = _get(r, "faces", dict)
+    scenes = pictures(rows, thing, alive, size, faces, props, find)
+    if may and _known(faces.get(str(len(said(rows)))), S.MOODS) not in COLD:
+        touch = _known(r.get("touch"), S.TOUCHES, ""), ""
+    last = scenes[-1]
+    if touch and touch[0] and last["a"] and last["b"]:      # who didn't say the last line answers it
+        scenes.append({**S._after(last), "touch": {"do": touch[0], "by": touch[1] or "ba"["ab".index(rows[-1][0])]}})
+    story, notes = S.mend({"couple": couple, "title": r.get("title") or ("" if idea else premise), "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
     for note in notes:
         log(f"  [skit] {note}")
     for key, p in zip("ab", people):

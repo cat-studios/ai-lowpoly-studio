@@ -193,7 +193,8 @@ def write_story(key, root=ROOT):
     report(.01, "Writing the story")
     find, _ = finder()
     with llm.unkept(), contextlib.redirect_stdout(io.StringIO()):               # (what is said about an answer may repeat it)
-        written = skit_writer.write(story["idea"], [{"name": p["name"], "about": p.get("about") or ""} for p in people], told(root, key), find, lambda *_: None)
+        written = skit_writer.write(story["idea"], [{"name": p["name"], "about": p.get("about") or ""} for p in people], told(root, key), find, lambda *_: None,
+                                    couple=story.get("couple") is True)
     # (titles are in the logs: the idea never becomes one, as it was typed or cleaned)
     title = "" if Y._label(story["idea"], 300).casefold().startswith(written["title"].casefold()) else written["title"]
     story = {**mended({**written, "title": title, "idea": "", "seed": story["seed"], "characters": story["characters"]}, find),
