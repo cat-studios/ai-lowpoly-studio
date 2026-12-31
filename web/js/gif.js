@@ -70,14 +70,21 @@ async function pageGif() {
     const f = file.files[0];
     file.value = "";
     if (!f) return;
+    const film = URL.createObjectURL(f);
+    let r;
     await busy(up, "Uploading…", async () => {
-      const r = await api("POST", "/api/gif/upload", undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
+      r = await api("POST", "/api/gif/upload", undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
       if (!sources.size) src.innerHTML = "";
-      sources.set(r.id, { id: r.id });
+      sources.set(r.id, { id: r.id, url: film });
       src.insertAdjacentHTML("afterbegin", `<option value="${esc(r.id)}">${esc(f.name.replace(/\.\w+$/, ""))}</option>`);      // (what you chose under More stays)
       src.value = r.id;
       show();
     });
+    if (src.isConnected) return toast("Uploaded and picked");
+    URL.revokeObjectURL(film);
+    if (!pageOpen("gif")) return toast("Your clip is uploaded. It's on the GIF page");
+    await pageGif();                                        // you left and came back: the page of now gets it
+    $("#gf-src").value = r.id; $("#gf-src").onchange();
     toast("Uploaded and picked");
   });
 

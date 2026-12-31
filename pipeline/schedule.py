@@ -274,16 +274,24 @@ def why_not(iid, now=False):
     return ""
 
 
-def answer(video, platform, there):
-    """You looked: a post without a clear answer is there, or isn't. The studio's own list and the calendar's items say so from now on."""
+def answer(video, platform, there, at=None):
+    """You looked: a post without a clear answer is there, or isn't. The studio's own list and the calendar's items say so from now on.
+    `at` = the "maybe" the page showed (seen: maybe_at): an old page can't answer for a newer try. It's there = one that still waits
+    and was asked for before it is posted too; it isn't there = that one still goes out at its time (-> when, else None)."""
     import igpost
     with _LOCK:
         rec = _newest(posted_records(platform), video)
         db = load()
-        mine = [i for i in db["items"] if i.get("video") == video and i.get("platform") == platform
-                and i.get("status") in ("failed", "missed") and seen(i, rec)["look"]]
+        both = [i for i in db["items"] if i.get("video") == video and i.get("platform") == platform]
+        mine = [i for i in both if i.get("status") in ("failed", "missed") and seen(i, rec)["look"]]
+        if (rec.get("at") if rec.get("maybe") else None) != at:
+            raise ValueError("Something changed since this page was drawn. Look once more.")
         if not mine and not rec.get("maybe"):
             raise ValueError("this one has its answer already")
+        when = rec["at"] if rec.get("maybe") else max(i["at"] for i in mine)
+        waiting = [i for i in both if i.get("status") == "waiting" and (i.get("asked") or i.get("made") or 0) < when]
+        if there:
+            mine += waiting
         if rec.get("maybe"):
             igpost.keep(ROOT / "output" / PLATFORMS[platform]["store"], video, {k: v for k, v in rec.items() if k != "maybe"}, gone=not there)
         for i in mine:
@@ -294,6 +302,7 @@ def answer(video, platform, there):
                 i.update(status="failed", error="you looked, and it isn't there")
         if mine:
             save(db)
+        return None if there or not waiting else min(i["at"] for i in waiting)
 
 
 def _there(item, rec):
@@ -391,7 +400,7 @@ def seen(item, rec):
     """The post with "look": also when the video was posted there by hand after it, without a clear answer (`rec` = its newest post there)."""
     lost = _lost(item, rec) and item.get("status") != "posted"
     said = {"error": maybe(item["platform"])} if lost and item["status"] in ("failed", "missed") else {}
-    return {**item, **said, "look": look_first(item) or lost}
+    return {**item, **said, "look": look_first(item) or lost, "maybe_at": rec.get("at") if rec.get("maybe") else None}
 
 
 def _newest(records, video):
@@ -433,7 +442,7 @@ def wrong(now=None, busy=()):
             if r.get("maybe") and (key, plat) not in again and not any(i["video"] == key for i in mine):
                 at = r.get("at") or r.get("posted_at") or 0
                 out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at, "status": "failed", "direct": True,
-                            "permalink": r.get("permalink"), "error": maybe(plat), "spec": {}, "look": True})
+                            "permalink": r.get("permalink"), "error": maybe(plat), "spec": {}, "look": True, "maybe_at": at})
     return [i for i in sorted(out, key=lambda i: -(i.get("at") or 0)) if now - (i.get("at") or 0) < SHOWN]
 
 
@@ -459,6 +468,6 @@ def month(year, mon, busy=()):
                 if lo <= at < hi and (key, plat, status) not in known:
                     out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,
                                 "status": status, "permalink": r.get("permalink"), "direct": True,
-                                "look": bool(r.get("maybe")), **({"error": maybe(plat)} if r.get("maybe") else {}),
+                                "look": bool(r.get("maybe")), "maybe_at": at if r.get("maybe") else None, **({"error": maybe(plat)} if r.get("maybe") else {}),
                                 "spec": {"trial": r.get("trial"), **({"direct": True} if r.get("direct") else {})}})
     return sorted(out, key=lambda i: i["at"])

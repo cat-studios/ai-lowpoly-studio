@@ -5678,3 +5678,5 @@ of stock prop are a dropdown too. A card is a picture and a name, the rest is in
 - A place's own Post now is an item on the calendar while it is sent (`schedule.sending`), so one that fails is on the card and in the Calendar with its text and Try again.
 - "Next free time" asked for Instagram only. It's free for all the ticked places, and asked once more right before sending.
 - `tests/post_boxes.json` has a second set of choices, recorded from the same old page (218b09c).
+- "It's there" left a post waiting for the same video: it went out at its time as a second one (`schedule.answer`). An answer names the "maybe" it is about (`maybe_at`), so an old page can't clear a newer one.
+- Copy for Claude hid what looked private; too many forms slipped through (percent-coded paths, tokens in headers, names in folders with spaces) and the lines held titles, prompts and spoken lines. Turned round: `trace_web.for_claude` copies only what it recognises, the sentences being read from the studio's own code (`_own`).

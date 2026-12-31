@@ -1,6 +1,5 @@
-"""Copy for Claude on the Logs page (web/trace_web.py): the list's lines without the user's folders, names, addresses and keys.
+"""Copy for Claude on the Logs page (web/trace_web.py for_claude): only what is known to be safe, never what only looks harmless.
 python -m unittest discover tests"""
-import copy
 import json
 import sys
 import tempfile
@@ -11,47 +10,69 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web")]
-import settings as S  # noqa: E402
 import trace_web as W  # noqa: E402
 from test_pages_js import NODE, js  # noqa: E402
 
-ENV = {"USERNAME": "milo77", "USER": "", "COMPUTERNAME": "MILO-PC", "HOSTNAME": ""}
-
-
-class Clean(unittest.TestCase):
-    def clean(self, text, **cfg):
-        with mock.patch.dict(W.os.environ, ENV), mock.patch.object(Path, "home", lambda: Path("C:/Users/milo77")), \
-                mock.patch.object(S, "load_settings", lambda: S.deep_merge(copy.deepcopy(S.DEFAULTS), cfg)):
-            return W.clean(text)
-
-    def test_folders(self):
-        for path, left in ((r"C:\Users\milo77\my studio\pipeline\run_episode.py", "run_episode.py"), ("C:/Users/milo77/x/f_0001.png", "f_0001.png"), (r"D:\\Games\\Milo files\\clip.mp4", "clip.mp4"),
-                           (r"\\nas01\share\music\a.wav", "a.wav"), ("/c/Users/milo77/a.py", "a.py"), ("/home/milo77/b.txt", "b.txt")):
-            self.assertEqual(self.clean(f'File "{path}", line 4: it failed'), f'File "{left}", line 4: it failed', path)
-
-    def test_names_addresses_and_keys(self):
-        cfg = {"zipline": {"url": "https://files.milo.example/up", "token": "tok_12345"}, "ollama": {"design_url": "http://bigbox:11435"}, "youtube": {"connected_as": "Milo Makes"}, "instagram": {"token": "EAAabc"}}
-        text = "milo77 on MILO-PC asked http://bigbox:11435/api/tags and bigbox, files.milo.example, 192.168.1.20:8765, fe80::1ff:fe23:4567:890a, https://x.example/a?b=c with tok_12345 and EAAabc for Milo Makes, me@mail.example, @milo_makes"
-        got = self.clean(text, **cfg)
-        for word in ("milo", "bigbox", "192.168", "fe80", "x.example", "tok_", "EAA", "mail.example"):
-            self.assertNotIn(word, got.lower() if word.islower() else got)
-
-    def test_what_helps_stays(self):
-        for line in ("[render] shot 3/12 at 12:30:45, 1.5 s, scale 0.5", "ERROR: HTTP 400 (Bad Request) in run_episode.py line 4", "Ollama at http://127.0.0.1:11434 isn't running", "ratio 9/16, 24/30 fps, and/or"):
-            self.assertEqual(self.clean(line), line)
+# what must never be in the text, wherever and however it stands
+SECRET = ["milo", "Jane", "Doe", "nas01", "bigbox", "192.168", "fe80", "example", "tok_", "abc123", "EAA", "sk-or", "holiday", "Toaster"]
+LINES = [
+    r"ERROR: couldn't write C:\Users\milo77\my studio\f_0120.png: no space left on the disk", r"ERROR: could not open C:\Users\Jane Doe", "ERROR: no such file file:///C:/Users/Jane%20Doe/holiday.mp4",
+    "ERROR: can't open C%3A%5CUsers%5Cmilo77%5Choliday.mp4", "ERROR: can't reach //nas01/holiday/clip.mp4", r"ERROR: can't reach \\nas01\holiday", "ERROR: can't reach bigbox:11435", "ERROR: can't reach nas01",
+    "ERROR: 401 for https://files.example/x?token=abc123&u=milo77", "ERROR: Authorization: Bearer abc123", "ERROR: x-api-key: abc123", 'ERROR: {"client_secret": "abc123", "id": "tok_9"}', "ERROR: client_secret = abc123",
+    "ERROR: posted as @milo_makes", "ERROR: hello Jane", "ERROR: jane.doe@mail.example said no", "ERROR: 192.168.1.20 refused", "ERROR: fe80::1ff:fe23:4567:890a refused", "ERROR: sk-or-v1-0123456789abcdef0123 refused",
+    "ERROR: login failed for milo77", "ERROR: “My Toaster holiday” is missing", "ERROR: can't find 'Toaster", "OSError: [Errno 2] No such file or directory: 'C:\\Users\\Jane Doe\\holiday'", "ValueError: Toaster holiday", "my secret line milo77",
+    "Started: Skit: Toaster holiday", "AI: writer Toaster holiday", "voice: Toaster holiday says Jane", r'File "C:\Users\Jane Doe\holiday\toaster.py", line 3, in milo77',
+]
 
 
 class Copy(unittest.TestCase):
-    EV = [{"i": 0, "t": 100, "kind": "job", "title": "Started: Gameplay: my secret run"}, {"i": 1, "t": 101, "kind": "ai", "title": "AI: writer", "data": {"messages": [{"content": "a long prompt"}]}},
-          {"i": 2, "t": 105, "kind": "error", "title": "ERROR: no space"}, {"i": 3, "t": 106, "kind": "job", "title": "FAILED: Gameplay: my secret run (6 s)"}]
+    def text(self, *events, kind="render", status=""):
+        return W.for_claude([{"i": k, "t": 100 + 10 * k, "kind": e[0], "title": e[1], **({"data": e[2]} if e[2:] else {})} for k, e in enumerate(events)], kind, status)
 
-    def test_no_prompts_and_no_gameplay_title(self):
-        with mock.patch.object(W, "_own_words", return_value=[]):
-            got = W.for_claude(self.EV, "gameplay", "failed")
-            self.assertIn("my cat", W.for_claude([{"i": 0, "t": 1, "kind": "job", "title": "Started: Render my cat"}], "render"))
-        self.assertIn("+5 s  error: ERROR: no space", got)
-        for word in ("secret", "a long prompt"):
-            self.assertNotIn(word, got)
+    def test_nothing_private_gets_through(self):
+        for kind in ("error", "log", "step", "warn", "job", "ai", "image", "voice", "plan"):
+            for line in LINES:
+                got = self.text((kind, line), ("job", "FAILED: Skit: Toaster holiday", {"status": "failed"}))
+                for word in SECRET:
+                    self.assertNotIn(word.lower(), got.lower(), (kind, line))
+        self.assertNotIn("holiday", self.text(("log", "x"), kind="holiday toaster"))
+
+    def test_what_helps_is_there(self):
+        got = self.text(("job", "Started: Render my cat"), ("step", "Best parts"), ("step", "Drawing Jane Doe"), ("ai", "AI: x"), ("log", "[render] x"), ("log", "[render] y"),
+                        ("log", "Traceback (most recent call last):"), ("log", r'  File "C:\Users\milo77\studio\pipeline\run_episode.py", line 412, in main'), ("log", r'  File "C:\Python315\Lib\json\decoder.py", line 5, in decode'),
+                        ("error", "OSError: [Errno 28] No space left on device"), ("job", "FAILED: Render my cat (100 s)", {"status": "failed"}))
+        self.assertEqual(got, """Low Poly Studio, job: render
+How it ended: failed, after 100 s
+
+Steps:
++10 s  Best parts
++20 s  Drawing ...
+
+What happened: 1 AI calls, 5 log lines, 1 errors
+
+What went wrong:
+pipeline/run_episode.py, line 412
+OSError: [Errno 28] No space left on device""")
+
+    def test_the_studios_own_sentences_stay_whole(self):
+        for f, line, want in (("error", "ERROR: Instagram said no (400): Jane Doe", "Error: Instagram said no (400): ..."), ("error", "ValueError: that time has already passed", "ValueError: that time has already passed")):
+            self.assertIn(want, self.text((f, line)))
+
+    def test_only_the_studios_own_files(self):
+        self.assertNotIn("nope.py", self.text(("log", r'File "C:\x\pipeline\nope.py", line 3, in a')))
+        self.assertIn("web/server.py, line 3", self.text(("log", 'File "/home/jane/x/web/server.py", line 3, in a')))
+
+    def test_an_empty_or_odd_file(self):
+        self.assertIn("How it ended: not known", W.for_claude([], "render"))
+        self.assertIn("the app itself", self.text(("ai", "x"), kind=""))
+
+    @unittest.skipUnless(NODE, "needs Node")
+    def test_it_is_seen_before_it_is_copied(self):
+        got = js("""const did = []; api = async () => ({ text: "A <b>" }); copyText = async (t) => did.push(t); let o; openModal = async (x) => { o = x; };
+          await logsCopy("job/a")({ currentTarget: el() }); const before = did.length; await o.buttons[1].onClick(Object.assign(el(), { querySelector: () => ({ select() {} }) })); return [before, o.body.includes("A &lt;b&gt;"), did];""", "logs.js")
+        self.assertEqual(got, [0, True, ["A <b>"]])
+
+    EV = [{"i": 0, "t": 100, "kind": "job", "title": "Started: x"}, {"i": 1, "t": 101, "kind": "ai", "title": "AI: writer"}, {"i": 2, "t": 105, "kind": "error", "title": "ERROR: no space"}]
 
     def test_the_list_says_why(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(W.T, "DIR", Path(d)):

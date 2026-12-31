@@ -59,12 +59,11 @@ function logsBad(jobs) {
   const at = jobs.findIndex((j) => j.status === "failed"), j = jobs[at];
   return j && Date.now() / 1000 - (j.ended || j.started || 0) < 7 * 86400 && !jobs.slice(0, at).some((x) => x.status === "done" && x.title === j.title) ? j : null;
 }
-// the lines come cleaned from the studio (trace_web.clean): no folders, names, addresses or keys
-const logsCopy = (what) => guard(async () => {
-  const { text } = await api("GET", `/api/trace/${what}/copy`);
-  try { await copyText(text); toast("Copied. Paste it to Claude"); } catch {      // (a phone may refuse after the wait: then by hand)
-    await openModal({ title: "Copy this for Claude", changed: false, body: `<textarea rows="12" readonly>${esc(text)}</textarea>`, buttons: [{ label: "Close", value: null }], onOpen: (m) => $("textarea", m).select() });
-  }
+// for Claude: put together by the studio from what is known to be safe (trace_web.for_claude); you see it before it's copied
+const logsCopy = (what) => guard(async (e) => {
+  const { text } = await busy(e.currentTarget, "Putting it together…", () => api("GET", `/api/trace/${what}/copy`));
+  await openModal({ title: "Copy for Claude", changed: false, body: `<p>This is all that is copied: no titles, texts, folders or addresses.</p><textarea rows="14" readonly aria-label="What is copied">${esc(text)}</textarea>`,
+    buttons: [{ label: "Close", value: null }, { label: "📋 Copy", primary: true, onClick: async (m) => { $("textarea", m).select(); await copyText(text); toast("Copied. Paste it to Claude"); } }] });
 });
 
 function openTrace() {

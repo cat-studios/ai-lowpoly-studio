@@ -158,7 +158,12 @@ class Calendar(unittest.TestCase):
 
     def test_you_say_if_it_is_there(self):
         got = js(self.ASK.split("await calItem")[0] + """await calItem({ ...it, status: "failed", look: true }, "V", {}); const names = buttons.map((b) => b.label); await buttons.find((b) => b.label === "It's there").onClick(m); return [names, asked];""", "videos.js", "calendar.js")
-        self.assertEqual(got, [["Take it off the calendar", "Close", "It isn't there", "It's there"], [["POST", "/api/schedule/answer", {"video": "v", "platform": "facebook", "there": True}]]])
+        self.assertEqual(got, [["Take it off the calendar", "Close", "It isn't there", "It's there"], [["POST", "/api/schedule/answer", {"video": "v", "platform": "facebook", "there": True, "at": None}]]])
+
+    def test_it_isnt_there_says_what_still_goes_out(self):
+        got = js(self.ASK.split("await calItem")[0] + """api = async (h, u, b) => { asked.push(b); return { waits: NOW }; }; $("#toast").append = () => {}; await calAnswer({ ...it, maybe_at: 5 }, false, {}); return [asked.at(-1).at, $("#toast").textContent];""", "videos.js", "calendar.js")
+        self.assertEqual(got[0], 5)
+        self.assertIn("still goes out at its time", got[1])
 
     def test_a_late_answer_for_another_month(self):
         got = js(self.PAGE + """const slow = []; api = (how, url) => new Promise((r) => slow.push(() => r({ platforms: {}, items: [], upcoming: [p("x", { video: /month=1$/.test(url) ? "v" : "w" })], wrong: [] })));

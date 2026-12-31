@@ -98,8 +98,9 @@ async function pageCalendar() {
 const calNow = (it, plat) => (it.platform === "tiktok" && !it.spec?.direct ? "It goes to your TikTok inbox as a draft, straight away." : `It goes live on ${calName(it, plat)} straight away.`);
 // you looked: the list and the calendar say so from now on
 async function calAnswer(it, there, plat) {
-  try { await api("POST", "/api/schedule/answer", { video: it.video, platform: it.platform, there }); } finally { pageCalendar(); }
-  toast(there ? "Good, it counts as posted" : it.direct ? "Then it isn't posted. You can send it from Videos" : "Then it isn't posted. You can try again");
+  let r;
+  try { r = await api("POST", "/api/schedule/answer", { video: it.video, platform: it.platform, there, at: it.maybe_at ?? null }); } finally { pageCalendar(); }
+  toast(there ? "Good, it counts as posted" : r.waits ? `Then it still goes out at its time: ${calTime(r.waits, { weekday: "short", month: "short", day: "numeric" })}` : it.direct ? "Then it isn't posted. You can send it from Videos" : "Then it isn't posted. You can try again");
 }
 async function calAgain(it, title, plat) {
   if (it.look) throw new Error(`Look on ${calName(it, plat)} first`);

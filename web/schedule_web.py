@@ -6,7 +6,7 @@ GET    /api/schedule/video/<key>       all of that video's posts (the Videos pag
 POST   /api/schedule                   {video, platform, at (unix s, empty = next slot), spec, again?}; refused as claim() says
 PUT    /api/schedule/<id>              {at} move it, and/or {spec} change caption etc.
 POST   /api/schedule/<id>/now          post it now; refused when it may be there, was posted there since, or is on its way
-POST   /api/schedule/answer            {video, platform, there}: you looked at a post without a clear answer
+POST   /api/schedule/answer            {video, platform, there, at}: you looked at a post without a clear answer (at = its maybe_at) -> {waits}
 DELETE /api/schedule/<id>              cancel (kept, greyed)
 POST   /api/schedule/<id>/delete       take it off the calendar altogether
 POST   /api/schedule/<id>/restore      ↩ Undo of that
@@ -264,12 +264,24 @@ def post_now(iid):
     return item
 
 
-def answer(video, platform, there):
+def pick_time(iid, at):
+    """Another time. One that failed or was missed may be there by now, also when the page doesn't know it yet."""
+    with _PREP_LOCK:
+        item = schedule._find(schedule.load(), iid)
+        gone = item["status"] in ("failed", "missed")
+        if gone:
+            _free(item["video"], item["platform"])
+        if why := schedule.why_not(iid, now=gone):
+            raise ValueError(why)
+        return schedule.move(iid, at)
+
+
+def answer(video, platform, there, at=None):
     if platform not in schedule.PLATFORMS:
         raise ValueError("no such platform")
     with _PREP_LOCK:
         _free(video, platform)
-        schedule.answer(video, platform, there)
+        return schedule.answer(video, platform, there, at)
 
 
 def put_back(iid):
@@ -371,17 +383,14 @@ def handle(h, method, parts):
         b = h.body_json()
         if not isinstance(b.get("there"), bool):
             raise ValueError("say if it's there")
-        answer(str(b.get("video") or ""), str(b.get("platform") or ""), b["there"])
-        return h.send_json({"ok": True})
+        return h.send_json({"ok": True, "waits": answer(str(b.get("video") or ""), str(b.get("platform") or ""), b["there"], b.get("at"))})
     if method == "PUT" and arg:
         b = h.body_json()
         item = None
         if b.get("spec"):
             item = schedule.update(arg, b["spec"])
         if b.get("at"):
-            if why := schedule.why_not(arg):
-                raise ValueError(why)
-            item = schedule.move(arg, b["at"])
+            item = pick_time(arg, b["at"])
         return h.send_json({"ok": True, "item": item})
     if method == "DELETE" and arg:
         return h.send_json({"ok": True, "item": schedule.cancel(arg)})

@@ -330,7 +330,10 @@ class Posts(Case):
         rec, store = {"at": time.time() - 100, "permalink": "https://i/1", "maybe": True}, self.out / "instagram.json"
         for there, status, left in ((True, "posted", {"v": [{"at": rec["at"], "permalink": "https://i/1"}]}), (False, "failed", {})):
             self.failed([rec])
-            schedule_web.answer("v", "instagram", there)
+            for old in (None, rec["at"] - 50):                       # a page from before this try
+                with self.assertRaises(ValueError):
+                    schedule_web.answer("v", "instagram", there, old)
+            schedule_web.answer("v", "instagram", there, schedule.wrong()[0]["maybe_at"])
             self.assertEqual((schedule.items()[0]["status"], json.loads(store.read_text())), (status, left))
             self.assertEqual(schedule.why_not("p1"), "")
             with self.assertRaises(ValueError):                      # answered already
@@ -338,6 +341,33 @@ class Posts(Case):
         self.failed(error="the studio restarted while it was posting - check Instagram before posting it again")     # (no record)
         schedule_web.answer("v", "instagram", True)
         self.assertEqual(schedule.items()[0]["status"], "posted")
+
+    def test_an_answer_and_one_that_still_waits(self):
+        """Planned for 18:00, posted by hand at 15:00 without a clear answer."""
+        now, start = time.time(), mock.Mock(return_value="j")
+        for there in (True, False):
+            for asked, posts in ((now - 5000, not there), (now - 1, True)):           # (asked for after that try: its own post)
+                start.reset_mock()
+                S.write_json(self.out / "instagram.json", {"v": [{"at": now - 100, "maybe": True}]})
+                schedule.save({"items": [{"id": "p1", "video": "v", "platform": "instagram", "at": now + 900, "status": "waiting", "made": now - 9000, "asked": asked, "spec": {}}]})
+                waits = schedule_web.answer("v", "instagram", there, now - 100)
+                self.assertEqual(waits, now + 900 if not there and asked < now - 100 else None)
+                schedule.tick(start, mock.Mock(return_value=None), now=now + 1000)
+                self.assertEqual(start.called, posts, (there, asked))
+
+    def test_another_time_on_an_old_page(self):
+        now = time.time()
+        h = mock.Mock(path="/api/schedule/p1")
+        h.body_json.return_value = {"at": now + 999}
+        for status in ("failed", "missed"):
+            self.failed([{"at": now}], status=status)               # posted by hand since
+            with self.assertRaises(ValueError):
+                schedule_web.handle(h, "PUT", ["p1"])
+            self.assertEqual(schedule.items()[0]["status"], status)
+        for status, recs in (("waiting", [{"at": now}]), ("failed", [])):      # (moving one that waits stays yours)
+            self.failed(recs, status=status)
+            schedule_web.handle(h, "PUT", ["p1"])
+            self.assertEqual(schedule.items()[0]["at"], now + 999)
 
     def test_no_answer_while_it_is_being_posted(self):
         self.failed([{"at": time.time(), "maybe": True}])
