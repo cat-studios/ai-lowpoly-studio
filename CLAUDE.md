@@ -177,7 +177,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   ending, ONE object for `ONE_OBJECT` kinds) -> 4 drafts with example scripts -> knock-out (`best_draft`, `judge_pair`) -> cleanup
   -> cold read and edit (`story_editor.read` / `edit`: over `WEAK` 25 % lines not following = rewritten, `ROUNDS`) -> `stage` puts the
   object on. Still weak = `weak` + `why`. Off: `generate_script` and the director's automatic extras.
-- **The crew** (`crew.py`, off): `ollama.critic_model` judges, `crew.on` = characters and notes in prompts (never off this PC, in the trace or skits).
+- **The crew** (`crew.py`, off): `ollama.critic_model` judges, `crew.on` = characters, notes in prompts (never off this PC, in traces or skits).
 - Too many lines: `llm_lines.shorten` takes them out of the middle, **never the ending** (the punchline).
 - Kinds = `templates.TEMPLATES` (21): writer rules, director `pacing`, `EXTRAS` (two on-screen extras a kind), `LIST_KINDS` (no plan), `MADE_UP` (no Wikipedia). A kind is content and pace, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. The Script panel writes with the method, the old kinds are under Advanced.
@@ -432,12 +432,12 @@ Each file's promise: the `EGM.md` files. Not named above:
 - `llm.py` (AI routing; re-exports `llm_lines` rules + cleanup, `llm_sets` plans, `llm_writer` scripts, titles), `examples.py`
   (`assets/examples/starters.json`; the user's own list wins). `blender_*.py` run inside Blender.
 - **web/** `server.py`, `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render, videos, posting), else a `<page>_web.py`;
-  `watchdog.py` (a hung server writes `logs/hang-*.txt`), `viewer.html` (3D view).
+  `watchdog.py` (`logs/hang-*.txt`), `viewer.html` (3D view).
   **web/js/**: a file per page, `core.js` (helpers, job panel), `editors.js` (pickers), `boot.js` (router).
 
 ## Gotchas
 **Tooling / Windows**
-- No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF in the checkout.
+- No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF.
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Temp scripts, no long `python -c`.
 - Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
   JSON list must never be read as empty.
