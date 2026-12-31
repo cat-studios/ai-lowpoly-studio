@@ -277,9 +277,9 @@ The game stays sharp: no VHS look on it.
    Steam's folder is changed. The game's name fills itself in.
 3. The finished video is on this page and on the [Videos](#videos) page, with a cover, a name and the 📤 Post button like any other.
 
-**The choices** (the video works without touching them; set them before you drop a file or pick a recording)
+**The choices** (the video works without touching them; they stand above the field, because choosing a file starts at once)
 - **Character**: one of your main characters, or **No one** for a video with only the game.
-- **Mode**: **Plays the game** = it's her own gameplay, she says "I", brags and makes excuses. **Teases you** = she watches you play and teases how you play.
+- **What the character does**: **Plays the game** = it's her own gameplay, she says "I", brags and makes excuses. **Teases you** = she watches you play and teases how you play.
 - **Game (optional)**: the game's name. It helps the AI understand what it sees, and the studio knows where some games show names.
 - **Length**: 15-30, 30-60 or 60-90 seconds. A shorter recording is used whole, but menus, black and lists of names are cut out of it too (at least half stays).
 - **Game sound**: On, Quiet or Off. A recording with several sound tracks (from OBS, for example) shows a tick box for each: tick what you want and press
@@ -304,7 +304,7 @@ Without the AI the loudest and busiest parts are used, cropped to the middle, or
 
 **Other players' names** are blurred in the places where games usually show them. Some well-known games have their own places (Minecraft, Roblox, Fortnite, Valorant,
 Counter-Strike 2, Call of Duty), but most of those are a first guess. When the AI sees a list of names, that moment is left out, or the whole picture is blurred when it has to stay.
-- **🙈 Names** on a recording: draw a box over each place where this game shows names, tap a box to remove it, **Save**. At most 12. They are kept for every new
+- **🙈 Hide players' names** on a recording: draw a box over each place where this game shows names, tap a box to remove it, **Save**. At most 12. They are kept for every new
   video of that game. For the same recording, make the video again.
 - ⚠️ **Look at the video before you post it.** Names over players' heads aren't blurred, and the AI can miss a list.
 
@@ -313,7 +313,7 @@ What it saw, what people said, your hint and her comments aren't in the Logs. Wh
 (`recordings/<id>/`) until you remove the recording, her comments in the video's work folder (`build/<video>/`)
 and, as sound, in the voice cache (`build/tts_cache`). Nothing is posted by itself.
 
-**Disk space:** recordings are big, and the studio never deletes one by itself. 🗑 moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
+**Disk space:** recordings are big, and the studio never deletes one by itself. **More → 🗑 Remove this recording** moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
 them there; empty the trash to really free the space. Finished videos and your marked places stay. When there isn't enough room, the page says how much is needed.
 
 **Steam recordings not found?** Settings → This PC → 🎮 Steam recordings → *Steam recordings folder*. Empty = Steam's own setting. It has to be a folder on this PC, not on the network.

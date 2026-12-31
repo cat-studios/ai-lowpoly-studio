@@ -962,7 +962,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .job-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; margin-top: 6px; }
 
 /* Gameplay: the drop field, and a recording with its newest video */
-.gp-drop { display: grid; justify-items: center; gap: 12px; padding: 32px 16px; margin-bottom: 16px; text-align: center;
+.gp-drop { display: grid; justify-items: center; gap: 12px; padding: 32px 16px; margin-top: 16px; text-align: center;
   border: 1px dashed var(--line-strong); border-radius: var(--radius); }
 .gp-drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .gp-drop p, .gp-up p { margin: 0; overflow-wrap: anywhere; }
@@ -1180,3 +1180,6 @@ label.ir-head { cursor: pointer; border-top: 1px solid var(--line); } label.ir-h
   .jp-acts button, .jp-acts .btn, .jp-more button { padding: 9px 12px; }
   .stt { flex-wrap: wrap; } .stt > div { flex-basis: 100%; }
 }
+
+/* Gameplay, GIF, TikTok drafts, Stats, Logs (their own files in web/js) */
+.gp-more > summary { width: fit-content; padding: 8px 0; color: var(--text2); cursor: pointer; } .gp-row .btns + p { margin: 8px 0 0; }

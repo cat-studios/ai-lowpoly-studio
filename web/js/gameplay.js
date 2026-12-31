@@ -208,7 +208,7 @@ async function gpBoxes(r) {
 function gpUpHtml() {
   const up = GP.up;
   if (!up) return `<p class="gp-word">Drop a recording here, or</p><div class="btns" style="margin:0;justify-content:center"><button class="primary" id="gp-pick">📂 Choose a recording</button><button id="gp-steam-pick">🎮 Pick a Steam recording</button></div>
-    <p class="muted small">Any size. The video is made by itself.</p>`;
+    <p class="muted small">Any size. The video is made by itself, with the choices above.</p>`;
   const pct = Math.floor(up.have / up.file.size * 100);
   return `<p><b>${esc(up.file.name)}</b></p>
     <p class="${up.error ? "err" : "muted small"}">${up.error ? esc(up.error) : `Sending: ${pct}% of ${fmtBytes(up.file.size)}`}</p>
@@ -231,7 +231,7 @@ function gpRow(r) {
   const video = r.videos.at(-1), mine = GP.tracks[r.id] || [0];
   const facts = [new Date(r.added * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }),
     r.seconds ? fmtDur(r.seconds) : "", fmtBytes(r.size), r.game ? r.name : ""].filter(Boolean);
-  const bin = `<button class="danger" data-gpdel title="Remove this recording" aria-label="Remove this recording">🗑</button>`;
+  const bin = '<button class="danger" data-gpdel>🗑 Remove this recording</button>';
   return `${video ? `<video src="/media/${esc(video)}.mp4#t=0.5" controls preload="metadata" playsinline></video>` : ""}
     <div class="td-main"><b>${esc(r.game || r.name)}</b>
       <p class="muted small">${esc(facts.join(" · "))}</p>
@@ -239,9 +239,10 @@ function gpRow(r) {
       ${r.seconds ? `${r.tracks.length > 1 && !gpBusy(r) ? `<div role="group" aria-label="Sound tracks"><p class="muted small">Sound tracks in the video</p>${r.tracks.map((t) =>
         `<label class="check"><input type="checkbox" data-gptrack="${t.index}"${mine.includes(t.index) ? " checked" : ""}> ${esc(t.title || `Track ${t.index + 1}`)}</label>`).join("")}</div>` : ""}
       ${gpBusy(r) ? "" : `<div class="btns"><button class="${video ? "" : "primary"}" data-gpmake>🎬 Make ${video ? "another" : "a"} video</button>
-        <button data-gpnames title="Mark where this game shows other players' names">🙈 Names</button>
-        ${video ? `<a class="btn" href="#videos" data-gpvideos>Open on the Videos page</a>` : ""}${bin}</div>`}`
-      : r.steam ? (gpBusy(r) ? "" : `<p class="small">Not copied from Steam yet.</p><div class="btns"><button class="primary" data-gpmake>🎬 Make a video</button>${bin}</div>`)
+        <button data-gpnames>🙈 Hide players' names</button>
+        ${video ? `<a class="btn" href="#videos" data-gpvideos>Open on the Videos page</a>` : ""}</div><p class="muted small" data-gpwith></p>
+        <details class="gp-more"><summary>More</summary>${bin}</details>`}`
+      : r.steam ? (gpBusy(r) ? "" : `<p class="small">Not copied from Steam yet.</p><div class="btns"><button class="primary" data-gpmake>🎬 Make a video</button></div><p class="muted small" data-gpwith></p><details class="gp-more"><summary>More</summary>${bin}</details>`)
       : `<p class="small">${GP.up?.id === r.id ? "Not all here yet." : `${Math.floor(r.have / r.size * 100)}% is here. Choose the same file again and it goes on.`}</p><div class="btns">${bin}</div>`}
       <div data-gpjob></div></div>`;
 }
@@ -265,7 +266,7 @@ function gpJobLine(r) {
   if (!GP.jobs[r.job.id]) {
     const live = gpBusy(r);
     watchJob(r.job, GP.jobs[r.job.id] = document.createElement("div"), (j) => {
-      if (live) toast(j.status === "done" ? "Your gameplay video is ready ✓" : j.stopped ? "Stopped" : "The gameplay video failed - press Details", j.status !== "done" && !j.stopped);
+      if (live) { if (j.status === "done") toast("Your gameplay video is ready ✓"); else jobFailed(j, "The gameplay video couldn't be made"); }
       return gpReload();
     });
   }
@@ -302,6 +303,7 @@ function gpDrawList() {
   $("#gp-pager").innerHTML = pagerHtml("gameplay", pg, GP.all.length);
   bindPager("gameplay", gpDrawList);
   $("#gp-head").hidden = !GP.all.length;
+  gpHost();
 }
 async function gpReload() {
   if (!pageOpen("gameplay")) return;
@@ -321,18 +323,21 @@ function gpNames(chars) {
     return [id, all.filter((n) => n === name).length > 1 ? `${name} (${id})` : name];
   }));
 }
-// "No one" has no mode, side or size
-const gpHost = () => $$("[data-gphost]").forEach((el) => { el.style.display = gpWho() === "none" ? "none" : ""; });
+// "No one" has no mode, side or size; beside each Make button stands what it will use (outside the row's html: a video that plays goes on)
+function gpHost() {
+  $$("[data-gphost]").forEach((el) => { el.style.display = gpWho() === "none" ? "none" : ""; });
+  const who = gpWho() === "none" ? "no character" : (GP.names || {})[gpWho()] || titleCase(gpWho());
+  $$("[data-gpwith]").forEach((el) => { el.textContent = `As chosen above: ${who}, ${GP_LENGTHS[GP.length]}, game sound ${GP_SOUNDS[GP.sound].toLowerCase()}.`; });
+}
 
 async function pageGameplay() {
-  const names = gpNames(await api("GET", "/api/characters").catch(() => []));
+  const names = GP.names = gpNames(await api("GET", "/api/characters").catch(() => []));
   if (!pageOpen("gameplay")) return;
   app.innerHTML = `<h2>Gameplay</h2>
-    <div class="panel"><div class="gp-drop" id="gp-drop"></div>
-      <input type="file" id="gp-file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.flv" hidden>
+    <div class="panel">
       <div class="row" style="margin-bottom:12px">
         <label>Character<select id="gp-character">${options([...META.characters, "none"], gpWho(), { ...names, none: "No one" })}</select></label>
-        <label data-gphost>Mode<select id="gp-mode">${options(Object.keys(GP_MODES), GP.mode, GP_MODES)}</select></label>
+        <label data-gphost>What the character does<select id="gp-mode">${options(Object.keys(GP_MODES), GP.mode, GP_MODES)}</select></label>
       </div>
       <div class="row">
         <label style="flex:2 1 200px">Game (optional)<input type="text" id="gp-game" list="gp-games" maxlength="80" autocomplete="off" value="${esc(GP.game)}"></label>
@@ -344,8 +349,10 @@ async function pageGameplay() {
         <label style="flex:2 1 200px">Hint (optional)<input type="text" id="gp-hint" maxlength="300" autocomplete="off" placeholder="Worth a comment, e.g. my first try" value="${esc(GP.hint)}"></label>
         <label>Side<select id="gp-side">${options(Object.keys(GP_SIDES), GP.side, GP_SIDES)}</select></label>
         <label>Size<select id="gp-size">${options(Object.keys(GP_SIZES), GP.size, GP_SIZES)}</select></label>
-      </div></details></div>
-    <div id="gp-head" hidden><h3>Your recordings</h3><p class="muted small">A new video uses the choices above. <span id="gp-free"></span></p></div>
+      </div></details>
+      <div class="gp-drop" id="gp-drop"></div>
+      <input type="file" id="gp-file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.flv" hidden></div>
+    <div id="gp-head" hidden><h3>Your recordings</h3><p class="muted small" id="gp-free"></p></div>
     <div id="gp-list"></div><div id="gp-pager"></div>`;
   gpDrawUp();
   $("#gp-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) gpSend(f); };
