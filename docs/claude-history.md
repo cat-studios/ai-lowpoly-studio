@@ -5523,3 +5523,7 @@ One box was shared by the picked clip and eight panels. Now: tools on the left (
 - A tap on a shot never closes a tool. Between 760 and 1100 px they take turns, on a phone the shot stays a popup.
 - Two boxes at once brought a new trap: leaving a changed field redraws both, and the button being clicked was gone before the click landed. `soon` waits for it.
 - Storyboard, Rough preview and Choose pictures are in one Preview menu. Split, Merge and Delete are only bright with a picked shot; Split no longer asks for the playhead first.
+
+### Step 3b: the first things first in a shot
+Words, who says them, place, camera, action and face, then the picture. The rest is folded: More (it names what is set) and, in a method video, The method.
+- More opens by itself for a length, sound, light, something shown instead of her or the others. A camera move and who comes on are only named: the studio sets those on many shots, More would always be open.

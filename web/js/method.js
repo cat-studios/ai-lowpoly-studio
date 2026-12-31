@@ -262,8 +262,7 @@ function methodPanel(o) {
     const rendered = !!o.id();
     const good = !rendered ? '<span class="muted small">Save and render it to mark it as a good method video.</span>'
       : `<button data-mp="good" ${info.can ? "" : "disabled"} title="${esc(info.why || "Counts towards the method in auto-make")}">${info.ok ? "✅ Good method video (take it back)" : "✅ Good method video"}</button>`;
-    return `<div><b>🧭 The method</b> <span class="muted small">what it decided for this line</span></div>
-      <div class="row"><label>What it does${what}</label>
+    return `<div class="row"><label>What it does${what}</label>
         <label>Staging<select data-mp="staging">${options(Object.keys(MP_STAGING), ep.staging || "", MP_STAGING)}${ep.staging in MP_STAGING ? "" : '<option value="" selected>not picked yet</option>'}</select></label></div>
       <p class="muted small mp-note">${ep.shape ? `Told as ${esc(MP_SHAPE[ep.shape] || ep.shape)}. ` : ""}A new staging makes the shots again: full re-render.${free ? " A new job changes this clip only." : ""}</p>
       ${deskHtml(i)}

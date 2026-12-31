@@ -24,7 +24,7 @@ function vtPicture(ep) {
 }
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
-// c = { ep, TL (mutable), tile(t), fixBody(i), bindFix(root, i, after), issues(i), main, runs(), openShotFix(i, m), save(m), id,
+// c = { ep, TL (mutable), tile(t), fixBody(i, extra), bindFix(root, i, after), issues(i), main, runs(), openShotFix(i, m), save(m), id,
 //       tools: [[key, icon, label, [[panel, label]]]], panel (the one open at first, "" = none), panelHtml(key), panelBind(key, box), changed(),
 //       pictures(button) = Choose pictures }
 // The editor lives on the Create page (#create/<id>); `c.id` is read each time (a new video gets its id on its first save).
@@ -273,8 +273,7 @@ function veTimeline(c) {
         <span class="vt-gap"></span>
         <button data-vt="left" title="Move this shot earlier" aria-label="Move this shot earlier" ${i ? "" : "disabled"}>←</button><button data-vt="right" title="Move this shot later" aria-label="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>→</button>
         <button class="ghost" data-vt="unpick" title="Close" aria-label="Close">✕</button></div>
-      ${c.fixBody(i)}
-      <div class="btns"><button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>`,
+      ${c.fixBody(i, `<div class="btns"><button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>`)}`,
       () => c.bindFix(box, i, () => { refresh(); }));
   };
   // a field that changed is being left: the boxes wait until the click or Tab that left it has landed, else its target is gone

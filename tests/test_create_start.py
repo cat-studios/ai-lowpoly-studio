@@ -43,6 +43,13 @@ class Start(unittest.TestCase):
         self.assertEqual(sorted(got), sorted(drawn))
         self.assertEqual(sorted(got), ["brand", "cast", "look", "scenes", "script", "sound", "text"])
 
+    def test_more_names_what_is_set(self):
+        page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
+        got = js(page[page.index("  const moreOf = "):page.index("  const shotRow = ")] + """
+          return [{}, { move: "static", events: [], duration: null }, { move: "push_in", events: [{}] }, { sfx: "pop", sfx_auto: true }, { sfx: "" }, { light: "night", duration: 3, both: true }]
+            .map((s) => [moreOf(s).map(([n]) => n), moreOf(s).some(([, , opens]) => opens)]);""")
+        self.assertEqual(got, [[[], False], [[], False], [["camera move", "who comes on"], False], [[], False], [["sound"], True], [["length", "light", "the others"], True]])
+
     def test_a_picked_place_is_kept_till_its_taken_off(self):
         got = js("""say["/api/ai/script"] = (b) => ({ script: "Hi", set: b.set });
           say["/api/autodirect"] = (b) => ({ shots: [{ line: "Hi" }], set: b.set === "auto" ? "park" : b.set });
