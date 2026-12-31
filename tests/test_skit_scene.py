@@ -1,5 +1,6 @@
 """Skits in Blender: every pose, act and picture a story may ask for can be filmed, decently and with the faces free. No pictures are made."""
 import ast
+import math
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -142,8 +143,116 @@ actor.yaw_now = .7                                                        # turn
 out.append({"mood": "points", "ways": points, "flown": max(map(max, flown)), "past": [actor.look(0, V((-.5, y / 10, 1.4)))[0] for y in range(-10, 11)],
             "across": [actor.look(0, V((x / 20, .6, 1.4)))[0] for x in range(-20, 21)]})
 '''
+K.CHECKS["on the couch"] = K.CHECKS["scenes"].replace("person(1, 1)", "person(.8, .85)") + r'''
+BONES = {"hips": "UpperLeg", "knees": "LowerLeg", "ankles": "Foot"}
+WAYS = [V(w).normalized() for w in ((0, -1, 0), (.6, -1, 0), (-.6, -1, 0), (0, -1, .5), (.4, -.4, 1), (-.4, -.4, 1), (0, 0, 1), (0, -1, -.15))]
+
+def seated(scene):
+    """One scene with somebody on the couch: where their legs are, whether they stay, and what hides their thighs."""
+    shot, = T._shots([scene])
+    skit_scene.doors([shot]); skit_scene.rests([shot], stage.seed)
+    stage.at = [B.pieces_at(T._show(line["say"]), None, b - a) for line, (a, b) in zip(shot["scene"]["lines"], shot["v"])]
+    mine = bpy.data.collections.new("things")
+    stage.scene.collection.children.link(mine)
+    K.into(mine)
+    step = skit_scene.scene(stage, shot)
+    room, out = stage.rooms[scene["place"]], []
+    for role in "ab":
+        p, how = getattr(stage, role), scene[role]
+        if not how or how["pose"] != "sit" or role not in T.seen(scene):
+            continue
+        r = {"what": [role, how["mood"], how["act"], scene["view"]], "open": 0, "far": 0, "in lap": 9, "low": 9}
+        first = None
+        for f in range(0, round(shot["dur"] * 30), 4):
+            step(f / 30, shot["dur"], shot["v"])
+            now = {n: [where(p, f"J_Bip_{e}_{b}") for e in "LR"] for n, b in BONES.items()}
+            first = first or now
+            r["far"] = max([r["far"]] + [(a - b).length for n in BONES for a, b in zip(now[n], first[n])])
+            graph = bpy.context.evaluated_depsgraph_get()
+            blankets = [o for o in mine.objects if o.name.startswith("('blanket'")]
+            def covered(q, way):
+                return any(o.ray_cast(o.matrix_world.inverted() @ q, o.matrix_world.to_3x3().inverted() @ way)[0] for o in blankets)
+            if f % 20 == 0:                                                # from the hips to just below the knees, before, above, beside it
+                spots = [a.lerp(b, k) + V((0, 0, -.05 * d)) for a, b in zip(now["hips"], now["knees"]) for k in (.3, .5, .7, .9, 1) for d in (0, 1)]
+                r["open"] += sum(not covered(q, w) for q in spots for w in WAYS)
+            for e in "LR":
+                for bone, end in (("Hand", "head"), ("Middle3", "tail")):
+                    q = where(p, f"J_Bip_{e}_{bone}", end)
+                    down = [q.z - (o.matrix_world @ hit[1]).z for o in blankets for hit in [o.ray_cast(o.matrix_world.inverted() @ V((q.x, q.y, 3)), V((0, 0, -1)))] if hit[0]]
+                    r["in lap"] = min([r["in lap"]] + ([min(down)] if down else []))
+            r["low"] = min(r["low"], *(where(p, f"J_Bip_{e}_Foot").z - p.body["ankle"] for e in "LR"))
+        r.update({n: [list(q) for q in qs] for n, qs in first.items()}, ankle=p.body["ankle"],
+                 couch=room.wall_couch.hide_render)
+        out.append(r)
+    for o in list(mine.objects):
+        bpy.data.objects.remove(o)
+    return out
+
+out, moods = [], list(skit_scene.MOODS)
+for i, act in enumerate(T.CAN["sit"]["acts"]):
+    held = [thing("hands", "small")] if act == "hold" else [thing(("table", "between", "beside", "behind")[i % 4], "small")]
+    a, b = part("sit", moods[i % len(moods)], act), part("sit", moods[(i + 5) % len(moods)])
+    out += seated(one("both", a, b, held, place="living_room"))
+    out += seated(one("one_b", part("stand"), part("sit", moods[(i + 3) % len(moods)], act), held, place="living_room"))
+out += seated(one("both", part("sit", "shocked"), part("stand"), place="living_room"))
+stand = seated(one("both", part("stand"), part("stand"), place="living_room"))
+out = {"people": out, "wall couch is back": not stage.rooms["living_room"].wall_couch.hide_render}
+'''
+K.CHECKS["things round the couch"] = K.CHECKS["scenes"] + r'''
+made, Thing = [], skit_scene.Thing
+skit_scene.Thing = lambda *a: made.append(Thing(*a)) or made[-1]
+
+def at_the_end(a, b, name, at, size="normal", event="none"):
+    """The scene's last picture: (its step, how long, its lines, its first thing, its collection)."""
+    made.clear()
+    shot, = T._shots([one("both", a, b, [{**thing(at, size), "name": name}], event=event, place="living_room", silent=True)])
+    skit_scene.doors([shot]); skit_scene.rests([shot], stage.seed)
+    stage.at = []
+    mine = bpy.data.collections.new("things")
+    stage.scene.collection.children.link(mine)
+    K.into(mine)
+    step = skit_scene.scene(stage, shot)
+    step(shot["dur"] - .1, shot["dur"], shot["v"])
+    bpy.context.view_layer.update()
+    return step, shot, made[0], mine
+
+def clear(it, p):
+    """How far a thing is from the middle of somebody's head."""
+    head, box = where(p, "J_Bip_C_Head") + V((0, 0, .08)), skit_scene.corners(it)
+    near = V([max(min(c[i] for c in box), min(max(c[i] for c in box), head[i])) for i in range(3)])
+    return (near - head).length
+
+sit, stand = part("sit"), part("stand")
+out = {"head": [], "crowds": [], "legs": []}
+for a, b in ((sit, stand), (stand, sit), (part("in_box"), sit), (sit, sit)):
+    for event in ("none", "grow"):
+        *_, it, _ = at_the_end(a, b, "teapot", "behind", event=event)
+        out["head"].append([a["pose"], b["pose"], event, min(clear(it, p) for p, how in ((stage.a, a), (stage.b, b)) if how is sit)])
+for a, b in ((sit, sit), (sit, stand), (stand, sit), (part("sit", act="hold"), sit)):
+    for at in ("behind", "beside", "window", "between", "table") if a["act"] != "hold" else ("hands",):
+        *_, it, _ = at_the_end(a, b, "teapot", at, event="multiply")
+        shown = [c for c in it.copies if not c.shown[0].hide_render]
+        out["crowds"].append([a["pose"], b["pose"], at, it.size, len(shown), min((c.root.location - it.root.location).length for c in shown)])
+for mood in ("flat", "scared"):
+    step, shot, *_ = at_the_end(part("sit", mood), sit, "teapot", "table")
+    xs, h = [], math.pi / 55                                               # half a tremble
+    for i in range(3):
+        step((20.5 + i) * h, shot["dur"], shot["v"])
+        xs.append(where(stage.a, "J_Bip_C_Head").x)
+    out[mood] = abs(xs[0] - 2 * xs[1] + xs[2])
+for mood in ("huffy", "flat"):
+    *_, mine = at_the_end(part("sit", mood), part("sit", mood), "teapot", "table")
+    for i, p in enumerate((stage.a, stage.b)):                             # the way from the hips to the knees, and to the blanket's hem
+        hips, knees = (sum((where(p, f"J_Bip_{e}_{n}") for e in "LR"), V((0, 0, 0))) / 2 for n in ("UpperLeg", "LowerLeg"))
+        spots = [q for o in mine.objects if o.name.startswith("('blanket'") for q in (o.matrix_world @ v.co for v in o.data.vertices) if (q - knees).length < .6]
+        low = min(q.z for q in spots)
+        hem = [q for q in spots if q.z < low + .05]
+        hem = sum(hem, V((0, 0, 0))) / len(hem)
+        out["legs"].append([mood, math.atan2(knees.x - hips.x, hips.y - knees.y), math.atan2(hem.x - hips.x, hips.y - hem.y), knees.z - low])
+'''
 K.CHECKS["all events"] = K.CHECKS["scenes"] + '''
 two = {"a": part("stand", "shocked"), "b": part("stand", "happy")}
+seats = {"a": part("sit", "shocked"), "b": part("sit", "happy")}
 spots = [s for s in T.SPOTS if s != "hands"]
 scenes = []
 for i, event in enumerate(T.EVENTS):
@@ -153,6 +262,8 @@ for i, event in enumerate(T.EVENTS):
     place = "hallway" if event in ("open", "close") else "bedroom"
     scenes.append(one("both", **two, things=things, event=event, place=place))
     scenes.append(one("thing", things=things, event=event, place=place, silent=bool(i % 2)))
+    if place != "hallway":
+        scenes.append(one("both", **seats, things=things, event=event, place="living_room"))
 out = film(scenes)
 '''
 
@@ -191,7 +302,7 @@ class Scenes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with ThreadPoolExecutor(2) as pool:
-            cls.poses, cls.events, cls.moves = pool.map(K.blender, ("all poses", "all events", "movement"))
+            cls.poses, cls.events, cls.moves, cls.couch, cls.round = pool.map(K.blender, ("all poses", "all events", "movement", "on the couch", "things round the couch"))
 
     def check(self, made):
         last = {}
@@ -207,8 +318,8 @@ class Scenes(unittest.TestCase):
                 for p, (way, ways) in r["rest"].items():                  # the hands rest in another way than in the scene before
                     self.assertTrue(ways < 3 or way != last.get(p), way)
                     last[p] = way
-                for pose, z in r["hips"]:                                 # legs are in the blanket, the bed, the box
-                    if pose in ("sit", "in_box", "bed"):
+                for pose, z in r["hips"]:                                 # legs are in the bed, the box; on the couch they aren't sunk
+                    if pose in ("in_box", "bed"):
                         self.assertLess(z, .5)
 
     def test_every_pose_with_every_act(self):
@@ -217,8 +328,46 @@ class Scenes(unittest.TestCase):
         self.check(self.poses)
 
     def test_every_event(self):
-        self.assertEqual(len(self.events), 2 * len(T.EVENTS))
+        self.assertEqual(len(self.events), 3 * len(T.EVENTS) - 2)
         self.check(self.events)
+
+    def test_who_sits_is_all_there(self):
+        self.assertTrue(self.couch["wall couch is back"])
+        for r in self.couch["people"]:
+            with self.subTest(r["what"]):
+                for hip, knee, ankle in zip(r["hips"], r["knees"], r["ankles"]):
+                    self.assertAlmostEqual(hip[2], .51, delta=.02)        # on the seat, .42 high
+                    self.assertGreater(hip[1] - knee[1], .25)             # thighs forward
+                    self.assertAlmostEqual(knee[2], hip[2], delta=.12)
+                    self.assertAlmostEqual(ankle[1], knee[1], delta=.03)  # shins down
+                self.assertLess(r["low"], .06)                            # the feet on the floor, or little above it
+                self.assertGreater(r["low"], -.001)
+                self.assertLess(math.dist(*r["knees"]), .17)              # knees together
+                self.assertLess(r["far"], .003)                           # nothing slides or hops, whatever they do
+                self.assertEqual(r["open"], 0)                            # the blanket hides the thighs from every side
+                self.assertGreater(r["in lap"], 0)                        # hands lie on it, not in it
+                self.assertTrue(r["couch"])                               # there is one couch: not another one at the wall
+
+    def test_things_round_the_couch(self):
+        for *what, far in self.round["head"]:
+            with self.subTest(what):
+                self.assertGreater(far, .18)                              # not in the head of who sits
+        for *what, size, count, near in self.round["crowds"]:
+            with self.subTest(what):
+                self.assertGreater(size, .24)
+                self.assertGreaterEqual(count, 8)
+                self.assertGreater(near, .25)                             # no copy in the one it comes from
+
+    def test_who_is_scared_trembles_on_the_couch_too(self):
+        self.assertLess(self.round["flat"], .003)
+        self.assertGreater(self.round["scared"], .004)
+
+    def test_the_blanket_goes_with_the_legs(self):
+        self.assertGreater(max(abs(knees) for _, knees, *_ in self.round["legs"]), .15)       # who is huffy has turned away
+        for mood, knees, hem, below in self.round["legs"]:
+            with self.subTest(mood):
+                self.assertAlmostEqual(knees, hem, delta=.06)
+                self.assertGreater(below, .24)
 
     def test_every_movement_has_its_moment(self):
         *moods, points = self.moves

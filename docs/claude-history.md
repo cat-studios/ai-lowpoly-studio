@@ -5433,3 +5433,16 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Second round: the pause between two lines is about .25 s, so a listener who speaks next had no time to react: it now begins at the speaker's last caption piece. Outside close-ups hop, sway and lean are bigger (a 3 cm hop was 5 pixels in a two-shot).
 - `look` jumped from far left to far right when a thing passed behind somebody (both hands 14 cm in one picture): what is behind now counts as beside, so eyes and body go softly through the middle.
 - The test breaks for each rule: measure a point in front of the face, not the head bone (nodding and turning hardly move it).
+
+## 2026-12-31: Skits: people really sit, and the story is the idea that was typed
+
+The second real skit: "why their legs cut off with an object", and it told something else than the idea.
+
+- **Sitting**: `sit` sank a standing body through the floor and hid the cut in a stiff round blanket. Now `Person.sit`: hips on the couch, knees and ankles from the measured legs, a blanket over the lap (skirts). The couch stands in the middle while somebody sits, as the bed does.
+- What stood round the drum had to move: "behind" stands on the couch's back, crowds on the floor before the feet, the low table is narrower. A crowd "behind" shrank to 12 cm, because `_hides` takes one box round the original and its copies.
+- Scenes without sitting: 70 random ones compared with the code before, the same bones, places and cameras.
+- **The story**: the character's name was also a plant, so it became the thing; one word in common ("day") was enough for "about the idea"; 9 of 14 lines were the old joke with an animal sound added. Now names are never things or proof, a reader who isn't told the idea has to find it, and a sound only comes from who makes it.
+- **An idea with its own order** (alone all day, then somebody comes home) or that no joke fits is told scene by scene (`_steps`, `_frame`, `_told`): code fixes who is there and who speaks, the model only writes the lines. Clear and in order, more sweet than funny.
+- **At most half of a joke's lines may stay** (`KEPT`). In the last tries all 12 retold jokes were thrown out, 8 of them by a limit of four, some of those good; replayed with half, 6 of 7 of them pass (the reader still comes after that) and the bad skit doesn't.
+- 15 real stories were written (text only); the last three with everything but `KEPT` as it is now. No video rendered.
+- Left: a wide thing "behind" can stick out past the couch when only one sits; in crowds the outer copies are cut off; made-up stories sometimes tell what a third one does ("the ghost sighs").

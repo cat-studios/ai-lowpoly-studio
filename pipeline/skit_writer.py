@@ -7,8 +7,10 @@ a joke that works again about something else. So the jokes are built by hand, SI
 
     no idea         code takes situations that weren't told lately, and a thing when it is about one; the AI finds words that only fit this one for
                     the {blanks}
-    the user's idea code offers situations of its kind, the AI chooses those whose last line fits and tells them again, a new line for every old one; code throws out
-                    what breaks a rule
+    the user's idea the AI cuts it into scenes. When it is one situation, code offers jokes of its kind, the AI chooses those whose last line fits and tells them
+                    again, a new line for every old one; code throws out what breaks a rule, and what a reader who doesn't know the idea takes for another story
+    its own story   an idea that says what happens first and what later, or that no joke fits: code makes a frame of its scenes (who is there, who speaks,
+                    what each line is for), the AI plans what goes further in it, writes the lines, and then only last lines, to choose from
     then            the sketches play against each other. A cold reader (only for the user's idea) names what doesn't follow in the best one; then
                     the next one is read. None that follows = "weak" and "why"
     pictures        by code, from the sketch: scenes, views, light, poses, things. The AI adds a face for each line, title, song and size
@@ -21,6 +23,8 @@ import skit_story as S
 import story_editor
 
 ENGINES, DRAFTS = 3, 2                  # joke engines a run; for the user's idea: tries of each situation
+OWN = 3                                 # drafts of an idea's own story
+KEPT = .5                               # of a sketch told again, so much may be old lines. The model is asked for four at most; with four as the limit no good joke was left
 AGAIN = 30                              # the same situation comes back after so many skits at the earliest
 OFFER = 25, 10                          # situations that the model may choose from for an idea: of the kind that fits, of the other one
 READ = 3                                # so many of them are read at most, to find one that follows
@@ -849,6 +853,39 @@ what the idea is. a and b are on the same side, nobody else speaks. Nobody expla
 dry, a fact that was true all along; it keeps the point of the old one. A row in [ ] is the place and the light, choose what fits: {places}; {lights}.
 Reply with JSON only: {{"world": ["..."], "rows": {{"1": "[place, light]", "2": "b: ..."}}}}"""
 
+STEPS = """You cut a viewer's idea for a tiny comedy sketch into scenes. It is about {a} and {b}, two people who share a home.
+Reply with JSON only: {{"thing": "the one thing or animal in the middle of the idea, one or two plain words, never a person, empty when there is none", \
+"scenes": [3 to 5 scenes in the order of the idea, nothing of it left out, nothing earlier than in the idea: {{"what": "one short plain sentence: what a viewer \
+sees happen", "from": "the few words of the idea that this scene shows, copied exactly; empty when you made this scene up", "here": who is in the picture, \
+"{a}", "{b}" or "both" (somebody who comes home later is not there before), "place": one of {places}, "light": the time of day, one of {lights}, \
+"happens": mostly none, else one of {events}}}]}}"""
+
+PLAN = """You plan a tiny comedy sketch about {a} and {b}, two people who share a home. It is a viewer's idea, and you get its scenes. One small ordinary object \
+of the home is in it from the start. What somebody does with it, because of the matter, goes a bit further each time, and in the end it is the surprise. \
+Everything can really happen; nothing magical, nothing at random. Reply with JSON only, one short plain sentence each: {{"matter": "what the matter is \
+in this idea, and for whom", "first": "the object, and what somebody does with it at first because of that", "further": "how that has gone further with the \
+same object later on", "turn": "what is different when the idea turns", "end": "what comes out about the object at the very end: a small funny fact \
+that nobody has said before"}}"""
+
+TELL = """You write the lines of a tiny comedy sketch. It is a viewer's idea, about two people who share a home:
+{who}
+You get the story, its scenes, and in each scene the numbered lines: who speaks, and what the line is for. Write all the lines. A stranger who only hears \
+them has to understand the story: each line tells what somebody does, sees, wants or answers right now, and follows from the line before it.
+A line is what the person says to somebody or to something: a question, an order, an answer, some news. Nobody describes what they do or feel \
+at the moment, the viewer sees that. It has 3 to 8 words of natural spoken \
+English, plain and exact, with things one can see. Only the first line says what the matter is, nobody else talks about \
+feelings. No wise words, no poetry, nothing at random. a is dry, b is full of joy. Who is alone talks to the things at home as if they were guests, and \
+nobody answers. A sound that somebody makes comes in two lines at most, and only from who makes it.
+This is how such lines sound; it is another story, take nothing from it:
+{like}
+Reply with JSON only: {{"lines": {{"1": "...", "2": "..."}}}}"""
+
+LAST = """You are a comedy writer. You get a tiny sketch whose last line isn't good yet. Write eight other last lines for it, all spoken by {who}, who answers the line \
+before. Each brings back something from the first half, by its name: a thing somebody talked to, a question nobody answered, something somebody did. Now it is \
+in a new light: it gets its answer, it has a consequence, or it turns out that {who} knows about it too. It is true to everything before it, and a viewer gets \
+the joke at once. 3 to 8 words of natural spoken English, dry and exact. No feelings, no wise words, no new thing or person.
+Reply with JSON only: {{"last": ["...", "...", "...", "...", "...", "...", "...", "..."]}}"""
+
 FACES = """You direct a tiny comedy sketch. You get its lines with numbers. Reply with JSON only:
 {{"title": "2 to 5 plain words that make curious and don't give the end away",
 "song": one of {songs},
@@ -924,20 +961,77 @@ def said(rows):
     return [r for r in rows if r[0] in ("a", "b")]
 
 
+# Words of every other idea and every other sketch: they don't show that one is about the other, and a line with only them added is no new line
+ORDINARY = set("""day days night nights evening morning noon today tonight tomorrow yesterday time times home house room place thing things something anything
+nothing everything somebody anybody nobody everybody someone anyone everyone people person friend one two three four five first last next then than now
+again always never ever only just very really still also even more most much many some any all other another each every whole little big small good bad new
+old nice great well okay fine please yes who what when where why how which here there back out into over off about after before while until because she's
+does did doing done make makes made take takes took come comes came goes going went gone getting got put says said tell tells want wants need needs like
+likes look looks see sees know knows think thinks would could should will been being let ready start starts keep keeps""".split())
 SMALL = set("the and are was were our your his her its for but too not can has have had with that this they them she him you from get gets".split())
 
 
-def _marks(text):
+def _marks(text, without=()):
     """The beginnings of the words that say something: "robbing" and "robbery" are one."""
-    return {w[:4] for w in _words(text) if len(w) > 2 and w not in SMALL}
+    return {w[:4] for w in _words(text) if len(w) > 2 and w not in SMALL and w not in without}
 
 
-def _names(idea, lines):
-    """Do the lines name what the idea is about? (Yes when it has no words to look for.)"""
-    return not _marks(idea) or bool(_marks(idea) & _marks(" ".join(lines)))
+def _names(idea, lines, least=2):
+    """Do the lines name what the idea is about: so many of its own words, or all when it has fewer? (Yes when it has no words to look for.)"""
+    wanted, there = _marks(idea, ORDINARY), _marks(" ".join(lines))
+    return sum(any(x.startswith(w) for x in there) for w in wanted) >= min(least, len(wanted))        # ("rob" is in "robbery")
 
 
-def problem(rows, old, idea):
+def _nameless(text, names):
+    """The text without the names of the characters: a name is no thing, and says nothing about the idea, also when it is a word ("Poppy")."""
+    each = "|".join(map(re.escape, sorted(names, key=len, reverse=True)))
+    return " ".join(re.sub(rf"(?<!\w)(?:{each})(?:'s)?(?!\w)", " ", text, flags=re.I).split()) if names else text
+
+
+def _sounds(about):
+    """The noises of a character: the short words in quotes in what the user wrote about them ("ends sentences with 'zup zup'")."""
+    found = re.findall(r"""(?<!\w)['"]([^\W\d_]{2,8})(?: \1)*[~.!, ]*['"](?!\w)""", S.clean(about), re.I)
+    return {w.lower() for w in found} - ORDINARY - SMALL - {"no", "up"}
+
+
+def _is_sound(word, sounds):
+    """Also in a near spelling when it is long enough: a model writes "orruk" and "ork" for "orrk". A word of every day is none."""
+    def near(sound):
+        long = re.sub(r"(\w)\1*", lambda m: (m[0] if m[1] in "aeiou" else m[1]) + "+", sound)          # longer, one r less, a vowel between two consonants
+        return re.sub(r"([^\Waeiou]\+)(?=[^\Waeiou])", r"\1[aeiou]?", long) if re.search("[aeiou]", sound) else long          # ("past" is no "psst")
+    found = _words(word)
+    return bool(found) and all(w in sounds or w not in ORDINARY | SMALL and any(len(s) > 3 and re.fullmatch(near(s), w) for s in sounds) for w in found)
+
+
+def _silent(say, sounds):
+    """The line without these sounds where a comma parts them from the rest, or alone. Any other stays: a wrong sound is better than half a sentence."""
+    parts, had = [], False
+    for part in re.split(r"(?<=[.!?])\s+", say) if sounds else ():
+        end = re.search(r"[.!?]*$", part)[0]
+        words = part[:len(part) - len(end)].split()
+        heard = [_is_sound(w, sounds) for w in words]
+        first, last = (heard + [False]).index(False), (heard[::-1] + [False]).index(False)
+        if first == len(words):
+            words = []
+        elif last and words[-last - 1].endswith(",") and words[-last - 1].lower() not in ("say,", "says,", "said,", "goes,", "went,"):
+            words = words[:-last]
+        if words and first and words[first - 1].endswith(","):
+            words = words[first:]
+        had = had or len(words) < len(heard)
+        if words:
+            text = " ".join(words).rstrip(",")
+            parts.append(text[0].upper() + text[1:] + end)
+    return " ".join(parts) if had else say
+
+
+def _in_character(rows, sounds):
+    """The rows, everybody without the sounds that only the other one makes. sounds: (those of a, those of b)"""
+    other = {"a": sounds[1] - sounds[0], "b": sounds[0] - sounds[1]}
+    rows = [(r[0], _silent(r[1], other[r[0]])) if r[0] in other else r for r in rows]
+    return [r for r in rows if r[0] not in other or r[1]]
+
+
+def problem(rows, old, idea, names=(), sounds=((), ()), least=2):
     """Why a sketch about the user's idea is no good, "" when it is. old: the rows of the one that was told again; idea: the words it is about."""
     lines = [r[1] for r in said(rows)]
     flat = [" ".join(_words(x)) for x in lines]
@@ -949,10 +1043,16 @@ def problem(rows, old, idea):
         return "the same lines again and again"
     if any(map(S._bad, lines)):
         return "a line that can't be said"
-    before = [" ".join(_words(r[1])) for r in said(old)]
-    if sum(x not in before for x in flat) < 4:
-        return "still the old sketch"
-    if not _names(idea, lines):
+    noise = {*sounds[0], *sounds[1]}                        # an old line with only a name, a sound or a small word more is still the old one
+
+    def bare(x):
+        x = _nameless(_silent(x, noise), {*names, *noise})
+        return " ".join(_words(x)), _marks(x, ORDINARY)
+    before = [bare(r[1]) for r in said(old)]
+    kept = sum(any(flat == f or marks and marks <= m for f, m in before) for flat, marks in map(bare, lines))
+    if kept > KEPT * len(lines):
+        return f"still the old sketch, {kept} of its lines"
+    if not _names(_nameless(idea, names), lines, least):
         return "nothing about the idea"
     return ""
 
@@ -1067,15 +1167,27 @@ def _offer(idea, find):
             for x in sorted(random.sample(kinds[kind], len(kinds[kind])), key=lambda x: -alike(x[2]))[:count]]
 
 
-def _retold(idea, people, find, log):
+def _middle(name, idea, names):
+    """The thing in the middle of the idea as the AI says it, without the names: "Poppy" is somebody, what is left of "a poppy plant" has to be in the idea."""
+    it = S._thing({"name": re.split(r",| and ", name)[0] if isinstance(name, str) else ""})["name"]
+    left = S._thing({"name": _nameless(it, names)})["name"]
+    return left if left == it or _marks(left) & _marks(idea) else ""
+
+
+def _english(idea, names, steps):
+    """Is the idea English? The lines always are; for another language the AI's own words for the idea have to count too."""
+    return bool({"the", "and", "we", "our", "my", "with"} & set(_words(idea))) or _names(_nameless(idea, names), [x[3] for x in steps], 1)
+
+
+def _retold(idea, english, people, names, sounds, find, log):
     """([(engine, thing, premise, rows)], is the thing alive)"""
-    offer = _offer(idea, find)
+    offer = _offer(_nameless(idea, names), find)
     r = _ask(llm.chat_json, FIT, "The sketches:\n" + "\n".join(f"{i}. {who} {what} ... {rows[-1][1]}" for i, (_, who, what, rows) in enumerate(offer, 1))
              + f"\n\nThe idea: {idea}", .2, max_tokens=300)
-    it = S._thing({"name": r.get("it")})["name"]
+    it = _middle(r.get("it"), idea, names)
     chosen = [int(n) for n in dict.fromkeys(map(str, _get(r, "choose", list))) if n.isdigit() and 0 < int(n) <= len(offer)][:ENGINES] or [1, 2, 3]
     rule = RETELL.format(who="\n".join(f"{k}: {p}" for k, p in zip("ab", people)), places=", ".join(p.replace("_", " ") for p in S.PLACES), lights=", ".join(S.LIGHTS))
-    words = f"{idea} {it}" if idea.isascii() else f"{idea} {it} {S.clean(r.get('about'))}"          # the lines are English, the idea may not be
+    words = f"{idea} {it}" if english else f"{idea} {it} {S.clean(r.get('about'))}"          # the lines are English, the idea may not be
     out = []
     for n in chosen:
         engine, who, what, old = offer[n - 1]
@@ -1084,13 +1196,19 @@ def _retold(idea, people, find, log):
             f"\n\nThe viewer's idea: {idea}\nIn other words: {S.clean(r.get('about'))}\n" + (f"it = the {it}" if it else "")
         for _ in range(DRAFTS):
             new = _get(_ask(llm.chat_json, rule, question, .8, max_tokens=900), "rows", dict)
-            rows = _aligned(old, new)
-            why = problem(rows, old, words)
+            rows = _in_character(_aligned(old, new), sounds)
+            why = problem(rows, old, words, names, sounds) or _another(rows, _nameless(words, names))
             log(f"  [skit] like '{who} {what}' " + (f"- out: {why}" if why else f"... {rows[-1][1]}"))
             if not why:
                 out.append((engine, it if it and find(it, "") else "", idea, rows))
-    clear = [x for x in out if _names(words, [r[1] for r in said(x[3])[:4]])]          # a viewer knows at once what it is about
+    clear = [x for x in out if _names(_nameless(words, names), [r[1] for r in said(x[3])[:4]], 1)]          # a viewer knows at once what it is about
     return clear or out, r.get("alive") is not False
+
+
+def _another(rows, idea):
+    """Why it isn't the viewer's idea although its words are there, or "": a reader who doesn't know the idea says what the sketch is about."""
+    v = _ask(story_editor.read, "A sketch", [f"{who}: {say}" for who, say in said(rows)])
+    return "" if not v or not v["about"] or _names(idea, [v[k] for k in ("about", "problem", "ending")]) else "a cold reader finds another story in it"
 
 
 def _aligned(old, new):
@@ -1103,22 +1221,190 @@ def _aligned(old, new):
         n += 1
         text = str(new.get(str(n)) or "")
         if row[0] == "place":
-            out.append(("place", _known(text, S.PLACES, row[1]), _known(text, S.LIGHTS, row[2])))
+            out.append(("place", _known(text, S.PLACES, row[1]), _known(text, S.LIGHTS, row[2]), *row[3:]))
         else:                                               # the model's own a or b counts: it may have moved a line
             out += [x for x in parse(text if re.match(r"\W*[ab]\s*:", text) else f"{row[0]}: {text}") if x[0] in "ab"][:1]
     return out
 
 
-def _follows(sketches, best, log):
-    """(the first sketch, the best one before the others, that a cold reader can follow, why it is weak or "")"""
+# ---- the user's idea as a story of its own
+CALM = "none", "lights_off", "lights_on", "rain", "snow", "confetti", "hearts"          # what may happen without a thing
+# "I'm humming a song" is no line, the viewer sees it. But people do say that they are going, and that they are the king
+DOING = re.compile(r"""I(?:'m| am| \w+,) (?:\w+ly |just |still |now )?(?!(?:king|darling|(?:no|any|some|every)?thing|going|coming|bringing|getting|leaving|staying|waiting|
+trying|listening|kidding|joking|asking|telling|buying|selling|working|counting|moving|taking|calling|paying)\b)\w+ing\b""".replace("\n", ""), re.I)
+SPEAKS, ALONE = 12, 6                                       # lines of such a story; so many of one alone, each is a picture of its own
+
+
+def _tells(say, name):
+    """Does somebody tell what they do, "I'm humming" or "Poppy looks at the lamp"? A name may be an ordinary word: "Will this work?" doesn't."""
+    each = "|".join(map(re.escape, _words(name)))
+    return bool(DOING.match(say) or each and re.search(rf"\b(?:{each})(?: (?:{each}))* (?:is|was|has|\w+[^\Wis]s)\b", say, re.I))
+
+
+def _here(value, who, before):
+    """Who is in the picture, "a", "b" or "ab", from what the model wrote. who: their names; before: who was there last"""
+    text = " ".join(x for x in value if isinstance(x, str)) if isinstance(value, list) else str(value or "")
+    here = set(_words(re.split(r"\(|\b(?:without|but|not)\b", text, flags=re.I)[0]))
+    if here & {"nobody", "neither", "none"}:
+        return before
+    a, b = (set(_words(x)) for x in who)                    # a word of both names says nothing
+    letters = here if here <= {"a", "b", "and", "only"} else set()
+    return "".join(k for k, own in (("a", a - b), ("b", b - a)) if here & own or k in letters) or "ab"
+
+
+def _steps(idea, people, names, log):
+    """(does the idea have a course of its own, the thing in its middle or "", [(place, light, "a", "b" or "ab", what happens, event)])"""
+    who = [p.get("name") or "" for p in people]
+    if not set(_words(who[0])) - set(_words(who[1])) or not set(_words(who[1])) - set(_words(who[0])):
+        who = ["the first one", "the other one"]            # names that one can't tell apart
+    rule = STEPS.format(a=who[0], b=who[1], places=", ".join(S.PLACES), lights=", ".join(S.LIGHTS), events=", ".join(CALM))
+    r = _ask(llm.chat_json, rule, f"The idea: {idea}", .2, max_tokens=600)
+    steps, told, place, light, there = [], [], "living_room", "day", "ab"
+    for x in _get(r, "scenes", list)[:5]:
+        what = S.clean(_get(x, "what", str))[:160]
+        if what and not S._bad(what):
+            there = _here(x.get("here"), who, there)
+            place, light = _known(x.get("place"), S.PLACES, place), _known(x.get("light"), S.LIGHTS, light)
+            steps.append((place, light, there, what, _known(x.get("happens"), CALM, "none")))
+            words = " ".join(_words(_get(x, "from", str)))
+            if words and words in " ".join(_words(idea)) and not any(words in y or y in words for y in told):
+                told.append(words)
+    log(f"  [skit] the idea in {len(steps)} scenes, there: {', '.join(x[2] for x in steps)}; {len(told)} told by it")
+    moves = len({x[2] for x in steps}) > 1                  # somebody comes or goes
+    alone = not moves and bool(steps) and steps[0][2] != "ab"          # a joke for two would bring the other one in
+    course = alone or len(told) > (1 if moves else 2)       # (asked if there is one, the model says yes to every idea)
+    if not course and moves:                                # nobody comes or goes in the idea: the model made that up
+        steps = [(*x[:2], "ab", *x[3:]) for x in steps]
+    return course, _middle(r.get("thing"), idea, names), steps
+
+
+def _frame(steps, plan, matter):
+    """(the rows of a story without its lines, what each line is for). Who comes later walks in and speaks first."""
+    most = [4 if x[2] == "ab" or len(steps) < 4 else 3 for x in steps]
+    most[-1] += 1
+    count, lines = [2] * len(steps), min(SPEAKS, 16 - len(steps))          # (five scenes have more pictures)
+    while sum(count) < lines and count != most:            # the end gets the first one more, then all in turn
+        for i in (len(steps) - 1, *range(len(steps) - 1)):
+            crowded = steps[i][2] != "ab" and sum(count) >= S.LINES[0] and sum(c for c, x in zip(count, steps) if x[2] != "ab") >= ALONE
+            most[i] = count[i] if crowded else most[i]
+            count[i] += count[i] < most[i] and sum(count) < lines
+    rows, jobs, last, there = [], [], "a", steps[0][2]
+    for i, (place, light, here, what, event) in enumerate(steps):
+        comes = here.replace(there, "") if here == "ab" != there else ""
+        if comes:
+            rows.append(("see", "none"))                    # one more look at who is alone
+        rows.append(("place", place, light, *([here] if here != "ab" else [])))
+        there = here
+        for k in range(count[i]):
+            end, alone = i == len(steps) - 1 and k == count[i] - 1, "to the object, as if it could answer: " if here != "ab" else ""
+            who = here if here != "ab" else comes if comes and not k else "ab".replace(last, "")
+            if end:
+                rows.append(("see", "none"))
+            elif event != "none" and k == 1:
+                rows.append(("see", event))
+            rows.append((who, ""))
+            jobs.append(f"the last line, the surprise, short and dry: {plan['end']}" if end
+                        else "comes in, the first words" if comes and not k
+                        else f"says what the matter is, with one of these words: {matter}" if not jobs
+                        else "answers, and the object is still in it" if comes and k == 1
+                        else f"{alone}{plan['first']}" if not i and k == 1
+                        else f"{alone}{plan['further']}" if i == 1 and k == 1
+                        else "what is new in this scene" if not k
+                        else "to a thing at home, what comes of that" if here != "ab"
+                        else "answers, and it leads on")
+            last = who
+    return rows, jobs
+
+
+def _told(idea, english, people, about, steps, thing, names, sounds, find, log):
+    """[(engine, thing, premise, rows)]: the idea scene by scene, in its own order"""
+    if len(steps) < 3:
+        return []
+    scenes = "\n".join(f"{i}. {x[3]}" for i, x in enumerate(steps, 1))
+    plan = _ask(llm.chat_json, PLAN.format(a=people[0].get("name") or "a", b=people[1].get("name") or "b"), f"The idea: {idea}\nIts scenes:\n{scenes}", .7, max_tokens=300)
+    words = idea if english else " ".join([idea, S.clean(plan.get("matter")), *(x[3] for x in steps)])      # the AI's own words count only when the idea isn't English
+    plan = {k: S.clean(plan.get(k))[:200] for k in ("matter", "first", "further", "turn", "end")}
+    frame, jobs = _frame(steps, plan, ", ".join(w for w in dict.fromkeys(_words(_nameless(words, names))) if _marks(w, ORDINARY)))
+    who = "\n".join(f"{k}: {p}" for k, p in zip("ab", about))
+    text, n, scene = [], 0, iter(steps)
+    for r in frame:
+        if r[0] == "place":
+            x = next(scene)
+            text.append(f"[{x[0].replace('_', ' ')}, {x[1]}; {'a and b are' if x[2] == 'ab' else f'only {x[2]} is'} there] {x[3]}")
+        elif r[0] != "see":
+            n += 1
+            text.append(f"{n}. {r[0]}: ({jobs[n - 1]})")
+    like = random.choice([_taken(what, rows)[1] for items in SITUATIONS.values() for who, what, rows in items if who == "they"])
+    like = parse("\n".join(BLANK.sub(lambda m: m[1], x) for x in like))
+    out, own = [], {k: p.get("name") or "" for k, p in zip("ab", people)}
+    for _ in range(OWN):
+        new = _get(_ask(llm.chat_json, TELL.format(who=who, like=talk(said(like))), f"The idea: {idea}\nThe story:\n" + "\n".join(plan.values()) + "\n\n" + "\n".join(text), .7, max_tokens=700), "lines", dict)
+        rows = _in_character(_written(frame, new), sounds)
+        why = problem(rows, like, words, names, sounds, 1)      # (its scenes are the idea's own)
+        why = why or ("they tell what they do" if sum(_tells(say, own[k]) for k, say in said(rows)) > 2 else "")
+        log("  [skit] its own story " + (f"- out: {why}" if why else f"with {len(said(rows))} lines"))
+        if not why:
+            named = thing not in ROOM and set(_words(thing)) <= set(_words(" ".join(r[1] for r in said(rows)))) and find(thing, "")
+            out.append(("own", thing if thing and named else "", idea, rows))
+    return out
+
+
+def _written(frame, new):
+    """The frame with its lines. Who speaks stays as it is: somebody may be alone."""
+    out, n = [], 0
+    for r in frame:
+        if r[0] in ("a", "b"):
+            n += 1
+            say = re.split(r'"\s*,\s*\d+\.', str(new.get(str(n)) or ""))[0]           # (sometimes the next line is in it too)
+            say = S.clean(re.sub(r"^\W*(?:[ab]\s*:\s*|\([^)]*\)\s*)+", "", say).replace('"', ""))
+            r = (r[0], say) if say else None
+        out += [r] if r else []
+    while out and out[-1][0] in ("place", "see"):
+        out.pop()
+    return out
+
+
+def _landed(sketch, sounds, log):
+    """The sketch with the best last line: one of some that are written with everything before it in sight and bring something of it back, else its own."""
+    *start, premise, rows = sketch
+    who, old = rows[-1]
+    lines = [r[1] for r in said(rows)]
+    before, early = talk(said(rows)[:-1]), _marks(" ".join(lines[:len(lines) // 2 + 1]), ORDINARY)
+    r = _ask(llm.chat_json, LAST.format(who=who), f"The idea: {premise}\n\n{before}\n{who}: {old}", .9, max_tokens=300)
+    ends, had = [], {tuple(_words(x)) for x in lines}
+    for x in _get(r, "last", list)[:8]:
+        x = "".join(y[1] for y in _in_character([(who, S.clean(re.sub(r"^\W*[ab]\s*:\s*", "", str(x))))], sounds))
+        if x and S._short(x) == x and not S._bad(x) and tuple(_words(x)) not in had and _marks(x, ORDINARY) & early:
+            had.add(tuple(_words(x)))
+            ends.append(x)
+    best = ends[0] if ends else old
+    if len(ends) > 1:
+        random.shuffle(ends)                                # the model likes the first one best
+        pick = _ask(llm.chat_json, CHOOSE, f"The sketch: {premise}\n{before}\n\n1.\nbefore: {lines[-2]}\n" + "\n".join(f"{k}) {who}: {x}" for k, x in zip("ABCDEFGH", ends))
+                    + "\nafter: - (it is the last line, the surprise)", .1, max_tokens=60)
+        n = "ABCDEFGH".find(str(pick.get("1")).strip()[:1].upper() or "-")
+        best = ends[n] if 0 <= n < len(ends) else best
+    log(f"  [skit] the last line: {'one of ' + str(len(ends)) + ' new ones' if ends else 'its own'}")
+    return (*start, premise, [*rows[:-1], (who, best)])
+
+
+def _follows(sketches, best, english, names, log):
+    """(the first sketch, the best one before the others, that a cold reader can follow, why it is weak or ""). An idea's own story has only had its words
+    counted: there the reader isn't told the idea, and has to find something of it."""
     seen = []
     for x in [sketches[best], *(s for i, s in enumerate(sketches) if i != best)][:READ]:
-        v = _ask(story_editor.read, x[2], [f"{who}: {say}" for who, say in said(x[3])])
-        if not v or v["share"] <= BROKEN:
+        blind = x[0] == "own" and english
+        v = _ask(story_editor.read, "A sketch" if blind else x[2], [f"{who}: {say}" for who, say in said(x[3])])
+        other = bool(blind and v and v["about"] and not _names(_nameless(x[2], names), [v[k] for k in ("about", "problem", "ending")], 1))
+        if not v or v["share"] <= BROKEN and not other:
             return x, ""
+        if other:
+            log("  [skit] a cold reader finds another story in it")
+            seen.append((True, v["share"], len(seen), x, "A reader finds another story in it than your idea."))
+            continue
         log(f"  [skit] '... {x[3][-1][1]}' doesn't follow: " + story_editor.notes(v).replace("\n", "; "))
-        seen.append((v["share"], len(seen), x, "Some lines don't follow: " + "; ".join(why or f"line {n}" for n, why in v["broken"][:3])))
-    return min(seen)[2:]
+        seen.append((False, v["share"], len(seen), x, "Some lines don't follow: " + "; ".join(why or f"line {n}" for n, why in v["broken"][:3])))
+    return min(seen)[3:]
 
 
 # ---- the pictures
@@ -1145,8 +1431,11 @@ def pictures(rows, thing, alive, size, faces, props, find):
     hero, sizes, many = (thing, size, alive), list(S.SIZES), ""        # many = the place where it multiplied
     happens = {r[1] for r in rows if r[0] == "see"}
     scenes, scene, silent, place, light, dark = [], None, False, "living_room", "day", False
+    here = comes = ""                                           # who is alone, and who joins them; "" = both are there
     for row in rows:
         if row[0] == "place":
+            alone = "".join(row[3:])
+            here, comes = alone, "ab".replace(here, "") if here and not alone else ""
             if row[1] not in (None, place) and thing != hero[0]:         # what a mark brought stays where it is
                 thing, size, alive = hero
             place, light, scene, dark = row[1] or place, row[2], None, row[2] == "dark"
@@ -1163,8 +1452,11 @@ def pictures(rows, thing, alive, size, faces, props, find):
         full = scene and scene["lines"] and (len(scene["lines"]) > 1 or scene["lines"][0]["who"] == row[0] or count == last - 1)      # the last line is alone
         if row[0] == "see" or not scene or full or silent:
             pose = SEATS.get((place, light)) or SEATS.get(place, "stand")
+            pose = "stand" if comes or here and pose == "bed" else pose          # one alone in bed is a picture of a blanket
             scene = {"place": place, "light": "dark" if dark else light, "event": event, "beyond": name if name in S.PLACES else "street", "things": [], "lines": [],
                      "a": {"pose": pose, "mood": "flat"}, "b": {"pose": pose, "mood": "soft"}}
+            if here:
+                scene["ab".replace(here, "")] = None
             scenes.append(scene)
         if row[0] == "see":
             there = there or event in COMES
@@ -1178,6 +1470,8 @@ def pictures(rows, thing, alive, size, faces, props, find):
                 calm -= 1
                 mood = mood if calm >= 0 and mood in ("soft", "huffy", "shocked", "pleading", "scared") else "flat"
             scene[who].update(mood=mood, act="talk" if mood == "flat" else _known(face, FACE_ACTS, "talk"))       # who is flat stands still, that's the joke
+            if who == comes:
+                scene[who]["act"], comes = "walk_in", ""
         if thing and there and not scene["things"] and (many in ("", scene["place"]) or scene["event"] != "none"):          # (one alone would be wrong)
             at = "beside" if happens & {"grow", "shrink"} and size != "giant" else "between" if "swallow" in happens and AT[size] == "table" else AT[size]
             scene["things"].append({"name": thing, "size": size, "alive": alive, "at": at})
@@ -1201,6 +1495,12 @@ def pictures(rows, thing, alive, size, faces, props, find):
         if main["name"] and s["lines"] and (main["name"] not in met or s is scenes[-1] and main["size"] in ("big", "giant")):
             wide.append(s)
         met.add(main["name"])
+        if one := next((p for p in "ab" if not s["ab".replace(p, "")]), ""):       # alone: once whole, once the face
+            s["view"] = f"close_{one}" if s["event"] == "none" and s not in wide and out and out[-1]["view"] == f"one_{one}" else f"one_{one}"
+            out.append(s)
+            continue
+        if any(s[p].get("act") == "walk_in" for p in "ab"):
+            wide.append(s)
         speak, after_both = [x["who"] for x in s["lines"]], bool(out) and out[-1]["view"] == "both"
         s["view"] = "both" if s in wide else f"close_{(speak or 'a')[0]}" if len(speak) < 2 and s["event"] == "none" and (speak or after_both) \
             else f"one_{speak[0]}" if len(speak) == 1 and after_both else "both"
@@ -1223,16 +1523,27 @@ def write(idea, people, avoid, find, log=print):
     """A story (see skit_story), mended, without characters and seed, plus "engine" and "premise": keep them, a later `avoid` reads them.
     people: [{"name", "about"}] of a and b; avoid: the last stories, the newest last (or just their titles); find: skit_things.find.
     NoStory with a sentence for the user when the AI can't be asked or writes nothing that can be used."""
-    idea, alive = S.clean(idea)[:300], True
+    idea, alive, models = S.clean(idea)[:300], True, find
+    names = {w for p in people for w in _words(p.get("name") or "") if len(w) > 1 and w not in SMALL}
+
+    def find(name, looks=""):                               # somebody's name is no thing, whatever else it means
+        return None if name and not _nameless(str(name), names) else models(name, looks)
     if idea:
         about = [f"{p.get('name')}, {S.clean(p.get('about')) or 'an ordinary grown-up'}" for p in people]
-        sketches, alive = _retold(idea, about, find, log)
+        sounds = [_sounds(p.get("about")) for p in people]
+        course, middle, steps = _steps(idea, people, names, log)
+        english = _english(idea, names, steps)
+        sketches, alive = ([], True) if course and len(steps) > 2 else _retold(idea, english, about, names, sounds, find, log)
+        if not sketches:
+            sketches, alive = _told(idea, english, people, about, steps, middle, names, sounds, find, log), _about_a_thing(_nameless(idea, names), find)
     else:
         sketches = [(*x[:3], _filled(x, log)) for x in _situation_of(avoid, find)]
     if not sketches:
         raise NoStory("The AI wrote nothing that makes a skit. Try again, or say your idea in other words.")
     best = _ask(story_editor.best_of, [(x[2], talk(x[3])) for x in sketches], log=log, ties=True)
-    (engine, thing, premise, rows), why = _follows(sketches, best, log) if idea else (sketches[best], "")       # the hand-built ones follow
+    (engine, thing, premise, rows), why = _follows(sketches, best, english, names, log) if idea else (sketches[best], "")       # the hand-built ones follow
+    if engine == "own":
+        engine, thing, premise, rows = _landed((engine, thing, premise, rows), sounds, log)
 
     ask = FACES.format(songs=", ".join(S.SONGS), sizes=", ".join(f"{k} ({v} m)" for k, v in S.SIZES.items()), moods=", ".join(S.MOODS), acts=", ".join(FACE_ACTS))
     r = _ask(llm.chat_json, ask, f"The sketch: {premise}\nThe main thing: {thing or 'none'}\n" + "\n".join(f"{n}. {who}: {say}" for n, (who, say) in enumerate(said(rows), 1)),

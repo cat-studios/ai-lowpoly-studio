@@ -40,7 +40,7 @@ def bank(question):
     count = max(int(n) for n in re.findall(r"(?m)^(\d+)\. ", old))
     lines = W.talk(W.said(W.parse(BANK))).splitlines()
     more = [f"b: And bank number {i} was closed." for i in range(20)]
-    return {"rows": dict(zip(map(str, range(1, count + 1)), [*lines[:6], *more[:count - 8], *lines[-2:]]))}
+    return {"rows": dict(zip(map(str, range(1, count + 1)), ["[office, day]", *lines[:6], *more[:count - 9], *lines[-2:]]))}
 
 
 def hand_built():
@@ -55,12 +55,13 @@ class AI:
     """Answers by the rule it is given. Every answer can be replaced."""
 
     def __init__(self, **answers):
-        self.answers = {"fill": {}, "choose": {}, "fit": {"it": "bank", "alive": False, "choose": [1, "2", 99, None]}, "faces": {}, "sketch": bank,
-                        "judge": {"better": 1}, "read": {"about": "x", "problem": "x", "ending": "x", "lines": [1] * 14}, **answers}
+        self.answers = {"fill": {}, "choose": {}, "fit": {"it": "bank", "alive": False, "choose": [1, "2", 99, None]}, "faces": {}, "sketch": bank, "steps": {}, "plan": {}, "tell": {}, "last": {},
+                        "judge": {"better": 1}, "read": {"about": "They rob a bank, but they are too polite.", "problem": "x", "ending": "x", "lines": [1] * 14}, **answers}
         self.asked = []
 
     def __call__(self, url, model, system, user, temperature=.8, images=None, max_tokens=None):
-        kind = next(k for k, start in {"fill": W.FILL[:60], "choose": W.CHOOSE[:60], "fit": W.FIT[:60], "faces": W.FACES[:40], "sketch": W.RETELL[:60],
+        kind = next(k for k, start in {"fill": W.FILL[:60], "choose": W.CHOOSE[:60], "fit": W.FIT[:60], "faces": W.FACES[:40], "sketch": W.RETELL[:55],
+                                       "steps": W.STEPS[:40], "plan": W.PLAN[:30], "tell": W.TELL[:60], "last": W.LAST[:60],
                                        "judge": "You pick which", "read": "You are a strict"}.items() if system.startswith(start))
         self.asked.append((kind, user))
         answer = self.answers[kind]
@@ -221,7 +222,7 @@ class Pictures(unittest.TestCase):
 
 class With(unittest.TestCase):
     def test_a_story_of_the_users_idea(self):
-        ai = AI(faces={"title": "Nine People", "song": "sneaky", "size": "small", "faces": {"1": "happy hop", "2": "huffy hold"}, "props": {"2": "minute", "1": "house", "3": 3}})
+        ai = AI(faces={"title": "Nine People", "song": "sneaky", "size": "small", "faces": {"1": "happy hop", "2": "huffy hold"}, "props": {"3": "minute", "1": "house", "2": 3}})
         story = ai.write("we rob a bank but we're too polite")
         self.assertEqual((story["title"], story["idea"], story["song"]), ("Nine People", "we rob a bank but we're too polite", "sneaky"))
         self.assertEqual(lines_of(story)[-1], "We left our address.")
@@ -231,6 +232,19 @@ class With(unittest.TestCase):
         self.assertNotIn("house", names)
         self.assertFalse(any(t["alive"] for s in story["scenes"] for t in s["things"]))
         self.assertEqual(sum(kind == "sketch" for kind, _ in ai.asked), 2 * W.DRAFTS)
+
+    def test_names_and_noises_in_a_joke_that_is_told_again(self):
+        def rows(question):
+            answer = bank(question)
+            answer["rows"]["3"] = "a: Is there a bank in Poppy, orrk?"
+            answer["rows"]["4"] = "b: Close the door."
+            return answer
+        props = {"1": "bank", "2": "Poppy", "3": "door"}
+        ai = AI(sketch=rows, faces={"props": props}, fit={"it": "Poppy", "choose": [1]})
+        with mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+            story = W.write("we rob a bank but we're too polite", PLANTS, [], find, lambda text: None)
+        self.assertIn("Is there a bank in {a}?", lines_of(story))
+        self.assertEqual({t["name"] for s in story["scenes"] for t in s["things"]}, {"bank"})
 
     def test_situations_of_the_right_kind_are_offered_first(self):
         import skit_things
@@ -243,12 +257,19 @@ class With(unittest.TestCase):
         self.assertIn("rob a bank", W._offer("we rob a bank", find)[0][2])
 
     def test_the_reader_goes_on_to_one_that_follows(self):
-        bad, good = {"about": "x", "lines": [0] * 9 + [1] * 6, "why": {"2": "who is that"}, "problem": "x", "ending": "x"}, {"about": "x", "lines": [1] * 12}
+        bad, good = {"about": "a bank", "lines": [0] * 9 + [1] * 6, "why": {"2": "who is that"}, "problem": "x", "ending": "x"}, {"about": "a bank", "lines": [1] * 12}
         story = AI(read=bad).write("a bank")
         self.assertTrue(story["weak"])
         self.assertIn("who is that", story["why"])
-        answers = iter([bad, good])
+        answers = iter([bad] * 5 + [good])                  # four for what they are about
         self.assertFalse(AI(read=lambda user: next(answers)).write("a bank")["weak"])
+
+    def test_a_joke_that_a_cold_reader_takes_for_something_else_is_out(self):
+        ai = AI(read={"about": "Two people hide a suitcase at the bank.", "problem": "x", "ending": "x", "lines": [1] * 14})
+        with self.assertRaises(W.NoStory):                  # (and there are no scenes for a story of its own)
+            ai.write("we rob a bank but we're too polite")
+        self.assertIn("steps", [kind for kind, _ in ai.asked])
+        self.assertTrue(W._names("we rob a bank", ["A bank robbery."]))
 
     def test_the_new_lines_stand_where_the_old_ones_stood(self):
         old = [("place", "kitchen", "day"), ("b", "one"), ("see", "shake"), ("a", "two"), ("b", "three")]
@@ -266,6 +287,205 @@ class With(unittest.TestCase):
         ai = AI()
         ai.write("a bank [cutaway: x] https://example.com/x")
         self.assertFalse([user for _, user in ai.asked if "cutaway" in user or "example.com" in user])
+
+
+PLANTS = [{"name": "Poppy", "about": "Bored easily. Ends sentences with 'meep' when excited."}, {"name": "Basil Reed", "about": 'loud, makes a noise like "orrk" or "honk"'}]
+ALONE = "Poppy is lonely and bored at home all day with nobody to talk to, then at bedtime Basil comes home and cheers her up"
+SCENES = [{"what": "Poppy is bored and talks to the lamp.", "here": "Poppy", "place": "living_room", "light": "day"},
+          {"what": "Poppy is still bored.", "here": "a", "place": "kitchen", "light": "evening", "happens": "lights_off"},
+          {"what": "Poppy gets ready for bed.", "here": "a", "place": "bedroom", "light": "night"},
+          {"what": "Basil comes home.", "here": "both", "place": "bedroom", "light": "night", "happens": "confetti"}]
+COURSE = {"thing": "Poppy", "scenes": [{**s, "from": x} for s, x in zip(SCENES, ("lonely and bored at home all day", "nobody to talk to", "", "at bedtime Basil comes home"))]}
+OWN = ["I'm bored. It's only nine.", "Lamp, tell me something.", "The lamp is lonely too, honk.", "Kettle, you talk now.", "Fork, sit up straight.", "It's dark. Who won?", "Good night, spoon.", "I'm home! Orrk!", "You're late. We had a meeting.", "Who is we?", "The lamp votes against you, orrk.", "I brought cake!"]
+
+
+class Own(unittest.TestCase):
+    """An idea with a course of its own, and two characters whose names are plants."""
+
+    def ai(self, **more):
+        return AI(**{"steps": COURSE, "tell": {"lines": dict(zip(map(str, range(1, 20)), OWN))}, "last": {"last": ["It is over.", "The fork wants to stay.", 5, None]}, "choose": {"1": "A"}, **more})
+
+    def write(self, ai, idea=ALONE):
+        with mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+            return W.write(idea, PLANTS, [], find, lambda text: None)
+
+    def test_the_idea_is_told_in_its_own_order(self):
+        ai = self.ai()
+        story = self.write(ai)
+        self.assertEqual(story["engine"], "own")
+        self.assertNotIn("sketch", [kind for kind, _ in ai.asked])
+        scenes = story["scenes"]
+        first = next(i for i, s in enumerate(scenes) if s["b"])
+        self.assertEqual(scenes[first]["b"]["act"], "walk_in")
+        self.assertEqual((scenes[first]["view"], scenes[first]["lines"][0]), ("both", {"who": "b", "say": "I'm home! Orrk!"}))
+        self.assertTrue(all(s["a"] and not s["b"] for s in scenes[:first]) and all(s["a"] and s["b"] for s in scenes[first:]))
+        self.assertEqual({x["who"] for s in scenes[:first] for x in s["lines"]}, {"a"})
+        self.assertEqual(list(dict.fromkeys(s["place"] for s in scenes)), ["living_room", "kitchen", "bedroom"])
+        self.assertEqual([s["light"] for s in scenes if s["place"] == "bedroom"], ["night"] * sum(s["place"] == "bedroom" for s in scenes))
+        self.assertGreaterEqual(len(scenes), S.SCENES[0])
+        self.assertFalse(any(x == y == z for x, y, z in zip(*([s["view"] for s in scenes[i:]] for i in range(3)))))
+        self.assertEqual(S.mend(story, [], find)[1], [])
+
+    def test_names_are_no_things_and_sounds_stay_with_who_makes_them(self):
+        story = self.write(self.ai(faces={"props": {"1": "Poppy", "9": "Basil", "2": "lamp"}}))
+        self.assertLessEqual({t["name"] for s in story["scenes"] for t in s["things"]}, {"lamp"})
+        lines = lines_of(story)
+        self.assertIn("The lamp is lonely too.", lines)
+        self.assertIn("I'm home! Orrk!", lines)
+        self.assertEqual(W._middle("Poppy's", ALONE, {"poppy", "basil"}), "")
+        self.assertEqual(W._middle("a poppy plant", ALONE, {"poppy"}), "")
+        self.assertEqual(W._middle("Poppy's lamp", "the lamp of Poppy", {"poppy"}), "lamp")
+        self.assertEqual(W._nameless("Poppy's diary and REED, poppyseed", {"poppy", "reed"}), "diary and , poppyseed")
+
+    def test_lines_are_spoken_not_told(self):
+        told = {str(i): x for i, x in enumerate(["Poppy is bored.", "Poppy looks at the lamp.", "I'm softly humming.", *OWN[3:]], 1)}
+        with self.assertRaises(W.NoStory):
+            self.write(self.ai(tell={"lines": told}))
+        frame = [("place", "kitchen", "day"), ("a", ""), ("see", "none"), ("b", ""), ("see", "none"), ("a", "")]
+        self.assertEqual(W._written(frame, {"1": 'a: "Hello, you", 2. "Who?"', "2": "(waves) Me.", "3": None}),
+                         [("place", "kitchen", "day"), ("a", "Hello, you"), ("see", "none"), ("b", "Me.")])
+
+    def test_sounds(self):
+        self.assertEqual([W._sounds(p["about"]) for p in PLANTS], [{"meep"}, {"orrk", "honk"}])
+        self.assertEqual(W._sounds("It's Poppy's wife, she isn't 'quiet at all'"), set())
+        for say, want in {"I'm home, meep!": "I'm home!", "Meep, look. It rains, meep": "Look. It rains", "Meeep! No.": "No.", "It said, meep!": "It said, meep!", "I'm home, meep meep!": "I'm home!",
+                          "Meep meep, hello.": "Hello.", "It rains meep.": "It rains meep.", "I heard a meep.": "I heard a meep.",
+                          "A deep sleep.": "A deep sleep.", "Meep!": ""}.items():
+            self.assertEqual(W._silent(say, {"meep"}), want)
+        for sound, lines in {"mew": ["Give it to, me.", "Me!"], "hey": ["Who are, they?", "They!"], "hiss": ["Is it, his?", "His."], "moo": ["Look, moon!"], "growl": ["We, grow."], "quack": ["Come, quick!"], "psst": ["That is, past."], "inn": ["Come, in."]}.items():
+            for say in lines:
+                self.assertEqual(W._silent(say, {sound}), say)
+        self.assertEqual(W._silent("Hello, orruk. Yes, ork!", {"orrk"}), "Hello. Yes!")
+        self.assertEqual(W._sounds("Hates the word 'no', says 'yes', 'up' and 'please', and 'mip~', 'zup zup' and 'Blib!'"), {"mip", "zup", "blib"})
+        self.assertEqual(W._in_character([("a", "Hi, moo."), ("b", "Hi, moo.")], ({"moo"}, {"moo"})), [("a", "Hi, moo."), ("b", "Hi, moo.")])
+
+    def test_a_joke_with_only_a_name_and_noises_in_it_is_the_old_one(self):
+        engine, who, what, rows = next(x for x in hand_built() if "special day" in x[2])
+        old = plain(rows)
+        new = [(r[0], f"{r[1][:-1]}, {'meep' if r[0] == 'a' else 'orrk'}{r[1][-1]}") if r[0] in "ab" else r for r in old]
+        i = next(i for i, r in enumerate(new) if r[0] == "b")
+        new[i] = ("b", "Can we use the Poppy today, orrk?")
+        new[i + 4] = ("b", "Poppy is lonely at home all day, honk!")
+        self.assertIn("old sketch", W.problem(new, old, ALONE, {"poppy", "basil", "reed"}, [W._sounds(p["about"]) for p in PLANTS]))
+        self.assertEqual(W.problem(W.parse(BANK), old, "Poppy is at the bank all day", {"poppy"}), "")
+        self.assertIn("about the idea", W.problem(W.parse(BANK), old, "Mika waits at home all day before the big wedding", {"mika"}))
+
+    def test_half_of_the_lines_may_stay_and_no_more(self):
+        old = [("b", x) for x in (
+            "The spoon sleeps.", "The fork dances.", "The kettle sings.", "The carpet flies.", "The teapot cries.", "The candle laughs.")]
+        new = [("a", f"{x} rob banks.") for x in ("Pirates", "Dentists", "Farmers", "Nurses", "Sailors", "Painters", "Bakers", "Clowns")]
+        sounds = ({"meep"}, {"orrk"})
+        # an old line with a name, a noise or an ordinary word more is an old line
+        kept = [("a", "Now the spoon sleeps again."), ("b", "The fork dances meep."), ("a", "Poppy, the kettle sings."), ("b", "The carpet flies, orrk!"), ("a", "The teapot cries."), ("b", "The candle laughs.")]
+        self.assertEqual(W.problem(new[:5] + kept[:5], old, "rob a bank", {"poppy"}, sounds), "")
+        for i in range(6):
+            self.assertIn("still the old sketch, 6", W.problem(new[:4] + kept[i:] + kept[:i], old, "rob a bank", {"poppy"}, sounds))
+        self.assertIn("6 of", W.problem(new[:4] + kept, [*old[:2], ("b", "Poppy, the kettle sings."), *old[3:]], "rob a bank", {"poppy"}, sounds))
+
+    def test_a_story_that_isnt_the_idea_is_weak(self):
+        soup = {"about": "Two people cook soup.", "problem": "It burns.", "ending": "Dessert.", "lines": [1] * 14}
+        story = self.write(self.ai(read=soup))
+        self.assertTrue(story["weak"])
+        self.assertIn("idea", story["why"])
+        answers = iter([soup, {**soup, "about": "Somebody is bored until a friend comes."}])
+        ai = self.ai(read=lambda user: next(answers))
+        self.assertFalse(self.write(ai)["weak"])
+        self.assertFalse([user for kind, user in ai.asked if kind == "read" and ALONE in user])        # nobody told the reader
+        self.assertFalse(self.write(self.ai(read={"lines": [1] * 14}))["weak"])                       # it can't say
+        one = {**COURSE, "scenes": [{**s, "from": "bank"} for s in SCENES]}
+        with self.assertRaises(W.NoStory):                  # the word comes from the plan of the AI, not from the idea
+            self.write(self.ai(steps=one, sketch={}, plan={"matter": "Poppy is bored"}), "we rob a bank")
+        self.assertTrue(self.write(self.ai(steps=one, sketch={}, plan={"matter": "Poppy is bored"}, read={**soup, "about": "Somebody is bored."}), "Поппи грустит дома"))
+
+    def test_an_idea_in_another_language_without_special_letters(self):
+        about = {"about": "Somebody is bored.", "lines": [1] * 14}
+        for idea in ("Poppy sitzt den ganzen Tag allein herum und abends kommt Basil nach Hause", "Poppy nuobodziauja visa diena o vakare grizta Basil"):
+            story = self.write(self.ai(sketch={}, plan={"matter": "Poppy is lonely at home"}, read=about), idea)
+            self.assertEqual((story["engine"], story["weak"]), ("own", False))
+        self.assertTrue(W._english("our caf\u00e9 is closed", set(), []))
+        self.assertFalse(W._english("Poppy sitzt allein", {"poppy"}, [("kitchen", "day", "a", "Poppy sits alone.", "none")]))
+
+    def steps(self, heres, people=PLANTS, froms=("lonely", "bedtime", "home")):
+        raw = {"scenes": [{"what": "Something.", "here": h, "from": f} for h, f in zip(heres, [*froms, *[""] * 9])]}
+        names = {w for p in people for w in W._words(p["name"])}
+        with mock.patch.object(llm, "chat_json", AI(steps=raw)):
+            course, _, steps = W._steps(ALONE, people, names, lambda text: None)
+        return course, [x[2] for x in steps]
+
+    def test_who_is_there(self):
+        for here, want in {"Poppy": "a", "Basil": "b", "Basil Reed": "b", "a": "a", "only b": "b", "a, b": "ab", "Poppy & Basil": "ab", "both": "ab", "Poppy, a bit tired": "a",
+                           "Basil and a cake": "b", "Poppy without Basil": "a", "Poppy (Basil comes later)": "a", "": "ab", 5: "ab"}.items():
+            self.assertEqual(self.steps([here, "Poppy", "both"])[1][0], want, here)
+        self.assertEqual(self.steps([["Poppy"], ["Poppy", "Basil"], None])[1], ["a", "ab", "ab"])
+        self.assertEqual(self.steps(["Poppy", "nobody", "both", "neither"])[1], ["a", "a", "ab", "ab"])
+        reeds = [{"name": "Poppy Reed"}, {"name": "Basil Reed"}]
+        self.assertEqual(self.steps(["Poppy Reed", "Basil Reed", "both"], reeds)[1], ["a", "b", "ab"])
+        for people in ([{"name": ""}, {"name": ""}], [{"name": "Poppy"}, {"name": "Poppy"}], [{"name": "Poppy"}, {"name": "Poppy Reed"}]):
+            self.assertEqual(self.steps(["the first one", "the other one", "both"], people)[1], ["a", "b", "ab"])
+
+    def test_who_stays_alone_has_a_story_alone(self):
+        self.assertEqual(self.steps(["Basil"] * 3, froms=("lonely",)), (True, ["b"] * 3))
+        self.assertEqual(self.steps(["both"] * 3, froms=("lonely",))[0], False)
+        self.assertEqual(self.steps(["Poppy", "both", "both"], froms=("lonely",)), (False, ["ab"] * 3))         # the model made up that somebody comes
+        story = self.write(self.ai(steps={"scenes": [{**s, "here": "Poppy"} for s in SCENES]}, read={"about": "She is lonely.", "lines": [1] * 12}), "Poppy is lonely at home")
+        self.assertEqual((story["engine"], [s["b"] for s in story["scenes"]]), ("own", [None] * len(story["scenes"])))
+
+    def test_what_people_say_is_no_telling(self):
+        for x in ("I'm the king.", "I am nothing.", "I'm bringing cake!", "I'm going home.", "I'm a king.", "I like singing.", "I said, nothing.", "I'm still coming."):
+            self.assertFalse(W._tells(x, "Poppy"), x)
+        for x in ("I'm softly humming.", "I am brushing my teeth.", "Poppy looks at the lamp.", "Poppy is bored."):
+            self.assertTrue(W._tells(x, "Poppy"), x)
+        for x, name in (("Will you talk?", "Will"), ("Will this work?", "Will"), ("The lamp will not answer.", "Will"), ("May I come in?", "May"), ("Hope so.", "Hope")):
+            self.assertFalse(W._tells(x, name), x)
+        self.assertTrue(W._tells("Basil Reed comes home.", "Basil Reed"))
+
+    def test_the_last_line_brings_something_back(self):
+        rows = W._written([(k, "") for k in "aaaaaabababa"], {str(i): x for i, x in enumerate(OWN, 1)})
+
+        def end(**more):
+            ai = self.ai(**more)
+            with mock.patch.object(llm, "chat_json", ai):
+                return W._landed(("own", "", ALONE, rows), [{"meep"}, {"orrk"}], lambda text: None)[3][-1][1], [k for k, _ in ai.asked]
+        self.assertEqual(end()[0], "The fork wants to stay.")
+        for bad in ("It is over.", "Good night, SPOON!", "Look at this lamp porn.", "The fork wants to stay with us for the whole long winter", ""):
+            self.assertEqual(end(last={"last": [bad]})[0], OWN[-1], bad)
+        best, asked = end(last={"last": ["The fork, orrk.", "The spoon won.", "The lamp won."]}, choose={"1": "Z"})
+        self.assertIn(best, ("The fork, orrk.", "The fork.", "The spoon won.", "The lamp won."))
+        self.assertEqual(asked, ["last", "choose"])
+        self.assertEqual(lines_of(self.write(self.ai()))[-1], "The fork wants to stay.")
+
+    def test_nothing_of_the_story_is_in_the_new_log(self):
+        logs = []
+        ai = self.ai(plan={"matter": "Poppy is bored", "first": "She asks the lamp."})
+        with mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+            W.write(ALONE, PLANTS, [], find, logs.append)
+        self.assertFalse([x for x in logs if x.startswith("  [skit]") and any(w in x.lower() for w in ("poppy", "lamp", "fork", "lonely", "bored"))])
+
+    def test_when_no_joke_fits_the_idea_is_told_as_it_is(self):
+        one = {**COURSE, "scenes": [{**s, "from": ALONE} for s in SCENES]}
+        ai = self.ai(steps=one, sketch={"rows": {}})
+        self.assertEqual(self.write(ai)["engine"], "own")
+        self.assertIn("sketch", [kind for kind, _ in ai.asked])
+        for bad in ({}, {"scenes": "x"}, {**COURSE, "scenes": [None, 5, {"what": ["x"]}, {}]}):
+            with self.assertRaises(W.NoStory):
+                self.write(self.ai(steps=bad, sketch={}))
+        with self.assertRaises(W.NoStory):
+            self.write(self.ai(tell={"lines": ["a: No."] * 20}))
+
+    def test_every_frame_can_be_filmed(self):
+        import itertools
+        for n in (3, 4, 5):
+            for who in itertools.product(("a", "b", "ab"), repeat=n):
+                steps = [(p, "night", here, "x", e) for p, here, e in zip(("bedroom", "garden", "kitchen", "living_room", "hallway"), who, ("none", "rain", "lights_off", "hearts", "none"))]
+                rows, jobs = W._frame(steps, dict.fromkeys(("first", "further", "end"), "x"), "x")
+                said = W.said(rows)
+                self.assertEqual(len(said), len(jobs))
+                self.assertTrue(S.LINES[0] <= len(said) <= S.LINES[1], who)
+                rows = W._written(rows, {str(i): f"Line number {i} is said." for i in range(1, 20)})
+                story, _ = S.mend({"scenes": W.pictures(rows, "", True, "small", {}, {}, find)}, [], find)
+                self.assertEqual(lines_of(story), [r[1] for r in W.said(rows)], who)
+                for s in story["scenes"]:
+                    self.assertTrue(all(s[p] for p in S.seen(s)))
 
 
 class Trouble(unittest.TestCase):

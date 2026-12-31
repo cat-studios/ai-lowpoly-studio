@@ -17,6 +17,7 @@ What a Room knows, in metres:
     window      (x, z of the lower edge, width, height) of its window, None = has none
     table(on)   the table in front of them, for the pose `counter` and for things on the spot "table"; closed at the front.
                 table_top = its height; its top reaches from y = -.66 to -.18
+    couch(on)   living room: False = its couch is gone, because people sit on one in the middle (skit_scene builds it, in couch_colours)
     bed(x)      bedroom: the bed stands in the middle, its own middle at x; None = it stands at the wall. Somebody in it sits at
                 y = BED_Y, alone at the bed's x, two at x - BED_X and x + BED_X. The blanket's top is at z = BED_TOP.
     door(k)     hallway: 0 = closed, 1 = wide open, away from the people
@@ -404,7 +405,10 @@ def living_room(room, p, rng, glows):
     walls(room, p, (s * .68, 1.15, 1.2, 1.1), low=rng.random() < .5)
     view(glows, rng)
     cyl(1.4, .012, (0, -.3, 0), mat(p.rug), seg=16)
+    room.wall_couch, room.couch_colours = room.part("couch"), (p.main, p.second)
+    into(room.wall_couch)
     couch(-s * .66, 1.44, p.main, p.second)
+    into(room.collection)
     if rng.random() < .5:
         picture(rng, -s * .86, 1.55)
         picture(rng, -s * .34, 1.98, w=.26, h=.24)
@@ -732,6 +736,7 @@ class Room:
 
     def __init__(self, stage, name, seed):
         self.name, self.seed, self.window, self.stage = name, seed, None, stage
+        self.wall_couch, self.couch_colours = None, ("#c96f62", "#fff0e0")
         self.wall_bed = self.middle_bed = self.bed_root = self.hinge = self.behind_door = self.own_house = None
         self.spots = {"beside": (.80, .10, 0), "between": (0, -.30, 0), "table": (0, -.42, TABLE_TOP), "floor": (0, -.75, 0),
                       "behind": (0, .70, 0), "window": (0, 3.2, 0)}
@@ -770,6 +775,11 @@ class Room:
 
     def table(self, on):
         self._table.hide_render = not on
+
+    def couch(self, on):
+        """Nothing happens in a place without a couch."""
+        if self.wall_couch:
+            self.wall_couch.hide_render = not on
 
     def bed(self, x):
         """Nothing happens in a place without a bed."""

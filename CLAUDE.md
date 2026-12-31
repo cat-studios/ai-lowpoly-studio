@@ -393,11 +393,11 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 ## Skits (`skit.py`, `skit_*.py`, page `skits_web.py` / `skits.js`)
 - No episode: idea or none + second character -> `skits/<key>.json` (idea, characters, seed, then the story) -> `skit.py write` / `make --key`.
   Never written twice; one key runs once (`alone`). "Other pictures" = new seed.
-- **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one to a thing or the idea (alone it wrote 3-5 of 10).
+- **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one; an idea none fits is told as its own story. Names are never things.
 - `skit_story.mend` makes any story filmable; lines the user typed (`typed`) are never cut.
 - **The idea and lines stay in the files**: only numbers and kinds in commands, logs, trace; the title may be seen.
 - `skit_beats`: every moment seen AND heard, once; cuts on a 120 bpm beat. No skit file is named `blender_*` (picture key).
-- Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, kneeling only behind something or from above.
+- Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, a blanket on the lap, kneeling only behind something or from above.
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
 ## Web app, jobs, logs

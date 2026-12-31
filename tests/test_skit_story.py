@@ -228,6 +228,12 @@ class Mending(unittest.TestCase):
             s["lines"] = []                                             # the user took lines out: none is invented
         self.assertEqual(len(texts(mended({**story, "typed": True}))), 5)
 
+    def test_who_is_alone_stays_alone_in_a_pause(self):
+        person = {"pose": "stand", "mood": "flat", "act": "talk"}
+        for view, want in (("one_a", "close_a"), ("close_a", "one_a")):
+            pause = S._pause({"a": person, "b": None, "view": view, "event": "none", "light": "day", "things": [], "lines": []})
+            self.assertEqual((pause["b"], pause["view"]), (None, want))
+
     def test_one_who_speaks_alone_stays_a_third_time(self):
         s = {**mended({"scenes": []})["scenes"][0], "view": "both", "event": "none", "lines": [{"who": "b", "say": "Hello!"}]}
         scenes = [{**s, "lines": list(s["lines"])} for _ in range(3)]

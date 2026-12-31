@@ -6,7 +6,7 @@ feet reach their places whoever plays. `FIXED` is the table of the video made by
 
 She faces -y, her left is +x. Moves (`stand`, `walk`, `loaf`, `rise`, `put`) take the spot she's at; hands given to them count
 from that spot, hands left out hang or lie where they belong on her. Angles are radians, t is seconds.
-`put` is for stories: turned any way, walking, or sunk into a blanket (z = sunk(SEAT)), a bed or a box (sunk(IN_BED)). There
+`put` is for stories: turned any way, walking, or sunk into a bed or a box (z = sunk(IN_BED)); `sit` is on a couch (z = sunk(SEAT)). There
 hands count from the floor she stands on, which is under the real one when she sits.
 
 For the camera: going down on the knees and getting up again only from the waist up, kneeling jumps only from above.
@@ -24,7 +24,8 @@ from skit_kit import S, V, stage
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 WIRE, WIRE_LONG = .004, .1                                                # thinner and longer than this (metres) = a wire, as of glasses
-SEAT, IN_BED = .28, .40                                                   # how high the hips are: in a blanket on the floor, and in a bed or box
+SEAT, IN_BED = .51, .40                                                   # how high the hips are: on a couch, and in a bed or box
+KNEE = .49                                                                # no knee is lower on a couch: short legs hang
 GROWN = .01                                                               # the shape key "wires" makes them this much wider on each side
 
 # Lengths and heights in metres. `hand` = wrist to where the middle fingertip is meant to be. `loaf`, `rise` = how far the
@@ -151,6 +152,11 @@ class Person:
         self.body = body or measured(self.arm, self.body_mesh, self.face_mesh)
         self.tall = max(v.co.z for o in self.objects if o.type == "MESH" for v in o.data.vertices)      # up to the tips of the ears
         self.loud = 0
+        knee, hip = (self.arm.data.bones["J_Bip_L_" + n].head_local for n in ("LowerLeg", "UpperLeg"))
+        near = [v.co for v in self.body_mesh.data.vertices if knee.z < v.co.z < hip.z + .1]
+        # what a blanket on the lap has to cover, clothes too (but no ball gown): the thigh above its bone, and the hips to each side
+        self.thigh = min(.13, max([.085] + [knee.y - p.y + .02 for p in near if p.z < knee.z + .5 * (hip.z - knee.z)]))
+        self.hips = min(.30, max([.24] + [abs(p.x) + .03 for p in near]))
         self._take_off_foot_skin()
         self.wires = _wires(self.body_mesh.data)
         if self.wires:
@@ -331,7 +337,7 @@ class Person:
         """Stands or walks, turned any way (yaw 0 = to the camera); ph, m, A as in `walk`.
         sway = the hips to her left, turn = the body further round than yaw: both over feet that stay where they are.
 
-        z below 0 sinks her into a blanket, box or bed: her legs go through the floor, so nobody sees under a skirt.
+        z below 0 sinks her into a box or bed: her legs go through the floor, so nobody sees under a skirt.
         bend = into the knees, up = a small hop with the toes pointing down. Hands count from her own floor and turn with her."""
         turned, round_ = Matrix.Rotation(yaw, 3, "Z"), Matrix.Rotation(yaw + turn, 3, "Z")
         at = lambda p: turned @ V(p) + V((x, y, z))
@@ -347,6 +353,21 @@ class Person:
     def sunk(self, hips):
         """The z of `put` that has her hips this high."""
         return hips - self.body["ankle"] - self.body["shin"] - self.body["thigh"]
+
+    def seated(self):
+        """How far in front of her hips the knees are on a couch, how high they are, and how high the ankles."""
+        knee = max(self.body["ankle"] + self.body["shin"], KNEE)
+        return math.sqrt(self.body["thigh"] ** 2 - (knee - SEAT) ** 2), knee, knee - self.body["shin"]
+
+    def sit(self, x, y, t, yaw=0, turn=0, L=None, R=None, **more):
+        """Sits on a couch, knees together, the feet on the floor. Hands count from sunk(SEAT), as in `put`, and turn with her;
+        yaw = all of her, turn = the body further round: the hips stay."""
+        spot = V((x, y, self.sunk(SEAT)))
+        turned, round_ = Matrix.Rotation(yaw, 3, "Z"), Matrix.Rotation(yaw + turn, 3, "Z")
+        front, _, ankle = self.seated()
+        hand = lambda given, side: round_ @ (V(given) if given is not None else self.hand(side, (.13, -.26, .98))) + spot
+        self.pose(spot, yaw=yaw, twist=turn, feet=[V((x, y, 0)) + turned @ V((s * .055, -front, ankle)) for s in (1, -1)],
+                  L=hand(L, 1), R=hand(R, -1), t=t, **more)
 
     def loaf(self, x, y, t, k=1, h=0, L=None, R=None, **more):
         """Sits on her heels like a cat, hands tucked in: k = 0 stands to 1 sits, h = off the floor (a hop)."""

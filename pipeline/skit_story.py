@@ -42,7 +42,7 @@ VIEWS = {
     "thing": "only the things, nobody in the picture; a line is a voice from off screen",
 }
 POSES = {
-    "stand": "on their feet", "sit": "on the couch, a blanket round the legs", "bed": "in bed, under the blanket",
+    "stand": "on their feet", "sit": "on the couch, a blanket over the lap", "bed": "in bed, under the blanket",
     "counter": "standing behind a table", "in_box": "in a cardboard box, seen from the chest up",
 }
 MOODS = {
@@ -374,6 +374,10 @@ def _after(scene):
 def _pause(scene):
     """A scene in which nobody says anything: they only look."""
     s = _after(scene)
+    alone = [p for p in "ab" if s[p]]
+    if len(alone) == 1 and s[alone[0]]["pose"] != "bed":            # who is alone stays alone: seen the other way
+        s["view"] = ("one_" if scene["view"] == "close_" + alone[0] else "close_") + alone[0]
+        return s
     s["a"], s["b"] = s["a"] or _person(None), s["b"] or _person(None)
     s["view"] = "close_b" if scene["view"] == "close_a" else "close_a"
     return s

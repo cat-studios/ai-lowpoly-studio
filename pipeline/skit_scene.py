@@ -13,17 +13,18 @@ shot["scene"] is the story's scene, shot["door"] and shot["rest"] what `doors` a
 
 A hand has its place on the hand-made body (skit_people.FIXED, the left hand's side is +), `Person.hand` moves it to the body at hand.
 What nobody needs to look after in a story, because it holds by construction:
-    skirts    people sit only in a blanket, box, bed or behind a table; the camera looks down on people, never up; a hop is 6 cm
+    skirts    people sit only in a box or bed, or on the couch under a blanket; the camera looks down on people, never up; a hop is 6 cm
     faces     the camera stands as far away as faces and things need; a thing before a face gets smaller; captions go under faces
 """
 import itertools
 import math
 import random
 
+import bmesh
 from mathutils import Matrix
 
 import skit_rooms
-from skit_kit import S, V, box, cam, cyl, empty, mat
+from skit_kit import S, V, box, cam, empty, mat, mesh, obj
 from skit_people import DEAD, FUN, IN_BED, JOY, OH, SEAT, SOFT, blink
 from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, TO_THE_END, WALK, WEATHER, moments, seen
 from skit_things import Shower, Thing, growth
@@ -80,13 +81,15 @@ REST = {
     "open": (((.29, -.20, 1.13), None),) * 2, "chest": (((.075, -.235, 1.26), None),) * 2, "begging": (((-.004, -.25, 1.30), None),) * 2,
     "fists": (((.055, -.22, 1.32), None),) * 2, "up": (((.25, -.20, 1.34), None),) * 2,
 }
-LOW = {"hang": 0, "behind": .08, "hip": .08, "hips": .10, "clasped": -.05, "arm": .03}     # who sits or stands at the table lays them down: x more than LAP
+LOW = {"hang": 0, "behind": .08, "hip": .08, "hips": .10, "clasped": -.05, "arm": .03}     # who sits or stands at the table lays them down: x more than LAP (on the couch 60 % of it)
 WIDE_EYES = {**DEAD, "Fcl_EYE_Close": 0, "Fcl_EYE_Spread": .5}            # all that a flat face shows of a surprise
 SURPRISES = {"drop", "grow", "multiply", "roll_in", "fly_off", "vanish", "pop_up", "swallow", "appear", "shake", "lights_off", "lights_on", "open", "close"}
 HIPS = {"sit": SEAT, "bed": IN_BED, "in_box": IN_BED}
-LAP = {"sit": (.095, -.24), "bed": (.13, -.26), "in_box": (.15, -.24), "counter": (.13, -.33)}
-RIM = {"sit": .48, "bed": .66, "in_box": .54}                             # no hand goes lower: blanket, bed, edge of the box
+LAP = {"sit": (.085, -.30), "bed": (.13, -.26), "in_box": (.15, -.24), "counter": (.13, -.33)}
+RIM = {"bed": .66, "in_box": .54}                                         # no hand goes lower: bed, edge of the box; on the couch the own lap
 LOW_TABLE = .34
+COUCH_Y, COUCH_TOP, COUCH_BACK = .10, .42, .86                            # its middle when people sit on it at y = 0; its seat and its back
+IN_FRONT = {"sit": .64, "in_box": .44}                                    # as near as things on the floor come to them: before their feet
 BLANKETS = (("#5d6aa8", "#b9a5e6"), ("#d9849f", "#fff0e0"), ("#4f8f8a", "#bfe0d6"), ("#e0a03c", "#fff0c8"), ("#c96f62", "#f3dcb0"), ("#7c5da6", "#ffd98a"))
 CARTONS = ("#c99a66", "#d3a672", "#c08f5b")
 ANGLES = (0, .08, -.07, .13, -.12, .04)                                   # radians to the right, each scene another one
@@ -167,13 +170,48 @@ def beat(t):
 
 # ---- what people sit in
 
-def blanket(x, y, colours):
-    """Striped, round the legs of somebody who sits at (x, y)."""
-    e, main, stripe = empty((x, y - .10, 0)), mat(colours[0]), mat(colours[1])
-    wide = lambda z: .30 - .16 * z
-    cyl(wide(0), .37, (0, 0, 0), main, e, r2=wide(.37), seg=12)
-    for z in (.05, .15, .25):
-        cyl(wide(z) + .004, .05, (0, 0, z), stripe, e, r2=wide(z + .05) + .004, seg=12)
+def lap(who, y):
+    """How high the blanket lies on her lap, y in front of (below 0) her hips."""
+    front, knee, _ = who.seated()
+    return SEAT + (knee - SEAT) * min(1, max(0, -y / front)) + who.thigh
+
+
+def blanket(who, x, y, yaw, colours):
+    """Striped, over the lap and down before the shins of who sits at (x, y); solid, so it closes what is between and under the thighs."""
+    front, knee, _ = who.seated()
+    e = empty((x, y, 0))
+    e.rotation_euler.z = yaw
+    top, wide, waist = knee + who.thigh, who.hips, SEAT + .19
+    # from the back over the knees to the hem: (y, z) on top, (y, z) under it, how wide to each side. Round the hips it is pulled up to the
+    # waist: a skirt gathers there
+    edge = [((.12, waist), (.12, COUCH_TOP), wide), ((-.15, waist - .02), (-.15, COUCH_TOP), wide), ((-.21, lap(who, -.21)), (-.21, COUCH_TOP), wide - .03),
+            ((-front + .05, top), (-front + .05, COUCH_TOP), wide - .055), ((-front - .045, top - .03), (-front + .07, COUCH_TOP - .02), wide - .06),
+            ((-front - .085, knee - .02), (-front + .08, knee - .10), wide - .06), ((-front - .10, knee - .25), (-front + .08, knee - .25), wide - .05)]
+    parts = [edge[0]]
+    for one, two, n in zip(edge, edge[1:], (1, 1, 3, 1, 1, 4)):
+        parts += [tuple(V(a).lerp(V(b), i / n) for a, b in zip(one[:2], two[:2])) + (mix(one[2], two[2], i / n),) for i in range(1, n + 1)]
+
+    def ring(part, last):
+        """Seven corners round it: flat on the thighs, a little lower between them, down at the sides."""
+        top, under, wide = V(part[0]), V(part[1]), part[2]
+        out = []
+        for side, deep in ((-1, 1), (-1, .35), (-.72, 0), (0, .06), (.72, 0), (1, .35), (1, 1)):
+            p = top.lerp(under, deep)
+            out.append((side * wide, p.x, p.y + last * (.02 if deep in (0, 1) else -.01)))      # the hem isn't straight
+        return out
+
+    def loft(a, b):
+        def make(bm):
+            one, two = ([bm.verts.new(p) for p in ring_] for ring_ in (a, b))
+            bm.faces.new(one)
+            bm.faces.new(two[::-1])
+            for i in range(7):
+                bm.faces.new((one[i], two[i], two[(i + 1) % 7], one[(i + 1) % 7]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return make
+    for i, (a, b) in enumerate(zip(parts, parts[1:])):
+        key = "blanket", i, round(front, 4), round(knee, 4), round(top, 4), round(wide, 4)
+        obj(mesh(key, loft(ring(a, 0), ring(b, i == len(parts) - 2))), mat(colours[i % 2]), (0, 0, 0), e)
 
 
 def carton(x, y, colour, w=.62, d=.56, h=.50):
@@ -256,7 +294,7 @@ class Actor:
         self.curl, self.fore, self.down, self.tilt, self.lean, self.away, self.shoulders = (
             how.get(k, .5 if k == "curl" else 0) for k in ("curl", "fore", "down", "tilt", "lean", "away", "shoulders"))
         self.lean *= pair
-        self.rim = RIM.get(self.pose, room_top)                           # None = nothing in front of the hands
+        self.rim = lap(who, LAP["sit"][1]) + .045 if self.pose == "sit" else RIM.get(self.pose, room_top)      # None = nothing in front of the hands
         self.phase, self.yaw = rng.uniform(0, 6), side * (self.away or -rng.uniform(.04, .14))
         self.blinks = list(itertools.accumulate(rng.uniform(1.7, 3.4) for _ in range(12)))
         ways = REST[rest] if side > 0 else REST[rest][::-1]               # the left hand's first
@@ -322,7 +360,7 @@ class Actor:
     def _rest(self, e, name, usual):
         if self._low(name):                                               # on the blanket, the edge of the box, the table
             x, y = LAP[self.pose]
-            return self.hand(e, (x + LOW[name], y, 0))
+            return self.hand(e, (x + LOW[name] * (.6 if self.pose == "sit" else 1), y, 0))          # a lap is narrow
         return self.hand(e, usual)
 
     def take(self, thing):
@@ -466,6 +504,7 @@ class Actor:
 
         if self.mood == "scared":
             x += .003 * math.sin(55 * t)
+            lean[0] += .005 * math.sin(55 * t) * (self.pose == "sit")     # there the hips stay
         if self.mood == "cuddly":                                         # two who cuddle rock together, a bar to and fro
             lean[0] += .035 * math.sin(math.pi * t)
 
@@ -524,8 +563,17 @@ class Actor:
         if self.rim is None and self.act != "hold":                       # hands on the hips go up and down with them
             hands = [p + V((0, 0, up - min(bend, .045))) for p in hands]
         shut = blink(t, *(b for b in self.blinks if react is None or not 0 < b - react < 1)) if awake else 0
-        who.put(x, y, t, yaw=yaw, turn=body, sway=sway, ph=ph, m=m, z=self.z, L=hands[0], R=hands[1], bend=min(bend, .045), up=up, head=head, tilt=tilt,
-                gaze=eyes, lean=lean, shoulders=shoulders, curl=curl, poke=poke, elbow=elbow, keys=who.face(face, shut))
+        how = dict(L=hands[0], R=hands[1], head=head, tilt=tilt, gaze=eyes, lean=lean, shoulders=shoulders, curl=curl, poke=poke, elbow=elbow,
+                   keys=who.face(face, shut))
+        if self.pose == "sit":                                            # only the body moves: the hips stay on the seat, the feet on the floor
+            who.sit(self.x, self.y, t, yaw=self.legs, turn=yaw + body - self.legs, **how)
+        else:
+            who.put(x, y, t, yaw=yaw, turn=body, sway=sway, ph=ph, m=m, z=self.z, bend=min(bend, .045), up=up, **how)
+
+    @property
+    def legs(self):
+        """How far the legs of who sits are turned: not into the couch's arm."""
+        return max(-.2, min(.2, self.yaw))
 
     def chin(self, i):
         x, y, z = self.who.body["frosting"][1]                            # beside the mouth
@@ -567,6 +615,9 @@ def _places(story, poses, room, things):
         gap = max(gap, .46 if "behind" in at or story["event"] == "grow" else .42)
     cuddle = len(poses) == 2 and not low and all(story[p]["mood"] == "cuddly" for p in poses)             # shoulder to shoulder
     apart = min(.46, max(gap, .21 if cuddle else .25 if beds or "beside" in at and not low else .38 if "in_box" in low else .32 if low else .28))
+    sitting = [p for p in poses if poses[p] == "sit"]
+    if sitting and len(poses) > len(sitting):                             # the other one is next to the couch
+        apart = max(apart, .46 if "in_box" in low else .42)
     places = {p: (SIDE[p] * apart, .15 if set(poses.values()) == {"stand", "sit"} else 0) for p in poses}
     table = "counter" in poses.values() or "table" in at and not low and not beds
     room.table(table)
@@ -574,6 +625,7 @@ def _places(story, poses, room, things):
     if beds:                                                              # two in one bed, or the bed on one's side
         middle = 0 if len(beds) == 2 or len(poses) == 1 else SIDE[beds[0]] * .45
     room.bed(middle)
+    room.couch(not sitting)
     for p, pose in poses.items():
         if pose == "bed":
             places[p] = (places[p][0] if len(beds) == 2 else middle, skit_rooms.BED_Y)
@@ -583,7 +635,18 @@ def _places(story, poses, room, things):
             places[p] = (places[p][0], .08)
         elif pose in ("sit", "in_box"):
             places[p] = (places[p][0], 0)
+    room.seats = None
+    if sitting:                                                           # their couch: its middle and how far it reaches to each side
+        x = places[sitting[0]][0]
+        middle, off = (0, abs(x)) if len(poses) == len(sitting) else (x + SIDE[sitting[0]] * .32, .32)     # who sits is `off` from its middle
+        room.seats = middle, off + .48
+        skit_rooms.couch(middle, COUCH_Y, *room.couch_colours, w=2 * off + .80)
     return places, skit_rooms.TABLE_TOP + .035 if table else None
+
+
+def _lifted(room):
+    """How high something big stands behind the couch: its face is to be seen, and nobody sees the floor there. Not when only half of it is behind."""
+    return .45 if room.seats[0] == 0 else 0
 
 
 def _spot(thing, room, poses, places, table, things):
@@ -591,14 +654,17 @@ def _spot(thing, room, poses, places, table, things):
     x, y, z = room.spots[thing.at]
     wide, deep = (s * thing.size for s in thing.solid.size[:2])
     low, bed = {"sit", "in_box"} & set(poses.values()), "bed" in poses.values()
-    front = -(.72 if table else .44 if low else .18) - deep / 2           # as near as things come to those who stand or sit
+    front = -(.72 if table else max(IN_FRONT[pose] for pose in low) if low else .18) - deep / 2           # as near as things come to those who stand or sit
     if thing.at == "beside" and not poses:                                # a picture of things alone: close together
         x = sum(it.wide for it in things if it is not thing) / 2 + wide / 2 + .12
     elif thing.at == "beside":
-        edge = max(px for px, _ in places.values()) + (.75 if bed and len(places) > 1 else .36 if low else .24)
+        last = max(places, key=lambda p: places[p][0])                    # who is next to it
+        edge = places[last][0] + (.75 if bed and len(places) > 1 else .36 if low and not (room.seats and poses[last] == "stand") else .24)
         x = edge + wide / 2
-        if wide > .5 and thing.high < .95 and not low and not bed:        # before their legs, all of it to be seen
+        if (room.seats or wide > .5 and not low) and thing.high < .95 and not bed:        # before their legs, all of it to be seen
             x, y = x - .24 - .15 * wide, front
+        elif room.seats and x < sum(room.seats) + wide / 2:               # there the couch is
+            x, y = x - .12, front
         elif wide > .5:                                                   # next to them, only its rim behind an arm
             x, y = x - .2 * wide, .06 + deep / 2
     elif thing.at == "between" and not bed or thing.at == "floor":
@@ -608,7 +674,12 @@ def _spot(thing, room, poses, places, table, things):
     elif thing.at == "table" and bed:                                     # near them: seen from the side it would slide before a chest
         y = .34
     elif thing.at == "table" and low:
-        x, y, z = 0, -.44 - .2, LOW_TABLE
+        x, y, z = 0, _low_table_y(poses), LOW_TABLE
+    elif thing.at == "behind" and room.seats and thing.high < 1:          # behind the couch nobody would see it: on its back
+        middle, out = room.seats
+        x, y, z = max(middle - out + wide / 4, min(middle + out - wide / 4, 0)), max(COUCH_Y + .26, .22 + deep / 2), COUCH_BACK      # not in a head
+    elif thing.at == "behind" and room.seats:
+        y, z = max(y, COUCH_Y + .40 + deep / 2), _lifted(room)
     elif thing.at == "behind":
         y = max(y, .3 + deep / 2)
         if room.name in ("garden", "street", "space"):                    # there is room outside: far enough to see what it is
@@ -625,16 +696,29 @@ def _grows(thing, room, poses, places, table, things):
         thing.wide, thing.high = k * thing.wide, k * thing.high
         thing.grown = _spot(thing, room, poses, places, table, things)
         thing.size, thing.wide, thing.high = size, thing.wide / k, thing.high / k
+    elif room.seats and (on_floor or thing.at == "behind"):               # there from the start: the couch is in its way
+        thing.at = "behind"
+        if thing.high < 1:
+            size, thing.size = thing.size, k * thing.size
+            thing.grown = _spot(thing, room, poses, places, table, things)
+            thing.size = size
+        else:
+            thing.middle = V((0, COUCH_Y, _lifted(room)))
     elif on_floor:
         thing.at = "between"                                              # and straight back from there
     else:
         thing.middle = V((-2 / 3 * _spot(thing, room, poses, places, table, things).x, 0, 0))
 
 
-def _low_table():
-    box(.62, .38, .05, (0, -.64, LOW_TABLE - .05), mat("#a8693f"))
-    for x in (-.26, .26):
-        for y in (-.77, -.51):
+def _low_table_y(poses):
+    """Its middle: before the feet of those who sit."""
+    return -.20 - max(IN_FRONT[pose] for pose in poses.values() if pose in IN_FRONT)
+
+
+def _low_table(y0, wide):
+    box(wide, .38, .05, (0, y0, LOW_TABLE - .05), mat("#a8693f"))
+    for x in (.05 - wide / 2, wide / 2 - .05):
+        for y in (y0 - .13, y0 + .13):
             box(.05, .05, LOW_TABLE - .05, (x, y, 0), mat("#8a5232"))
 
 
@@ -681,8 +765,10 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
             people += [(V((a.x + s * .34, a.y - .1, a.z + (1.52 if a.act != "shrug" else 1.1))), -.9) for s in out]
         if kind != "close":
             people += [(V((a.x + s * .2, a.y, a.z + (.80 if a.z else .72))), -.97) for s in (-1, 1)]
-        if kind != "close" and whole and a.pose != "bed":                 # down to the feet or the blanket's lower edge
+        if kind != "close" and (whole and a.pose != "bed" or a.pose == "sit"):          # down to the feet or the box's lower edge
             people.append((V((a.x, a.y - .1 - (.3 if a.z else 0), 0)), -.97))
+        if kind != "close" and a.pose == "sit":
+            people += [(V((a.x + s * .19, a.y - .4, .5)), -.97) for s in (-1, 1)]
     down = .21 if any(a.pose == "bed" for a in actors.values()) else .06 if kind == "close" else .13
     aside = any(it.at == "beside" for it in things)                       # the camera is far away: not all of the floor below
     top = .36 if all(a.pose == "bed" for a in actors.values()) else (.28 if aside else .5) if all(a.z for a in actors.values()) else .55 if kind == "close" else .66
@@ -783,7 +869,7 @@ def scene(stage, shot):
     for i, x in enumerate(story["things"]):
         thing = Thing(stage.things[x["name"]], SIZES[x["size"]], x["alive"], x["text"], stage.seed + i, event == "grow" and not i)
         thing.at = x["at"] if x["at"] != "hands" or holder else "between"      # who holds it isn't in the picture
-        most = {"beside": .75, "between": .40 if "bed" in poses.values() else 9}.get(thing.at, 9) if poses else 9
+        most = {"beside": .55 if "sit" in poses.values() else .75, "between": .40 if "bed" in poses.values() else 9}.get(thing.at, 9) if poses else 9
         if thing.at == "beside" and most < .7 * thing.size * thing.solid.size.x and "bed" not in poses.values():
             thing.at, most = "behind", 9                                  # as big as it is said to be
         thing.size = min(thing.size, most / thing.solid.size.x)           # not wider than its third of the picture
@@ -795,7 +881,8 @@ def scene(stage, shot):
         things[0].at, things[1].at = "behind", "beside"
     crowd = things and (event == "multiply" or shot["many"])
     if crowd:                                                             # on the blanket, not behind the bed; else on the floor
-        things[0].at = "table" if "bed" in poses.values() else "beside" if things[0].at == "table" else things[0].at
+        off_floor = ("table", "behind", "window") if "sit" in poses.values() else ("table",)
+        things[0].at = "table" if "bed" in poses.values() else "beside" if things[0].at in off_floor else things[0].at
     places, top = _places(story, poses, room, things)
     if crowd:
         things[0].many = shot["many"]
@@ -803,21 +890,26 @@ def scene(stage, shot):
             x, _, z = room.spots["table"]
             things[0].size = min(things[0].size, .3)
             things[0].rows = [V((x + .3 * i, y, z)) for y in (.05, -.22, -.49, -.76) for i in (-1, 1, 0, -2, 2)]
+        elif room.seats:                                                  # behind the couch nobody would see them: before the feet
+            things[0].size = min(things[0].size, .3)
+            rows = [V((.32 * i, y, 0)) for y in (-.82, -1.14, -1.46, -1.78) for i in (-1, 1, -2, 2, 0)]
+            own = None if things[0].at == "hands" else _spot(things[0], room, poses, places, top, things)
+            things[0].rows = [p for p in rows if own is None or (p - own).length > .3]      # none in the one they come from
     pair = len(seen(story)) == 2
     actors = {p: Actor(getattr(stage, p), SIDE[p], story[p], places[p], top, rng, shot["rest"][p], pair, not story["view"].startswith("close")) for p in seen(story)}
-    for p, a in actors.items():
-        n = stage.seed + 3 * number_of(p)
-        if a.pose == "sit":
-            blanket(a.x, a.y, BLANKETS[n % len(BLANKETS)])
-        elif a.pose == "in_box":
-            carton(a.x, a.y, CARTONS[n % len(CARTONS)])
     if top is None and {"sit", "in_box"} & set(poses.values()) and any(it.at == "table" for it in things):
-        _low_table()
+        _low_table(_low_table_y(poses), .48 if room.seats else .62)      # feet are to be seen beside it
     if event == "grow" and actors:
         _grows(things[0], room, poses, places, top, things)
     holder = actors.get(holder)
     if holder:
         holder.take(next(it for it in things if it.at == "hands"))
+    for p, a in actors.items():
+        n = stage.seed + 3 * number_of(p)
+        if a.pose == "sit":
+            blanket(a.who, a.x, a.y, a.legs, BLANKETS[n % len(BLANKETS)])
+        elif a.pose == "in_box":
+            carton(a.x, a.y, CARTONS[n % len(CARTONS)])
     falls = shot["wet"] or (event if event in ("confetti", "hearts") else None)
     shower = Shower(falls, stage.seed) if falls else None
     lines = [(line["who"], a, b) for line, (a, b) in zip(story["lines"], shot["v"])]
