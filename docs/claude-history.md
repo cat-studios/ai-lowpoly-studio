@@ -5652,3 +5652,4 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 - The dot: "another AI does it" is checked with the other AI, not assumed. A video or a post that failed is yellow until a newer try works or you opened it.
 - All ideas asked every 8 s and each ask could start a fetch: only opening the page does.
 - GIF: one button first; palettes and dithering under More. An upload is added to the list instead of drawing the page again, so the choices stay. Titles instead of file names.
+- TikTok drafts: the lavender button is the next step (write, copy, I posted it). Nothing is ticked or sent by itself.
