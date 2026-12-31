@@ -68,7 +68,7 @@ module promises, this file = the developer map: what is true **today**, by topic
 - **Every session and sub agent is a catgirl** with a name and a job (new = a free name, first in the agent's description or the session title; not a
   character's). She signs her commits: `git commit --author="Name <name@catgirl.email>"` (their domain; git config stays).
 
-Designs: `docs/superpowers/specs/`. Plans + our own pages: `~/git/mindmap`
+Designs: `docs/superpowers/specs/`. Plans + our pages: `~/git/mindmap`
 (one-method = built; **gameplay-tab**: to do 3, the editor; **studio-redesign** = being built).
 
 ## Run it
