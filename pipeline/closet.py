@@ -5,7 +5,8 @@
 
 A base model (a .vrm without clothes in it) is NEVER drawn as it is. `dress` swaps the profile's model for a dressed copy:
 the episode's outfit, else the profile's, else the character's own default, else `plain`. When even that can't be sewn the
-model becomes the placeholder. Models that come with clothes are left alone.
+model becomes the placeholder. Models that come with clothes are left alone. When nobody can tell (merged materials, other names), the
+user's answer in the profile counts ("clothes": true | false); without one the placeholder plays too.
 
 The clothes are the user's own and private: patterns (*.py) and catalogue.json live in assets/closet/patterns/, never in the repo.
 Without that folder there is nothing to wear, and the placeholder plays. An outfit = a pattern + a line in the catalogue. A dressed
@@ -81,19 +82,19 @@ def bare(vrm):
 
 
 def _drawn_bare(blend):
-    """True when this .blend would be drawn without clothes. The .blend itself is asked, because that's what is filmed: its .vrm may
+    """True when this .blend would be drawn without clothes, False when it has some, None = can't tell. The .blend itself is asked, because that's what is filmed: its .vrm may
     be gone or already be a newer one (an upload that is still running). A one-piece dress is told from a base's empty
-    leftover by the .vrm; without it nobody can tell, and then it counts as bare. An old export with merged materials
-    has no face skin of its own: nobody can tell what's worn there, so it's left alone."""
+    leftover by the .vrm; without it nobody can tell, and then it counts as bare. Without a body and a face skin of
+    their own (an export with merged materials, another maker's names) nobody can tell what's worn."""
     def look(f):
         raw = f.read_bytes()
         if raw[:4] == b"\x28\xb5\x2f\xfd":
             raw = zstd.decompress(raw)
         names = {n.decode() for n in re.findall(rb"MA(N00_\w+?_(?:CLOTH|SKIN))", raw)}
-        if not all(any(k in n for n in names) for k in SKINS):
-            return False
         if _wears(n for n in names if "_Onepiece_" not in n):
             return False
+        if not all(any(k in n for n in names) for k in SKINS):
+            return None
         return "?" if _wears(names) else True
     said = _once("blend", blend, look)
     if said == "?":
@@ -105,18 +106,24 @@ def _drawn_bare(blend):
 
 
 def base_of(profile):
-    """(is it a base?, the .vrm to sew on or None). Sewing needs the .vrm that this .blend was made from."""
+    """(is it a base? None = can't tell, the .vrm to sew on or None). Sewing needs the .vrm that this .blend was made from."""
     model = str(profile.get("model") or "")
     if not model or model == "placeholder":
         return False, None
     blend = Path(model) if Path(model).is_absolute() else PIPE.parent / model
-    if not blend.is_file() or not _drawn_bare(blend):
+    if not blend.is_file():
         return False, None
+    base = known = _drawn_bare(blend)
+    if known is None and isinstance(profile.get("clothes"), bool):              # the user was asked at import
+        base = not profile["clothes"]
+    if not base:
+        return base, None
     vrm = blend.with_suffix(".vrm")
-    return True, vrm if vrm.is_file() and bare(vrm) else None
+    return True, vrm if vrm.is_file() and (known is None or bare(vrm)) else None
 
 
 def is_base(cid):
+    """True = a base model, False = it has clothes, None = can't tell and the user hasn't said."""
     return base_of(S.load_character(cid))[0]
 
 
@@ -301,6 +308,9 @@ def dress(prof, ep=None, log=print):
     character comes through here (run_episode.resolve_character). prof["dressed"] = it wears what was asked for: only that is
     written into the episode, never a stand-in outfit for one that failed today."""
     base, vrm = base_of(prof)
+    if base is None:
+        log(f"  (nobody can tell if the model of {prof['name']} wears clothes, so a stand-in plays: answer it on the Characters page)")
+        prof["model"] = "placeholder"
     if not base:
         return prof
     cid = prof.get("id") or ""
@@ -357,6 +367,8 @@ def fit(oid, cid, log=print):
         raise RuntimeError(f"There is no character called '{cid}'")
     prof = S.load_character(cid)
     base, vrm = base_of(prof)
+    if base is None:
+        raise RuntimeError(f"Nobody can tell if the model of {prof['name']} wears clothes: answer that on the Characters page first")
     if not base:
         raise RuntimeError(f"{prof['name']} has clothes in the model already: only a base model can be dressed")
     if not vrm:

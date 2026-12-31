@@ -146,9 +146,29 @@ class Closet(unittest.TestCase):
         self.character("kit", {**BASE, "N00_010_01_Onepiece_00_CLOTH (Instance)": 900})
         self.assertFalse(C.is_base("kit"))
 
-    def test_merged_materials_are_left_alone(self):
-        self.character("kit", {"N00_000_00_Body_00_SKIN": 34582})
-        self.assertFalse(C.is_base("kit"))
+    def test_when_nobody_can_tell_the_user_decides_and_until_then_a_stand_in_plays(self):
+        for materials in ({"N00_000_00_Body_00_SKIN": 34582}, {"Somebody_elses_body": 9000}):
+            with self.subTest(materials):
+                self.character("kit", materials)
+                self.assertIsNone(C.is_base("kit"))
+                self.assertEqual(self.dress()["model"], "placeholder")
+                self.assertIn("nobody can tell", self.log[-1])
+                self.character("kit", materials, clothes=True)
+                self.assertIs(C.is_base("kit"), False)
+                self.assertEqual(self.dress(), S.load_character("kit"))
+                self.character("kit", materials, clothes=False)
+                self.assertIs(C.is_base("kit"), True)
+                self.assertNotEqual(self.dress()["model"], S.load_character("kit")["model"])
+
+    def test_the_users_answer_counts_only_when_nobody_can_tell(self):
+        self.character("kit", BASE, clothes=True)
+        self.assertIs(C.is_base("kit"), True)
+        self.character("kit", CLOTHED, clothes=False)
+        self.assertIs(C.is_base("kit"), False)
+
+    def test_clothes_are_seen_even_without_a_face_skin(self):
+        self.character("kit", {"N00_004_01_Tops_01_CLOTH": 674})
+        self.assertIs(C.is_base("kit"), False)
 
     def test_a_failure_today_isnt_written_into_the_video(self):
         self.fail = {"one"}

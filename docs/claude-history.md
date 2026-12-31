@@ -5546,7 +5546,8 @@ The user makes the main characters as base models without clothes and wants them
   opens as she drops into a step) comes from the user's reference Reels. Sitting: the back is pressed to the legs, the front sinks
   onto the lap, by the gap measured in the T-pose (`lap_room`); before that a wide skirt stayed an open tube.
 - **Dressing** is one call in `resolve_character`. A base is told by its materials: no cloth beyond ears, glasses and an empty "Onepiece" of
-  2 triangles. Old exports with merged materials can't be told and are left alone.
+  2 triangles. Merged materials or other names can't be told: a stand-in plays until the user
+  answers (profile `clothes`: true | false; Olive's review: "can't tell" had counted as dressed).
 - A second agent's review (ten findings) added: the .blend that is filmed decides whether it's a base, not the .vrm beside it (an upload
   swaps the .vrm first); rigged actors are dressed too; a fallback for a failed outfit is never written into the video; locks hold their
   job's process number; the web server never sews. Imported people skip `VRoidRig.__init__`: new measures need class defaults.

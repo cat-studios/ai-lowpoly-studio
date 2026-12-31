@@ -2831,7 +2831,8 @@ def resolve_cast(ep, cfg, log=print):
             if act["kind"] == "rigged":                # its own rigged .blend: animated like a character
                 import closet
                 stem = Path(act["model"]).stem           # one of your characters as an actor wears that one's clothes
-                worn = closet.dress({"id": stem, "name": act.get("name") or who, "model": str((AC.ROOT / act["model"]).resolve())}, ep)
+                worn = closet.dress({"id": stem, "name": act.get("name") or who, "model": str((AC.ROOT / act["model"]).resolve()),
+                                     "clothes": act.get("clothes")}, ep)
                 if worn["model"] != "placeholder":       # (a base without clothes that work: the generic body plays)
                     info["actor_model"] = worn["model"]
             her_model = (ep.get("character") or {}).get("model") or ""

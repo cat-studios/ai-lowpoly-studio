@@ -376,6 +376,7 @@ by itself and dresses them each time something is filmed:
 - Outfits fit every character: they are sewn to the body, once per character (up to a minute). `python pipeline/closet.py list` shows them,
   `python pipeline/closet.py fit <outfit> <character>` sews one and takes its pictures.
 - The clothes are your own: they live in `assets/closet/patterns/` and never go to GitHub. A new PC needs a copy of that folder.
+- If the studio can't tell whether a model wears clothes, it asks you. Until you answer, a stand-in plays.
 - A base model is never shown without clothes. If nothing can be sewn, a stand-in plays and the log says why.
 - Skirts hang, swing and puff with each step, and lie on the lap when somebody sits.
 
