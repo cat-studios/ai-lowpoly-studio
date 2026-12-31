@@ -52,7 +52,7 @@ def skeleton_person():
     subprocess.run([R.tool("blender", "BLENDER", R.BLENDER_DEFAULT), "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(code),
                     "--", str(out)], check=True, capture_output=True)
     return {"kind": "bob", "person": True, "height": 1.75, "width": 0.6, "depth": 0.4, "source": "imported", "by": "imported", "parts": [],
-            "model": {"id": "zz_3d_person", "file": str(out), "format": "glb"}}
+            "model": {"id": "zz_3d_person", "file": str(out), "format": "glb"}}      # (an absolute path wins over the studio's folder)
 
 
 PERSON = '''
@@ -99,7 +99,7 @@ CASES = {
     "falling": lambda: (one([{**STILL, "camera": "wide", "action": "jump"}, {**STILL, "camera": "medium", "action": "trip", "move": "shake"}], set="park"), 1),
     "game map": lambda: (one([{**STILL, "camera": "wide", "action": "idle", "move": "static"}], set=map_set()), 0),
     "second place": lambda: (one([{**STILL, "action": "idle"}, {**STILL, "camera": "medium", "action": "think", "set": "park", "light": "night"}]), 1),
-    "skeleton person": lambda: (one([{**STILL, "camera": "medium", "both": True, "events": [{"who": "Bob", "do": "wave"}]}], cast={"Bob": {"type": "person", "def": skeleton_person()}}), 0),
+    "skeleton person": lambda: (one([{**STILL, "camera": "medium", "both": True, "events": [{"who": "Bob", "do": "wave"}]}], cast={"Bob": {"type": "person"}}), 0),
     "fingers": lambda: (one([{**STILL, "camera": "closeup", "action": "finger_poke"}]), 0),
 }
 
@@ -109,6 +109,15 @@ def build(name):
     ep, shot = CASES[name]()
     f = WORK / f"zz_3d_{R.slug(name)}.json"
     f.write_text(json.dumps(ep, indent=1), encoding="utf-8")
+    if name == "skeleton person":                 # the studio casts a drawn guest: the box person takes the part, and it's built again
+        X.built(f, ep, shot, X.video_key(ep))
+        at = ROOT / "build" / f"{R.slug(f.stem)}__3d"
+        told = json.loads((at / "resolved.json").read_text(encoding="utf-8"))
+        told["cast"]["Bob"] = {"type": "person", "def": skeleton_person()}
+        (at / "resolved.json").write_text(json.dumps(told), encoding="utf-8")
+        code, said = R.run_blender(R.tool("blender", "BLENDER", R.BLENDER_DEFAULT), at / "resolved.json", at / "frames", at / "blender.log", at / "scene.blend")
+        if code or "Traceback" in said:
+            raise X.Sorry(said[-1500:])
     return X.export(f, shot, truth=True)
 
 

@@ -37,11 +37,11 @@ function shot3dScene(THREE, meta, bin) {
     if (l.glow && !l.unlit) { m.emissive = col.clone().multiplyScalar(l.glow); m.emissiveMap = map; }
     m.onBeforeCompile = (sh) => {
       if (l.paint !== undefined) sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor;");
-      if (!l.fog) return;                    // blender_build.add_fog: by the distance to the lens
+      if (!l.fog) return;                    // blender_build.add_fog: by the distance to the lens, for each pixel (a ground is one big square)
       sh.uniforms.s3Fog = haze;
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float s3Far;").replace("#include <fog_vertex>", "#include <fog_vertex>\ns3Far = length(mvPosition.xyz);");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float s3Far;\nuniform vec3 s3Fog;")
-        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, s3Fog, clamp((s3Far - ${l.fog[0].toFixed(4)}) / ${Math.max(0.01, l.fog[1] - l.fog[0]).toFixed(4)}, 0., 1.));`);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 s3At;").replace("#include <fog_vertex>", "#include <fog_vertex>\ns3At = mvPosition.xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 s3At;\nuniform vec3 s3Fog;")
+        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, s3Fog, clamp((length(s3At) - ${l.fog[0].toFixed(4)}) / ${Math.max(0.01, l.fog[1] - l.fog[0]).toFixed(4)}, 0., 1.));`);
     };
     m.customProgramCacheKey = () => `s3 ${l.paint !== undefined} ${l.fog}`;
     return m;
