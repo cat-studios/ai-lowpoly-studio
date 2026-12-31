@@ -108,6 +108,12 @@ Clothes live apart from the characters; a base model is dressed from the closet 
   character has to refuse a base without an outfit, with a plain message; how a base is recognised is part of the format.
 - Characters whose clothes are part of their model work as now. A video keeps the outfit it was made with.
 
+### 5b. Every other page gets the same overhaul
+The user, 2026-12-31: "Make sure that the whole studio gets an overhaul to be intuitive". So also Videos with its post boxes, Calendar, Sets,
+Assets, Stats, Logs, GIF, TikTok drafts, Gameplay, the job panel, the popups and the messages; Skits together with the session that owns it.
+Each page is looked at with real-looking data against the rule under "Must stay true", at computer and phone size. The user sees a picture or
+a short demo of what changes most before it's built. Pushed page by page; nothing that can be done today is lost.
+
 ### 6. "She talks", reworked (its own round)
 The page alone doesn't make the videos better. Seen in stills: the older ones are mostly one place, one character, nothing happening;
 the ones the user likes have two characters, several places, and things that drive the story. First a proposal with example stories to
