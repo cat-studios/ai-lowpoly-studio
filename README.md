@@ -443,7 +443,7 @@ words** (Settings → 🔊 Sound & voice, off by default) puts a beep over them 
   death, illness or an accident keeps the whole video calm.
 
 **The crew** (Settings → AI → 🧠 AI models, off by default): five helpers share the work: Biscuit writes, Olive picks the best script, Pepper builds props, Waffle directs, Clementine
-checks the pictures. Give Olive a model of her own if you like (it takes 20 to 90 seconds more a video and didn't choose better in our test). "Let the crew remember what you like" gives them
+checks the pictures. Give Olive a model of her own if you like (it didn't choose better in our small test, and changing models takes extra time, roughly 20 to 90 seconds a video). "Let the crew remember what you like" gives them
 short notes on videos and props you marked as good; you can read and remove each note, and they never leave this PC.
 
 **Story mode off** brings the automatic extras back (some only in kinds of video that use them): she holds up or stands next to what she talks about and points at it, words become

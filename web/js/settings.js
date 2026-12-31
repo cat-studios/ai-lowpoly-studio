@@ -281,7 +281,7 @@ const S_TABS = {
       ["ollama.temperature", "Creativity", "range", { min: 0.1, max: 1.5, step: 0.05 }, "Higher = wilder ideas."],
     ]],
     ["🐾 The crew", [
-      ["ollama.critic_model", "Who picks the best script", "ollamapick", { from: "ollama.url", first: "Same model that writes" }, "Another model on this PC can read the scripts and choose. In our test a second model didn't choose better, and changing models takes 20 to 90 seconds more for each video. Only pick a model you trust."],
+      ["ollama.critic_model", "Who picks the best script", "ollamapick", { from: "ollama.url", first: "Same model that writes" }, "Another model on this PC can read the scripts and choose. In our small test a second model didn't choose better. Changing models also takes extra time, roughly 20 to 90 seconds a video. Only pick a model you trust."],
       ["crew.on", "Let the crew remember what you like", "bool", {}, "Each helper gets a little character and short notes on videos and props you marked as good. The notes stay on this PC: they are left out when the cloud or the big server does the work."],
       ["crew.list", "", "crewlist"],
     ]],

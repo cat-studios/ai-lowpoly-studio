@@ -59,7 +59,7 @@ class Improve(unittest.TestCase):
         import method
         with mock.patch.object(SF.story_editor, "read", return_value=None) as read:
             _, args = run("\n".join(SCRIPT[:5]), note="", rules=method.CASE_RULES)
-        self.assertEqual(read.call_args[1], {"open_end": True})
+        self.assertEqual(read.call_args[1], {"open_end": True, "by_crew": True})
         self.assertIn(method.CASE_RULES, args[2])
         _, args = run("\n".join(SCRIPT[:5]))
         self.assertNotIn("story people tell", args[2])
