@@ -30,6 +30,7 @@ def person(legs=1.2, arms=.85, shoes=True, body=None):
     hip = ankle + shin + thigh
     up = lambda z: hip + z                                                # heights above the hips
     rig = bpy.data.objects.new("Armature", bpy.data.armatures.new("rig"))
+    rig.rotation_mode = "QUATERNION"                                      # as the VRM add-on leaves it
     K.stage.scene.collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="EDIT")

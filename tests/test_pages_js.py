@@ -71,6 +71,13 @@ class Cards(unittest.TestCase):
                     self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
                     self.assertEqual(got[1], ["maybe"] if maybe else [where] if where == "tiktok" else ["posted", where])
 
+    def test_a_video_made_by_claude_has_its_tag(self):
+        for name, episode, tagged in (("claude_a_1", None, True), ("claude_monet_1", "claude_monet_1", False), ("skit_1", None, False)):
+            got = js(f"""VID_ALL = [{{ key: "previous/{name}", name: "{name}", episode: {json.dumps(episode)}, url: "/media/a.mp4", size: 1, updated: NOW }}];
+              drawVideos(); return [app.innerHTML.includes("✨ Claude</span>"), VID_FILTERS.find(([id]) => id === "claude")[2](VID_ALL[0])];""", "videos.js")
+            with self.subTest(name):
+                self.assertEqual(got, [tagged, tagged])
+
     def test_a_direct_tiktok_post_is_not_a_draft(self):
         for link, tag in (("https://t/1", "<a"), ("", "<span")):
             got = js(f"""VID_ALL = [{{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW,

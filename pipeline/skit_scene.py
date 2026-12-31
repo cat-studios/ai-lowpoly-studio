@@ -419,9 +419,9 @@ class Actor:
                 turn, nod = mix(turn, l, k), mix(nod, d, k)
                 eyes = [mix(eyes[0], l, first), mix(eyes[1], d, first)]
         if self.act == "look_away" and awake:
-            k = S(t, act, act + .3)
-            turn, nod = mix(turn, side * .75, k), mix(nod, .02, k)
-            eyes = [mix(eyes[0], side * .75, k), mix(eyes[1], .02, k)]
+            k, away = S(t, act, act + .3), side * .75 - self.yaw            # who is huffy has turned the body already: the face stays in the picture
+            turn, nod = mix(turn, away, k), mix(nod, .02, k)
+            eyes = [mix(eyes[0], away, k), mix(eyes[1], .02, k)]
         if self.mood == "huffy" and self.act != "look_away":
             turn += side * .30
             eyes[0] += side * .30

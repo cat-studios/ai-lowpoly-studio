@@ -5454,3 +5454,13 @@ The second real skit: "why their legs cut off with an object", and it told somet
 - **A pile of blankets stood in front of the couch**: the thing of an own story. Who sits has one on the lap, so an own story with a couch, a bed or somebody sitting never places a blanket. The hand-built jokes about a blanket keep theirs.
 - An idea with a couch: the living room's "cosy" / "dark" becomes evening, or nobody sits.
 - Not there: nobody can hide under a blanket, and there is no film to watch. No new real story was tried after this.
+
+### Skits: nobody ever turned (2026-12-31)
+Found while trying poses for hugs, with a hint from the notes of the videos made by hand: the VRM add-on leaves the armature on
+`rotation_mode` QUATERNION, and `Person.pose` writes `rotation_euler`. Blender ignores that without a word, so in every skit the bodies
+faced the camera: who walked off slid sideways, who was offended only moved the hands. `Person` now sets XYZ.
+The tests had missed it because their stand-in body was made by hand and could turn. It is QUATERNION now too: without the fix 9 checks fail.
+Who is huffy and looks away had turned the body as well as the head, and the face was gone: the head now counts what the body has turned.
+
+### Videos: a tag for the ones made by Claude (2026-12-31)
+The user asked for it. A video named `claude_...` without an episode gets the pill "✨ Claude" and a filter of its own. Nothing is stored.

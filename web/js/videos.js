@@ -155,8 +155,10 @@ const postWatch = (video, ...how) => [(j) => postEnded(j, video, ...how), () => 
 const TT_WHO = { PUBLIC_TO_EVERYONE: "Everyone", FOLLOWER_OF_CREATOR: "Followers", MUTUAL_FOLLOW_FRIENDS: "Friends", SELF_ONLY: "Only me" };
 
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
+const byClaude = (v) => v.name.startsWith("claude_") && !v.episode;      // made outside the studio (its files are named so); an episode is the studio's own
 const VID_FILTERS = [
   ["all", "All", () => true],
+  ["claude", "✨ Made by Claude", byClaude],
   ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
   ["posted", "✅ Posted", (v) => [v.instagram, v.facebook, v.youtube].some(isOn) || (v.tiktok?.direct && isOn(v.tiktok)) || Object.values(v.postiz || {}).includes("PUBLISHED")],
   ["unsent", "📭 Not sent yet", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
@@ -195,7 +197,7 @@ function drawVideos() {
     return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
   app.innerHTML = `<h2>Videos</h2>${filterRow}${tools}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map((v) => `
     <div class="card ${sel ? "pickable" : ""} ${picked.has(v.key) ? "picked" : ""}" data-vkey="${esc(v.key)}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${picked.has(v.key) ? "checked" : ""}>` : ""}<video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="none" playsinline></video>
-      <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
+      <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${byClaude(v) ? '<span class="pill" title="Made by Claude, outside the studio">✨ Claude</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
       <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
         ${v.check ? (v.check.some((i) => i.kind !== "pace") ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.filter((i) => i.kind !== "pace").length} to look at</button>`
           : v.check.length ? `<button class="check-chip ok" data-check="${esc(v.key)}" title="Nothing to fix - only notes on the pace (aims, not rules)">✓ checked · ⏱ pace</button>`

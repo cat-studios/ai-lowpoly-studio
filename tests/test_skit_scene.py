@@ -135,12 +135,15 @@ for mood in skit_scene.MOODS:
 LINES = []
 shot, = T._shots([one("both", part("stand", "soft"), part("stand", "soft"), things=[thing("behind", "small")], event="fly_off", silent=True)])
 flown = [measured([r[i] for r in play(shot)])["turn"] for i in (0, 1)]
+shot, = T._shots([one("both", part("bed", "huffy", "look_away"), part("bed", "soft"))])
+LINES = shot["scene"]["lines"]
+away = [math.atan2(v.x, -v.y) for v in (r[0]["way"] @ V((0, -1, 0)) for r in play(shot))]
 actor = skit_scene.Actor(stage.a, -1, part("stand", "happy", "point"), (0, 0), None, random.Random(1), "hang", True, True)
 actor.target, points = lambda t: V((-.57, -.82, 1.4)), []
 for actor.yaw_now in (0, .15):                                             # the body turned or not: the hand goes the same way
     actor._point(1, 0, lambda i, usual, *more: points.append(actor.yaw_now + math.atan2(usual[0] * (1, -1)[i], -usual[1])))
 actor.yaw_now = .7                                                        # turned away from what goes past it to behind
-out.append({"mood": "points", "ways": points, "flown": max(map(max, flown)), "past": [actor.look(0, V((-.5, y / 10, 1.4)))[0] for y in range(-10, 11)],
+out.append({"mood": "points", "ways": points, "flown": max(map(max, flown)), "away": max(map(abs, away)), "past": [actor.look(0, V((-.5, y / 10, 1.4)))[0] for y in range(-10, 11)],
             "across": [actor.look(0, V((x / 20, .6, 1.4)))[0] for x in range(-20, 21)]})
 '''
 K.CHECKS["on the couch"] = K.CHECKS["scenes"].replace("person(1, 1)", "person(.8, .85)") + r'''
@@ -406,6 +409,7 @@ class Scenes(unittest.TestCase):
         self.assertGreater(happy["a"]["high"], .04)                       # one can see it from further away
         self.assertAlmostEqual(*points["ways"], delta=.05)
         self.assertLess(points["flown"], .4)                              # no jerk back when it has flown away
+        self.assertLess(points["away"], .8)                               # huffy and looking away: still a face
         self.assertLess(max(points["past"]), 0)
         self.assertLess(max(abs(y - x) for x, y in zip(points["across"], points["across"][1:])), .2)   # from side to side behind it
 

@@ -319,7 +319,7 @@ Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **M
 themselves, two sounds at once, silence, wrong facts, a broken file. The card says **⚠️ N to look at** (tap it) or **✓ checked**. For one-place videos the
 flagged shots are rendered once more by themselves. "⏱ pace" is only a tip.
 
-The chips at the top filter by where a video went and what the check found. **☑ Select** deletes several at once. The version before
+The chips at the top filter by where a video went, what the check found, and **✨ Made by Claude** (files in `output/` named `claude_...`, which weren't made by the studio). **☑ Select** deletes several at once. The version before
 a re-render is kept as "Earlier version". A video remembers the look it was made with.
 
 ### Calendar

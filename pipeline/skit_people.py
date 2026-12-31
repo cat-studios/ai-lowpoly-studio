@@ -174,6 +174,7 @@ class Person:
                     _plain(m)
         self.rest = {b.name: b.matrix_local.copy() for b in self.arm.data.bones}
         self.hair = [b.name for b in self.arm.pose.bones if "J_Sec_Hair1" in b.name]
+        self.arm.rotation_mode = "XYZ"                                    # the VRM add-on leaves QUATERNION: then nobody turns, without a word
         for b in self.arm.pose.bones:
             b.rotation_mode = "QUATERNION"
         self.show(False)
