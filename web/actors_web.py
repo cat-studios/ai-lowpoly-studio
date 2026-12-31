@@ -20,6 +20,8 @@ import sys
 import time
 from pathlib import Path
 
+import shown
+
 
 def _stamp():
     return time.strftime("%Y%m%d-%H%M%S")
@@ -32,7 +34,7 @@ def _import_vrm_job(aid, vrm, root, submit, Job):
     from run_episode import BLENDER_DEFAULT, tool
     root = Path(root)
     blend = vrm.with_suffix(".blend")
-    cmd = [tool("blender", "BLENDER", BLENDER_DEFAULT), "-b", "--factory-startup", "--python",
+    cmd = [tool("blender", "BLENDER", BLENDER_DEFAULT), "-b", "--factory-startup", "--python-exit-code", "1", "--python",
            str(root / "pipeline" / "prepare_character.py"), "--", str(vrm), "--out", str(blend)]
 
     def done(job):
@@ -40,8 +42,9 @@ def _import_vrm_job(aid, vrm, root, submit, Job):
         rel = str(blend.relative_to(root)).replace("\\", "/")
         AC.save({**a, "kind": "rigged", "model": rel}, aid=aid)
         job.result = {"actor": aid, "model": rel}
-        submit(Job("import", f"Actor preview: {a.get('name', aid)}",
-                   [sys.executable, "-u", str(root / "pipeline" / "character_preview.py"), "--actor", aid]))
+        if shown.is_base(rel, root) is False:         # a base is never drawn as it is, so it gets no picture
+            submit(Job("import", f"Actor preview: {a.get('name', aid)}",
+                       [sys.executable, "-u", str(root / "pipeline" / "character_preview.py"), "--actor", aid]))
     return Job("import", f"Import {vrm.name} -> actor {aid}", cmd, done)
 
 
@@ -50,12 +53,10 @@ def _picture(a, root):
     if a["kind"] == "rigged" and a.get("model"):
         stem = Path(a["model"]).stem
         rig = root / "assets" / "actors" / "rigs" / f"{stem}.preview.png"      # an uploaded VRoid actor
-        if rig.exists():
-            return f"/actorimg/{stem}.preview.png?v={int(rig.stat().st_mtime)}"
-        img = root / "assets" / "characters" / f"{stem}.preview.png"
-        import closet_web                  # (a base only in a picture of what they wear)
-        if img.exists() and closet_web.look(stem)["picture"]:
-            return f"/charimg/{stem}.preview.png?v={int(img.stat().st_mtime)}"
+        if "/rigs/" in a["model"]:
+            return f"/actorimg/{stem}.preview.png?v={int(rig.stat().st_mtime)}" if shown.own_picture(a["model"], rig, root) else None
+        import closet_web                  # one of your characters: a base only in a picture of what they wear
+        return closet_web.look(stem)["picture"]
     if a["kind"] == "imported" and a.get("model_id"):
         img = root / "assets" / "imported" / "previews" / f"{a['model_id']}.png"
         if img.exists():
@@ -154,6 +155,8 @@ def handle(h, method, parts, *, submit, Job, root):
         fname = unquote(h.headers.get("X-Filename") or "model.vrm")
         if not fname.lower().endswith(".vrm"):
             raise ValueError("upload a .vrm file exported from VRoid Studio")
+        if not shown.closet():
+            raise ValueError("The closet isn't there yet, so the studio can't tell whether a model has clothes. This works after the next update.")
         rigs = Path(root) / "assets" / "actors" / "rigs"
         rigs.mkdir(parents=True, exist_ok=True)
         dest = rigs / f"{arg}.vrm"

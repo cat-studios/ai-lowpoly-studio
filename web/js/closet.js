@@ -9,7 +9,7 @@ let CHAR_SEL = null;                 // the character both tabs show
 const faceHtml = (c) => (c.face ? `<img class="cl-face" src="${esc(c.face)}" alt="">` : `<span class="cl-face">${esc((c.name || "?")[0].toUpperCase())}</span>`);
 const whoHtml = (chars, main) => `<div class="cl-who">${[...chars].sort((a, b) => (b.id === main) - (a.id === main)).map((c) => `<button type="button" data-who="${esc(c.id)}" aria-pressed="${c.id === CHAR_SEL}">${faceHtml(c)}<span>${esc(c.name)}</span>${c.id === main ? '<span class="muted small">main</span>' : ""}</button>`).join("")}</div>`;
 // what stands there instead of a picture
-const standIn = (c) => (c.base ? "Base model, needs an outfit" : c.has_model === false ? "No model yet" : "No picture yet");
+const standIn = (c) => (c.fitting ? "Fitting the clothes…" : c.base ? "Base model, needs an outfit" : c.has_model === false ? "No model yet" : "No picture yet");
 const stageHtml = (c, pic, alt) => `<div class="cl-stage">${pic ? `<img src="${esc(pic)}" alt="${esc(alt)}">` : `<p>${standIn(c)}</p>`}</div>`;
 // a new drawing of the page keeps the keyboard where it was
 function keepFocus(draw) {
@@ -17,6 +17,9 @@ function keepFocus(draw) {
   draw();
   if (at) $(`[data-focus="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
 }
+// a base nobody has seen dressed yet: the one thing to press first (Characters and Closet)
+const dressHtml = (c, attr) => (c.fitting ? '<button type="button" class="primary cl-wide" disabled>Fitting…</button><p class="muted">The picture appears here by itself.</p>'
+  : `<button type="button" class="primary cl-wide" ${attr}>Dress them</button><p class="muted">Fits their outfit on ${esc(c.name)} and takes pictures. It takes a few minutes.</p>`);
 const FITS = new Set();              // fitting jobs this page follows already
 function followFit(job, redraw) {
   if (FITS.has(job.id)) return;
@@ -70,7 +73,7 @@ function drawCloset() {
           <button type="button" id="cl-trash" data-focus="trash">🗑 Trash</button></div>
         ${words.length ? `<div class="cl-chips cl-words">${seg(!CL.word, 'data-word=""', "Any kind")}${words.map((w) => seg(CL.word === w, `data-word="${esc(w)}"`, w[0].toUpperCase() + w.slice(1))).join("")}</div>` : ""}
         <div class="cl-grid">${cards.map((o) => clCard(o, c)).join("")}</div>
-        ${cards.length ? "" : `<p class="muted">${CL.d.outfits.length ? `Nothing ${CL.group || CL.word ? "like that" : `tried on ${esc(c.name)}`} yet. Turn on Show all to see the rest.` : "The closet is empty."}</p>`}
+        ${cards.length ? "" : `<p class="muted">${CL.d.outfits.length ? CL.group || CL.word ? "Nothing like that here. Turn on Show all to see the rest." : c.base && c.outfit && !c.picture ? `Nothing has been fitted on ${esc(c.name)} yet. Press Dress them to start, or turn on Show all to pick something else.` : `Nothing tried on ${esc(c.name)} yet. Turn on Show all to see the rest.` : "The closet is empty."}</p>`}
         ${CL.pick ? `<div class="s-savebar cl-del"><span class="s-state">${CL.pick.size ? `${CL.pick.size} selected` : "Tap the outfits to delete"}</span><button type="button" id="cl-del" class="danger" ${CL.pick.size ? "" : "disabled"}>🗑 Delete</button></div>` : ""}
       </div></div>`;
   });
@@ -80,11 +83,12 @@ function drawCloset() {
 
 // the character on the stand, and the one button that counts
 function clStand(c) {
+  if (c.base === null) return `${stageHtml(c, null)}<p class="muted">The closet can't dress ${esc(c.name)}: their model is missing or can't be read.</p>`;
   if (!c.base) return `${stageHtml(c, c.picture, c.name)}<p class="muted">${esc(c.name)}'s clothes are part of their model. To dress them from the closet, <a href="#characters">give them a base model</a>.</p>`;
   const o = clOutfit(CL.on), pics = o?.tried[c.id];
   if (!pics) {
     const wears = clOutfit(c.outfit);
-    return `${stageHtml(c, null)}${wears ? `<p class="muted">${esc(wears.name)} hasn't been tried on ${esc(c.name)} yet.</p>${fitBtn(wears, c, "primary cl-wide")}` : ""}`;
+    return `${stageHtml({ ...c, fitting: wears && clFitting(wears, c) }, null)}${wears ? dressHtml({ ...c, fitting: clFitting(wears, c) }, `data-fit="${esc(wears.id)}" data-focus="dress"`) : ""}`;
   }
   const views = [["front", "Front"], ["back", "Back"], ["close", "Close"]].filter(([v]) => pics[v]);
   const view = pics[CL.view] ? CL.view : views[0][0], worn = o.id === c.outfit;
@@ -173,7 +177,7 @@ async function deleteOutfits() {
 async function openClosetTrash() {
   const list = await api("GET", "/api/closet/trash");
   let back = false;
-  const rows = () => list.map((o) => `<div class="cl-row"><span><b>${esc(o.name || o.id)}</b> <span class="muted small">${esc(o.when || "")}</span></span><button type="button" data-back="${esc(o.id)}">↩ Put back</button></div>`).join("") || '<p class="muted">The trash is empty.</p>';
+  const rows = () => list.map((o) => `<div class="cl-row"><span><b>${esc(o.name || o.id)}</b> <span class="muted small">${/^\d{8}-\d{6}$/.test(o.when) ? esc(stampText(o.when)) : ""}</span></span><button type="button" data-back="${esc(o.id)}">↩ Put back</button></div>`).join("") || '<p class="muted">The trash is empty.</p>';
   await openModal({ title: "The closet's trash", body: `<div data-list>${rows()}</div>`, buttons: [{ label: "Close", value: null }], onOpen: (m) => {
     const box = $("[data-list]", m);
     box.onclick = guard(async (e) => {

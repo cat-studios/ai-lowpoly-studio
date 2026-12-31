@@ -351,26 +351,31 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
   v.engine = v.engine || "edge";
   const field = (k, label, type = "text", extra = "") =>
     `<label>${label}<input type="${type}" data-k="${k}" value="${esc(v[k] ?? "")}" ${extra}></label>`;
-  let html = `<div class="row"><label>Engine<select data-k="engine">${options(Object.keys(ENGINES), v.engine, ENGINES)}</select></label>`;
+  let html = `<div class="row"><label>Kind of voice<select data-k="engine">${options(Object.keys(ENGINES), v.engine, ENGINES)}</select></label>`;
+  let fine = "";                       // what few people touch: folded, unless something in it was changed
   if (v.engine === "local") {
-    html += field("exaggeration", "Default emotion (0.25–1)", "number", 'step="0.05" min="0.25" max="1" placeholder="0.5"') + "</div>";
-    html += `<div class="help-box" style="margin-top:8px">Reference voice: <code>${esc(v.ref || "none (built-in voice)")}</code>
+    fine = field("exaggeration", "Emotion (0.25–1)", "number", 'step="0.05" min="0.25" max="1" placeholder="0.5"');
+    html += `</div><div class="help-box" style="margin-top:8px">Reference voice: <code>${esc(v.ref || "none (built-in voice)")}</code>
       ${upUrl ? `<br><label style="margin-top:6px">Upload a new reference (10–30 s of clean speech you have rights to; wav/mp3/m4a)
       <input type="file" accept="audio/*" data-upload="voice"></label>` : noUpload ? `<br><span class="muted small">${esc(noUpload)}</span>` : ""}</div>`;
   } else if (v.engine === "edge") {
     v.name = v.name || "en-US-AnaNeural";
     html += `<label>Voice<select data-k="name" data-edge><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
-    html += field("rate", "Rate", "text", 'placeholder="+8%"') + field("pitch", "Pitch", "text", 'placeholder="+15Hz"') + "</div>";
+    fine = field("rate", "Rate", "text", 'placeholder="+8%"') + field("pitch", "Pitch", "text", 'placeholder="+15Hz"');
+    html += "</div>";
   } else if (v.engine === "kokoro") {
     v.name = v.name || "af_heart";
     html += `<label>Voice<select data-k="name" data-kokoro><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
-    html += field("speed", "Speed (1 = normal)", "number", 'step="0.05" min="0.5" max="2" placeholder="1.0"') + "</div>";
+    fine = field("speed", "Speed (1 = normal)", "number", 'step="0.05" min="0.5" max="2" placeholder="1.0"');
+    html += "</div>";
     html += `<div class="help-box" data-kokoro-state style="margin-top:8px">Checking Kokoro…</div>`;
   } else if (v.engine === "elevenlabs") {
     html += field("voice_id", "Voice ID") + field("model", "Model", "text", 'placeholder="eleven_multilingual_v2"') + "</div>";
     html += `<p class="help-box">Needs the <code>ELEVENLABS_API_KEY</code> environment variable set before starting the server.</p>`;
   } else html += "</div>";
-  html += `<div class="row" style="margin-top:8px">${field("shift", "Extra pitch shift (1 = none)", "number", 'step="0.01" min="0.7" max="1.6" placeholder="1.0"')}</div>`;
+  const tuned = ["exaggeration", "rate", "pitch", "speed", "shift"].some((k) => v[k] != null && v[k] !== "" && !(+v[k] === 1 && ["speed", "shift"].includes(k)));
+  html += `<details class="fine-tune" ${tuned || $(".fine-tune", box)?.open ? "open" : ""}><summary>Fine tuning</summary>
+    <div class="row">${fine}${field("shift", "Extra pitch shift (1 = none)", "number", 'step="0.01" min="0.7" max="1.6" placeholder="1.0"')}</div></details>`;
   box.innerHTML = html;
   $$("[data-k]", box).forEach((el) => el.addEventListener("change", () => {
     const k = el.dataset.k;

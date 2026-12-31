@@ -1051,7 +1051,11 @@ class Handler(BaseHTTPRequestHandler):
                 name = path[len("/actorimg/"):]
                 if not re.fullmatch(r"[a-z0-9_-]+\.preview\.png", name):
                     return self.fail("not found", 404)
-                return self.send_file(ROOT / "assets" / "actors" / "rigs" / name)
+                import closet_web
+                return closet_web.send_actor_picture(self, name)
+            if method == "GET" and path.startswith("/newimg/"):           # a new model before it is used, dressed (pipeline/new_body.py)
+                name = path[len("/newimg/"):].removesuffix(".png")
+                return self.send_file(S.CHAR_DIR / ".new" / f"{name}.picture.png") if S.valid_id(name) else self.fail("not found", 404)
             if method == "GET" and path.startswith("/setimg/"):
                 name = path[len("/setimg/"):]
                 if not re.fullmatch(r"[\w.-]+\.png", name):

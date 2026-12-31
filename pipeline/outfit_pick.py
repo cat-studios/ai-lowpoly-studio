@@ -1,25 +1,27 @@
 """
 Which outfit fits a video, by code and no AI: the words of an outfit ("rain", "cosy") against the video's weather, places,
-light, what is said, and a little the time of year. One plain reason with it, and nothing when nothing fits clearly.
+what is said, and a little the time of year. One plain reason with it, and nothing when in doubt: a place alone is never enough.
 """
 import datetime
 import re
 
 CLEAR = 4                   # what the best outfit needs. Weather that is there = 6, a place = 4, a line that says it = 2 (at most 4)
 
-# theme: (words of outfits, weather, words of places, words in lines, the reason)
+DOUBT = set("not no never without nor neither if like wish would could imagine almost t dont cant".split())      # (isn't -> isn, t)
+
+# theme: (words of outfits, weather, whole names of places, words in lines, the reason)
 THEMES = {
     "rain": ("rain rainy raincoat storm wet umbrella", "rain", "", "rain raining rainy raindrops umbrella puddle puddles thunderstorm downpour", "It rains in this story"),
-    "cold": ("winter snow snowy cold ice ski", "snow", "snow snowy ski ice frozen arctic north", "snow snowing snowy snowman blizzard freezing icy winter", "It's cold in this story"),
-    "hot": ("summer beach hot swim swimming pool sun sunny holiday vacation tropical", "", "beach swimming island tropical desert poolrooms", "beach sunscreen sunburn heatwave swimming summer", "This story is in the warm sun"),
-    "sleep": ("sleep sleepy pyjama pyjamas pajama pajamas night bed bedtime", "", "", "sleep sleeping asleep bedtime pyjamas pajamas nightmare nap insomnia", "It's bedtime in this story"),
-    "party": ("party festive birthday celebration dance disco glitter", "confetti", "party nightclub disco", "party birthday celebrate celebration", "There is a party in this story"),
-    "christmas": ("christmas xmas", "", "santa christmas", "christmas santa xmas", "It's Christmas in this story"),
-    "halloween": ("halloween spooky witch ghost", "", "haunted witch graveyard", "halloween pumpkin witch haunted ghost", "This story is spooky"),
-    "sport": ("sport sports gym training running workout", "", "gym football pitch skate bowling", "gym workout training football marathon jogging", "There is sport in this story"),
-    "work": ("work office business formal suit smart", "", "office bank courtroom newsroom", "boss meeting office coworker interview", "This story is at work"),
-    "school": ("school uniform student", "", "school classroom", "school classroom teacher homework exam", "This story is at school"),
-    "cosy": ("cosy cozy home comfy lazy", "", "home living bedroom lodge", "cosy cozy blanket couch sofa cocoa", "They are cosy at home in this story"),
+    "cold": ("winter snow snowy cold ski", "snow", "snowy_village ski_lodge", "snow snowing snowy snowman blizzard freezing icy winter", "It's cold in this story"),
+    "hot": ("summer beach hot swim swimming pool sun sunny holiday vacation tropical", "", "beach swimming_pool tropical_island desert", "beach sunscreen sunburn heatwave swimming summer", "This story is in the warm sun"),
+    "sleep": ("sleep sleepy pyjama pyjamas pajama pajamas bedtime", "", "bedroom hotel_room", "sleep sleeping asleep bedtime pyjamas pajamas nightmare nap insomnia", "It's bedtime in this story"),
+    "party": ("party festive birthday celebration dance disco glitter", "", "party nightclub", "party birthday celebrate celebration", "There is a party in this story"),
+    "christmas": ("christmas xmas", "", "santa_workshop", "christmas santa xmas", "It's Christmas in this story"),
+    "halloween": ("halloween spooky witch ghost", "", "haunted_house witch_cottage graveyard", "halloween pumpkin witch haunted ghost", "This story is spooky"),
+    "sport": ("sport sports gym training running workout", "", "gym football_pitch skate_park bowling_alley", "gym workout training football marathon jogging", "There is sport in this story"),
+    "work": ("work office business formal suit smart", "", "office", "boss meeting office coworker interview", "This story is at work"),
+    "school": ("school uniform student", "", "classroom school_hallway", "school classroom teacher homework exam", "This story is at school"),
+    "cosy": ("cosy cozy comfy lazy", "", "living_room bedroom ski_lodge", "cosy cozy blanket couch sofa cocoa", "They are cosy at home in this story"),
 }
 SEASON = {12: "cold", 1: "cold", 2: "cold", 6: "hot", 7: "hot", 8: "hot"}
 
@@ -28,8 +30,13 @@ def _words(text):
     return set(re.findall(r"[a-z]+", str(text or "").lower()))
 
 
+def _place(name):
+    """"r_post_office" / "new:post office" -> "post_office" """
+    return re.sub(r"\d+$", "", re.sub(r"[^a-z0-9]+", "_", re.sub(r"^(r_|new:)", "", str(name or "").lower()))).strip("_")
+
+
 def _video(ep):
-    """(the lines, [(weather, place, light) a shot])"""
+    """(the lines, [(weather, place) a shot])"""
     shots = [s for s in ep.get("shots") or [] if isinstance(s, dict)]
     if not shots:                                # not directed yet: the script and its brackets
         script = str(ep.get("script") or "")
@@ -41,7 +48,7 @@ def _video(ep):
             text = re.sub(r"\[[^\]]*\]", " ", line).strip()
             if text:
                 said.append(text)
-                seen.append((_words(re.sub(r"@[^,\]]*", "", inside)), place, "night" if "night" in _words(inside) else ""))
+                seen.append((_words(re.sub(r"@[^,\]]*", "", inside)), place))
         return said, seen
     lines = {}                                   # a line can be several shots (beats)
     for i, s in enumerate(shots):
@@ -49,27 +56,23 @@ def _video(ep):
     place, seen = ep.get("set") or "", []
     for s in shots:
         place = s.get("set") or place
-        seen.append((_words(s.get("particles")), place, s.get("light") or ""))
+        seen.append((_words(s.get("particles")), place))
     return [t for v in lines.values() if (t := " ".join(v).strip())], seen
 
 
 def themes(ep, today=None):
     """{theme: how much of it is in this video}"""
     said, seen = _video(ep)
-    said, n, got = [_words(x) for x in said], max(1, len(seen)), {}
+    said, n, got = [w for x in said if not (w := _words(x)) & DOUBT], max(1, len(seen)), {}
 
     def share(test):
         return sum(1 for x in seen if test(x)) / n
-    night = share(lambda x: x[2] == "night" or "night" in _words(x[1].replace("_", " "))) >= 0.5
     for name, (_, weather, places, lines, _why) in THEMES.items():
         sky = share(lambda x: weather in x[0]) if weather else 0
-        at = share(lambda x: _words(x[1].replace("_", " ")) & set(places.split()))
-        score = (6 if sky >= 0.25 else 2 if sky else 0) + (4 if at >= 0.5 else 2 if at else 0)
-        score += min(4, 2 * sum(1 for x in said if x & set(lines.split())))
-        if name == "sleep":                      # a bedroom alone is only a room, at night it's bedtime
-            score += 5 if night and share(lambda x: _words(x[1].replace("_", " ")) & {"bedroom", "hotel", "home"}) >= 0.5 else 0
-        if score:                                # the time of year only tips the scale
-            got[name] = score + (SEASON.get((today or datetime.date.today()).month) == name)
+        score = (6 if sky >= 0.25 else 2 if sky else 0) + min(4, 2 * sum(1 for x in said if x & set(lines.split())))
+        if score:                                # the place only adds to it, and the time of year only tips the scale
+            at = share(lambda x: _place(x[1]) in places.split())
+            got[name] = score + (4 if at >= 0.5 else 2 if at else 0) + (SEASON.get((today or datetime.date.today()).month) == name)
     return got
 
 

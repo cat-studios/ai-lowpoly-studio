@@ -1132,7 +1132,10 @@ button.linklike { background: none; border: 0; padding: 0; min-height: 0; color:
 .cl-file { position: relative; display: inline-flex; align-items: center; color: var(--text); font-size: 14px; cursor: pointer; }
 .cl-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .cl-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cl-more > summary { padding: 8px 0; }
+.cl-more > summary, .fine-tune > summary { padding: 8px 0; }
+.fine-tune { margin-top: 8px; }
+#char-edit .cl-newbody .cl-stage { height: min(420px, calc(100vh - 360px)); }
+.cl-newbody .btns { margin: 0; }
 .cl-more h4 { margin: 24px 0 8px; font-size: 14px; font-weight: 500; }
 details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row { margin-top: 12px; }
 .cl-tabs { margin-bottom: 24px; }

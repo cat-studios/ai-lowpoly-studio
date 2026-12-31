@@ -25,10 +25,10 @@ class Pick(unittest.TestCase):
         for name, ep, want in (
                 ("weather", video(particles="rain"), ("test_rain", "It rains in this story")),
                 ("several at once", video(particles=["snow", "stars"]), ("test_snow", "It's cold in this story")),
-                ("the place", video(set="r_snowy_village"), ("test_snow", "It's cold in this story")),
-                ("a place in the shots", video(set="r_party"), ("test_party", "There is a party in this story")),
+                ("a place and a line", video("So much snow.", "Listen.", "Bye.", set="r_snowy_village"), ("test_snow", "It's cold in this story")),
+                ("a party", video("It's my birthday.", "Listen.", "Bye.", set="r_party"), ("test_party", "There is a party in this story")),
                 ("two lines say it", video("It was raining.", "My umbrella broke.", "Bye."), ("test_rain", "It rains in this story")),
-                ("a bedroom at night", video(set="r_bedroom", light="night"), ("test_sleep", "It's bedtime in this story")),
+                ("a bedroom at night", video("Time to sleep.", "Listen.", "Bye.", set="r_bedroom", light="night"), ("test_sleep", "It's bedtime in this story")),
                 ("not directed yet", {"script": "[@ park, rain] So.\n[rain] It pours."}, ("test_rain", "It rains in this story"))):
             with self.subTest(name):
                 self.assertEqual(pick(ep), want)
@@ -36,9 +36,18 @@ class Pick(unittest.TestCase):
     def test_unclear_is_nothing(self):
         for name, ep in (("nothing said", video()), ("one word in passing", video("It rained money.", "I bought a boat.", "Bye.")), ("night alone", video(light="night")),
                          ("empty", {}), ("no lines", {"shots": []}),
-                         ("rain and a party", video(particles="rain confetti"))):
+                         ("a place alone", video(set="r_snowy_village")), ("a bedroom at night", video("I am so awake.", set="r_bedroom", light="night")),
+                         ("not there", video("I did not go to the party.", "There was never a party.", "The party isn't mine.", set="r_party")),
+                         ("ice cream", video("I love ice cream.", "Ice cream again.", "Ice.", set="r_ice_cream_parlour")),
+                         ("snow and a party", video("Snow!", "More snow.", "My party.", "A birthday."))):
             with self.subTest(name):
                 self.assertIsNone(pick(ep))
+
+    def test_a_place_counts_by_its_whole_name(self):
+        work = [{"id": "test_work", "words": ["office"]}]
+        lines = ("My boss is here.", "Listen.", "Bye.")
+        self.assertIsNone(pick(video(*lines, set="r_post_office"), work))
+        self.assertEqual(pick(video(*lines, set="r_office"), work)[0], "test_work")
 
     def test_a_short_shower_isnt_the_weather(self):
         ep = video(*["Something else."] * 9)

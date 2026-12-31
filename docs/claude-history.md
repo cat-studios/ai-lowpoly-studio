@@ -5541,8 +5541,18 @@ and the dressing are another session's (`pipeline/closet.py`), imported lazily: 
 - Leaving a character with changes now asks (it didn't before).
 
 ### Step 5: what to wear in a video
-`pipeline/outfit_pick.py` compares an outfit's words with the video: weather that is there counts most, then the place, then what is said. One line with "rain" in it isn't
+`pipeline/outfit_pick.py` compares an outfit's words with the video: weather that is there counts most, then what is said; a place only adds to it. One line with "rain" in it isn't
 rain (figures of speech), two lines are. Two different things that say as much = nothing, and the season alone never picks. The page part in Create comes later.
+
+### Step 5, after the review: fail closed
+- "Is this a base?" has a third answer now, "can't be told": no `closet.py`, one that doesn't load, a missing `.blend`. Then nothing is shown and no model can be added
+  (`pipeline/shown.py`, for characters and uploaded actors).
+- Pictures of another body: a model gets the current time when it's put in place, and a picture older than the model doesn't count. No folders to clean, also when a
+  new character gets the id of an old one.
+- Replace shows the new model first (`pipeline/new_body.py`), a base dressed in what they wear. It waits in `.new/` until "Use this one".
+- The import runs with `--python-exit-code 1` (a crash in the script used to end with 0), and only swaps when the `.vrm` and the `.blend` are both there.
+- `outfit_pick`: a place alone proposed silly things (the post office as an office), and "I did not go to the beach" counted as the beach.
+- The look pictures in Settings are drawn from two stored stills (`assets/looks/`), not from a character: nothing to dress there.
 
 ## 2026-12-31: The closet: base models, clothes sewn by code, cloth that hangs
 

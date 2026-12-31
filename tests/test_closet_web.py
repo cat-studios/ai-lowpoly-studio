@@ -2,6 +2,8 @@
 `closet` module, no job is started. Mostly: a base model without clothes is never sent. python -m unittest discover tests"""
 import http.client
 import json
+import os
+import re
 import sys
 import tempfile
 import threading
@@ -11,10 +13,16 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "web"), str(ROOT / "pipeline")]
+sys.path[:0] = [str(ROOT / "web"), str(ROOT / "pipeline"), str(ROOT / "tests")]
+import actors  # noqa: E402
+import actors_web  # noqa: E402
 import characters_web as C  # noqa: E402
+import closet  # noqa: E402
 import closet_web as W  # noqa: E402
+import new_body  # noqa: E402
 import server  # noqa: E402
+import test_closet as T  # noqa: E402
+import test_pages_js as P  # noqa: E402
 
 S = server.S
 PNG = b"\x89PNG the outfit"
@@ -22,13 +30,23 @@ OLD = b"\x89PNG an old picture of the base"
 
 
 class Closet(types.ModuleType):
-    """closet.py as agreed; a model whose .vrm says BASE has no clothes."""
+    """closet.py as agreed; a model whose .blend says BASE has no clothes."""
     def __init__(self, chars):
         super().__init__("closet")
         self.chars, self.ids, self.gone, self.own = chars, ["test_a", "test_b", "test_plain"], [], "test_plain"
 
-    def is_base(self, cid):
-        return b"BASE" in (self.chars / f"{cid}.vrm").read_bytes()
+    def base_of(self, profile):
+        blend = Path(profile["model"])
+        base = blend.is_file() and b"BASE" in blend.read_bytes()
+        return base, blend.with_suffix(".vrm") if base else None
+
+    def get(self, oid):
+        return next((o for o in self.outfits() if o["id"] == oid), None)
+
+    def fitted(self, vrm, outfit):
+        out = vrm.with_name("dressed.blend")
+        out.write_bytes(b"clothed")
+        return out
 
     def outfits(self):
         return [{"id": i, "name": i, "group": "women", "words": ["rain"], "tried": []} for i in self.ids]
@@ -64,10 +82,13 @@ class Api(unittest.TestCase):
         for target, name, value in ((server, "ROOT", self.root), (server, "EPISODES", self.root / "episodes"), (server, "JOBS", {}), (server, "JOB_ORDER", []),
                                     (server, "submit", self.submit), (server, "current_pin", lambda: ""), (server.logs, "request", lambda *a: None),
                                     (server.logs, "event", lambda *a: None), (server.logs, "error", lambda *a: None), (S, "CHAR_DIR", self.chars),
-                                    (S, "load_settings", lambda: {"active_character": "one"}), (W, "module", lambda: self.closet)):
+                                    (S, "load_settings", lambda: {"active_character": "one"})):
             p = mock.patch.object(target, name, value)
             p.start()
             self.addCleanup(p.stop)
+        self.there = mock.patch.dict(sys.modules, {"closet": self.closet})
+        self.there.start()
+        self.addCleanup(self.there.stop)
         self.model("one", b"BASE")
         self.model("two", b"clothed")
         self.dress("test_a", "one")
@@ -116,10 +137,51 @@ class Api(unittest.TestCase):
         self.assertEqual((got["one"]["base"], got["one"]["picture"], got["one"]["face"]), (True, None, None))
         self.assertEqual((got["two"]["base"], got["two"]["picture"][:25]), (False, "/charimg/two.preview.png?"))
 
-    def test_not_sure_counts_as_a_base(self):
-        with mock.patch.object(self.closet, "is_base", side_effect=OSError("broken")), mock.patch.object(self.closet, "default_for", side_effect=OSError("broken")):
-            self.assertEqual(self.ask("GET", "/charimg/two.preview.png")[0], 404)
-            self.assertIsNone(W.look("two")["picture"])
+    def nothing_of(self, cid):
+        self.assertEqual(self.ask("GET", f"/charimg/{cid}.preview.png")[0], 404)
+        self.assertEqual((W.look(cid)["base"], W.look(cid)["picture"], W.look(cid)["face"]), (None, None, None))
+
+    def test_what_cant_be_told_is_not_shown(self):
+        with mock.patch.object(self.closet, "base_of", side_effect=OSError("broken")):
+            self.nothing_of("two")
+        (self.chars / "two.blend").unlink()                          # a base whose .blend is gone says "no base" in closet.py
+        self.nothing_of("two")
+
+    def test_a_picture_older_than_the_model_is_of_another_body(self):
+        os.utime(self.chars / "two.preview.png", (5, 5))
+        self.assertEqual(self.ask("GET", "/charimg/two.preview.png")[0], 404)
+        self.assertEqual(len(W.pictures("test_a", "one")), 3)
+        for f in (self.root / "assets" / "closet" / "test_a" / "one").iterdir():
+            os.utime(f, (5, 5))
+        self.assertEqual(W.pictures("test_a", "one"), {})
+        self.assertEqual(self.ask("POST", "/api/closet/wear", {"character": "one", "outfit": "test_a"})[0], 400)
+
+    def test_an_uploaded_actor_is_checked_too(self):
+        rigs = self.root / "assets" / "actors" / "rigs"
+        rigs.mkdir(parents=True)
+        actor = {"kind": "rigged", "model": "assets/actors/rigs/guest.blend", "name": "Guest"}
+        for body, sent in ((b"clothed", 200), (b"BASE", 404)):
+            (rigs / "guest.blend").write_bytes(body)
+            (rigs / "guest.preview.png").write_bytes(OLD)
+            self.assertEqual(self.ask("GET", "/actorimg/guest.preview.png")[0], sent, body)
+            self.assertEqual(bool(actors_web._picture(actor, self.root)), sent == 200)
+        with mock.patch.object(actors, "DIR", self.root / "assets" / "actors"), mock.patch.object(actors, "ROOT", self.root), mock.patch.object(actors.IMP, "packs", list):
+            self.assertEqual([r["preview"] for r in actors.model_choices()["rigs"] if r["name"] == "guest"], [None])
+        (rigs / "guest.blend").write_bytes(b"clothed")               # a new model: the picture is of the one before
+        os.utime(rigs / "guest.preview.png", (5, 5))
+        self.assertEqual(self.ask("GET", "/actorimg/guest.preview.png")[0], 404)
+
+    def test_an_actor_made_from_a_base_gets_no_picture(self):
+        rigs = self.root / "assets" / "actors" / "rigs"
+        rigs.mkdir(parents=True)
+        for body, jobs in ((b"BASE", 0), (b"clothed", 1)):
+            made = []
+            with mock.patch.object(actors, "get", lambda a: None), mock.patch.object(actors, "save", lambda *a, **k: None):
+                job = actors_web._import_vrm_job("guest", rigs / "guest.vrm", self.root, made.append, server.Job)
+                (rigs / "guest.blend").write_bytes(body)
+                job.on_done(job)
+            self.assertEqual(len(made), jobs, body)
+            self.assertIn("--python-exit-code", job.cmd)
 
     def test_the_fitted_models_are_never_sent(self):
         d = self.root / "assets" / "closet" / "fitted" / "one"
@@ -131,12 +193,30 @@ class Api(unittest.TestCase):
 
     # ---- without closet.py
     def test_without_the_closet_all_else_works(self):
-        with mock.patch.object(W, "module", lambda: None):
+        with mock.patch.dict(sys.modules, {"closet": None}):          # (= an import of it fails)
             code, got = self.ask("GET", "/api/closet")
             self.assertEqual((code, got["ok"], got["outfits"]), (200, False, []))
             self.assertEqual(self.ask("POST", "/api/closet/wear", {"character": "one", "outfit": "test_a"})[0], 404)
-            self.assertEqual(self.ask("GET", "/charimg/one.preview.png"), (200, OLD))
-            self.assertFalse(self.ask("GET", "/api/characters")[1][0]["base"])
+            self.nothing_of("one")
+            self.nothing_of("two")
+            for path in ("/api/characters/two/model", "/api/actors/guest/model"):
+                with mock.patch.object(actors, "get", lambda a: {"id": a}):
+                    code, got = self.ask("POST", path, raw=b"x")
+                self.assertEqual((code, "closet isn't there yet" in got["error"]), (400, True), path)
+            self.assertEqual(self.ask("POST", "/api/characters/two/preview")[0], 400)
+            self.assertEqual(self.jobs, [])
+            self.assertEqual(self.ask("PUT", "/api/characters/two", {"name": "Still works"})[0], 200)
+
+    def test_a_closet_that_doesnt_load_is_none(self):
+        real = __import__
+
+        def broken(name, *a, **k):
+            if name == "closet":
+                raise SyntaxError("half an update")
+            return real(name, *a, **k)
+        with mock.patch("builtins.__import__", broken):
+            self.assertIsNone(W.module())
+            self.assertIsNone(W.look("two")["picture"])
 
     # ---- clothes
     def test_only_what_was_tried_on_a_base_can_be_worn(self):
@@ -208,28 +288,120 @@ class Api(unittest.TestCase):
         out.with_suffix(".report.json").write_text("{}", encoding="utf-8")
         job.on_done(job)
 
-    def test_a_new_model_takes_over_only_when_it_is_ready(self):
-        job = self.upload("two", b"BASE 2")
-        self.assertEqual(self.ask("POST", "/api/characters/two/model", raw=b"x")[0], 400)          # one at a time
-        self.assertEqual((self.chars / "two.vrm").read_bytes(), b"clothed")
-        self.finish(job, b"BASE 2")
-        self.assertEqual(((self.chars / "two.vrm").read_bytes(), (self.chars / "two.blend").read_bytes()), (b"BASE 2", b"blend of BASE 2"))
-        self.assertEqual(len(self.jobs), 1)                                                         # a base: no picture by itself
-        self.assertTrue(job.result["base"])
+    def drawn(self, cid):
+        """What pipeline/new_body.py leaves."""
+        job = self.jobs[-1]
+        self.assertEqual((job.cmd[-2].endswith("new_body.py"), job.cmd[-1]), (True, cid))
+        (self.chars / ".new" / f"{cid}.picture.png").write_bytes(PNG)
         job.status = "done"
+
+    def new(self, cid, do):
+        return self.ask("POST", f"/api/characters/{cid}/new", {"do": do})
+
+    def test_a_new_model_is_seen_first_and_then_used(self):
+        job = self.upload("one", b"BASE 2")
+        self.assertEqual(self.ask("POST", "/api/characters/one/model", raw=b"x")[0], 400)          # one at a time
+        self.finish(job, b"BASE 2")
+        job.status = "done"
+        got = self.ask("GET", "/api/characters/one")[1]
+        self.assertEqual((got["new"]["state"], got["new"]["base"], got["new"]["picture"]), ("drawing", True, None))
+        self.assertEqual((self.new("one", "use")[0], self.new("one", "keep")[0], (self.chars / "one.vrm").read_bytes()), (400, 400, b"BASE"))
+        self.drawn("one")
+        got = self.ask("GET", "/api/characters/one")[1]["new"]
+        self.assertEqual((got["state"], self.ask("GET", got["picture"])), ("ready", (200, PNG)))
+        self.closet.own = "test_a"
+        code, got = self.new("one", "use")
+        self.assertEqual((code, got["new"], (self.chars / "one.vrm").read_bytes(), (self.chars / "one.blend").read_bytes()), (200, None, b"BASE 2", b"blend of BASE 2"))
+        self.assertEqual(list(W.pictures("test_a", "one")), ["front"])                              # the one just seen; the others are of the old body
+        self.assertEqual(self.jobs[-1].cmd[-3:], ["fit", "test_a", "one"])
+        self.assertEqual(got["fitting"]["id"], self.jobs[-1].id)
+
+    def test_a_new_model_with_clothes_brings_its_picture(self):
         self.finish(self.upload("two", b"clothed 2"), b"clothed 2")
-        self.assertEqual([j.kind for j in self.jobs], ["import", "import", "preview"])
-        self.assertEqual(self.ask("GET", "/charimg/two.preview.png")[0], 404)                       # not the picture of the model before
+        self.jobs[0].status = "done"
+        self.drawn("two")
+        self.assertEqual(self.new("two", "use")[0], 200)
+        self.assertEqual(self.ask("GET", "/charimg/two.preview.png"), (200, PNG))
+        self.assertEqual(len(self.jobs), 2)
+
+    def test_keep_the_old_one(self):
+        self.finish(self.upload("two", b"BASE 2"), b"BASE 2")
+        self.jobs[0].status = self.jobs[1].status = "failed"
+        self.jobs[1].log = ["There is no outfit for this model yet."]
+        got = self.ask("GET", "/api/characters/two")[1]["new"]
+        self.assertEqual((got["state"], got["why"], self.new("two", "use")[0]), ("failed", "There is no outfit for this model yet.", 400))
+        self.assertEqual(self.new("two", "again")[1]["new"]["state"], "drawing")
+        self.jobs[-1].status = "failed"
+        code, got = self.new("two", "keep")
+        self.assertEqual((code, got["new"], (self.chars / "two.vrm").read_bytes(), list((self.chars / ".new").iterdir())), (200, None, b"clothed", []))
+        self.assertEqual({f.name for f in (self.chars / ".trash").rglob("*.vrm")}, {"two.vrm"})     # not gone
+        self.assertEqual(self.ask("GET", "/charimg/two.preview.png"), (200, OLD))
+
+    def test_a_first_model_is_used_at_once(self):
+        S.save_character("three", {"name": "Three"})
+        self.finish(self.upload("three", b"clothed"), b"clothed")
+        self.assertEqual(((self.chars / "three.blend").read_bytes(), self.jobs[-1].cmd[-1], "character_preview.py" in self.jobs[-1].cmd[-2]), (b"blend of clothed", "three", True))
+        S.save_character("four", {"name": "Four"})
+        self.finish(self.upload("four", b"BASE"), b"BASE")
+        self.assertEqual(self.jobs[-1].cmd[-3:], ["fit", "test_plain", "four"])                     # a base: only ever dressed
+
+    def test_half_an_import_changes_nothing(self):
+        before = {p.name: p.read_bytes() for p in self.chars.iterdir() if p.is_file()}
+        for cid in ("two", "three"):
+            if cid == "three":
+                S.save_character("three", {"name": "Three"})
+            job = self.upload(cid, b"x")
+            self.assertEqual(job.cmd[3:5], ["--python-exit-code", "1"])                             # a crash in the script isn't "done"
+            with self.assertRaisesRegex(ValueError, "Nothing changed"):
+                job.on_done(job)                                                                    # no .blend came out
+            job.status = "failed"
+        after = {p.name: p.read_bytes() for p in self.chars.iterdir() if p.is_file() and not p.name.startswith("three")}
+        self.assertEqual(after, before)
+        self.assertIsNone(C.waiting("two"))
+
+    def test_no_delete_while_a_model_is_added(self):
+        job = self.upload("two", b"BASE 2")
+        self.assertEqual(self.ask("DELETE", "/api/characters/two")[0], 400)
+        self.finish(job, b"BASE 2")
+        job.status = "done"
+        self.assertEqual(self.ask("DELETE", "/api/characters/two")[0], 400)                         # its picture is being made
+        self.jobs[-1].status = "failed"
+        self.assertEqual(self.ask("DELETE", "/api/characters/two")[0], 200)
+        self.assertEqual((list((self.chars / ".new").iterdir()), "two" in S.character_ids()), ([], False))
+
+    def test_a_new_character_with_an_old_id_wears_nothing_of_it(self):
+        self.dress("test_b", "two")
+        for f in self.chars.glob("two*"):
+            f.unlink()
+        os.utime(self.root / "assets" / "closet" / "test_b" / "two" / "front.png", (5, 5))
+        S.save_character("two", {"name": "New two"})
+        self.finish(self.upload("two", b"BASE"), b"BASE")
+        self.assertEqual(W.pictures("test_b", "two"), {})
 
     def test_an_earlier_model_comes_back_and_the_other_is_kept(self):
         with mock.patch.object(server, "stamp", lambda: "20260101-120000"):
-            self.finish(self.upload("two", b"BASE 2"), b"BASE 2")
+            C.swap_model("two", self.files("two", b"BASE 2"))
         self.assertEqual(C.character_info("two")["earlier"], ["20260101-120000"])
+        self.assertEqual(self.ask("GET", "/charimg/two.preview.png")[0], 404)                       # not the picture of the model before
         with mock.patch.object(server, "stamp", lambda: "20260102-120000"):
             code, got = self.ask("POST", "/api/characters/two/earlier", {"stamp": "20260101-120000"})
         self.assertEqual((code, got["base"], got["earlier"]), (200, False, ["20260102-120000"]))
         self.assertEqual(self.ask("GET", "/charimg/two.preview.png"), (200, OLD))                   # their own picture came back with them
         self.assertEqual(self.ask("POST", "/api/characters/two/earlier", {"stamp": "20260101-120000"})[0], 400)
+
+    def test_an_earlier_model_never_brings_a_picture_of_another_body(self):
+        os.utime(self.chars / "two.preview.png", (5, 5))             # older than the model: maybe of a base
+        with mock.patch.object(server, "stamp", lambda: "20260101-120000"):
+            C.swap_model("two", self.files("two", b"BASE 2"))
+        self.ask("POST", "/api/characters/two/earlier", {"stamp": "20260101-120000"})
+        self.assertEqual(self.ask("GET", "/charimg/two.preview.png")[0], 404)
+
+    def files(self, cid, vrm):
+        at = self.root / "made"
+        at.mkdir(exist_ok=True)
+        (at / f"{cid}.vrm").write_bytes(vrm)
+        (at / f"{cid}.blend").write_bytes(b"blend of " + vrm)
+        return {end: at / f"{cid}{end}" for end in (".vrm", ".blend")}
 
     def test_only_whole_earlier_models_are_offered(self):
         for name in ("two-20260101-120000.blend", "two-20260201-120000.vrm", "two-20260201-120001.blend", "two-20260301-120000.vrm"):
@@ -259,11 +431,101 @@ class Api(unittest.TestCase):
         self.ask("POST", "/api/characters/two/preview")
         self.assertIn("character_preview.py", self.jobs[-1].cmd[-2])
 
-    def test_an_import_stopped_by_a_restart_still_takes_over(self):
+    def test_an_import_stopped_by_a_restart_still_waits_for_a_yes(self):
         job = self.upload("two", b"BASE 2")
-        again = server.revive({"kind": "import", "cmd": job.cmd, "result": job.result})
+        job.status = "failed"
+        again = server.revive({"kind": "import", "cmd": job.cmd, "result": {"imports": "two"}})
         self.finish(again, b"BASE 2")
-        self.assertEqual((self.chars / "two.vrm").read_bytes(), b"BASE 2")
+        self.assertEqual((C.waiting("two")["state"], (self.chars / "two.vrm").read_bytes()), ("drawing", b"clothed"))
+
+
+class RealCloset(Api):
+    """The same page over pipeline/closet.py itself, with made-up outfits: right after an update nothing has been fitted."""
+    def setUp(self):
+        super().setUp()
+        self.there.stop()
+        for target, name, value in ((closet, "CLOSET", self.root / "assets" / "closet"), (closet, "_seen", {})):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        S.write_json(closet.CLOSET / "patterns" / "catalogue.json", {i: {"name": i.title(), "group": "women", "words": ["rain"], **({"default_for": "one"} if i == "test_a" else {})}
+                                                                    for i in ("test_a", "test_b", closet.PLAIN)})
+        for cid, materials in (("one", T.BASE), ("two", T.CLOTHED)):
+            T.vrm(self.chars / f"{cid}.vrm", materials)
+            T.blend(self.chars / f"{cid}.blend", materials)
+            (self.chars / f"{cid}.preview.png").write_bytes(OLD)
+
+    def test_right_after_the_update(self):
+        got = self.ask("GET", "/api/closet")[1]
+        who = {c["id"]: c for c in got["characters"]}
+        self.assertEqual((who["one"]["base"], who["one"]["outfit"], who["one"]["picture"]), (True, "test_a", None))      # the page offers "Dress them"
+        self.assertEqual((who["two"]["base"], who["two"]["picture"][:8]), (False, "/charimg"))
+        self.assertEqual((len(got["outfits"]), self.ask("GET", "/charimg/one.preview.png")[0]), (3, 404))
+        self.ask("POST", "/api/characters/one/preview")
+        self.assertEqual(self.jobs[-1].cmd[-3:], ["fit", "test_a", "one"])
+
+    def test_dressed_worn_deleted_and_back(self):
+        self.dress("test_b", "one")
+        self.assertEqual(self.ask("POST", "/api/closet/wear", {"character": "one", "outfit": "test_b"})[0], 200)
+        self.assertEqual(self.ask("GET", "/charimg/one.preview.png"), (200, PNG))
+        got = self.ask("POST", "/api/closet/delete", {"ids": ["test_b", "test_a"]})[1]
+        self.assertEqual((got["deleted"], [k["id"] for k in got["kept"]], self.wears("one")), (["test_b"], ["test_a"], None))
+        self.assertRegex(self.ask("GET", "/api/closet/trash")[1][0]["when"], r"^\d{8}-\d{6}$")
+        self.assertEqual(self.ask("POST", "/api/closet/restore", {"outfit": "test_b"})[0], 200)
+        self.assertEqual(sorted(W.pictures("test_b", "one")), ["back", "close", "front"])
+
+
+# only its own two tests: the others above are written for the stand-in
+for _name in [n for n in dir(Api) if n.startswith("test_")]:
+    setattr(RealCloset, _name, None)
+
+
+class NewBody(unittest.TestCase):
+    """pipeline/new_body.py: a base is only ever drawn in clothes."""
+    def draw(self, body, dressed=b"clothed"):
+        with tempfile.TemporaryDirectory() as tmp:
+            chars = Path(tmp)
+            new = chars / ".new"
+            new.mkdir()
+            (new / "one.vrm").write_bytes(body)
+            (new / "one.blend").write_bytes(body)
+            closet, drawn = Closet(chars), []
+            closet.fitted = lambda vrm, outfit: vrm.with_name("dressed.blend") if vrm.with_name("dressed.blend").write_bytes(dressed) else None
+
+            def preview(cid, blender, model=None, out=None):
+                drawn.append(Path(model).read_bytes())
+                Path(out).write_bytes(PNG)
+                return True
+            fake = types.ModuleType("character_preview")
+            fake.preview = preview
+            run = types.ModuleType("run_episode")
+            run.BLENDER_DEFAULT, run.tool = "", lambda *a: "blender"
+            with mock.patch.object(S, "CHAR_DIR", chars), mock.patch.object(new_body, "report", lambda *a: None), \
+                    mock.patch.dict(sys.modules, {"closet": closet, "character_preview": fake, "run_episode": run}):
+                try:
+                    new_body.draw("one")
+                except RuntimeError as exc:
+                    return str(exc), drawn, (new / "one.picture.png").exists()
+                return "", drawn, (new / "one.picture.png").exists()
+
+    def test_drawn_in_clothes_or_not_at_all(self):
+        self.assertEqual(self.draw(b"BASE"), ("", [b"clothed"], True))
+        self.assertEqual(self.draw(b"clothed 2"), ("", [b"clothed 2"], True))
+        why, drawn, there = self.draw(b"BASE", dressed=b"still BASE")
+        self.assertEqual((bool(why), drawn, there), (True, [], False))
+
+
+@unittest.skipUnless(P.NODE, "needs Node")
+class Voice(unittest.TestCase):
+    def test_fine_tuning_is_folded_until_something_in_it_was_changed(self):
+        for voice, opened in (({"engine": "edge", "name": "x"}, False), ({"engine": "edge", "rate": "+8%"}, True), ({"engine": "local", "shift": 1}, False),
+                              ({"engine": "local", "shift": 1.2}, True), ({"engine": "kokoro", "speed": 0.9}, True)):
+            got = P.js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [] }}); const box = el(); box.querySelector = () => null;
+              voiceEditor(box, {json.dumps(voice)}, () => {{}}); return box.innerHTML;""")
+            tag = re.search(r'<details class="fine-tune" (\w*)>', got)
+            self.assertEqual(tag[1] == "open", opened, voice)
+            self.assertLess(got.index("Kind of voice"), tag.start())
+            self.assertGreater(got.index('data-k="shift"'), tag.start())
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ import re
 import time
 from pathlib import Path
 
+import shown  # noqa: E402
 import imported as IMP
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -242,7 +243,7 @@ def model_choices():
                 img = ("/charimg/" if folder.name == "characters" else "/actorimg/") + f"{p.stem}.preview.png"
                 rigs.append({"path": str(p.relative_to(ROOT)).replace("\\", "/"), "name": p.stem.replace("_", " "),
                              "source": "character" if folder.name == "characters" else "actor rig",
-                             "preview": f"{img}?v={int(pic.stat().st_mtime)}" if pic.exists() else None})
+                             "preview": f"{img}?v={int(pic.stat().st_mtime)}" if shown.own_picture(p, pic, ROOT) else None})
     imported = []
     cats = IMP.category_map()                 # the same categories as Assets -> Imported (the picker's chips)
     for pack in IMP.packs():

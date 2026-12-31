@@ -3,12 +3,13 @@ The Closet: what there is to wear, who wears what, edit, delete, put back, and "
 
 Mounted by web/server.py under /api/closet; its pictures under /closetimg. The clothes themselves are pipeline/closet.py's
 (imported when asked for: without it the page says the closet isn't there yet). A base model is never shown without
-clothes: every picture of a character goes through `look` or `send_picture`.
+clothes: every picture of a character goes through `look` or `send_picture`, and what can't be told isn't shown (pipeline/shown.py).
 """
 import re
 import sys
 
 import settings as S
+import shown
 
 import server as SV
 
@@ -17,14 +18,8 @@ GROUPS = ("women", "men")
 
 
 def module():
-    """pipeline/closet.py, or None while this studio has none."""
-    try:
-        import closet
-        return closet
-    except ModuleNotFoundError as exc:
-        if exc.name != "closet":
-            raise
-        return None
+    """pipeline/closet.py, or None while this studio has none (or it doesn't load)."""
+    return shown.closet()
 
 
 def folder():
@@ -32,46 +27,63 @@ def folder():
 
 
 def is_base(cid):
-    """True for a model without clothes, and when that can't be told: nothing is shown then."""
-    try:
-        c = module()
-        return bool(c and c.is_base(cid))
-    except Exception as exc:
-        print(f"[closet] {cid}: can't tell if this is a base model ({exc})")
-        return True
+    """True for a model without clothes, False with, None when it can't be told (then nothing is shown)."""
+    return shown.is_base(S.load_character(cid).get("model"), SV.ROOT)
 
 
 def default_for(cid):
+    """What they wear when nothing else is chosen; None when the closet has nothing for them."""
     try:
-        return module().default_for(cid) or None
+        c = module()
+        oid = c.default_for(cid)
+        return oid if any(o["id"] == oid for o in c.outfits()) else None
     except Exception as exc:
         print(f"[closet] {cid}: no default outfit ({exc})")
         return None
 
 
 def pictures(outfit, cid):
-    """{view: address} of this character in this outfit; {} = not tried on yet."""
-    at = folder() / str(outfit) / cid
-    return {v: f"/closetimg/{outfit}/{cid}/{v}.png?v={int((at / f'{v}.png').stat().st_mtime)}" for v in VIEWS if (at / f"{v}.png").exists()}
+    """{view: address} of this character in this outfit; {} = not tried on yet. A picture older than their model shows another
+    body (swap_model gives a model the time it was put in place), so it doesn't count."""
+    at, out = folder() / str(outfit) / cid, {}
+    try:
+        body = (SV.ROOT / S.load_character(cid)["model"]).stat().st_mtime
+    except OSError:
+        return {}
+    for v in VIEWS:
+        p = at / f"{v}.png"
+        if p.exists() and (when := p.stat().st_mtime) >= body:
+            out[v] = f"/closetimg/{outfit}/{cid}/{v}.png?v={int(when)}"
+    return out
 
 
 def look(cid):
     """How a character may be shown: {"base", "outfit", "picture", "face"}. A base only ever in a picture of what they wear."""
-    if is_base(cid):
+    base = is_base(cid)
+    if base:
         outfit = default_for(cid)
         pics = pictures(outfit, cid) if outfit else {}
         return {"base": True, "outfit": outfit, "picture": pics.get("front") or pics.get("close"), "face": pics.get("close") or pics.get("front")}
     own = S.CHAR_DIR / f"{cid}.preview.png"
-    pic = f"/charimg/{cid}.preview.png?v={int(own.stat().st_mtime)}" if own.exists() else None
-    return {"base": False, "outfit": None, "picture": pic, "face": pic}
+    pic = f"/charimg/{cid}.preview.png?v={int(own.stat().st_mtime)}" if shown.own_picture(S.load_character(cid).get("model"), own, SV.ROOT) else None
+    return {"base": base, "outfit": None, "picture": pic, "face": pic}
 
 
 def send_picture(h, name):
     """/charimg/<id>.preview.png, which other pages ask for too: a base gets the picture of what they wear, never an old one."""
     cid = name.removesuffix(".preview.png")
-    if not is_base(cid):
-        return h.send_file(S.CHAR_DIR / name)
-    return h.send_file(folder() / str(default_for(cid)) / cid / "front.png")
+    is_ = look(cid)
+    if not is_["picture"]:
+        return h.fail("not found", 404)
+    return h.send_file(folder() / is_["outfit"] / cid / re.search(r"(\w+\.png)\?", is_["picture"])[1] if is_["base"] else S.CHAR_DIR / name)
+
+
+def send_actor_picture(h, name):
+    """/actorimg/<rig>.preview.png: an uploaded actor's own model, checked like a character's."""
+    rigs = SV.ROOT / "assets" / "actors" / "rigs"
+    if not shown.own_picture(rigs / f"{name.removesuffix('.preview.png')}.blend", rigs / name, SV.ROOT):
+        return h.fail("not found", 404)
+    return h.send_file(rigs / name)
 
 
 def send_closet_picture(h, name):
@@ -116,8 +128,9 @@ def _base(cid):
     if cid not in S.character_ids():
         raise ValueError("There is no such character.")
     name = S.load_character(cid)["name"]
-    if not is_base(cid):
-        raise ValueError(f"{name}'s clothes are part of their model, so they can't change.")
+    base = is_base(cid)
+    if not base:
+        raise ValueError(f"{name}'s clothes are part of their model, so they can't change." if base is False else f"The closet can't read {name}'s model.")
     return name
 
 

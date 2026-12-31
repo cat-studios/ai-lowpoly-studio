@@ -20,6 +20,7 @@ async function pageCharacters() {
   const c = chars.find((x) => x.id === CHAR_SEL);
   app.innerHTML = `${charTabs()}<div class="cl-cols"><div class="cl-left">${whoHtml(chars, chars.find((x) => x.active)?.id)}
       ${c ? stageHtml(c, c.picture, c.name) : '<p class="muted">Make your first character, then give them a model from VRoid Studio.</p>'}
+      ${c?.base && c.outfit && !c.picture ? dressHtml(c, "data-dress") : ""}
       <div class="btns">${c && !c.active ? '<button id="activate">Make them the main character</button>' : ""}<button id="new-char">➕ New character</button></div></div>
     <div id="char-edit"></div></div>`;
   $$("[data-who]").forEach((b) => b.onclick = async () => {
@@ -38,6 +39,12 @@ async function pageCharacters() {
     CHAR_SEL = id; redrawChars();
   });
   if (c) drawCharacter(c);
+  if ($("[data-dress]")) $("[data-dress]").onclick = guard(async (e) => {
+    const b = e.currentTarget;
+    await c.save();
+    await busy(b, "Fitting…", () => api("POST", `/api/characters/${c.id}/preview`));
+    redrawChars();
+  });
 }
 
 // a finished job never redraws the other tabs: they may hold changes not saved yet
@@ -59,15 +66,28 @@ const stampText = (s) => new Date(+s.slice(0, 4), s.slice(4, 6) - 1, +s.slice(6,
 function clothesHtml(info, name) {
   if (!info.closet) return '<p class="muted">The closet isn\'t there yet.</p>';
   if (!info.has_model) return `<p class="muted">${name} needs a model first: see Body.</p>`;
+  if (info.base === null) return `<p class="muted">The closet can't read ${name}'s model.</p>`;
   if (!info.base) return `<p class="muted">They are part of ${name}'s model. With a base model you can change them in the Closet.</p>`;
   return `<div class="cl-row"><span id="c-wears">${info.outfit ? "" : "Base model, needs an outfit"}</span><a class="btn" href="#characters/closet">Change clothes</a></div>`;
+}
+
+// a new model that waits: seen dressed first, then used or not
+function newModelHtml(info, name) {
+  const n = info.new;
+  if (!n) return "";
+  const keep = '<button type="button" data-new="keep">Keep the old one</button>';
+  return `<section class="cl-sec cl-newbody"><h3>New model for ${name}</h3>
+    ${n.state === "ready" ? `<div class="cl-stage"><img src="${esc(n.picture)}" alt="${name} with the new model"></div>
+        <p class="muted">Videos use the old one until you choose.</p><div class="btns"><button type="button" class="primary" data-new="use">Use this one</button>${keep}</div>`
+      : n.state === "drawing" ? `<p class="muted">${n.base ? "Dressing it and taking a picture…" : "Taking a picture…"} Videos use the old one meanwhile.</p>`
+      : `<p class="warn">It couldn't be shown${n.why ? `: ${esc(n.why)}` : "."}</p><div class="btns"><button type="button" data-new="again">Try again</button>${keep}</div>`}</section>`;
 }
 
 function drawCharacter(info) {
   const p = JSON.parse(JSON.stringify(info.profile)), name = esc(p.name);
   p.voice = p.voice || {};
-  const box = $("#char-edit"), noPreview = !info.has_model || (info.base && !info.outfit);
-  box.innerHTML = `
+  const box = $("#char-edit"), noPreview = !info.has_model || info.base === null || (info.base && !info.outfit);
+  box.innerHTML = `${newModelHtml(info, name)}
     <section class="cl-sec"><h3>Clothes</h3>${clothesHtml(info, name)}</section>
     <section class="cl-sec"><h3>About</h3>
       <label>Name<input type="text" id="c-name" value="${name}"></label>
@@ -76,9 +96,10 @@ function drawCharacter(info) {
       <div class="cl-say"><label>Say something<input type="text" id="c-say" value="Hi! I'm ${name}. Nice to meet you!"></label><button id="c-test">🔊 Listen</button></div>
       <div id="c-voice-job"></div></section>
     <section class="cl-sec"><h3>Body</h3>
-      <div class="cl-row"><span>${!info.has_model ? "No model yet. Videos use a simple stand-in." : info.base ? "Base model, always dressed from the closet" : "Model with its own clothes"}</span>
-        <label class="btn cl-file"><input type="file" accept=".vrm" id="c-vrm">${info.has_model ? "Replace model" : "Add a model"}</label></div>
-      <p class="muted small">A .vrm file from VRoid Studio (Export → VRM). ${info.has_model ? "The model from before is kept." : ""}</p>
+      <div class="cl-row"><span>${!info.has_model ? "No model yet. Videos use a simple stand-in." : info.base ? "Base model, always dressed from the closet" : info.base === false ? "Model with its own clothes" : "Has a model"}</span>
+        ${info.closet ? `<label class="btn cl-file"><input type="file" accept=".vrm" id="c-vrm">${info.has_model ? "Replace model" : "Add a model"}</label>` : ""}</div>
+      <p class="muted small">${!info.closet ? "Models can be added once the closet is there: until then the studio can't tell whether one has clothes."
+        : `A .vrm file from VRoid Studio (Export → VRM).${info.has_model ? " You see the new one first, and the one from before is kept." : ""}`}</p>
       <div id="c-import"></div>
       ${info.earlier.length ? `<details class="cl-more"><summary>Put an earlier model back</summary>${info.earlier.map((s) => `<div class="cl-row"><span>Used until ${esc(stampText(s))}</span><button type="button" data-earlier="${esc(s)}">↩ Put back</button></div>`).join("")}</details>` : ""}</section>
     <details class="cl-more cl-sec"><summary>More: camera distance, tail, picture, model details, delete</summary>
@@ -87,7 +108,7 @@ function drawCharacter(info) {
         <label class="check"><input type="checkbox" id="c-tailtip" ${p.tail_tip ? "checked" : ""}> White tip</label>
         <label>Tail colour<input type="color" id="c-tailcol" value="${esc(p.tail_color || "#c9aed8")}"></label></div>
       <h4>Picture</h4>
-      <div class="cl-row"><span class="muted">${noPreview ? (info.has_model ? "Base model, needs an outfit" : "Needs a model first") : info.base ? `Fits what ${name} wears again and takes new pictures.` : "The picture of them in the studio."}</span>
+      <div class="cl-row"><span class="muted">${noPreview ? (!info.has_model ? "Needs a model first" : info.base ? "Base model, needs an outfit" : "Can't be made: it isn't clear whether this model has clothes.") : info.base ? `Fits what ${name} wears again and takes new pictures.` : "The picture of them in the studio."}</span>
         <button type="button" data-char-preview="${esc(p.id)}" ${noPreview ? "disabled" : ""}>🖼 ${info.picture ? "Make a new one" : "Make one"}</button></div>
       <div id="char-prev-job"></div>
       <h4>Model details</h4>${modelDetails(info)}
@@ -133,14 +154,21 @@ function drawCharacter(info) {
       if (j.status === "done") $("#c-voice-job")?.insertAdjacentHTML("beforeend", `<audio controls autoplay src="${esc(j.result.audio)}" style="width:100%;margin-top:8px"></audio>`);
     });
   });
-  $("#c-vrm").onchange = guard(async (e) => {
+  for (const job of [info.new?.job, info.fitting]) if (job) followFit(job, redrawCharsCalmly);
+  $$("[data-new]", box).forEach((b) => b.onclick = guard(async () => {
+    await save();
+    await busy(b, "One moment…", () => api("POST", `/api/characters/${p.id}/new`, { do: b.dataset.new }));
+    if (b.dataset.new !== "again") toast(b.dataset.new === "use" ? `${p.name} has the new model. The old one is under Body.` : "The old model stays");
+    redrawChars();
+  }));
+  if ($("#c-vrm")) $("#c-vrm").onchange = guard(async (e) => {
     const f = e.target.files[0]; if (!f) return;
     e.target.value = "";                            // the same file can be picked again
     await save();
     toast(`Uploading ${f.name}…`);
     const job = await api("POST", `/api/characters/${p.id}/model`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
     watchJob(job, $("#c-import"), (j) => {
-      if (j.status === "done") { toast(j.result?.base ? "Model added. Now give them an outfit in the Closet." : "Model added"); redrawCharsCalmly(); }
+      if (j.status === "done") { if (!j.result?.waits) toast("Model added"); redrawCharsCalmly(); }
       else toast("The model couldn't be added. The one from before is still in use.", true);
     });
   });
