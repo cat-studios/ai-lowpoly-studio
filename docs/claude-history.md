@@ -5602,3 +5602,9 @@ The user liked the idea. `texts` in the story: every scene has one of them, alon
 - `TEXTS` = eight hand-built jokes. For an idea the AI writes eight messages and three spoken lines; no joke of the others is retold for it.
 - The check found: "a chat with the neighbours" and "a message on the fridge" became texting skits. `TEXTING` now wants people who write to each other; the box is there for the rest.
 - Not tried: real AI answers, voices, a moving video.
+
+### The editor speaks everyday words
+A shot's lists showed the inner words (waist, idle, static). `web/js/names.js` names every camera, action, face, move and light, and the lists, the timeline and More use it. The file and the [brackets] keep the inner words.
+- The actions stand in groups, most used first, and 🔎 searches them all: on a phone a list of so many is too long.
+- A new staging could be started twice from two shots: in the Method box and for making shots there is one change at a time now.
+- "Clip" is "shot" everywhere, and what a render costs is said in plain words.

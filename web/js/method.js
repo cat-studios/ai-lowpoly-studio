@@ -110,10 +110,10 @@ function actTidy(ep) {
   for (const s of on()) count[place(s)] = (count[place(s)] || 0) + 1;
   const home = Object.keys(count).reduce((a, b) => (count[b] > count[a] ? b : a), Object.keys(count)[0]);
   for (const s of on()) {
-    if (place(s) !== home) { actDrop(ep, s); said = "The prop stands in another place, so it's off that clip. Undo brings it back"; }
+    if (place(s) !== home) { actDrop(ep, s); said = "The prop stands in another place, so it's off that shot. Undo brings it back"; }
     else if (s.visual) { s.act.visual ||= s.visual; delete s.visual; }           // one big thing a line
   }
-  if (!on().length) { actOut(ep); return "The prop is gone: no clip is left where it moves. Undo brings it back"; }
+  if (!on().length) { actOut(ep); return "The prop is gone: no shot is left where it moves. Undo brings it back"; }
   const at = (s) => ep.shots.indexOf(s), first = at(on()[0]), last = at(on().pop());
   const find = (verb) => ep.shots.flatMap((s, i) => (s.events || []).filter((e) => e.who === who && e.do === verb).map((e) => ({ s, i, e })));
   const came = find("appear"), went = find("vanish");
@@ -173,7 +173,7 @@ function methodPanel(o) {
       <div class="mp-desk"><span>📰 Ticker: ${!english ? '<span class="muted">none in a translated video</span>'
         : ticker.length ? esc(ticker.join(" / ")) : '<span class="muted">none</span>'}</span>${english ? '<button data-mp="ticker">✏ Ticker</button>' : ""}</div>
       ${f && (f.values || []).length ? `<div class="mp-desk"><span>Fact card: <b>${esc(f.values.join(" / ") + unit)}</b>${f.means ? ` <span class="muted">${esc(f.means)}</span>` : ""}</span>
-        <button class="danger" data-mp="fact" title="No fact card on this clip">🗑 Remove</button></div>` : ""}`;
+        <button class="danger" data-mp="fact" title="No fact card on this shot">🗑 Remove</button></div>` : ""}`;
   };
   let kase = { key: null, r: null };                 // POST /api/method/case for the video as it is now: {can, lines, choices}
   const caseAsk = (more) => api("POST", "/api/method/case", { shots: mpShots(ep), title: ep.title || "", shape: ep.shape || "",
@@ -204,7 +204,7 @@ function methodPanel(o) {
     if (el) el.disabled = true;
     try {
       const r = await caseAsk(more);
-      if (!same(before)) return toast("The clips changed meanwhile, so nothing changed", true);
+      if (!same(before)) return toast("The shots changed meanwhile, so nothing changed", true);
       o.undoPoint("case");
       ep.case_file = r.case_file;                    // (null: taken off, stays off when directed again)
       o.redraw();
@@ -229,7 +229,7 @@ function methodPanel(o) {
     const who = actWho(ep), c = who && ep.cast[who];
     if (!c) return "";
     const s = ep.shots[i], a = s.act, states = actStates(c), names = c.act === "balance_scale" && c.names ? ` ${c.names.join(" / ")}` : "";
-    const clips = ep.shots.map((x, k) => (x.act ? `Clip ${k + 1}: ${actText(c, x.act.state)}` : "")).filter(Boolean).join(" · ");
+    const clips = ep.shots.map((x, k) => (x.act ? `Shot ${k + 1}: ${actText(c, x.act.state)}` : "")).filter(Boolean).join(" · ");
     const words = vzWords(s.line_src || s.line || "").filter((w) => actSays(s, w)), cur = a && actCue(s);
     return `<div class="mp-desk"><span>⚖ Prop: <b>${esc(ACT_PROPS[c.act]?.name || c.act)}</b>${esc(names)}</span>
         <button class="danger" data-mp="act-off" title="Take the prop out of this video">🗑 Remove</button></div>
@@ -243,7 +243,7 @@ function methodPanel(o) {
   const dressHtml = (i) => {
     const d = ep.dress, s = ep.shots[i];
     if (!d?.things?.length || (s.set || ep.set) !== d.place) return "";
-    return `<div><b>🛋 In the room</b> <span class="muted small">things her lines name, behind her from the first clip</span></div>
+    return `<div><b>🛋 In the room</b> <span class="muted small">things her lines name, behind her from the first shot</span></div>
       ${d.things.map((t) => `<div class="mp-desk"><span>${esc(titleCase(t.kind))}</span>
         <button class="danger" data-mp="dress-off" data-kind="${esc(t.kind)}" title="Take it out of the room">🗑 Remove</button></div>`).join("")}
       <p class="muted small mp-note">Removing one is a full re-render. Making the shots again may bring it back.</p>`;
@@ -264,7 +264,7 @@ function methodPanel(o) {
       : `<button data-mp="good" ${info.can ? "" : "disabled"} title="${esc(info.why || "Counts towards the method in auto-make")}">${info.ok ? "✅ Good method video (take it back)" : "✅ Good method video"}</button>`;
     return `<div class="row"><label>What it does${what}</label>
         <label>Staging<select data-mp="staging">${options(Object.keys(MP_STAGING), ep.staging || "", MP_STAGING)}${ep.staging in MP_STAGING ? "" : '<option value="" selected>not picked yet</option>'}</select></label></div>
-      <p class="muted small mp-note">${ep.shape ? `Told as ${esc(MP_SHAPE[ep.shape] || ep.shape)}. ` : ""}A new staging makes the shots again: full re-render.${free ? " A new job changes this clip only." : ""}</p>
+      <p class="muted small mp-note">${ep.shape ? `Told as ${esc(MP_SHAPE[ep.shape] || ep.shape)}. ` : ""}A new staging makes the shots again: full re-render.${free ? " A new job changes this shot only." : ""}</p>
       ${deskHtml(i)}
       ${caseHtml(i)}
       ${actHtml(i)}
@@ -285,7 +285,7 @@ function methodPanel(o) {
     el.disabled = true;
     try {
       const r = await api("POST", "/api/method/job", { shots: sent, line: i, job, title: ep.title, captions: { ...META.settings.captions, ...ep.captions } });
-      if (!ep.shots.includes(s)) return toast("That clip is gone, so nothing changed", true);
+      if (!ep.shots.includes(s)) return toast("That shot is gone, so nothing changed", true);
       const got = r.shots[0];
       o.undoPoint();
       if (s.act) { delete s.act; delete s.show; }
@@ -294,7 +294,7 @@ function methodPanel(o) {
       if (!got.visual) delete s.visual;
       else if (!s.visual) s.visual = got.visual;     // (one you have stays as it is, a drawing on its way too)
       o.redraw();
-      toast(r.note || `Clip ${i + 1}: ${info.jobs[got.job] || got.job}`, !!r.note);
+      toast(r.note || `Shot ${i + 1}: ${info.jobs[got.job] || got.job}`, !!r.note);
     } finally { el.disabled = false; paint(); }
   };
   const setStaging = async (el) => {
@@ -321,7 +321,7 @@ function methodPanel(o) {
     el.disabled = true;
     try {
       const r = await deskAsk({ mood: el.value });
-      if (!same(before)) return toast("The clips changed meanwhile, so nothing changed", true);
+      if (!same(before)) return toast("The shots changed meanwhile, so nothing changed", true);
       o.undoPoint("desk");
       applyMood(r, before);
       calmed = false;
@@ -348,7 +348,7 @@ function methodPanel(o) {
   }).finally(paint);
 
   const pickCase = (i, el) => {
-    if (el.dataset.mp === "case-chapter") return setCase({ chapter: { line: kase.r.lines[i], word: el.value } }, el, () => `Clip ${i + 1}: ${el.value}`);
+    if (el.dataset.mp === "case-chapter") return setCase({ chapter: { line: kase.r.lines[i], word: el.value } }, el, () => `Shot ${i + 1}: ${el.value}`);
     const no = el.value.trim() === "" ? null : Number(el.value);
     return setCase({ no }, el, (cf) => (cf.no ? `Case ${cf.no}: quick` : "The number is given at the first full render"));
   };
@@ -359,11 +359,17 @@ function methodPanel(o) {
     o.undoPoint();                                   // (the shots only: the timeline took the same point as the field changed)
     try { if (el.dataset.mp === "act-word") s.act = { ...s.act, word: el.value }; else actSet(ep, i, el.value); } catch (e) { paint(); throw e; }
     o.redraw();
-    if (JSON.stringify(s.act) !== was) toast(`Clip ${i + 1}: ${actText(ep.cast[actWho(ep)], s.act.state)} on “${s.act.word}”: full re-render`);
+    if (JSON.stringify(s.act) !== was) toast(`Shot ${i + 1}: ${actText(ep.cast[actWho(ep)], s.act.state)} on “${s.act.word}”: full re-render`);
   };
-  const pick = guard(async (i, el) => (el.dataset.mp.startsWith("act-") ? setAct(i, el) : el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el)
+  let working = false;                 // a change that asks the studio is running: no second one, from any shot
+  const oneAtATime = (fn) => guard(async (i, el) => {
+    if (working) { paint(); return toast("One moment, the last change is still being made", true); }
+    working = true;
+    try { await fn(i, el); } finally { working = false; }
+  });
+  const pick = oneAtATime(async (i, el) => (el.dataset.mp.startsWith("act-") ? setAct(i, el) : el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el)
     : el.dataset.mp.startsWith("case-") ? pickCase(i, el) : setStaging(el)));
-  const click = guard(async (i, b) => {
+  const click = oneAtATime(async (i, b) => {
     if (b.dataset.mp === "good") await good(b);
     else if (b.dataset.mp === "act-off") {
       o.undoPoint("act");
@@ -381,7 +387,7 @@ function methodPanel(o) {
     else if (b.dataset.mp === "case-on") await setCase({ on: true }, b, (cf) => `A Case File${cf.no ? ` (case ${cf.no})` : ""}: quick`);
     else if (b.dataset.mp === "case-off") await setCase({ on: false }, b, () => "No Case File: quick (↩ Undo brings it back)");
     else if (b.dataset.mp === "case-signs") await editSigns();
-    else if (b.dataset.mp === "fact" && ep.shots[i]) { o.undoPoint(); delete ep.shots[i].fact; o.redraw(); toast(`Clip ${i + 1}: no fact card`); }
+    else if (b.dataset.mp === "fact" && ep.shots[i]) { o.undoPoint(); delete ep.shots[i].fact; o.redraw(); toast(`Shot ${i + 1}: no fact card`); }
   });
   load();
   // warn: outside the fold its block is in, so it's seen

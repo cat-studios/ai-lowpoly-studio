@@ -212,7 +212,7 @@ function visualPanel(o) {
       if (!here() || !ep.shots.some((s) => s.visual?._job === job.id)) return;          // left, or something newer was chosen
       if (prev) paint(); else o.same(paint);         // (without an old picture the next render finds the drawing by itself)
       o.cost();
-      toast(visual ? "Picture ready ✓" : "The picture couldn't be drawn - its clip says why", !visual);
+      toast(visual ? "Picture ready ✓" : "The picture couldn't be drawn - its shot says why", !visual);
     }, () => gone(job, prev));
   };
   const bare = (j) => j.title.replace(/ \(resumed\)$/, "");
@@ -371,9 +371,9 @@ function visualPanel(o) {
       sent.forEach((s, k) => { if (r.visuals[k]) s.visual = r.visuals[k]; else delete s.visual; });
       let n = 0;
       if (Object.keys(r.visuals).length) { o.undoPoint(); n = vzCarry(sent, ep.shots); o.redraw(); paint(); }
-      const off = /didn't answer/.test(r.note), got = `${n} picture${n === 1 ? "" : "s"} chosen - open a clip with one to see or change it.`;
+      const off = /didn't answer/.test(r.note), got = `${n} picture${n === 1 ? "" : "s"} chosen - tap a shot with one to see or change it.`;
       toast(off ? `The AI is off, so only numbers, bars and strong words were looked for: ${n ? got : "nothing found."}`
-        : n ? got : "No sentence needs a new picture. You can add one to any clip.", off);
+        : n ? got : "No sentence needs a new picture. You can add one to any shot.", off);
     });
   });
   resume();

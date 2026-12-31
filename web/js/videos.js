@@ -772,7 +772,7 @@ async function editorPage(id, root, preset) {
   const sceneOpts = (cur, blank) => {
     const sets = setsNow(), ids = Object.keys(sets);
     if (cur && !sets[cur]) ids.unshift(cur);                  // e.g. a "new:..." scene that isn't in the list yet
-    return pairOpts([...(blank !== undefined ? [["", blank]] : []), ...ids.map((k) => [k, sets[k]?.name || k])], cur);
+    return pairOpts([...(blank !== undefined ? [["", blank]] : []), ...ids.map((k) => [k, placeName(k)])], cur);
   };
   const castChoice = {};                                      // thing name -> "imp:<id>" | "generate"
 
@@ -827,37 +827,37 @@ async function editorPage(id, root, preset) {
     return el.value;
   };
 
-  // what is set in a shot's More: [name, is it set, does that open it]. The studio itself sets the last two on many shots
-  const moreOf = (s) => [["length", s.duration !== undefined && s.duration !== null, true], ["sound", "sfx" in s && !s.sfx_auto, true], ["light", !!s.light, true],
-    ["shown instead of her", !!s.cutaway, true], ["the others", !!s.listen || !!s.both, true], ["camera move", (s.move || "static") !== "static"], ["who comes on", !!(s.events || []).length]].filter(([, on]) => on);
+  // what is set in a shot's More: [what it says, is it set, does that open it]. The studio itself sets the last two on many shots
+  const moreOf = (s) => [[`${s.duration} seconds`, s.duration !== undefined && s.duration !== null, true], [[].concat(s.sfx || []).length ? `sound: ${[].concat(s.sfx).map(soundName).join(" + ")}` : "no sound", "sfx" in s && !s.sfx_auto, true],
+    [`light: ${nameOfWord("light", s.light)}`, !!s.light, true], [`shows ${s.cutaway}`, !!s.cutaway, true], ["the others", !!s.listen || !!s.both, true],
+    [`camera: ${nameOfWord("move", s.move).toLowerCase()}`, (s.move || "static") !== "static"], ["who comes on", !!(s.events || []).length]].filter(([, on]) => on);
   const shotRow = (s, i) => {
     const multi = Array.isArray(s.actions);
     return `<div data-i="${i}"><label class="vt-say">What ${esc(!s.speaker || s.speaker === mainId(ep) ? "she" : titleCase(s.speaker))} says<textarea data-act="shot" data-k="line" rows="2" placeholder="Empty = nothing is said">${esc(s.line || "")}</textarea></label>
       <div class="row">
         ${speakersOf(ep).length > 1 ? `<label>Who says it<select data-act="shot" data-k="speaker">${pairOpts(speakersOf(ep).map((c) => [c, titleCase(c)]), s.speaker || mainId(ep))}</select></label>` : ""}
-        <label>Place<select data-act="shot" data-k="set">${sceneOpts(s.set || "", "same as the video")}</select></label>
-        <label>Camera<select data-act="shot" data-k="camera">${options(Object.keys(cat().cameras), s.camera || "medium")}</select></label>
+        <label>Place<select data-act="shot" data-k="set">${sceneOpts(s.set || "", setsNow()[ep.set] ? `${placeName(ep.set)}, as the video` : "As the video")}</select></label>
+        <label>Camera<select data-act="shot" data-k="camera">${wordOptions("camera", Object.keys(cat().cameras), s.camera || "medium")}</select></label>
         ${multi ? `<label>Action<input type="text" disabled value="several, from the script"></label>`
-          : `<label>Action<select data-act="shot" data-k="action">${options(Object.keys(cat().anims), s.action || "idle")}</select></label>`}
-        <label>Face<select data-act="shot" data-k="expression">${options(keysOf(cat().expressions), s.expression || "neutral")}</select></label>
+          : `<div class="vt-act"><label>Action<select data-act="shot" data-k="action">${actionOptions(Object.keys(cat().anims), s.action || "idle")}</select></label><button data-find title="Search all actions" aria-label="Search all actions">🔎</button></div>`}
+        <label>Face<select data-act="shot" data-k="expression">${wordOptions("expression", keysOf(cat().expressions), s.expression || "neutral")}</select></label>
       </div></div>`;
   };
   const shotMore = (s, i, extra) => {
     const set = moreOf(s), on = s.events || [];
-    return `<details class="cw-more" ${set.some(([, , opens]) => opens) ? "open" : ""}><summary>More${set.length ? `: ${set.map(([n]) => n).join(", ")}` : ` <span class="muted small">- length, sound, light, camera move</span>`}</summary>
+    return `<details class="cw-more" ${set.some(([, , opens]) => opens) ? "open" : ""}><summary>More${set.length ? ` - ${esc(set.map(([n]) => n).join(", "))}` : ` <span class="muted small">- length, sound, light, camera move</span>`}</summary>
       <div class="row" data-i="${i}">
         <label>Length in seconds<input type="number" data-act="shot" data-k="duration" min="0.5" step="0.5" placeholder="as long as she talks" value="${esc(s.duration ?? "")}"></label>
-        <label>Sound effect<select data-act="shot" data-k="sfx"><option value="__auto" ${"sfx" in s ? "" : "selected"}>auto</option>
-          <option value="" ${s.sfx === "" ? "selected" : ""}>none</option>${pairOpts(sfxKind("oneshot").map((k) => [k, META.sfx[k].label]), typeof s.sfx === "string" ? s.sfx : "")}</select></label>
-        <label>Light<select data-act="shot" data-k="light">${pairOpts([["", "no change"], ...Object.entries(cat().lights || {})], s.light || "")}</select></label>
-        <label>Camera move<select data-act="shot" data-k="move">${options(keysOf(cat().moves), s.move || "static")}</select></label>
+        <label>Sound effect<select data-act="shot" data-k="sfx"><option value="__auto" ${"sfx" in s ? "" : "selected"}>The studio picks</option>
+          <option value="" ${s.sfx === "" ? "selected" : ""}>None</option>${pairOpts(sfxKind("oneshot").map((k) => [k, META.sfx[k].label]), typeof s.sfx === "string" ? s.sfx : "")}</select></label>
+        <label>Light<select data-act="shot" data-k="light"><option value="">As before</option>${wordOptions("light", Object.keys(cat().lights || {}), s.light || "")}</select></label>
+        <label>Camera move<select data-act="shot" data-k="move">${wordOptions("move", keysOf(cat().moves), s.move || "static")}</select></label>
         <label class="vt-wide">Show this instead of her<input type="text" data-act="shot" data-k="cutaway" value="${esc(s.cutaway || "")}" placeholder="nothing, she stays in the picture"></label>
-        ${(ep.co_stars || []).length ? `<label class="vt-wide">The others while this is said<select data-act="shot" data-k="listen">${pairOpts([["", "listen (idle, turned to the speaker)"],
-          ...Object.keys(cat().anims).filter((a) => !cat().anims[a].moves && !["float_up", "land", "fall", "float"].includes(a)).map((a) => [a, a])], s.listen || "")}</select></label>
+        ${(ep.co_stars || []).length ? `<label class="vt-wide">The others while this is said<select data-act="shot" data-k="listen"><option value="">Listen, turned to who speaks</option>${actionOptions(Object.keys(cat().anims).filter((a) => !cat().anims[a].moves && !["float_up", "land", "fall", "float"].includes(a)), s.listen || "")}</select></label>
         <label class="check vt-wide"><input type="checkbox" data-act="shot" data-k="both" ${s.both ? "checked" : ""}> Everyone in the frame</label>` : ""}</div>
       ${on.length ? `<h4 style="margin:12px 0 4px">Comes on or goes in this shot</h4>${on.map((e) => `<div class="tl-ev">
-          <span>${esc(castName(ep, e.who))} <span class="muted small">${esc(e.do || "")}</span></span>
-          ${ep.cast?.[e.who]?.act ? '<span class="muted small" data-act-ev>set by its clips</span>' : `<button class="danger" data-ev data-who="${esc(e.who || "")}" data-do="${esc(e.do || "")}" title="Take this out of the shot">🗑</button>`}</div>`).join("")}
+          <span>${esc(castName(ep, e.who))} <span class="muted small" title="${esc(e.do || "")}">${esc(nameOfWord("event", e.do))}</span></span>
+          ${ep.cast?.[e.who]?.act ? '<span class="muted small" data-act-ev>set by its shots</span>' : `<button class="danger" data-ev data-who="${esc(e.who || "")}" data-do="${esc(e.do || "")}" title="Take this out of the shot">🗑</button>`}</div>`).join("")}
         <p class="muted small" style="margin:6px 0 0">Who or what plays them: ➕ Add, then Cast.</p>` : ""}
       ${extra || ""}</details>`;
   };
@@ -906,7 +906,7 @@ async function editorPage(id, root, preset) {
   // on-screen extras in THIS video (the user, 2026-11-28: switch off the ones that don't make sense, then re-render)
   const EXTRAS = [["meter", "📊 Meters"], ["count", "🔢 Counters"], ["label", "🪧 Name signs"], ["bubble", "💬 Speech bubbles"],
     ["header", "📑 Section headers"], ["arrow", "⬇️ Arrow labels"], ["pov", "🎴 POV card"], ["dialog", "🗔 Dialog boxes"], ["card", "🟥 Title cards (one big word)"], ["tag", "🏷 Corner tag (BOSS: ME)"],
-    ["hp", "💚 HP bars"], ["gauge", "🎛 Risk dials"], ["status", "🏷 Status tags (with Big sentence text)"], ["pickup", "💫 Pickup rings under things (re-renders the 3D frames)"]];
+    ["hp", "💚 HP bars"], ["gauge", "🎛 Risk dials"], ["status", "🏷 Status tags (with Big sentence text)"], ["pickup", "💫 Pickup rings under things (rendering takes longer)"]];
   const drawExtras = () => {
     const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
     if (Object.values(ep.cast || {}).some((c) => c && c.demo && !c.act)) used.add("pickup");
@@ -918,7 +918,7 @@ async function editorPage(id, root, preset) {
       `<label class="check"><input type="checkbox" data-act="extra" data-k="${k}" ${kinds[k] !== false ? "checked" : ""}> ${l}</label>`);
     rows.push(`<label class="check"><input type="checkbox" data-act="extra" data-k="stickers" ${stick ? "checked" : ""}> 💥 Sound words (BOOM!, POP!)</label>`);
     return `<div class="panel" style="margin:10px 0"><b>On-screen extras in this video</b>
-      <p class="muted small" style="margin:4px 0 6px">Untick what doesn't make sense, then 🎬 Save &amp; re-render - the 3D frames are reused, so it's quick.</p>
+      <p class="muted small" style="margin:4px 0 6px">Untick what doesn't make sense, then press 🎬 Render. That one is quick.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px 16px">${rows.join("")}</div></div>`;
   };
   // the Instagram comment keyword (igreply answers "Comment WORD" with a DM); shown on the end card
@@ -926,7 +926,7 @@ async function editorPage(id, root, preset) {
     const c = ep.cta || {};
     const gifts = Object.entries(CTA_GIFTS).map(([k, l]) => [k, l]);
     return `<div class="panel" style="margin:10px 0"><b>💬 Comment keyword (Instagram auto-reply)</b>
-      <p class="muted small" style="margin:4px 0 6px">People who comment this word get a DM. It goes on the end card - 🎬 Save &amp; re-render reuses the frames.</p>
+      <p class="muted small" style="margin:4px 0 6px">People who comment this word get a DM. It goes on the end card. Rendering again for it is quick.</p>
       <label class="check"><input type="checkbox" data-act="cta-on" ${c.word ? "checked" : ""}> Use a keyword in this video</label>
       ${c.word ? `<div style="${VE_GRID}">
         <label>Keyword<input type="text" data-act="cta" data-k="word" value="${esc(c.word)}" maxlength="16"></label>
@@ -966,7 +966,7 @@ async function editorPage(id, root, preset) {
     const rows = cast.map(([name, info]) => {
       if (info.act) return `<div class="panel" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <div style="flex:1;min-width:180px"><b>${esc(ACT_PROPS[info.act]?.name || info.act)}</b> <span class="muted small">prop</span>
-          <div class="muted small">It moves on her words. Change what it shows in its clips, in the Method box.</div></div>
+          <div class="muted small">It moves on her words. Tap a shot it's in to change what it shows, under The method.</div></div>
         <button class="danger" data-act="cast-rm" data-name="${esc(name)}" title="Take it out of this video">🗑 Remove</button></div>`;
       const lines = ep.shots.filter((s) => s.speaker === name && s.line).length;
       const enters = ep.shots.filter((s) => (s.events || []).some((e) => e.who === name)).length;
@@ -983,7 +983,7 @@ async function editorPage(id, root, preset) {
     const cutRows = cuts.map(([s, i]) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
         <span style="flex:1"><span class="muted small">shot ${i + 1} · “${esc((s.line || "").slice(0, 40))}”</span> → 📷 ${esc(s.cutaway)}</span>
         <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
-    return `<p class="muted small" style="margin-top:0">Everyone and everything that comes on in this video. Changes apply when you save and re-render.</p>
+    return `<p class="muted small" style="margin-top:0">Everyone and everything that comes on in this video. You see a change in the video after the next 🎬 Render.</p>
       ${rows || '<p class="muted">Nobody else is in this video.</p>'}
       ${cuts.length ? `<h3 style="margin:14px 0 6px">Cutaways</h3>${cutRows}` : ""}`;
   };
@@ -1066,6 +1066,10 @@ async function editorPage(id, root, preset) {
       if (z) return VZ.click(i, z);
       const p = e.target.closest("button[data-mp]");
       if (p) return MP.click(i, p);
+      if (e.target.closest("[data-find]")) return pickAction(Object.keys(cat().anims), s.action || "idle").then((v) => {
+        const el = v && $('[data-k="action"]', root);
+        if (el) { el.focus(); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); }      // (as if picked in the list, with its undo point)
+      });
       const b = e.target.closest("[data-ev]");
       if (!b) return;
       const k = (s.events || []).findIndex((x) => (x.who || "") === b.dataset.who && (x.do || "") === b.dataset.do);      // (its place moves when a prop is removed)
@@ -1097,8 +1101,8 @@ async function editorPage(id, root, preset) {
     const el = $("#ve-cost", m);
     if (!el) return;
     const quick = TL.src === "render" && TL.video && !TL.stale && vtPicture(ep) === baseKey;
-    el.innerHTML = quick ? "⚡ <b>Quick re-render</b>: only sound, text or the look changed, so the 3D frames are reused."
-      : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
+    el.innerHTML = quick ? "⚡ <b>Rendering is quick</b>: only sound, text or the look changed."
+      : "🎬 <b>Rendering takes longer</b>: the shots changed, so every picture is made again. The video you have now is kept.";
   };
   let VT = null;
   // before there are shots only the title and the Script panel show. Once the editor is open it stays: ↩ Undo of the first 🎬 Direct is in it
@@ -1149,7 +1153,7 @@ async function editorPage(id, root, preset) {
   const saidOf = (r) => {                   // what to tell after a save, "" = nothing special
     const out = Object.values(r.mended || {}).join(" "), still = actStill(ep);
     return out || savedOld() || (r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "")
-      || (still.length ? `Saved. The prop stands still in clip ${still.join(", ")}: she doesn't say its word there. Pick another in the Method box` : "");
+      || (still.length ? `Saved. The prop stands still in shot ${still.join(", ")}: she doesn't say its word there. Pick another under The method` : "");
   };
   const write = async () => {
     await SP.settled();                     // a link still being read belongs to the video too

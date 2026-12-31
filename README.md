@@ -126,6 +126,7 @@ language, on-screen extras, a shot in her room, comment keyword), **Look**, **Wa
 **The timeline** has tracks for shots, voice, text, cast and sound.
 - Tap a shot to change its words, who says them, place, camera, action, face and [picture](#pictures-on-cue). The rest is under **More** (length, sound, light, camera move, something shown
   instead of her, who comes on, 🧊 Open in Blender): it names what is set, and opens by itself for what is rarely set. A method video also has **🧭 The method** there.
+  Everything has an everyday name; hold the mouse on one to see the word for the script's [brackets]. **🔎** beside Action searches all actions and shows both.
 - Drag a shot to move it, drag its right edge to make it longer. **➕ Shot**, **↩ Undo** (Ctrl+Z). Space plays.
 - For the shot you tapped: **✂ Split** cuts it at the playhead, or in the middle when that is elsewhere (one voice take stays one take; the S key cuts
   the shot under the playhead), **🔗 Merge** joins it with the next, **🗑 Delete**.

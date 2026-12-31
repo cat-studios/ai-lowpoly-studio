@@ -130,7 +130,7 @@ function veTimeline(c) {
       const bad = c.issues(i);
       return `<div class="vt-clip vt-shot ${fresh(s) ? "" : "est"} ${T.sel === i ? "on" : ""} ${bad.some((x) => x.level === "warn") ? "warn" : ""}"
         data-i="${i}" style="left:${px(L.st[i])}px;width:${px(lenOf(s, i))}px" title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
-        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${esc(s.camera || "medium")}${s.light ? ` · ${esc(s.light)}` : ""}${bad.length ? " ⚠" : ""}
+        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${esc(nameOfWord("camera", s.camera || "medium"))}${s.light ? ` · ${esc(nameOfWord("light", s.light))}` : ""}${bad.length ? " ⚠" : ""}
           ${s.cutaway ? `<br>📷 ${esc(s.cutaway)}` : ""}${s.visual ? `<br>🖼 ${esc(s.visual.word)}` : ""}</span>
         <span class="vt-trim" data-trim="${i}" title="Drag to make it longer or shorter"></span></div>`;
     }).join("");
@@ -151,17 +151,17 @@ function veTimeline(c) {
     const chips = (list) => list.map((x) => `<span class="vt-chip ${x[1] || ""}" title="${esc(x[0])}">${esc(x[0])}</span>`).join("");
     const hudText = (h) => h.text || h.name || (h.parts || []).join(" / ");
     const text = ep.shots.map((s, i) => (s.hud || []).length ? cell(i, chips(s.hud.map((h) =>
-      [`${h.kind}${hudText(h) ? ": " + hudText(h) : ""}${h.value !== undefined && h.value !== null ? " " + h.value : ""}`])))
+      [`${nameOfWord("hud", h.kind)}${hudText(h) ? ": " + hudText(h) : ""}${h.value !== undefined && h.value !== null ? " " + h.value : ""}`])))
       : "").join("");
-    const cast = ep.shots.map((s, i) => (s.events || []).length ? cell(i, chips(s.events.map((e) => [`${castName(ep, e.who)} ${e.do || ""}`]))) : "").join("");
+    const cast = ep.shots.map((s, i) => (s.events || []).length ? cell(i, chips(s.events.map((e) => [`${castName(ep, e.who)} ${nameOfWord("event", e.do)}`]))) : "").join("");
     const sound = ep.shots.map((s, i) => {
-      const own = "sfx" in s ? [].concat(s.sfx).filter(Boolean).map((x) => [x]) : [].concat(s._tl?.sfx || []).filter(Boolean).map((x) => [`auto: ${x}`, "faint"]);
+      const own = "sfx" in s ? [].concat(s.sfx).filter(Boolean).map((x) => [soundName(x)]) : [].concat(s._tl?.sfx || []).filter(Boolean).map((x) => [soundName(x), "faint"]);
       return own.length ? cell(i, chips(own)) : "";
     }).join("");
     const amb = c.runs().map((r) => {
       const a = L.st[r.idx[0]], b = L.st[r.idx[r.idx.length - 1]] + lenOf(ep.shots[r.idx[r.idx.length - 1]], r.idx[r.idx.length - 1]);
-      const name = ep.ambience === "" ? "no background sound" : ep.ambience && ep.ambience !== "auto" ? ep.ambience : "auto";
-      return `<div class="vt-amb" data-panel="scenes" style="left:${px(a)}px;width:${px(b - a)}px" title="${esc(r.sid)}">${esc(r.sid)} · ${esc(name)}</div>`;
+      const name = ep.ambience === "" ? "no background sound" : ep.ambience && ep.ambience !== "auto" ? soundName(ep.ambience) : "";
+      return `<div class="vt-amb" data-panel="scenes" style="left:${px(a)}px;width:${px(b - a)}px" title="${esc(r.sid)}">${esc(placeName(r.sid))}${name ? ` · ${esc(name)}` : ""}</div>`;
     }).join("");
     const step = z >= 60 ? 1 : z >= 25 ? 2 : 5;
     const ruler = Array.from({ length: Math.floor(L.total / step) + 1 }, (_, k) => k * step)
@@ -282,7 +282,7 @@ function veTimeline(c) {
     const box = $(".vt-pick", T.m), i = T.sel, s = ep.shots[i];
     if (narrow()) return fill(box, "", "");                               // (the popup has it)
     if (!s) return fill(box, "", `<p class="vt-hint">${ep.shots.length ? "Tap a shot below to change it." : "No shots yet. Make them from the script, or add one with ➕ Shot."}</p>`);
-    fill(box, "shot" + vtKey(s), `<div class="vt-ihead"><b>Shot ${i + 1}</b> <span class="muted small">${lenOf(s, i).toFixed(1)} s${fresh(s) ? "" : ", about"}</span>
+    fill(box, "shot" + vtKey(s), `<div class="vt-ihead"><b>Shot ${i + 1}</b> <span class="muted small">${fresh(s) ? "" : "about "}${lenOf(s, i).toFixed(1)} seconds</span>
         <span class="vt-gap"></span>
         <button data-vt="left" title="Move this shot earlier" aria-label="Move this shot earlier" ${i ? "" : "disabled"}>←</button><button data-vt="right" title="Move this shot later" aria-label="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>→</button>
         <button class="ghost" data-vt="unpick" title="Close" aria-label="Close">✕</button></div>
@@ -421,7 +421,7 @@ function veTimeline(c) {
       return [n, s];
     });
     refresh();
-    toast(still ? "A clip moves its prop once: what it did in the second one was taken off. Undo brings it back" : lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
+    toast(still ? "A shot moves its prop once: what it did in the second one was taken off. Undo brings it back" : lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
   };
   const del = () => {
     const i = T.sel;

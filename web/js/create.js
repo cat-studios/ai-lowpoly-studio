@@ -319,6 +319,7 @@ function scriptPanel(o) {
       <ul class="small sp-facts">${r.claims.map((c) => `<li>${icon[c.verdict] || "❔"} ${esc(c.claim)}${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""} ${c.from === "yours" && !c.source && c.verdict !== "unknown" ? '<span class="muted">checked against your text</span>' : webLink(c.source, "source")}</li>`).join("")}</ul>`;
   };
 
+  const word = (kind, c) => `<code title="${esc(nameOfWord(kind, c))}">${c}</code>`;
   const html = () => {
     if (ep.source !== known) { fillBox(); S.turn++; S.reading = S.facts = S.check = null; S.readError = S.readNote = ""; }      // ↩ Undo
     if (S.off && ep.set === S.off && !ep.shots.length) ep.set = "auto";
@@ -351,16 +352,16 @@ function scriptPanel(o) {
       ${o.more?.() || ""}
       <div class="btns"><button data-sp="write" class="${script ? "" : "primary"}">✨ Write the script</button></div>
       <label class="sp-l"><span>Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span></span>
-        <textarea data-sp="script" rows="10" placeholder="Write it yourself, or ✨ Write the script">${esc(ep.script || "")}</textarea></label>
+        <textarea data-sp="script" rows="10" placeholder="The script comes here. Or type your own">${esc(ep.script || "")}</textarea></label>
       <div data-sp-fix ${script ? "" : "hidden"}><label class="sp-l">What's wrong with it?
         <input type="text" data-sp="fixnote" placeholder="e.g. the ending doesn't land, less dragon - or empty: fix what doesn't follow" value="${esc(S.fix)}"></label>
         <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button></div></div>
       <details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
-        <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => `<code>${c}</code>`).join(" ")}<br>
-        <b>Move:</b> ${Object.keys(cat.moves).map((c) => `<code>${c}</code>`).join(" ")}<br>
-        <b>Action:</b> ${Object.keys(cat.anims).map((c) => `<code>${c}</code>`).join(" ")} - or any verb as <code>do:salute</code><br>
-        <b>Expression:</b> ${cat.expressions.map((c) => `<code>${c}</code>`).join(" ")}<br>
-        <b>Light</b> (from this line on): ${Object.keys(cat.lights || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
+        <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => word("camera", c)).join(" ")}<br>
+        <b>Move:</b> ${Object.keys(cat.moves).map((c) => word("move", c)).join(" ")}<br>
+        <b>Action:</b> ${Object.keys(cat.anims).map((c) => word("action", c)).join(" ")} - or any verb as <code>do:salute</code><br>
+        <b>Expression:</b> ${cat.expressions.map((c) => word("expression", c)).join(" ")}<br>
+        <b>Light</b> (from this line on): ${Object.keys(cat.lights || {}).map((c) => word("light", c)).join(" ")}<br>
         <b>Who says it:</b> start the line with a name - <code>Mom: Lunch!</code> for someone brought in with <code>+mom</code>.<br>
         <b>New place:</b> <code>[@ on the moon]</code> - lasts until the next <code>@</code>.<br>
         <b>Cutaway:</b> <code>[cutaway: a plane flying past]</code> · <b>Model:</b> <code>[show: volcano]</code> <code>[show: volcano open]</code><br>
@@ -383,7 +384,13 @@ function scriptPanel(o) {
     titleBox()?.focus();
     return false;
   };
-  const makeShots = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
+  let making = false;
+  const makeShots = async (point) => {                // one at a time: Make the shots, Make it better and a new staging all come here
+    if (making) throw new Error("The shots are being made already");
+    making = true;
+    try { return await shotsFrom(point); } finally { making = false; }
+  };
+  const shotsFrom = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
     const r = await api("POST", "/api/autodirect", { script: ep.script, set: (ep.set !== S.off && ep.set) || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
@@ -498,6 +505,7 @@ function scriptPanel(o) {
           S.kept = { ...mine, idea };
         }
         o.redraw();
+        if (!ep.shots.length) $('[data-sp="direct"]', o.root)?.scrollIntoView({ block: "nearest", behavior: "smooth" });      // the script and the next step
       });
     },
     direct: async (b) => {

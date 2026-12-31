@@ -1,5 +1,6 @@
 """Create starts with a choice: the addresses, the row above the pages, and an editor that stays one (web/js/create.js, videos.js,
 run in Node; skipped without it). python -m unittest discover tests"""
+import json
 import re
 import unittest
 from unittest import mock
@@ -7,6 +8,7 @@ from unittest import mock
 from test_pages_js import js as page_js
 from test_source_box import NODE, ROOT, js
 
+NAMES = (ROOT / "web/js/names.js").read_text(encoding="utf-8").replace('"use strict";', "", 1)
 PLACE = """globalThis.location = { hash: "" }; globalThis.pageOpen = (n) => (location.hash || "#create").slice(1).split("/")[0] === n;"""
 
 
@@ -45,10 +47,34 @@ class Start(unittest.TestCase):
 
     def test_more_names_what_is_set(self):
         page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
-        got = js(page[page.index("  const moreOf = "):page.index("  const shotRow = ")] + """
+        got = js(NAMES + page[page.index("  const moreOf = "):page.index("  const shotRow = ")] + """
           return [{}, { move: "static", events: [], duration: null }, { move: "push_in", events: [{}] }, { sfx: "pop", sfx_auto: true }, { sfx: "" }, { light: "night", duration: 3, both: true }]
             .map((s) => [moreOf(s).map(([n]) => n), moreOf(s).some(([, , opens]) => opens)]);""")
-        self.assertEqual(got, [[[], False], [[], False], [["camera move", "who comes on"], False], [[], False], [["sound"], True], [["length", "light", "the others"], True]])
+        self.assertEqual(got, [[[], False], [[], False], [["camera: moves closer", "who comes on"], False], [[], False], [["no sound"], True], [["3 seconds", "light: Night", "the others"], True]])
+
+    def test_every_word_of_a_shot_has_a_name(self):
+        import catalog
+        cat = catalog.as_dict()
+        words = {"camera": list(cat["cameras"]), "move": list(cat["moves"]), "expression": list(cat["expressions"]), "light": list(cat["lights"]), "event": list(cat["cast_verbs"]),
+                 "action": [k for k in cat["anims"] if k in catalog.BUILTIN_ANIMS]}
+        got = js(NAMES + f"const words = {json.dumps(words)};" + """
+          const values = (html) => [...html.matchAll(/value="([^"]*)" title="([^"]*)"/g)].map((m) => m[1] === m[2] ? m[1] : "?"), out = {};
+          for (const [kind, list] of Object.entries(words)) out[kind] = { bare: list.filter((w) => !SHOT_NAMES[kind][w]), old: Object.keys(SHOT_NAMES[kind]).filter((w) => !list.includes(w)),
+            twice: list.length - new Set(list.map((w) => SHOT_NAMES[kind][w])).size, values: values(kind === "action" ? actionOptions(list, "wave") : wordOptions(kind, list, list[0])) };
+          const made = actionOptions(["idle", "juggle_cats"], "gone_word"), set = wordOptions("camera", ["wide"], "my_cam");
+          return [out, nameOfWord("action", "juggle_cats"), nameOfWord("event", "wave"), values(made), made.includes('title="gone_word" selected>gone word<'), set.includes('selected>my cam<'), (actionOptions(words.action, "wave").match(/ selected/g) || []).length];""")
+        for kind, list_ in words.items():
+            with self.subTest(kind):
+                self.assertEqual([got[0][kind]["bare"], got[0][kind]["old"], got[0][kind]["twice"]], [[], [], 0])
+                self.assertEqual(sorted(got[0][kind]["values"]), sorted(list_))              # (each once, the stored words as they are)
+        self.assertEqual(got[1:], ["juggle cats", "waves", ["idle", "juggle_cats", "gone_word"], True, True, 1])
+
+    def test_shots_are_made_one_at_a_time(self):
+        got = js("""const wait = $later(); say["/api/autodirect"] = async (b) => { await wait; return { shots: [{ line: "Hi" }], set: b.set }; };
+          const { p, press } = panel({ script: "Hi", set: "moon" }), first = press("direct"); let why = ""; await new Promise((r) => setTimeout(r));
+          await p.redirect(false).catch((e) => { why = e.message; }); wait.go(); await first; await p.redirect(false);
+          return [why, asked.filter((a) => a[0] === "/api/autodirect").length];""")
+        self.assertEqual(got, ["The shots are being made already", 2])
 
     def test_a_picked_place_is_kept_till_its_taken_off(self):
         got = js("""say["/api/ai/script"] = (b) => ({ script: "Hi", set: b.set });

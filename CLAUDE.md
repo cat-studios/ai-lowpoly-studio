@@ -415,7 +415,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   `uiPrompt`, never the browser's. Long lists: `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy: `copyText` (no clipboard on plain http).
 - Settings: 6 sections (`S_NAV`) of parts (`S_TABS`; `room` = Characters). Jumps: `openSettings`.
 - **Closet** (`closet_web.py`, `outfit_pick.py`): VRoid models' pictures only as `shown.py` allows.
-- Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline` (tool + shot box), `scriptPanel`; no shots = `ve-start`. Cut / move / join shots: `vzKeep`.
+- Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Shots' words: `names.js`; cut / move / join: `vzKeep`.
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),

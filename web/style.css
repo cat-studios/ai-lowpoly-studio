@@ -953,6 +953,8 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .tl-ev[hidden] { display: none; }
 .warn-text { color: var(--accent2); }
 .mp-warned { margin: 12px 0 0; } .mp-warned:empty { display: none; }
+.vt-act { display: flex; align-items: end; gap: 6px; flex: 1 1 140px; min-width: 110px; } .vt-act label { flex: 1; min-width: 0; } .vt-act button { padding: 8px 10px; }
+.pa-list h4 { margin: 14px 0 0; font-size: 13px; color: var(--text2); } .pa-list .chip-btn { font-size: 13px; padding: 7px 10px; color: var(--text); }
 .vt-say { margin-bottom: 10px; } .vt-say textarea { min-height: 58px; field-sizing: content; }
 .row > .vt-wide { flex-basis: 100%; }
 /* the clip panel's picture on cue (web/js/visuals.js) */
