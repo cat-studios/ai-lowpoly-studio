@@ -44,8 +44,11 @@ def next_style(st):
     return max(STYLES, key=lambda s: seq.index(s) if s in seq else len(seq))
 
 
-def _today(item, style, ideas, regs, ids, alone):
-    """The item with its idea as it is now, or None when it can't be made like this any more."""
+def _today(item, style, ideas, regs, ids, alone, off=(), used=()):
+    """The item with its idea as it is now, or None when it can't be made like this any more. off: what was switched off since
+    (its chance is 0); used: (kind, topic) of the last videos."""
+    if any(item.get(k) for k in off) or (item["template"], item["topic"]) in used:
+        return None
     if not set(item.get("co_stars") or []) <= set(ids) or not set(item.get("regulars") or []) <= {a.get("id") for a in regs}:
         return None
     if item["template"] in alone and not autopick.by_hand(item):       # (your own idea is made anyway: batch.py)
@@ -59,40 +62,50 @@ def _today(item, style, ideas, regs, ids, alone):
     return {**item, **{k: idea.get(k) for k in weekly.FIELDS}}
 
 
-def why(slot, before, lately):
-    """One true sentence: why this one. before: the style of the one before it (None = there is none); lately: the kinds of the last ones."""
-    def whose(i):
-        return "your own idea" if i.get("source") == "mine" else "an idea you starred" if i.get("starred") \
-            else "an idea you had titles written for" if autopick.by_hand(i) else ""
+def _yours(i):
+    return "your own idea" if i.get("source") == "mine" else "an idea you starred" if i.get("starred") \
+        else "an idea you had titles written for" if autopick.by_hand(i) else ""
+
+
+def why(slot, lately):
+    """One true sentence: why this one. lately: the kinds of the last ones."""
     if slot["style"] == "old":
-        first = whose(slot["items"][0])
+        first = _yours(slot["items"][0])
         if first:
-            return f"Made from {first}" if all(whose(i) == first for i in slot["items"]) else f"It tries {first} first"
+            return f"Made from {first}" if all(_yours(i) == first for i in slot["items"]) else f"It tries {first} first"
         kinds = {i["template"] for i in slot["items"]}
         if lately and not kinds & lately:
             return f"Auto-make hasn't made {'this kind' if len(kinds) == 1 else 'these kinds'} for a while"
-    if before and before != slot["style"]:
-        return f"The one before it is in {STYLES[before]}"
-    return f"It's the turn of {STYLES[slot['style']]}"
+    return f"The two styles take turns: this is {STYLES[slot['style']]}"
 
 
 def fill(st, db, plan):
-    """Three slots that hold today, saved. What no longer does goes; a slot that lost everything is planned again in its place,
-    in its style, so the turns stay. plan: the settings `idle` (its chances). May ask the AI for a topic (randomvid.topic_for)."""
+    """Three slots that hold today, saved. What no longer does goes and something else takes its place, in the slot's style, so the
+    turns stay. A new idea of yours doesn't wait behind the plan: the first old slot without one is planned again.
+    plan: the settings `idle` (its chances). May ask the AI for a topic (randomvid.topic_for)."""
     recent, (regs, ids, alone) = autopick.recent_kinds(), weekly.company(plan)
     st["turns"] = st["turns"] or ["method" if k == "method" else "old" for k, _ in autopick.recent_videos(auto=True)]
     ideas = {i.get("id"): i for i in db.get("ideas", [])}
+    off = [k for k, chance in (("random", "random_chance"), ("brainrot", "brainrot_chance"), ("regulars", "guest_chance")) if not plan.get(chance)]
+    used = set(autopick.used_topics(n=10))     # made since (only the last ones: a topic comes back when a kind has no new ones)
     for s in st["next"]:
-        s["items"] = [t for i in s["items"] if (t := _today(i, s["style"], ideas, regs, ids, alone))]
+        s["items"] = [t for i in s["items"] if (t := _today(i, s["style"], ideas, regs, ids, alone, off, used))]
     while len(st["next"]) < SLOTS:
         st["next"].append({"id": uuid.uuid4().hex[:10], "style": next_style(st), "why": "", "items": []})
-    before = next(iter(st["turns"]), None)
+    waiting = [i for i in weekly.unused(db) if _yours(i)]
+    for s in st["next"]:
+        if s["style"] == "old" and not any(map(_yours, s["items"])):
+            others = [i for x in [st["now"], *st["next"]] if x and x is not s for i in x["items"]]
+            if any(w.get("id") not in {i.get("id") for i in others} and w["topic"].lower() not in {i["topic"].lower() for i in others} for w in waiting):
+                s["items"] = []
+            break
     lately = {*recent[:10], *(i["template"] for i in (st["now"] or {"items": []})["items"])}
     for s in st["next"]:
-        if not s["items"]:                    # (the one being made counts too: its ideas aren't marked used yet)
+        missing = story_editor.CANDIDATES - len(s["items"])
+        if missing > 0:                       # (the one being made counts too: its ideas aren't marked used yet)
             planned = [i for x in [st["now"], *st["next"]] if x for i in x["items"]]
-            s["items"] = weekly.choose(plan, db, story_editor.CANDIDATES, recent, s["style"], planned)
-        s["why"], before = why(s, before, lately), s["style"]
+            s["items"] = sorted(s["items"] + weekly.choose(plan, db, missing, recent, s["style"], planned), key=lambda i: not _yours(i))
+        s["why"] = why(s, lately)
     S.write_json(FILE, st)
 
 

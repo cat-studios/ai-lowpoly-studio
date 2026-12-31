@@ -188,7 +188,7 @@ while less than 15 GB of disk is free or no AI can write, and goes on by itself.
   moves to Ideas → Hidden (a starred one stays).
 - It plans three videos ahead and makes one at a time. The new She talks style (the method) and the old kinds take turns.
 - For an old kind it takes the one made least lately, then an unused idea that fits it (Reddit and starred ideas first). Your own ideas
-  keep their kind and wait for a turn of the old kinds. An idea you hide or delete drops out of the plan. Serious topics never get a funny kind. Titles naming a brand, a game or a person in the news are skipped.
+  keep their kind and get the next turn of the old kinds. An idea you hide or delete drops out of the plan, and another takes its place. Serious topics never get a funny kind. Titles naming a brand, a game or a person in the news are skipped.
 - A **regular** joins only when their role fits the topic. Another main character joins in the % you set: Duo vibe and
   Couch date need that above 0.
 - About every second video uses Big sentence text.

@@ -98,6 +98,26 @@ class Ideas(Base):
                 self.assertGreaterEqual(len(set(staged)), 3)         # (one method slot has three already)
                 automake.take(st, "j")
 
+    def test_a_new_idea_of_yours_doesnt_wait_behind_the_plan(self):
+        self.videos, ideas = [("method", False)], many()             # old, method, old
+        before = self.fill(ideas)["next"]
+        for new in (idea("mine", source="mine", template="pov"), idea("star", starred=True)):
+            st = self.fill([*ideas, new], automake.load())
+            self.assertEqual(st["next"][0]["items"][0]["id"], new["id"])
+            self.assertEqual([s["items"] for s in st["next"][1:]], [s["items"] for s in before[1:]])      # the rest stays
+            self.assertEqual(self.fill([*ideas, new], automake.load())["next"], st["next"])               # and it isn't planned again and again
+            automake.FILE.unlink()
+            random.seed(5)
+            before = self.fill(ideas)["next"]
+
+    def test_an_idea_of_yours_that_cant_be_made_changes_nothing(self):
+        self.videos, ideas = [("method", False)], many()
+        before = self.fill(ideas)["next"]
+        same = idea("mine", source="mine", topic=before[1]["items"][0]["topic"])
+        with mock.patch("ideas.name_problem", side_effect=lambda t, *a, **k: "a brand" if "brand" in t else ""):
+            st = self.fill([*ideas, same, idea("b", source="mine", topic="a brand")], automake.load())
+        self.assertEqual(st["next"], before)
+
     def test_the_stagings_of_the_plan_count(self):
         planned = [{"id": None, "topic": "a", "template": "method", "staging": s} for s in ("stage", "on_location")]
         self.assertEqual(weekly.pick({"ideas": []}, 1, style="method", planned=planned)[0]["staging"], "face_to_face")
@@ -124,7 +144,7 @@ class Stale(Base):
             gone = st["next"][0]["items"][0]["id"]                   # a method slot
             ideas = [i if i["id"] != gone else {**i, **change} for i in ideas if change or i["id"] != gone]
             st = self.fill(ideas, automake.load())
-            self.assertEqual(len(st["next"][0]["items"]), 2)
+            self.assertEqual(len(st["next"][0]["items"]), 3)          # something else took its place
             self.assertNotIn(gone, [i["id"] for i in st["next"][0]["items"]])
 
     def test_an_empty_slot_is_planned_again_in_its_turn(self):
@@ -141,6 +161,21 @@ class Stale(Base):
         item = {**idea("a"), "template": "pov", "new_set": False}
         got = automake._today(item, "old", {"a": idea("a", starred=True)}, [], [], set())
         self.assertEqual((got["starred"], got["template"], got["new_set"]), (True, "pov", False))      # (batch.choose never hides a starred one)
+
+    def test_what_was_switched_off_goes(self):
+        self.regs, self.videos = [{"id": "dude", "name": "Beach Dude", "role": "space rock"}], [("method", False)]
+        on = {"random_chance": 100, "brainrot_chance": 100, "guest_chance": 100}
+        st = self.fill(many(), **on)
+        for key in ("random", "brainrot", "regulars"):
+            self.assertTrue(any(i.get(key) for i in self.items(st)), key)
+        st = self.fill(many(), automake.load(), **{k: 0 for k in on})
+        self.assertFalse([i for i in self.items(st) if i.get("random") or i.get("brainrot") or i.get("regulars")])
+        self.assertEqual([len(s["items"]) for s in st["next"]], [3, 3, 3])
+
+    def test_a_topic_made_meanwhile_goes(self):
+        made = self.fill()["next"][0]["items"][0]
+        with mock.patch.object(autopick, "used_topics", return_value=[(made["template"], made["topic"])]):
+            self.assertNotIn(made["topic"], [i["topic"] for i in self.items(self.fill((), automake.load()))])
 
     def test_company(self):
         base = {"id": None, "topic": "a date", "template": "couch_date"}
@@ -182,9 +217,9 @@ class Stale(Base):
 
 
 class Why(Base):
-    def why(self, style, *items, before=None, lately=()):
+    def why(self, style, *items, lately=()):
         return automake.why({"style": style, "items": [{"topic": "x", "template": "method" if style == "method" else "pov", **i} for i in items]},
-                            before, set(lately))
+                            set(lately))
 
     def test_each_reason(self):
         mine, star, titles = {"source": "mine"}, {"starred": True}, {"titles": ["Why?"]}
@@ -192,11 +227,22 @@ class Why(Base):
         self.assertEqual(self.why("old", mine, {}), "It tries your own idea first")
         self.assertEqual(self.why("old", star), "Made from an idea you starred")
         self.assertEqual(self.why("old", titles), "Made from an idea you had titles written for")
-        self.assertEqual(self.why("old", {}, {}, before="method", lately=["party"]), "Auto-make hasn't made this kind for a while")
+        self.assertEqual(self.why("old", {}, {}, lately=["party"]), "Auto-make hasn't made this kind for a while")
         self.assertEqual(self.why("old", {}, {"template": "desktop"}, lately=["party"]), "Auto-make hasn't made these kinds for a while")
-        self.assertEqual(self.why("old", {}, before="method", lately=["pov"]), "The one before it is in the new She talks style")
-        self.assertEqual(self.why("method", {}, before="old", lately=["pov"]), "The one before it is in the old style")
-        self.assertEqual(self.why("method", {}), "It's the turn of the new She talks style")      # nothing made yet
+        self.assertEqual(self.why("old", {}, lately=["pov"]), "The two styles take turns: this is the old style")
+        self.assertEqual(self.why("method", {}, lately=["pov"]), "The two styles take turns: this is the new She talks style")
+
+    def test_a_kind_made_lately_isnt_called_long_ago(self):
+        self.videos = [("method", False)]
+        kinds = [i["template"] for i in self.fill(many())["next"][0]["items"]]
+        for made in (kinds[:1], []):
+            with mock.patch.object(autopick, "recent_kinds", return_value=["party"] * 9 + made if "party" not in kinds else ["pov"] * 9 + made):
+                said = self.fill(many(), automake.load())["next"][0]["why"]
+            self.assertEqual("for a while" in said, not made, said)
+        st = automake.load()
+        st["now"] = st["next"][0]                                    # being made right now counts as well
+        with mock.patch.object(autopick, "recent_kinds", return_value=["gone"]):
+            self.assertNotIn("for a while", self.fill(many(), st)["next"][0]["why"])
 
     def test_it_follows_the_slot(self):
         """Your idea hidden after it was planned: the reason isn't your idea any more."""
@@ -251,7 +297,7 @@ class Round(Base):
     def test_the_log_has_kinds_and_reasons_but_no_ideas(self):
         server.idle_round()
         line = self.event.call_args[0][0]
-        self.assertIn("IDLE AUTO-MAKE started: The method (It's the turn of the new She talks style)", line)
+        self.assertIn("IDLE AUTO-MAKE started: The method (The two styles take turns: this is the new She talks style)", line)
         self.assertIn("Next: ", line)
         self.assertNotIn("space rock", line)
 
@@ -272,6 +318,17 @@ class Round(Base):
         self.db["fetched"] = 0
         server.idle_round()
         self.assertEqual([j.kind for j in self.sent], ["ideas", "batch"])
+
+    def test_switched_off_while_they_are_fetched_asks_no_ai(self):
+        self.db["fetched"] = 0
+
+        def submit(job):
+            self.cfg = S.deep_merge(self.cfg, {"idle": {"on": False}})
+            return self.submit(job)
+        with mock.patch.object(server, "submit", side_effect=submit), mock.patch.object(automake, "fill") as fill:
+            server.idle_round()
+        fill.assert_not_called()
+        self.assertEqual([j.kind for j in self.sent], ["ideas"])
 
 
 if __name__ == "__main__":

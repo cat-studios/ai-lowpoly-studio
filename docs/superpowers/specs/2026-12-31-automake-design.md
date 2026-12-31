@@ -19,7 +19,7 @@ second main character, none is a skit, none uses the method and none has clothes
 3. Only the page, on today's rounds: least work, but a round picks and forgets, so there is nothing true to show under Next.
 
 ## How it works
-- **Turns**: whatever was used least lately comes next, counted from the finished files. The slider sets the share of skits. No percent settings.
+- **Turns**: whatever was used least lately comes next, counted when it's tried (a round of weak scripts doesn't block the other style). The slider sets the share of skits. No percent settings.
 - **She talks**: `weekly.pick`'s ideas and kinds stay, also three scripts for one video. Method and old kinds in turn.
 - **Skits**: `skit.py write` first; a weak story isn't filmed, the next one is tried. Mostly surprise stories (best in the trials), every third
   from a fresh light idea, now and then texting. The second character and the touch take turns. Idea and lines never in commands, logs or trace.

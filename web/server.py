@@ -373,6 +373,9 @@ def run_idle_batch(cfg):
         while fetch.status in ("queued", "running"):
             time.sleep(15)
         db = IDB.load()
+        cfg = S.load_settings().get("idle") or {}
+        if idle_ready(cfg, list(JOBS.values()), shutil.disk_usage(ROOT).free / 1e9):      # that took a while: no AI for nothing
+            return None
     plan = automake.load()
     automake.fill(plan, db, cfg)
     now = S.load_settings()                               # as it is now: the switch, the length, 📅 the post calendar

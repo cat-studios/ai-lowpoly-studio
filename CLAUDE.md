@@ -368,10 +368,9 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 ## Ideas and auto-make
 - `ideas.py`: free sources (Trends, News, Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube with a key, Reddit via the user's
   Redlib or Arctic Shift) -> `BLOCK` words -> AI picks -> `assets/ideas/ideas.json`. `name_problem` drops brands, the catgirl herself.
-  NSFW Reddit posts are kept (the user's choice; `BLOCK` words still apply, minus `ADULT_OK`). Their Redlib address never goes into
-  the repo (empty default). Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
-- 🌙 `server.idle_loop`: `automake.py` plans three videos ahead (`build/automake.json`, each with a true `why`), one a round; method and old kinds
-  in turn, counted when tried. It and the weekly `plan_loop` (method after 3 approvals) -> `batch.py` through the studio's API.
+  NSFW Reddit posts stay (the user's choice; `BLOCK` minus `ADULT_OK`). Never their Redlib address in the repo. Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
+- 🌙 `server.idle_loop`: `automake.py` plans three videos ahead (`build/automake.json`, true `why`), one a round; method and old kinds
+  in turn, counted when tried; the user's ideas next. It and the weekly `plan_loop` (method after 3 approvals) -> `batch.py` through the studio's API.
 - `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
   TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (then `ideas.invent`): a new picky kind
   needs both. Half `build` captions (`wants_sentences`). `PUT /api/idle` changes only `idle.on`. `to_calendar` = onto the calendar.
@@ -480,4 +479,4 @@ Each file's promise: the `EGM.md` files. Not named above:
 ## Status and open items
 - Posting runs live in production; learning (`learn.on`) is off there.
 - **No real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs an audit), Instagram token renewal and music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, the weekly plan by itself, resuming after a reboot, dressed bases in a full video.
+  ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, auto-make's plan, resuming after a reboot, dressed bases in a full video.

@@ -5703,6 +5703,9 @@ A round picked and forgot, and the method waited for 3 approvals that never came
 - Checked before it's made: idea hidden, used, gone, or yours since then; co-star or regular gone; no company left. A slot that lost everything
   is planned again in its place, so the turns stay. Your own pair idea without a second character is still made (`batch.py` turns it into the default kind).
 - `why` is worked out again at every look, so it never talks about an idea that dropped out.
+- After Pretzel's check: an own or starred idea waited behind the whole plan (3 rounds; before, it came next): the first old slot without one is
+  planned again. A chance set to 0 takes what was planned with it out, a topic made meanwhile goes, and a slot is always filled up to three.
+  "The one before it is in ..." was untrue after a round that made nothing. Switched off while ideas are fetched: the AI isn't asked any more.
 - Planning can ask the AI for a topic, so the switch and the queue are looked at once more right before a video starts.
 - Gone: `idle.count` (one video a round), the approvals row in Settings, `idle_count` / `idle_day` in `weekly_plan.json` (nobody read them).
 - Checked by 2,400 pretend rounds: always three slots of three, no topic twice, styles in turn.

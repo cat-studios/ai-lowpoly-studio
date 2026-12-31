@@ -48,6 +48,18 @@ PREFER_SOURCES = ("reddit",)      # idea sources used before the others (pick, i
 FIELDS = ("id", "topic", "angle", "titles", "trend", "starred", "source", "url", "where")      # what a batch item keeps of its idea
 
 
+def unused(db):
+    """The ideas a video can be made from: never a brand, franchise or a trending person's name (older ideas came before the ideas
+    filter learned that)."""
+    try:
+        from ideas import name_problem
+    except Exception:
+        name_problem = lambda *a, **k: ""         # noqa: E731
+    return [it for it in db.get("ideas", []) if not it.get("hidden") and not it.get("used")
+            and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
+                                     subject=it.get("topic", ""))]
+
+
 def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=None, style=None, planned=()):
     """n batch items: your own and starred ideas first (your kind stays; an idea's own only when it fits best), then the
     kind made least lately (recent: kinds, newest first) and an unused idea that suits THAT kind - Reddit's before the rest
@@ -63,14 +75,7 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=
     import method
     import randomvid
     import templates
-    try:
-        from ideas import name_problem
-    except Exception:
-        name_problem = lambda *a, **k: ""         # noqa: E731
-    # never a brand, franchise or a trending person's name (older ideas came before the ideas filter learned that)
-    pool = [it for it in db.get("ideas", []) if not it.get("hidden") and not it.get("used")
-            and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
-                                     subject=it.get("topic", ""))]
+    pool = unused(db)
     had = [it["topic"] for it in planned]
     ids, said = {it.get("id") for it in planned}, {t.lower() for t in had}
     pool = [it for it in pool if it.get("id") not in ids and str(it.get("topic")).lower() not in said] if planned else pool
