@@ -74,7 +74,7 @@ async function pageCreate() {
   const arg = createArg(), kind = createKind(arg), preset = kind === "talk" ? talkPreset() : kind === "empty" ? { shots: [emptyShot()] } : null;
   CS.preset = null;
   if (kind === "cards") return drawCards();
-  app.innerHTML = '<div id="create-ed"></div>';
+  app.innerHTML = '<div id="create-ed"><p class="muted">Opening…</p></div>';
   scrollTo(0, 0);                             // (else it opens where the page before was scrolled to)
   await editorPage(kind === "video" ? arg : "", $("#create-ed"), preset);
 }

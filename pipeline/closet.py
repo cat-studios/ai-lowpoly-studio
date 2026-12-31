@@ -138,23 +138,26 @@ def _catalogue():
 
 def outfits():
     """Every outfit that can be worn, as closet-format says, + "tried": the characters it has pictures on."""
-    gone, out = _hidden(), []
-    for oid, base in _catalogue().items():
-        if oid in gone:
-            continue
-        mine = S.read_json(CLOSET / oid / "outfit.json", {}) or {}
-        tried = sorted(p.parent.name for p in (CLOSET / oid).glob("*/front.png"))
-        out.append({"words": [], "colours": [], "slot": "outfit", "pattern": oid, "version": 1, **base, **mine, "id": oid, "tried": tried})
-    return out
+    gone = _hidden()
+    return [_outfit(oid, base) for oid, base in _catalogue().items() if oid not in gone]
+
+
+def _outfit(oid, base):
+    mine = S.read_json(CLOSET / oid / "outfit.json", {}) or {}
+    tried = sorted(p.parent.name for p in (CLOSET / oid).glob("*/front.png"))
+    return {"words": [], "colours": [], "slot": "outfit", "pattern": oid, "version": 1, **base, **mine, "id": oid, "tried": tried}
 
 
 def get(oid):
-    return next((o for o in outfits() if o["id"] == oid), None)
+    """One outfit, without reading the folders of all the others (pages ask for it again and again)."""
+    base = _catalogue().get(oid)
+    return None if base is None or oid in _hidden() else _outfit(oid, base)
 
 
 def _own(cid):
     """The outfit made to be this character's default (catalogue: "default_for")."""
-    return next((o["id"] for o in outfits() if o.get("default_for") == cid), None)
+    gone = _hidden()
+    return next((oid for oid, base in _catalogue().items() if base.get("default_for") == cid and oid not in gone), None)
 
 
 def default_for(cid):

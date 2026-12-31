@@ -37,19 +37,26 @@ def default_for(cid):
     try:
         c = module()
         oid = c.default_for(cid)
-        return oid if any(o["id"] == oid for o in c.outfits()) else None
+        return oid if c.get(oid) else None
     except Exception as exc:
         print(f"[closet] {cid}: no default outfit ({exc})")
         return None
 
 
-def pictures(outfit, cid):
-    """{view: address} of this character in this outfit; {} = not tried on yet. A picture older than their model shows another
-    body (swap_model gives a model the time it was put in place), so it doesn't count."""
-    at, out = folder() / str(outfit) / cid, {}
+def body_time(cid):
+    """When this character's model was put in place, None = no model."""
     try:
-        body = (SV.ROOT / S.load_character(cid)["model"]).stat().st_mtime
+        return (SV.ROOT / S.load_character(cid)["model"]).stat().st_mtime
     except OSError:
+        return None
+
+
+def pictures(outfit, cid, body=None):
+    """{view: address} of this character in this outfit; {} = not tried on yet. A picture older than their model shows another
+    body (swap_model gives a model the time it was put in place), so it doesn't count. `body` = body_time, when it's known already."""
+    at, out = folder() / str(outfit) / cid, {}
+    body = body_time(cid) if body is None else body
+    if body is None or not at.is_dir():
         return {}
     for v in VIEWS:
         p = at / f"{v}.png"
@@ -95,10 +102,6 @@ def send_closet_picture(h, name):
     return h.send_file(folder() / name, cache=True)               # (its address has the picture's time)
 
 
-def _worn(ep):
-    return ep.get("title") or "", ep.get("outfits") or {}
-
-
 def _fitting():
     return [{"id": j.id, "title": j.title, "status": j.status, **j.result} for j in list(SV.JOBS.values())
             if j.result.get("fits") and j.status in ("queued", "running")]
@@ -114,12 +117,14 @@ def everything():
     people = [{"id": i, "name": (p := S.load_character(i))["name"], "chosen": p.get("outfit") or None, **look(i)} for i in S.character_ids()]
     if not c:
         return {"ok": False, "characters": people, "outfits": [], "fitting": []}
-    videos = [w for p in sorted(SV.EPISODES.glob("*.json")) if (w := S.glance(p, _worn)) and w[1]]
-    out = []
+    import videos_web as V                      # (shares what the Videos page has read: thousands of files)
+    cards = [S.glance(SV.EPISODES / n, V._ep_card, st) for n, st in sorted(V._files(SV.EPISODES, ".json").items())]
+    videos = [(e["title"] or "", e["outfits"]) for e in cards if e and e.get("outfits")]
+    out, bodies = [], {p["id"]: body_time(p["id"]) for p in people}
     for o in c.outfits():
         oid = o["id"]
         out.append({"id": oid, "name": o.get("name") or oid, "group": o.get("group") or "", "words": o.get("words") or [],
-                    "tried": {p["id"]: pics for p in people if (pics := pictures(oid, p["id"]))},
+                    "tried": {p["id"]: pics for p in people if (pics := pictures(oid, p["id"], bodies[p["id"]]))},
                     "worn_by": [p["id"] for p in people if p["base"] and p["outfit"] == oid],
                     "videos": [title for title, worn in videos if oid in worn.values()]})
     return {"ok": True, "characters": people, "outfits": out, "fitting": _fitting()}

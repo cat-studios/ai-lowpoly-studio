@@ -32,7 +32,7 @@ def _files(folder, ending=""):
 def _ep_card(ep):
     """What the lists show of an episode file (settings.glance)."""
     return {"shots": len(ep.get("shots", [])), "title": ep.get("title", ""),
-            **{k: ep.get(k) for k in ("series", "batch", "variation_of", "remix", "template")}}
+            **{k: ep.get(k) for k in ("series", "batch", "variation_of", "remix", "template", "outfits")}}
 
 
 def _issues(check):
@@ -46,6 +46,19 @@ def warm_up():
     todo += [(SV.OUTPUT / n, _issues, st) for n, st in _files(SV.OUTPUT, "_check.json").items()]
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(lambda t: S.glance(*t), todo))
+    for slow in (_warm_sets, _warm_stock):          # Sets and Assets: 5 to 14 s at the first look, too
+        with contextlib.suppress(Exception):
+            slow()
+
+
+def _warm_sets():
+    import sets_web
+    sets_web.list_sets()
+
+
+def _warm_stock():
+    import assets_web
+    assets_web.stock_list()
 
 
 def list_episodes():
@@ -370,6 +383,9 @@ def timeline(p, src=""):
         if not vid.exists():
             return out
         v = int(vid.stat().st_mtime)
+        cover = SV.OUTPUT / f"{name}_cover.jpg"
+        if out["src"] == "render" and cover.exists():
+            out["cover"] = f"/media/{name}_cover.jpg?v={int(cover.stat().st_mtime)}"
         out["video"] = f"/media/{vid.relative_to(SV.OUTPUT).as_posix()}?v={v}"
         if sheet is not None and sheet.exists():
             out["sheet"] = f"/media/{sheet.name}?v={v}"

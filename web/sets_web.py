@@ -166,15 +166,10 @@ def map_source(arg, query):
 
 def list_sets():
     """All sets, newest first; `kind` = the Sets page tab (ready / map / pattern / made)."""
-    out = []
+    out, recs = [], setgen.load_all()               # (read once and remembered; the files themselves are only opened when they change)
     for sid, s in catalog.all_sets().items():
         img = setgen.preview_path(sid)
-        rec, js = {}, setgen.recipe_path(sid) or SV.SETS_DIR / f"{sid}.json"
-        if js.exists():
-            try:
-                rec = json.loads(js.read_text(encoding="utf-8-sig"))
-            except Exception:
-                pass
+        rec, js = recs.get(sid) or {}, setgen.recipe_path(sid) or SV.SETS_DIR / f"{sid}.json"
         indoor = rec.get("indoor", sid == "cafe")
         light = rec.get("light") or ("night" if rec.get("night") else "day")
         out.append({"id": sid, "name": s["name"], "description": rec.get("description") or s["description"],

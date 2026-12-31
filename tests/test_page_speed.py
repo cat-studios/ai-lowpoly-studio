@@ -67,6 +67,29 @@ class Pages(unittest.TestCase):
         with mock.patch.object(S.json, "loads", side_effect=AssertionError("read again")):
             self.assertEqual(S.glance(self.eps / "a.json", W._ep_card)["title"], "One")
 
+    def test_the_closet_shares_what_the_videos_page_read(self):
+        """The first look at the Closet read every video's file again, 20 to 30 s with 2,000 of them."""
+        import closet_web
+        self.ep("a", title="One", outfits={"x": "test_outfit"})
+        W.warm_up()
+        closet = mock.Mock(outfits=lambda: [{"id": "test_outfit"}])
+        with mock.patch.object(closet_web, "module", lambda: closet), mock.patch.object(closet_web.S, "character_ids", lambda: []), \
+                mock.patch.object(S.json, "loads", side_effect=AssertionError("read again")):
+            self.assertEqual(closet_web.everything()["outfits"][0]["videos"], ["One"])
+
+    def test_one_outfit_is_looked_up_without_reading_the_others(self):
+        import closet
+        (self.root / "patterns").mkdir()
+        (self.root / "patterns" / "catalogue.json").write_text(json.dumps({"a": {"name": "A"}, "b": {"name": "B", "default_for": "x"}, "c": {}}), encoding="utf-8")
+        (self.root / ".hidden.json").write_text('["c"]', encoding="utf-8")
+        read, real = [], S.read_json
+        with mock.patch.object(closet, "CLOSET", self.root), mock.patch.object(closet.S, "read_json", lambda p, *a, **k: read.append(Path(p).parent.name) or real(p, *a, **k)), \
+                mock.patch.object(closet.S, "load_character", lambda c: {"outfit": "a"} if c == "y" else {}):
+            self.assertEqual([closet.get("b"), closet.get("c"), closet.get("d")], [next(o for o in closet.outfits() if o["id"] == "b"), None, None])
+            del read[:]
+            self.assertEqual((closet.default_for("x"), closet.default_for("y"), closet.default_for("z")), ("b", "a", closet.PLAIN))
+        self.assertEqual({r for r in read if r in "abc"}, {"a", "b"})
+
     def test_stats_follow_the_script_and_the_render(self):
         stats.save({"videos": {"a": {"views": 5}}, "posts": [], "fetched": 0})
         row = stats.summary()["rows"][0]

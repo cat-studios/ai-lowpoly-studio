@@ -166,6 +166,12 @@ class Cards(unittest.TestCase):
         self.assertEqual(got[0], "Posted")
         self.assertIn("wasn't posted", got[1])
 
+    def test_needs_a_look_is_what_can_still_be_done(self):
+        got = js("""Date.now = () => NOW * 1000; const look = VID_FILTERS.find(([id]) => id === "look")[2], day = 86400, bad = [{ what: "x" }], there = { at: NOW };
+          return [{ check: bad, updated: NOW }, { check: bad, updated: NOW - 15 * day }, { check: bad, updated: NOW, instagram: there }, { check: bad, updated: NOW - 15 * day, failed: [{}] },
+            { check: [], updated: NOW, youtube: { at: 1, maybe: true } }].map((v) => look(v));""", "videos.js")
+        self.assertEqual(got, [True, False, False, True, True])
+
     def test_the_calendar(self):
         got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),
           calStatus({ status: "failed", error: "no" }), calStatus({ status: "posted" })];""", "calendar.js")

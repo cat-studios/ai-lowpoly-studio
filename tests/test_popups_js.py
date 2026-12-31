@@ -141,7 +141,7 @@ class Calendar(unittest.TestCase):
             calNow({ platform: "tiktok", spec: {} }, plat)];""", "videos.js", "calendar.js")
         self.assertEqual(got, [0, [["POST", "/api/schedule/p1/now"]], "Post it now?", True, "Look on Facebook first", 4, "It goes to your TikTok inbox as a draft, straight away."])
 
-    PAGE = """globalThis.stripEmoji = (s) => s; location.hash = "#calendar"; META = { settings: {} }; VID_ALL = [{ key: "v", title: "Boxes" }, { key: "w", title: "Bread" }]; const at = Math.floor(NOW / 60) * 60;
+    PAGE = """globalThis.stripEmoji = (s) => s; location.hash = "#calendar"; META = { settings: {} }; VID_ALL = [{ key: "v", title: "Boxes" }, { key: "w", title: "Bread" }]; const at = Math.floor(NOW / 60) * 60; Date.now = () => NOW * 1000;
       globalThis.matchMedia = () => ({ matches: false }); const p = (id, more) => ({ id, video: "v", platform: "instagram", at, status: "waiting", spec: {}, ...more }); let d;
       api = async () => ({ platforms: { instagram: { label: "Instagram", icon: "I" }, youtube: { label: "YouTube", icon: "Y" } }, times: ["18:00"], items: [], upcoming: [], wrong: [], ...d }); const has = (x) => app.innerHTML.includes(x);"""
 
@@ -150,6 +150,12 @@ class Calendar(unittest.TestCase):
             upcoming: [p("x"), p("y", { platform: "youtube" }), p("z", { video: "w" })] }; await pageCalendar(); const h = app.innerHTML;
           return [has("3 posts need a look"), h.indexOf("need a look") < h.indexOf("Coming up"), (h.match(/data-calagain="(\\w)"/g) || []).join(), has("Look on Instagram first"), has("2207026"), (h.match(/class="cal-row"/g) || []).length];""", "videos.js", "calendar.js")
         self.assertEqual(got, [True, True, 'data-calagain="a",data-calagain="c"', True, False, 2])      # (the raw words are in the popup; one line a video)
+
+    def test_what_is_a_week_old_is_folded(self):
+        got = js(self.PAGE + """const old = p("o", { status: "failed", error: "x", at: at - 8 * 86400 }), out = [];
+          for (const wrong of [[p("a", { status: "failed", error: "x" }), old, { ...old, id: "q" }], [old]]) { d = { wrong }; await pageCalendar(); out.push([has("One post didn't go out"), has("cal-wrong"), (app.innerHTML.match(/<summary>\\d[^<]*/) || [""])[0]]); }
+          return out;""", "videos.js", "calendar.js")
+        self.assertEqual(got, [[True, True, "<summary>2 older posts that didn't go out"], [False, False, "<summary>1 older post that didn't go out"]])
 
     def test_a_refusal_draws_the_page_again(self):
         got = js(self.ASK.split("await calItem")[0] + """let drawn = 0; pageCalendar = () => { drawn++; }; openModal = async () => true; api = async () => { throw new Error("It may already be on Facebook."); };

@@ -34,6 +34,7 @@ async function pageCalendar() {
   const titles = {};
   for (const v of vids || []) titles[v.key] = v.title || v.name;
   const plat = d.platforms || {}, wrong = d.wrong || [], up = d.upcoming || [];
+  const near = wrong.filter((it) => Date.now() / 1000 - it.at < 7 * 86400), late = wrong.filter((it) => !near.slice(0, 4).includes(it));      // a week later nobody tries again: folded
   const icon = (it) => (plat[it.platform] || {}).icon || "📤";
   const name = (it) => titles[it.video] || it.video;
   const first = new Date(CAL.year, CAL.month - 1, 1);
@@ -60,8 +61,8 @@ async function pageCalendar() {
       <span class="cal-to">${g.map((it) => `<button class="cal-plat" data-cal="${esc(it.id)}" title="Change this post">${icon(it)} ${esc(calName(it, plat))}${it.status === "posting" ? " · going out now" : it.spec?.trial ? " · trial" : ""}</button>`).join("")}</span></div>`;
   const spread = CAL.open ?? (!matchMedia("(max-width: 760px)").matches && !!(up.length || wrong.length || (d.items || []).length));
   app.innerHTML = `<div id="cal"><h2 class="page-title">Calendar</h2>
-    ${wrong.length ? `<section class="panel cal-wrong"><h3>⚠ ${wrong.length === 1 ? "One post" : `${wrong.length} posts`} ${wrong.some((it) => it.look) ? (wrong.length === 1 ? "needs a look" : "need a look") : "didn't go out"}</h3>${wrong.slice(0, 4).map(gone).join("")}
-      ${wrong.length > 4 ? `<details class="cal-rest" ${CAL.rest ? "open" : ""}><summary>${wrong.length - 4} more</summary>${wrong.slice(4).map(gone).join("")}</details>` : ""}</section>` : ""}
+    ${wrong.length ? `<section class="panel ${near.length ? "cal-wrong" : ""}">${near.length ? `<h3>⚠ ${near.length === 1 ? "One post" : `${near.length} posts`} ${near.some((it) => it.look) ? (near.length === 1 ? "needs a look" : "need a look") : "didn't go out"}</h3>${near.slice(0, 4).map(gone).join("")}` : ""}
+      ${late.length ? `<details class="cal-rest" ${CAL.rest ? "open" : ""}><summary>${late.length} ${near.length > 4 ? "more" : `older post${late.length === 1 ? "" : "s"} that didn't go out`}</summary>${late.map(gone).join("")}</details>` : ""}</section>` : ""}
     <section class="panel"><h3>Coming up</h3>${up.length ? calGroups(up).map(next).join("") : `<p class="muted">Nothing is planned. Pick a video and send it out, now or at a time you choose.</p><a class="btn cal-go" href="#videos">🎬 Pick a video</a>`}</section>
     <details class="cal-month" ${spread ? "open" : ""}><summary>The month</summary>
       <div class="cal-bar"><button data-calm="-1" aria-label="Month before">⏴</button><b>${esc(monthName)}</b><button data-calm="1" aria-label="Next month">⏵</button><button data-calm="0">Today</button></div>

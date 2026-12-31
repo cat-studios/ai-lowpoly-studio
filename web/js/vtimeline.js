@@ -495,12 +495,12 @@ function veTimeline(c) {
     c.changed?.();
   };
   const screen = () => {                   // the video, or the pictures of a preview
-    $(".vt-mon", T.m).innerHTML = c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"></video>`
+    $(".vt-mon", T.m).innerHTML = c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"${c.TL.cover ? ` poster="${esc(c.TL.cover)}"` : ""}></video>`
       : `<img class="vt-img" alt="" hidden><span class="vt-none muted small"></span>`;
     const v = vid();
     if (!v) return;
     v.addEventListener("timeupdate", () => { if (!T.playing) follow(); });
-    v.addEventListener("loadedmetadata", () => seek(T.t), { once: true });
+    v.addEventListener("loadedmetadata", () => { if (T.t) seek(T.t); }, { once: true });      // (at the start the cover stays: videos fade in from black, and any seek takes it away)
   };
   const mount = (m, box) => {
     T.m = m;

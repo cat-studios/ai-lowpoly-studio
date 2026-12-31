@@ -163,11 +163,13 @@ const VID_ON = { instagram: ["📸", "Instagram"], facebook: ["📘", "Facebook"
 const vidMaybe = (v) => Object.keys(VID_ON).filter((p) => v[p]?.maybe && !v.scheduled?.some((s) => s.platform === p && s.status === "posting"));      // (while it is sent it says so already)
 const vidSure = (v) => Object.keys(VID_ON).filter((p) => isOn(v[p]) && (p !== "tiktok" || v.tiktok.direct));      // (a TikTok draft isn't posted yet)
 const vidIssues = (v) => (v.check || []).filter((i) => i.kind !== "pace");
+// what is still worth a look: a check of a video that went out, or one nobody touched for two weeks, isn't (it was 290 of 504)
+const vidFresh = (v) => !vidSure(v).length && Date.now() / 1000 - v.updated < 14 * 86400;
 const VID_FILTERS = [
   ["all", "All", () => true],
   ["unsent", "Not posted", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
   ["posted", "Posted", (v) => vidSure(v).length > 0 || Object.values(v.postiz || {}).includes("PUBLISHED")],
-  ["look", "Needs a look", (v) => !!(v.failed?.length || vidMaybe(v).length || vidIssues(v).length)],
+  ["look", "Needs a look", (v) => !!(v.failed?.length || vidMaybe(v).length || (vidIssues(v).length && vidFresh(v)))],
   // the rest is in the dropdown
   ["instagram", "On Instagram", (v) => isOn(v.instagram)],
   ["facebook", "On Facebook", (v) => isOn(v.facebook)],
