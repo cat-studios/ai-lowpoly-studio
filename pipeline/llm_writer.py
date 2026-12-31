@@ -11,6 +11,7 @@ import urllib.request
 
 import actors
 import catalog
+import crew
 import direct_lines
 import llm
 import propwords
@@ -874,7 +875,8 @@ JUDGE = ("You pick the better of two scripts for the same short vertical video. 
 def judge_pair(url, model, title, a, b, log=print):
     """0 or 1: which of two drafts the model thinks is better (None when it can't say)."""
     try:
-        r = llm.chat_json(url, model, JUDGE, f"Title: {title}\n\nScript 1:\n" + "\n".join(a)
+        who = crew.critic(url, model)
+        r = llm.chat_json(url, who, crew.brief("critic", who) + JUDGE, f"Title: {title}\n\nScript 1:\n" + "\n".join(a)
                           + "\n\nScript 2:\n" + "\n".join(b), 0.1, max_tokens=120)
         n = int(float((r or {}).get("better")))
         if n in (1, 2):
@@ -889,6 +891,7 @@ def best_draft(url, model, title, drafts, lines, log=print):
     """Pairs, winners against each other (a small knock-out): the model judges each pair, the code score decides
     when it can't. Drafts under 60 % of the lines never win."""
     ok = [d for d in drafts if len(d) >= max(3, int(lines * 0.6))] or [max(drafts, key=len)]
+    crew.working("critic", f"reading {len(ok)} drafts")
     while len(ok) > 1:
         nxt = []
         for i in range(0, len(ok) - 1, 2):
@@ -918,6 +921,8 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     import story_editor as SE
     import templates
     chain = bool(templates.wants_game(kind)) if kind else True       # a Top 5's entries don't follow from each other
+    if chain:
+        crew.working("writer", "planning the story")
     spine = SE.plan(url, model, title, extra, facts, with_object=kind in SE.ONE_OBJECT, log=log, answer=answer) if chain else None
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
@@ -926,7 +931,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
         rules = rules.replace("A real question in the title gets a true answer inside the story. ", "")
     if shape:                              # a method video: its staging picks the straight-on views
         rules = rules.replace(STORY_WORDS, METHOD_WORDS)
-    system = (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
+    system = crew.brief("writer", model) + (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
               f", a low-poly 3D character who talks to the camera. " + rules + AUDIENCE_RULE + "\n"
               + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
     user = (f"Video title: {title}\n"
@@ -944,6 +949,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
     bare = ("walk_off",) if "[walk_off]" in tools else ()       # (a method fake-out's)
+    crew.working("writer", f"writing {len(temps)} drafts")
     outs = [_draft(url, model, system, user, tp, lines, others, character, bare)[0] for tp in temps]
     claim = method.CLAIM_RULE in extra
     if claim:                                  # one that forgot its last question only wins when they all did
@@ -961,6 +967,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
 
 
     def rewrite(now, notes):
+        crew.working("writer", "rewriting the script")
         new = _draft(url, model, system, user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
                       f"it and found:\n{notes}\nWrite the whole script again and fix that: keep the lines that work, make "
                       "every line follow from the one before, and end the SAME problem it starts with.",

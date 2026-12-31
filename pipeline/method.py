@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 
+import crew
 import llm
 import sentence_text
 import settings as S
@@ -94,7 +95,7 @@ def pick_shape(title, others, source, url, model, log=print, mystery=False):
         return "conversation"
     page = str((source or {}).get("title") or "").strip()
     try:
-        got = llm.chat_json(url, model, PICK, f"Title: {t}" + (f"\nWritten from the page: {page[:120]}" if page else ""),
+        got = llm.chat_json(url, model, crew.brief("director", model) + PICK, f"Title: {t}" + (f"\nWritten from the page: {page[:120]}" if page else ""),
                             0.2, max_tokens=40)
         s = got.get("shape") if isinstance(got, dict) else None
         s = s.strip(" .").lower() if isinstance(s, str) else ""
@@ -249,7 +250,7 @@ def label(lines, speakers, url, model, log=print):
     got = None
     if rest:
         try:
-            ans = llm.chat_json(url, model, JOBS_ASK, "\n".join(f"{n}. {said[i]}" for n, i in enumerate(rest, 1)), 0.2,
+            ans = llm.chat_json(url, model, crew.brief("director", model) + JOBS_ASK, "\n".join(f"{n}. {said[i]}" for n, i in enumerate(rest, 1)), 0.2,
                                 max_tokens=200)
             got = ans.get("jobs") if isinstance(ans, dict) else None
         except Exception as exc:

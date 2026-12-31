@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import animlib  # noqa: E402
+import crew  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
@@ -86,7 +87,7 @@ def write(name, description, ollama, feedback="", log=print):
     err = ""
     for _ in range(3):
         try:
-            raw = llm.chat_json(ollama["url"], ollama["model"], GUIDE, user + (f"\nFormat error: {err}" if err else ""),
+            raw = llm.chat_json(ollama["url"], ollama["model"], crew.brief("props") + GUIDE, user + (f"\nFormat error: {err}" if err else ""),
                                 temperature=0.4)
             a = animlib.validate(dict(raw, name=name))
             a["description"] = a["description"] or description

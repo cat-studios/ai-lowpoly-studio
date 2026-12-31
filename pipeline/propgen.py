@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 import awake
+import crew
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "assets" / "props"
@@ -1207,7 +1208,7 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
                 + (f"It is part of this place: {setting}\n" if setting else ""))
         for attempt in range(2):
             try:
-                d = clean(design_call(llm.chat_json, ollama, GUIDE, user, temperature=0.7), kind, looks)
+                d = clean(design_call(llm.chat_json, ollama, crew.brief("props") + GUIDE, user, temperature=0.7), kind, looks)
             except Exception as exc:
                 log(f"[props] Ollama failed on '{kind}' ({exc.__class__.__name__}: {str(exc)[:80]})")
                 d = None
@@ -1369,7 +1370,7 @@ def look_checked(d, kind, looks, setting, ollama, log=print):
                 + f"Your last design was checked and did NOT look like it: {problem or 'not recognisable'}. "
                   "Build it again so it clearly reads as this object.")
         try:
-            nd = clean(design_call(llm.chat_json, ollama, GUIDE, user, temperature=0.6), kind, looks)
+            nd = clean(design_call(llm.chat_json, ollama, crew.brief("props") + GUIDE, user, temperature=0.6), kind, looks)
         except Exception:
             nd = None
         if not nd or len(nd["parts"]) < 2:
@@ -1751,7 +1752,7 @@ def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True
     best = None
     for attempt in (1, 2):
         try:
-            d = _explainer_clean(design_call(llm.chat_json, ollama, EXPLAIN_GUIDE, user, temperature=0.5),
+            d = _explainer_clean(design_call(llm.chat_json, ollama, crew.brief("props") + EXPLAIN_GUIDE, user, temperature=0.5),
                                  kind, looks)
         except Exception as exc:
             log(f"[props] explainer design failed ({exc.__class__.__name__})")

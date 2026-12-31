@@ -200,7 +200,7 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
         raise ValueError("the script is empty - write one first")
     note = str(note or "").strip()[:600]
     if not note:
-        verdict = story_editor.read(url, model, title, lines, chain, open_end=story_editor.OPEN_END in rules)
+        verdict = story_editor.read(url, model, title, lines, chain, open_end=story_editor.OPEN_END in rules, by_crew=True)
         note = (verdict and story_editor.notes(verdict)) or ANY
     log(f"  [writer] rewriting the script: {note[:200]}")
     shown, back = _known_words(lines, character)

@@ -440,7 +440,9 @@ def _unseen(m):
 def _trace_ai(payload, caller, has_images, t0, unseen, answer=None, error=None, usage=None):
     try:
         import studiotrace
+        import crew
         route = _ROUTE.get() or {}
+        payload = {**payload, "messages": [{**m, "content": crew.unseen(m.get("content"))} for m in payload.get("messages") or []]}
         if unseen:
             payload = {**payload, "messages": [_unseen(m) for m in payload.get("messages") or []]}
             error = error and re.sub(r"[A-Za-z0-9+/=]{100,}", "[picture]", error)

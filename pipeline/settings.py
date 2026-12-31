@@ -99,6 +99,7 @@ DEFAULTS = {
     "ollama": {"url": "http://127.0.0.1:11434", "model": "gemma3:12b",
                "temperature": 0.85,
                "vision_model": "qwen3.5:4b",         # reads pictures (scene from a picture); must support images
+               "critic_model": "",                   # picks between scripts and reads them (crew.py; "" = "model")
                "design_model": "",                   # builds props / explainer models in 3D ("" = "model")
                "design_url": "",                     # another Ollama just for that ("" = "url"; unreachable = "url")
                "big_server": True,                   # off = never use design_url (the address is kept)
@@ -150,6 +151,7 @@ DEFAULTS = {
     # story, one writing call, the director's automatic extras off. Off = the full pipeline (plan, drafts, review,
     # visual plan, gestures, emotes, demo props, cold open...).
     "story": {"simple": True, "drafts": 4},
+    "crew": {"on": False},                   # each role's character and notes in its prompts (crew.py)
     "brainrot": {"words": ["skibidi", "rizz", "sigma", "ohio", "aura", "mewing", "fanum tax", "bussin", "no cap",
                            "lowkey", "sus", "it's giving", "delulu", "npc", "main character energy", "goofy", "chat",
                            "unhinged", "gigachad", "on god"],
@@ -388,7 +390,7 @@ def load_settings():
     if (data.get("model3d") or {}).get("faces_v", 1) < 2 and m["faces"] == 3000:
         m["faces"] = 500       # the old default (2026-12-15: blocky models); a picked value stays, as with pause_v
     o = out.get("ollama") or {}
-    for k in ("url", "model", "vision_model", "design_url", "design_model"):
+    for k in ("url", "model", "vision_model", "critic_model", "design_url", "design_model"):
         if isinstance(o.get(k), str):     # typed by hand: " qwen3-coder-next:latest" was "no such model" on the server
             o[k] = o[k].strip().rstrip("/") if k.endswith("url") else o[k].strip()
     return out

@@ -18,6 +18,7 @@ assets/visuals/*
 assets/stats/*
 assets/examples/examples.json
 assets/closet/*
+assets/crew/*
 sets/*
 !sets/_cafe.png
 !sets/_park.png

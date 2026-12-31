@@ -9,6 +9,7 @@ edit():   the script read cold, line by line; a broken one is rewritten with the
 import re
 import threading
 
+import crew
 import llm
 
 # Kinds built round one story: they get one main object (list kinds show a thing per entry, pairs / selfies / phone and
@@ -117,7 +118,7 @@ def plan(url, model, title, extra="", facts="", with_object=True, log=print, ans
     try:
         rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra or grounded.UNANSWERED in extra else PLAN
         rule += f" {OPEN_END}" if OPEN_END in extra else ""
-        r = llm.chat_json(url, model, rule, user, 0.6, max_tokens=400)
+        r = llm.chat_json(url, model, crew.brief("writer", model) + rule, user, 0.6, max_tokens=400)
     except Exception as exc:
         log(f"  [writer] no story plan ({exc.__class__.__name__})")
         return None
@@ -166,15 +167,22 @@ def stage(lines, name, title="", log=print):
     return VP.apply(out, out, seen, log=log, title=title)
 
 
-def read(url, model, title, lines, chain=True, open_end=False, answer=""):
+def _critic(url, model, by_crew):
+    who = crew.critic(url, model) if by_crew else model
+    return who, crew.brief("critic", who) if by_crew else ""
+
+
+def read(url, model, title, lines, chain=True, open_end=False, answer="", by_crew=False):
     """The editor's verdict {about, problem, ending, broken: [(line no, why)], weak} or None when it can't say.
     chain=False (list kinds: a Top 5's entries don't follow from each other): only nonsense and a lost topic count.
-    open_end (a mystery): an open ending is one. answer: what one of the lines has to say; weak when the editor finds it in none."""
+    open_end (a mystery): an open ending is one. answer: what one of the lines has to say; weak when the editor finds it in none.
+    by_crew: the critic reads it (crew.py); a skit's reader is the plain model."""
     user = (f"Title: {title}\n" + ("" if chain else "This is a list video: entries don't follow from each other - a line is "
                                    "ok when it fits the title and makes sense.\n") + (f"{OPEN_END}\n" if open_end else "")
             + (f"The answer: {answer}\n" if answer else "") + "\n".join(f"{i}. {ln}" for i, ln in enumerate(lines, 1)))
     try:
-        r = llm.chat_json(url, model, EDITOR + (ANSWERED if answer else ""), user, 0.1, max_tokens=700)
+        who, brief = _critic(url, model, by_crew)
+        r = llm.chat_json(url, who, brief + EDITOR + (ANSWERED if answer else ""), user, 0.1, max_tokens=700)
     except Exception:
         return None
     marks = r.get("lines") if isinstance(r.get("lines"), list) else []
@@ -207,7 +215,8 @@ def notes(v):
 
 def edit(url, model, title, lines, rewrite, chain=True, log=print, open_end=False, answer=""):
     """(the best version, its verdict): rewrite(lines, notes) -> new lines, until the editor is happy or ROUNDS ran."""
-    v = read(url, model, title, lines, chain, open_end, answer)
+    crew.working("critic", "reading the script")
+    v = read(url, model, title, lines, chain, open_end, answer, by_crew=True)
     for _ in range(ROUNDS):
         if not v or not v["weak"]:
             break
@@ -217,7 +226,7 @@ def edit(url, model, title, lines, rewrite, chain=True, log=print, open_end=Fals
         except Exception as exc:
             log(f"  [editor] the rewrite failed ({exc.__class__.__name__})")
             break
-        nv = read(url, model, title, new, chain, open_end, answer) if len(new) >= max(3, len(lines) * 0.6) else None
+        nv = read(url, model, title, new, chain, open_end, answer, by_crew=True) if len(new) >= max(3, len(lines) * 0.6) else None
         if nv and nv["share"] <= max(WEAK, v["share"]) \
                 and (bool(nv.get("unanswered")), nv["share"]) < (bool(v.get("unanswered")), v["share"]):
             lines, v = new, nv
@@ -233,14 +242,15 @@ WATCH = ("You pick which of two short vertical videos people would rather watch 
          "Answer with JSON only: {\"better\": 1 or 2, \"why\": \"a few words\"}")
 
 
-def best_of(url, model, scripts, log=print, ties=False):
+def best_of(url, model, scripts, log=print, ties=False, by_crew=False):
     """The index of the script worth rendering: scripts = [(title, script)], each winner against the next one.
     ties: each pair is asked both ways round; a judge that changes its mind then finds them equally good, and the
     earlier one in the list stays."""
     best = 0
 
     def second(x, y):
-        r = llm.chat_json(url, model, WATCH, f"Video 1: {x[0]}\n{x[1]}\n\nVideo 2: {y[0]}\n{y[1]}", 0.1, max_tokens=120)
+        who, brief = _critic(url, model, by_crew)
+        r = llm.chat_json(url, who, brief + WATCH, f"Video 1: {x[0]}\n{x[1]}\n\nVideo 2: {y[0]}\n{y[1]}", 0.1, max_tokens=120)
         return str(r.get("better")).strip() == "2", _text(r.get("why"), 90)
     for i in range(1, len(scripts)):
         a, b = scripts[best], scripts[i]

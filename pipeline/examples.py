@@ -108,7 +108,7 @@ def best(kind, title, co_names=(), idea="", off=(), url="", model="", rng=random
     for e in fit if len(fit) >= ENOUGH else []:
         key = e["title"], e["script"]
         if key not in _READ:
-            v = story_editor.read(url, model, e["title"], e["script"].splitlines(), e["chain"]) if reads < READS else None
+            v = story_editor.read(url, model, e["title"], e["script"].splitlines(), e["chain"], by_crew=True) if reads < READS else None
             reads += 1
             if not v:                     # the AI is off, or enough read for one video
                 break

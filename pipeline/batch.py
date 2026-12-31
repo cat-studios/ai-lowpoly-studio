@@ -197,7 +197,7 @@ def choose(written, n, base, o, model, recent=()):
         ties = all(v["r"].get("read") for v in good)
         if ties:
             good.sort(key=lambda v: recent.count(v["tpl_id"]))
-        v = good.pop(story_editor.best_of(o["url"], model, [(p["title"], p["r"]["script"]) for p in good], ties=ties))
+        v = good.pop(story_editor.best_of(o["url"], model, [(p["title"], p["r"]["script"]) for p in good], ties=ties, by_crew=True))
         picked.append(v)
         recent.append(v["tpl_id"])
     print(f"Picked {len(picked)} of {len(written)}: " + (", ".join(v["title"] for v in picked) or "none was good enough"))
