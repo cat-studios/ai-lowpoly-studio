@@ -90,6 +90,10 @@ Clothes live apart from the characters; a base model is dressed from the closet 
   changed by the studio. Nothing that fits = what they wear by default.
 - **Delete clothes** (the user): in the Closet, one or several. They go to the closet's trash and can be put back. The page says who wears
   it and which videos use it first; whoever wore it gets their default outfit, finished videos keep their file.
+- A base that can't be dressed yet says "Base model, needs an outfit", and nothing can film or pick it. Importing a base makes no preview
+  by itself (today every import does): the first picture is a dressed one.
+- Whole outfits first; a women / men filter; an outfit not tried on somebody yet says so and offers **Fit it**. Page texts use the
+  character's name or "they".
 - Characters whose clothes are part of their model work as now. A video keeps the outfit it was made with.
 
 ### 6. "She talks", reworked (its own round)
