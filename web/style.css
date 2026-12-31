@@ -998,16 +998,8 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 }
 
 /* Videos: the 📤 Post and More popups (the card keeps only Edit · Post · More) */
-.post-rows { display: flex; flex-direction: column; margin: 6px 0 10px; }
-.post-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
-.post-row:first-child { border-top: 0; }
-.post-row.off label { color: var(--muted); }
 .more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .more-grid > * { justify-content: center; text-align: center; }
-@media (max-width: 760px) {
-  .post-row { grid-template-columns: 1fr auto; }
-  .post-row > .muted { grid-column: 1 / -1; grid-row: 2; }
-}
 
 /* a job started from a page: one line (status · what · stage) + Details = the job panel */
 .job-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; margin-top: 6px; }
@@ -1222,3 +1214,16 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
   .cards > .card > .btns { flex-wrap: wrap; } .cards > .card > .btns > * { padding: 10px 4px; } .cards > .card > .btns > :first-child:nth-last-child(3) { flex-basis: 100%; }
   .vid-now { gap: 8px; } .vid-say a, .vid-say span { padding: 6px; }
 }
+/* the Post popup: the places, when, and one button; a place's own box; TikTok's direct form has its own foot */
+.modal [hidden] { display: none; }
+.modal .post-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--line); }
+.modal .post-row:first-child { border-top: 0; } .post-row input { margin: 0; } .post-row b { font-weight: 500; } .post-row.off b { color: var(--muted); }
+.post-row label { font-size: 14px; color: var(--text); cursor: pointer; } .post-row label span { display: block; }
+.post-row > :last-child:not(label) { padding: 8px 0; box-shadow: none; text-decoration: none; color: var(--accent-ink); font-size: 14px; } .post-row > :last-child:not(label):hover { text-decoration: underline; }
+.post-when { display: grid; gap: 4px; margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--line); } .post-when .check { min-height: 32px; }
+.post-when input[type=radio], .tt-how input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.fold { border-top: 1px solid var(--line); } .fold > summary { padding: 12px 0; } .fold .btns { margin-top: 8px; } .fold [data-again] { display: contents; }
+.post-box, .post-box .fold > div { display: grid; gap: 12px; } .post-box .fold > div { padding-bottom: 8px; } .post-box p { margin: 0; } .post-box .btns { margin: 0; }
+.post-box > .pz-cap { margin: 0; } .post-box label > :is(input, select, textarea) { font-size: 14px; } [data-ttdraft] { display: grid; gap: 12px; }
+@media (max-width: 760px) { .post-box label > :is(input, select, textarea) { font-size: 16px; } }
+.tt-foot { width: 100%; } .tt-foot p { margin: 0 0 8px; } .tt-foot .foot-right { justify-content: flex-end; }

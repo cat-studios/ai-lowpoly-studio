@@ -10,7 +10,7 @@ from pathlib import Path
 JS = Path(__file__).resolve().parent.parent / "web" / "js"
 NODE = shutil.which("node")
 PAGE = """
-const el = () => ({ dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, setAttribute() {},
+const el = () => ({ dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, setAttribute() {}, append() {},
   querySelector(q) { return (this.kids ||= {})[q] ||= el(); }, querySelectorAll: () => [], innerHTML: "", textContent: "",
   scrollTop: 0, clientHeight: 0, scrollHeight: 0 });
 const document = Object.assign(el(), { body: el(), createElement: el }), window = { addEventListener() {} };
@@ -131,7 +131,7 @@ class Cards(unittest.TestCase):
             self.assertEqual(filters, ["posted", "tiktok"])
 
     def test_a_post_with_a_lost_answer_is_never_called_failed(self):
-        for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "failed")):
+        for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "wasn't posted")):
             got = js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [{{ key: "a", facebook: {{ at: NOW, maybe: {str(maybe).lower()} }} }}] }});
               location.hash = "#stats";
               await postEnded({{ status: "failed", gone: {str(gone).lower()} }}, "a", "facebook", "Facebook", "Posted"); return $("#toast").textContent;""", "videos.js")
@@ -144,7 +144,7 @@ class Cards(unittest.TestCase):
           for (const created of [100, 300]) { await postEnded({ status: "failed", created }, "a", "tiktok", "TikTok", "Posted"); said.push($("#toast").textContent); }
           return said;""", "videos.js")
         self.assertEqual(got[0], "Posted")
-        self.assertIn("failed", got[1])
+        self.assertIn("wasn't posted", got[1])
 
     def test_the_calendar(self):
         got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),

@@ -660,8 +660,9 @@ Set it on the Characters page. In a file, a shot's `"voice"` wins over the video
 
 ## Posting
 
-Everything is on the Videos page behind **📤 Post**. Tick where it goes, then **📤 Post now** or **📅 Schedule** (it starts at your next free time slot). TikTok starts unticked.
-**✏️ Caption & options** opens one platform's own box. **📤 Postiz drafts** and **🔗 Copy a Zipline link** are in the same popup.
+Everything is on the Videos page behind **📤 Post**. Tick where it goes, then the next free time (or any other), or **Now**. One button says what will happen: "Schedule for Fri 1 Jan, 18:00" or
+"Post now to 3 places", and now asks once more. TikTok starts unticked. **Change the text** opens a place's own box: its text, first comment and choices (cover, song, tags... under More).
+**Use this** brings you back with your ticks. A post that already waits on the Calendar moves to the new time with its own text. Under **More**: a trial reel, posting something again, drafts in Postiz and a Zipline link.
 
 - The AI writes the captions, hashtags and first comment. They don't tell the ending. You can change everything first.
 - A video can't be posted twice by accident. When a platform doesn't answer clearly, the post is marked **maybe posted** and never sent again by itself: look on the platform first.
@@ -678,7 +679,7 @@ Settings → Posting → 📸 Instagram: your account id and a token from your o
 A token keeps the permissions it was made with: add one = make a new token. It lasts 60 days and the studio renews it by itself (an "EAA…" token needs your Meta **app id** and
 **app secret** for that). Under 10 days left, Settings warns you.
 
-- **🧪 Trial reel** shows the Reel to people who don't follow you first. It is ticked by default in Instagram's own box, and unticked in 📤 Post.
+- **🧪 Trial reel** shows the Reel to people who don't follow you first. It is ticked by default in Instagram's own box, and unticked under More in 📤 Post. The place's line says it when it is one.
 - **The cover** is your cover A or B. Instagram fetches the video from a public link, so set up **Zipline** (below). Without it only an "EAA…" token can post: it sends the file
   itself, big Reels were refused that way, and the cover is then a plain frame without the title.
 - **🎵 Your songs**: search Instagram's music, listen, ➕ add. Every Reel then gets one, quiet under the voice. Needs the "EAA…" token.
