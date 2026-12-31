@@ -5644,3 +5644,31 @@ of stock prop are a dropdown too. A card is a picture and a name, the rest is in
 - TikTok's direct form still sends by itself: TikTok wants the consent right at its button.
 - `tests/post_boxes.json` = what every box sent at 218b09c. Change it only when a platform's fields change on purpose.
 - `tests/minidom.js`: a stand-in page with real fields and events, for tests of a whole popup.
+
+### Calendar
+- What didn't go out stood only in its month, in the platform's raw words. `schedule.wrong()` gives it for 30 days, also the studio's own posts without a clear answer, but not what was posted there since or waits there again. `look` = look there first: no Try again.
+- One video on three platforms is one line. Cancel and Delete were nearly the same: one "Take it off the calendar", with Undo. Cancelled ones from before are still in the month.
+- Checked after that: a post that failed and was then sent by hand without a clear answer still offered Try again (`schedule.seen`); an empty month hid the months before it (on the 1st, all of them); more than four are folded.
+
+### All ideas
+- The first idea stood at y 825 (phone 1945) under 46 controls. Now it's the list first, one unfolded, the rest in three folds. "Use this idea" goes to Create's box; the wand's direct way to She talks is one tap further.
+- What you type is drawn once (`ideasFrame`), so a list that comes in while you type changes nothing under your hands.
+
+### Job panel, status dot, stopped jobs
+- The panel opened with a raw log and showed at most 14 rows; `/api/jobs` gave the 20 newest, so with 20 in line the one being made was missing. Now every open job is in the answer, in three parts, the log behind Details.
+- Retry on a failed post sent it without a question. It asks now, and with no clear answer (`server.look_first`: the platform's own list) there is only "Look on Instagram first". The same for a post a restart stopped halfway.
+- The dot was yellow for ComfyUI, a missing voice-venv nobody used, ideas never fetched, a failed GIF. `note` is for those. An AI that's down is yellow only when no other can write (`llm.writer_up`).
+
+### Gameplay, GIF, TikTok drafts, Stats, Logs
+- Gameplay: the choices stood under the file field, but choosing a file starts at once: they are above it now. Each Make button says what it will use (`gpHost`).
+
+### Calendar, ideas and the dot, after the check
+- "Try again" from an old page could post twice: the page decided. Now the studio does (`schedule_web.post_now`, one lock with put_back): it may be there, was posted there since you asked, or is on its way = refused, and the page draws itself again.
+- "Since" compared with the post's time: planned for 18:00, posted by hand at 15:00 and then missed looked unposted. It's since you asked for it (`schedule._since`). A post being sent right now has a "maybe" on record, so jobs that post are left out.
+- "Maybe posted" can be answered: It's there / It isn't there (`schedule.answer`), for every platform. What you took off the calendar isn't put back by the next render.
+- The dot: "another AI does it" is checked with the other AI, not assumed. A video or a post that failed is yellow until a newer try works or you opened it.
+- All ideas asked every 8 s and each ask could start a fetch: only opening the page does.
+- GIF: one button first; palettes and dithering under More. An upload is added to the list instead of drawing the page again, so the choices stay. Titles instead of file names.
+- TikTok drafts: the lavender button is the next step (write, copy, I posted it). Nothing is ticked or sent by itself.
+- Stats: "No clear difference yet" stood above a bar of +46 %. It says it's too early to be sure, and those bars are paler. The small print is folded.
+- Logs: the last thing that didn't work stands on top with its reason. Copy for Claude is put together by the studio, which knows what to take out (`trace_web.clean`); a gameplay or skit job goes without its title. A stopped job no longer counts as failed.

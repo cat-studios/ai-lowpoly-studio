@@ -1,7 +1,7 @@
 """
 The Ideas page (mounted by web/server.py under /api/ideas; data in pipeline/ideas.py).
 
-    GET    /api/ideas                  -> {ideas, fetched, fetching, regions} (starts a fetch when older than 12 h)
+    GET    /api/ideas                  -> {ideas, fetched, fetching, regions} (starts a fetch when older than 12 h; not with ?look=1)
     GET    /api/ideas/fresh?n=6        -> {ideas, sources, fetching}: a few new ideas (the editor's 🎲); &look=1 = only what is
                                           there, never starts a fetch (Create's start page)
     POST   /api/ideas/fetch {source?}  -> job: read what's trending now (every source, or one) and add ideas
@@ -56,7 +56,7 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
 
     if method == "GET" and not arg:
         db = ideas.load()
-        if ideas.stale() and not _running(jobs):       # old (or none yet): get today's in the background
+        if "look" not in parse_qs(urlparse(h.path).query) and ideas.stale() and not _running(jobs):       # old (or none yet): get today's in the background
             start_fetch(submit, Job, root, jobs)
         return h.send_json({"ideas": db["ideas"], "fetched": db.get("fetched", 0), "fetching": bool(_running(jobs)),
                             "regions": ideas.REGIONS, "pulled": db.get("pulled") or {},

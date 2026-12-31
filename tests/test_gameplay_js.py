@@ -215,8 +215,19 @@ class Page(unittest.TestCase):
 
     def test_the_names_button(self):
         got = js("""return [gpRow(REC), gpRow({ ...REC, seconds: undefined, have: 5 }), gpRow({ ...REC, job: { id: "j", status: "running" } })];""")
-        self.assertIn("Names</button>", got[0])                         # the check's text tells the user to press it
+        self.assertIn("Hide players' names</button>", got[0])                         # the check's text tells the user to press it
         self.assertNotIn("data-gpnames", got[1] + got[2])
+
+    def test_a_new_video_says_what_it_uses(self):
+        got = js("""const says = el(); document.querySelectorAll = (q) => (q === "[data-gpwith]" ? [says] : []); GP.names = { catgirl: "Miau" };
+          gpHost(); const one = says.textContent; Object.assign(GP, { character: "none", sound: "off", length: "15-30" }); gpHost(); return [one, says.textContent, gpRow({ ...REC, videos: ["v"] })];""")
+        self.assertEqual(got[:2], ["As chosen above: Miau, 30-60 seconds, game sound on.", "As chosen above: no character, 15-30 seconds, game sound off."])
+        self.assertIn("data-gpwith", got[2])
+
+    def test_a_failed_job_says_nothing_of_the_recording(self):
+        got = js("""$("#toast").append = () => {}; watchJob = (job, box, done) => done({ id: "j", status: "failed", last: "a secret" });
+          gpJobLine({ ...REC, name: "my secret.mp4", job: { id: "j", status: "running", title: "t" } }); return $("#toast").textContent;""")
+        self.assertEqual(got, "The gameplay video couldn't be made")
 
     def test_a_note_about_the_steam_folder(self):
         got = js("""const d = { items: [], found: false, note: "On <another> computer." };

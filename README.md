@@ -75,12 +75,13 @@ minutes. If the phone can't connect: Windows Security → Firewall → *Allow an
 start it again. Your characters, voices, sets, videos and settings are never touched. Don't change code files in that folder, and
 never run `git clean` there: that WOULD delete your personal files.
 
-**Jobs:** the progress bar at the top right shows what is running. Click it for the live log.
+**Jobs:** the bar at the top right shows what is being made. Click it: **Making now**, **Next** and **Finished**, with what didn't work and why. **Details** has the live log.
 - Videos render one at a time, scenes build one at a time (also while a video renders), everything else has its own lane.
-- **⏸ Pause / ▶ Resume** freezes a job and goes on from the same spot. **⏹ Stop** ends it. **↻ Retry** starts it again.
-- Waiting jobs: **⏫ Next**, **▲ / ▼** and **✕ Remove**.
-- **After a restart or reboot** the app asks which open jobs should go on. A render keeps the frames it already made. Posting jobs
-  and batches come unticked, because the post may already be up: check first.
+- **⏸ Pause / ▶ Go on** freezes a job and goes on from the same spot. **⏹ Stop** ends it. **Try again** starts it again; a post asks first, and one that may be there already says **Look on Instagram first**.
+- Waiting jobs, under **More**: make it the next one, earlier, later, take it out.
+- **After a restart or reboot** the app asks which open jobs should go on. A video keeps the frames it already made. Posts and batches come unticked, and a post that was going out has to be looked at first.
+
+**The dot beside the menu:** yellow or red = something a video or a post needs doesn't work (only what you switched on). Click it to see what, with a button to the right setting.
 
 ## The pages
 
@@ -158,19 +159,19 @@ office, cinema, Theatre Stage...) they go on it and she points. Anywhere else th
 
 ### Ideas
 
-Open it with **All ideas** on the [Create](#create) page. Tap a title to take it to the start page, then choose Skit or She talks.
+Open it with **All ideas** on the [Create](#create) page. Tap an idea to unfold it, then **Use this idea** (or one of its titles) takes it to the start page, where you choose Skit or She talks.
 
 What's trending, turned into video ideas by your AI, plus your own ideas.
 - **Sources:** Google Trends and News (US, UK, Lithuania), Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube (needs a free
   API key) and Reddit. Reddit is read through your own Redlib, or the free Arctic Shift archive. Adult posts are included. Switch
   sources and edit the subreddits in Settings → Making videos → 💡 Ideas & fact check.
-- The list refreshes every 12 hours, or press **🔄 Get everything trending**, or pull just one place.
+- The list refreshes every 12 hours, or press **🔄 Get new ones**. **Get ideas from one place only** is folded below the list.
 - Ideas about brands, films, games or real people are left out.
-- **Per idea:** tap a title to start a video, ✨ Titles, 🪄 make a video, ☆ star, 🙈 hide. Used ideas are marked.
-- **Your own:** **➕ Add**, **✨ Generate ideas** (8 made up by the AI, with an optional guide), and **✨ Make video ideas**, which
+- **Per idea:** ✨ Suggest titles, Star, Hide (with Undo). New, Starred, Used, Yours and Hidden are lists of their own; two menus pick the source and the country.
+- **Add your own, or let the AI make some up** (folded): **➕ Add**, **✨ Make up ideas** (8, about what you write or anything), and **✨ Make video ideas**, which
   turns a statement ("Mr. Fusion is possible in real life") into 5 whole ideas and says what is true about it.
-- **☑ Pick several** (up to 10) → **🎬 Make the videos**: each idea becomes its own video. One that fails doesn't stop the others.
-- **🗑 Clear all** empties the list (**Undo** brings it back, and a copy is kept).
+- **Pick several** (up to 10) → **🎬 Make the videos**: each idea becomes its own video. One that fails doesn't stop the others.
+- **More → 🗑 Clear all** empties the list (**Undo** brings it back, and a copy is kept).
 
 ### Gaming mode
 
@@ -194,7 +195,7 @@ while less than 15 GB of disk is free or no AI can write, and goes on by itself.
 - **📅 Put finished videos on the post calendar**: at the next free time slot, for the platforms you tick. With "Not when the check
   found a problem", those wait for you.
 
-**📅 Weekly plan** (its button is on the Ideas page, its settings in 🌙 Auto-make): every week on the day and hour you pick, a few videos from fresh ideas,
+**📅 Weekly plan** (its button is under More on the Ideas page, its settings in 🌙 Auto-make): every week on the day and hour you pick, a few videos from fresh ideas,
 each left as a Postiz draft. The PC and the studio must be on. **▶ Run it now** starts it at once.
 
 **🧠 Learning:** once 6 videos have numbers, videos made without you lean towards the kinds, hook styles, lengths and guests that did better on
@@ -277,9 +278,9 @@ The game stays sharp: no VHS look on it.
    Steam's folder is changed. The game's name fills itself in.
 3. The finished video is on this page and on the [Videos](#videos) page, with a cover, a name and the 📤 Post button like any other.
 
-**The choices** (the video works without touching them; set them before you drop a file or pick a recording)
+**The choices** (the video works without touching them; they stand above the field, because choosing a file starts at once)
 - **Character**: one of your main characters, or **No one** for a video with only the game.
-- **Mode**: **Plays the game** = it's her own gameplay, she says "I", brags and makes excuses. **Teases you** = she watches you play and teases how you play.
+- **What the character does**: **Plays the game** = it's her own gameplay, she says "I", brags and makes excuses. **Teases you** = she watches you play and teases how you play.
 - **Game (optional)**: the game's name. It helps the AI understand what it sees, and the studio knows where some games show names.
 - **Length**: 15-30, 30-60 or 60-90 seconds. A shorter recording is used whole, but menus, black and lists of names are cut out of it too (at least half stays).
 - **Game sound**: On, Quiet or Off. A recording with several sound tracks (from OBS, for example) shows a tick box for each: tick what you want and press
@@ -304,7 +305,7 @@ Without the AI the loudest and busiest parts are used, cropped to the middle, or
 
 **Other players' names** are blurred in the places where games usually show them. Some well-known games have their own places (Minecraft, Roblox, Fortnite, Valorant,
 Counter-Strike 2, Call of Duty), but most of those are a first guess. When the AI sees a list of names, that moment is left out, or the whole picture is blurred when it has to stay.
-- **🙈 Names** on a recording: draw a box over each place where this game shows names, tap a box to remove it, **Save**. At most 12. They are kept for every new
+- **🙈 Hide players' names** on a recording: draw a box over each place where this game shows names, tap a box to remove it, **Save**. At most 12. They are kept for every new
   video of that game. For the same recording, make the video again.
 - ⚠️ **Look at the video before you post it.** Names over players' heads aren't blurred, and the AI can miss a list.
 
@@ -313,7 +314,7 @@ What it saw, what people said, your hint and her comments aren't in the Logs. Wh
 (`recordings/<id>/`) until you remove the recording, her comments in the video's work folder (`build/<video>/`)
 and, as sound, in the voice cache (`build/tts_cache`). Nothing is posted by itself.
 
-**Disk space:** recordings are big, and the studio never deletes one by itself. 🗑 moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
+**Disk space:** recordings are big, and the studio never deletes one by itself. **More → 🗑 Remove this recording** moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
 them there; empty the trash to really free the space. Finished videos and your marked places stay. When there isn't enough room, the page says how much is needed.
 
 **Steam recordings not found?** Settings → This PC → 🎮 Steam recordings → *Steam recordings folder*. Empty = Steam's own setting. It has to be a folder on this PC, not on the network.
@@ -358,7 +359,8 @@ a re-render is kept as "Earlier version". A video remembers the look it was made
 
 ### Calendar
 
-What is waiting, posted, failed or missed, per month. Click one to change its time or caption, post it now, cancel it or 🗑 delete it.
+First what didn't go out: **Try again** (asks, then posts at once) or **Pick another time**. When a platform gave no clear answer the post may already be there, so it says **Look on Instagram first**. Then answer **It's there** (it counts as posted) or **It isn't there** (you can try again).
+Then **Coming up**, one line a video with its platforms: click one to change its text or time, post it now, or take it off the calendar (with Undo). Below that the month; on a phone it is folded, with a dot for each video.
 The studio must be running at that time. A post up to 12 hours late still goes out, an older one is marked missed.
 
 ### Stats
@@ -367,7 +369,7 @@ The studio must be running at that time. A post up to 12 hours late still goes o
 
 - On top: the views of all platforms together, then YouTube, Facebook and Instagram.
 - **What works best** compares kinds, first lines, lengths, places and more with your usual video: right of the middle line is better, left is
-  worse. One sentence says what stands out. A pale bar (**early hint** = fewer than 8 videos, or **not proven yet**) can still be luck. Behind a click: how much people watch on YouTube, and the keyword comments per video.
+  worse. One sentence says what stands out. A pale bar (**early hint** = fewer than 8 videos, or **not proven yet**) can still be luck. Behind a click: how this is worked out, how much people watch on YouTube, and the keyword comments per video.
 - **Your videos**: the ones with numbers. Click one for its likes, comments and links, to type its views yourself or to link its Instagram post.
   **Show videos without numbers** lists the rest.
 
@@ -411,12 +413,13 @@ those and remembers what they said last time.
 
 ### GIF
 
-Turn a video (one of yours or an upload) into a GIF under 10 MB.
+Turn a video (one of yours or an upload) into a GIF. Pick it, press **🎞 Make GIF**: it is always under 10 MB. Size, frame rate, colours and dithering are under **More**.
 
 ### Logs
 
 Everything that happens in every job, live: AI prompts and answers with the pictures the AI saw, picture prompts, voice lines, the shots sent to Blender,
-steps with their times, warnings. Search, filter, copy. "The app itself" lists what the Create page asked the AI. Kept for 30 days.
+steps with their times, warnings. On top: the last thing that didn't work and why. **📋 Copy for Claude** copies its steps, warnings and last lines, without AI prompts and
+without your folders, names, addresses and keys. Look at it before you paste it. Search in a log, **Filter** by kind. "Writing on the Create page" lists what that page asked the AI. Kept for 30 days.
 The server's own log files are in `logs/` (90 days).
 
 ### Settings

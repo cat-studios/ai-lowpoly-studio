@@ -3,7 +3,7 @@
 The user's choice (2026-12-06, "Ask me first"): while the studio runs, `save()` keeps every waiting / running job
 (kind, title, command, result, place) in `build/jobs_open.json` whenever the line changes. When the server starts,
 `recover()` moves whatever was still open into `build/jobs_interrupted.json` (kept until you answer, also over
-another restart) and the web app asks: ▶ Resume the ticked ones / Dismiss.
+another restart) and the web app asks: Go on with these (the ticked ones) / Not now / Forget them.
 
 `ASK_FIRST` kinds start unticked: posting (a half-sent post may already be live), Postiz drafts, batches / series /
 idle rounds (they queue their own renders - re-running one makes the videos again). A render that resumes keeps
@@ -75,13 +75,24 @@ def recover():
     return len(old)
 
 
+def _care(j):
+    """What to know before it goes on again ("" = nothing)."""
+    kind, ran = j.get("kind"), j.get("status") == "running"
+    if kind == "postiz":
+        return "Look in Postiz first: some drafts may be there already." if ran else "It makes drafts in Postiz."
+    if kind == "batch":
+        return "It starts from the beginning, so videos it already made are made again." if ran else ""
+    if kind in ASK_FIRST:
+        return "It was being posted, so it may already be there." if ran else "It goes out straight away when you go on."
+    return ""
+
+
 def interrupted():
     out = []
     for j in _read(INTERRUPTED):
         out.append({**{k: j.get(k) for k in ("id", "kind", "title", "status", "progress", "stage", "stopped_at",
-                                              "created")}, "tick": j.get("kind") not in ASK_FIRST,
-                    "why": ("it posts or queues other jobs - check before running it again"
-                            if j.get("kind") in ASK_FIRST else "")})
+                                              "created")}, "tick": j.get("kind") not in ASK_FIRST, "why": _care(j),
+                    "look": j.get("status") == "running" and j.get("kind") in ASK_FIRST - {"postiz", "batch"}})
     return out
 
 

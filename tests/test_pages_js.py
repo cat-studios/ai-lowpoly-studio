@@ -58,6 +58,26 @@ class Jobs(unittest.TestCase):
           return JOBUI.logs.a;""")
         self.assertEqual(got, ["one", "two", "three"])
 
+    PANEL = """const j = (id, status, more) => ({ id, kind: "render", title: "Render " + id, status, lane: "render", last: "", ended: +id.slice(1) || 1, ...more });
+      const panel = async (...jobs) => { JOBUI.jobs = jobs; await drawJobPanel(); return $("#jobpanel").innerHTML; };"""
+
+    def test_the_panel_in_three_parts(self):
+        got = js(self.PANEL + """const done = [1, 2, 3, 4, 5, 6, 7].map((n) => j("f" + n, "done")); const h = await panel(j("q2", "queued", { place: 2 }), j("q1", "queued", { place: 1 }), j("r", "running"), ...done);
+          const at = (x) => h.indexOf(x), inOrder = ["Making now", ">r<", ">Next<", ">q1<", ">q2<", "Finished", ">f7<", ">f3<"].map(at);
+          JOBUI.rest = true; return [inOrder.every((x, i) => x > (inOrder[i - 1] ?? 0)), at(">f2<"), h.includes("Show 2 more"), (await panel(...done)).includes(">f1<")];""")
+        self.assertEqual(got, [True, -1, True, True])
+
+    def test_a_post_that_may_be_there_is_never_offered_again(self):
+        got = js(self.PANEL + """const post = (look) => panel(j("p", "failed", { kind: "instagram", title: "Reel", last: "ERROR: x", look })), sure = await post(false), maybe = await post(true);
+          return [sure.includes('data-do="retry"'), maybe.includes('data-do="retry"'), maybe.includes("Look on Instagram first"), jobLine({ status: "failed", last: "ERROR: no space left" })];""")
+        self.assertEqual(got, [True, False, True, "Didn't work: no space left"])
+
+    def test_posting_again_asks(self):
+        got = js("""const sent = []; let yes = false; api = async (how, url) => { sent.push(url); return {}; }; openModal = async () => yes; updateQueue = () => {};
+          const b = { dataset: { do: "retry" } }, post = { id: "p", kind: "youtube", title: "A video", status: "failed" };
+          await jobAct(b, post); const no = sent.length; yes = true; await jobAct(b, post); yes = false; await jobAct(b, { ...post, id: "r", kind: "render" }); return [no, sent];""")
+        self.assertEqual(got, [0, ["/api/jobs/p/retry", "/api/jobs/r/retry"]])
+
 
 @unittest.skipUnless(NODE, "needs Node")
 class Cards(unittest.TestCase):

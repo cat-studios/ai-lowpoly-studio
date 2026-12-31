@@ -24,7 +24,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | `openModal({title, body, buttons, wide, onOpen, changed})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. With a changed field in it a click beside it does nothing, and ✕, Escape and a button without `onClick` ask first. Not asked: search fields, a primary button without `onClick` ("Done": the changes count already), a started job. `changed`: `false` = nothing to lose, a function for what isn't a field. [core.js:openModal,uiConfirm,uiPrompt] |
 | `pageSlice`, `pagerHtml`, `bindPager`, `PAGER` | Lists shown a page at a time. [core.js:pageSlice,pagerHtml,bindPager] |
 | `watchJob(job, box, onDone, onGone)` | Polls `GET /api/jobs/<id>?from=N`. `onGone`: the server answers 404, the job is from before a restart; without it `onDone` gets `{status: "failed", stopped, gone}`. [core.js:watchJob] |
-| `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`). Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
+| `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`): Making now, Next, Finished. `jobAct` = its buttons; a post asks first, and a job with `look` (it may be there already) has no Try again. `SITES` = where a post is looked at. Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
 | `voiceEditor(box, voice, onChange, {charId})` | The voice picker. Uses `GET /api/voices/edge` and `POST /api/characters/<id>/voice-ref`. [core.js:voiceEditor] |
 | `UNSAVED`, `redrawOpen(page)`, `copyText`, `calLocal` | The unsaved-work guard, a redraw only when that page is open, copying that works without https, local calendar times. [core.js] |
 | `WHERE`, `LIGHT`, `LIGHT_ICON`, `COMFY_MODES`, `JOB_ICON`, `ENGINES` | Shared label maps. [core.js] |
@@ -39,7 +39,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 - A page that waits for the server checks `pageOpen(...)` before it draws. `route()` shows an error only while its address is still open.
 - `route()` reads the first part of the hash, and `create` is the default. It draws the row with the four choices (`makingRow(makingNow())`) into `#making`, outside `#app`, before the page.
 - The start IIFE calls `refreshMeta`, `route`, `updateQueue` and `askInterrupted`.
-- `askInterrupted` uses `GET /api/jobs/interrupted` and `POST .../resume|dismiss`.
+- `askInterrupted` uses `GET /api/jobs/interrupted` and `POST .../resume|dismiss`. A job with `look` has no tick.
 - `refreshStatus` and `openStatus` use `GET /api/status`. [boot.js:route,askInterrupted,refreshStatus]
 
 ### Create page: the editor (`create.js`, `videos.js`, `vtimeline.js`)
@@ -86,21 +86,21 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 | Page | Functions | Main routes |
 |---|---|---|
-| Ideas | `pageIdeas`, `openPlan`, `openBatchDialog`, `customFromIdea`, `tplOf` [ideas.js] | `/api/ideas` (+ `/fetch`, `/<id>/titles`), `/api/plan` (+ `/run`), `/api/batch` |
+| Ideas | `pageIdeas` (asks), `ideasFrame` (once: the fields you type in), `drawIdeas` (the list, again and again), `ideaClick`, `ideasPull` (get new ones), `openPlan`, `openBatchDialog`, `tplOf` [ideas.js] | `/api/ideas` (+ `/fetch`, `/<id>/titles`), `/api/plan` (+ `/run`), `/api/batch` |
 | Sets | `pageSets(cached)`, `setMore` (one set), `setsMore` (the page), `makeSet(way)` (idea, picture, map, pattern), `setJob` (a job's line under the tabs), `wordMenu(title, items)` and `howHtml` (also used by Assets), `editSet`, `openRegenerate`, `openLayoutEditor`, `openThreeD`, `openHome`, `drawMissed` [sets.js] | `/api/sets` (+ `generate`, `<id>/regenerate`, `<id>/layout`, `<id>/preview`, `<id>/3d`, `from-image`, `from-map`, `pattern`, `missed`, `unhide`, `trash_made`, `starter`), `/api/home` |
 | Map spot picker | `openMapRegion({file\|set\|from_set})` [mappick.js] | `/api/sets/mapview`, `/api/sets/<id>/mapview`, `POST /api/sets/from-map-make` |
 | Assets | `pageAssets(tab)`, `asDo` (More and the tab's one button), `asSearch` + `asGrid` (a searched list, a page of cards at a time), `showAnim`, `makeAnim`, `assetsProps`, `assetsStock`, `assetsFx`, `assetsAnims`, `audioMusic`, `audioSfx` (rows: `soundRow`, `soundMore`), `saveSettingsPatch` [assets.js]; `assetsImported` (Select: its bar at the bottom), `impFailed`, `impPacks`, `editImp` [imported.js]; `assetsActors`, `actorEditor` [actors.js] | `/api/assets/props\|fx\|stock`, `/api/props`, `/api/anims`, `/api/music`, `/api/sfx`, `/api/imported`, `/api/actors` |
 | Gameplay | `pageGameplay`, `gpUpload` (pieces of `GP_PIECE` 16 MB, asks the studio where it stands after a break, gives up after `GP_TRIES` 20 in a row), `gpSend`, `gpMake`, `gpSteam`, `gpBoxes` (mark names), `gpBox`; `GP` = the upload and the choices of this window [gameplay.js] | `/api/characters` (names), `/api/gameplay` (+ `/upload`, `/upload/<id>`, `/make`, `/steam`, `/boxes`, `/<id>/still`) |
 | Skits | `pageSkits`, `skFormHtml` (idea, second character), `skMissing` (why none can be made), `skStart`, `skRead` (the story to change), `skRow`; `SK` = what is typed and picked in this window [skits.js] | `/api/skits` (+ `/<key>`, `/<key>/make`) |
 | Videos | `pageVideos`, `drawVideos`, `vidCard` with `vidLines` (what goes on with a video, in words) and `vidAbout` (the rest, under More), `VID_FILTERS` (the first four are buttons, the others a dropdown), `openPost` (the places, when, one button: `/api/schedule/postall`, or a place's own route when its text was changed), `postBox` with `POST_BOX` (a place's fields <-> the `spec` its script takes), `ttDirect`, `openPostiz`, `openMore`, `openCheck`, `openVideoEditor`, `openCover`, `openGuests`, `openVariation`, `openRemix`, `openCompare` [videos.js] | `/api/videos`, `/api/episodes/<id>/apply`, `/api/instagram\|facebook\|youtube\|tiktok/prepare\|post`, `/api/schedule` (+ `/postall`, `/slot`), `/api/postiz/*`, `/api/zipline/link`, `/api/remix`, `/api/variation` |
-| Calendar | `pageCalendar`, `calItem`, `calDelete` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
+| Calendar | `pageCalendar`, `calWhy` (what happened, in a sentence), `calAgain` (asks; never for a post with `look` = it may be there), `calAnswer` (It's there / It isn't there), `calItem`, `calDelete` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
 | TikTok | `pageTiktok`, `drawTiktok` [tiktok.js] | `GET/POST /api/tiktok/drafts` (caption, done), `/api/tiktok/prepare` |
 | Closet | `pageCloset` (`#characters/closet`), `drawCloset`, `clStand`, `clCard`, `followFit` (a fitting job, also one started before), `deleteOutfits`, `openClosetTrash`; `CL` = what is tried on and filtered. Shared with Characters: `charTabs`, `CHAR_SEL`, `whoHtml`, `stageHtml` [closet.js] | `/api/closet` (+ `/wear\|fit\|delete\|restore\|trash`, `/<id>`) |
 | Characters | `pageCharacters`, `drawCharacter`, `pageRoom` (`#characters/room`: her room and cat, with the rows and Save bar of settings.js) [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|new\|earlier\|preview`), `/api/settings` |
 | Settings | `pageSettings`, `bindSaveBar` (from here on changes count), `openSettings(part, key)`, `drawSettingsTab` (a section), `drawPart`, `settingRow`, `bindSettings`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_NAV` (the six sections), `S_TABS` (their parts) [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
 | Stats | `pageStats`, `drawStats` (`ST` = what is open or picked), `stWorks` (what works best, from `learned.dims`; only `sure` values are findings), `stRow`, `stDetails` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
-| Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
-| GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
+| Logs | `pageLogs`, `logsBad` (what didn't work last), `logsCopy` (for Claude), `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N` (+ `/copy`), `/traceimg/` |
+| GIF | `pageGif`, `gifTitle` (a GIF by its video's title) [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
 
 ## Invariants
 

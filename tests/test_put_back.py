@@ -208,6 +208,57 @@ class Posts(Case):
                 self.assertEqual(schedule_web.put_back("p1")["status"], "waiting")
             schedule.delete("p1")
 
+    def failed(self, recs=(), **more):
+        i = {"id": "p1", "video": "v", "platform": "instagram", "at": time.time() - 900, "status": "failed", "made": time.time() - 5000, "spec": {}, "error": "x", **more}
+        schedule.save({"items": [i]})
+        S.write_json(self.out / "instagram.json", {"v": list(recs)} if recs else {})
+        return i
+
+    def test_try_again_is_decided_by_the_studio(self):
+        """An old page: meanwhile it was posted from another window, may be there, or is on its way. Nothing starts."""
+        now, start = time.time(), mock.Mock(return_value="j")
+        self.patch((schedule_web, "_start", start))
+        for more, recs in (({}, [{"at": now}]), ({}, [{"at": now, "maybe": True}]), ({"error": schedule.maybe("instagram")}, []), ({"status": "posting", "job": "j"}, [])):
+            self.failed(recs, **more)
+            with mock.patch.object(schedule_web, "_state", return_value=None), self.assertRaises(ValueError):
+                schedule_web.post_now("p1")
+        self.failed()
+        with mock.patch.object(schedule_web, "PREPARING", {"v"}), self.assertRaises(ValueError):
+            schedule_web.post_now("p1")
+        with mock.patch.object(SV, "JOBS", {"j": mock.Mock(kind="instagram", status="queued", cmd=["py", "-u", "igpost.py", "v"])}), self.assertRaises(ValueError):
+            schedule_web.post_now("p1")
+        self.failed(error=schedule.maybe("instagram"))
+        h = mock.Mock(path="/api/schedule/p1")
+        h.body_json.return_value = {"at": now + 999}
+        with self.assertRaises(ValueError):                          # nor at another time, before you looked
+            schedule_web.handle(h, "PUT", ["p1"])
+        start.assert_not_called()
+        self.failed([{"at": now - 9000}])                            # (posted long before you asked for this one)
+        schedule_web.post_now("p1")
+        start.assert_called_once()
+
+    def test_you_looked(self):
+        """It's there = posted, in the studio's list too. It isn't there = failed, and Try again is allowed."""
+        rec, store = {"at": time.time() - 100, "permalink": "https://i/1", "maybe": True}, self.out / "instagram.json"
+        for there, status, left in ((True, "posted", {"v": [{"at": rec["at"], "permalink": "https://i/1"}]}), (False, "failed", {})):
+            self.failed([rec])
+            schedule_web.answer("v", "instagram", there)
+            self.assertEqual((schedule.items()[0]["status"], json.loads(store.read_text())), (status, left))
+            self.assertEqual(schedule.why_not("p1"), "")
+            with self.assertRaises(ValueError):                      # answered already
+                schedule_web.answer("v", "instagram", not there)
+        self.failed(error="the studio restarted while it was posting - check Instagram before posting it again")     # (no record)
+        schedule_web.answer("v", "instagram", True)
+        self.assertEqual(schedule.items()[0]["status"], "posted")
+
+    def test_no_answer_while_it_is_being_posted(self):
+        self.failed([{"at": time.time(), "maybe": True}])
+        with mock.patch.object(SV, "JOBS", {"j": mock.Mock(kind="instagram", status="running", cmd=["py", "-u", "igpost.py", "v"])}), self.assertRaises(ValueError):
+            schedule_web.answer("v", "instagram", False)
+        self.assertTrue(json.loads((self.out / "instagram.json").read_text())["v"][0]["maybe"])
+        with self.assertRaises(ValueError):
+            schedule_web.answer("v", "../x", True)
+
     def test_the_check_and_the_put_back_are_one(self):
         self.gone()
         seen = []

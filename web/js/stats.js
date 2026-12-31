@@ -5,6 +5,7 @@
 const HOOK_NAMES = { number: "🔢 A surprising number", question: "❓ A bold question", wait_what: "😳 Wait, what?",
   myth_buster: "🙅 Most people are wrong", confession: "🤫 A confession", "?": "Not recorded (older videos)" };
 const ST_DIMS = { kind: ["Kind", "Kinds"], hook_style: ["First line", "First lines"], length: ["Length", "Lengths"], set: ["Place", "Places"] };   // every other trait is under More
+const ST_OLD = 86400;                                                // numbers older than a day: getting new ones is the next step
 const ST_BEST = 5, ST_WORST = 2, ST_ENOUGH = 3, ST_EARLY = 8;       // rows shown; videos a row needs to be listed, and to be more than an early hint
 // what is open or picked; `lists` = the two video lists in the order last asked for (a saved number must not move its row)
 const ST_YES_NO = { brainrot: "brain rot", keyword: "a comment keyword", guest: "someone else in it" };
@@ -46,22 +47,24 @@ function stBars(d, values) {
 }
 const stDims = (L) => (L.dims || []).filter((d) => (d.values || []).length);
 const stOf = (L, choice) => stDims(L).filter((d) => choice === "more" ? !ST_DIMS[d.dim] : d.dim === choice);
-const ST_UNCLEAR = '<p class="st-say">No clear difference yet. More videos will tell.</p>';
+const ST_UNCLEAR = '<p class="st-say">Too early to be sure: this can still be luck. More videos will tell.</p>';
 function stWorks(L) {
   if (L.error) return '<p class="muted">Couldn\'t compare the videos. The reason is on the <a href="#logs">Logs page</a>.</p>';
   const [d, ...rest] = stOf(L, ST.dim);
   if (!d) return '<p class="muted">Nothing to compare here yet.</p>';
   if (ST.dim === "more") return ([d, ...rest].some(stClear) ? "" : ST_UNCLEAR) + [d, ...rest].map((x) => `<h5>${esc(x.label)}</h5>${stSay(x)}${stBars(x, x.values)}`).join("");
   const enough = d.values.filter((e) => e.videos >= ST_ENOUGH), best = (enough.length ? enough : d.values).slice(0, ST_BEST);
-  const { up, down } = stFound(d), left = d.values.length - enough.length, [, many] = ST_DIMS[d.dim];
+  const { up, down } = stFound(d);
   if (up && !best.includes(up)) best.splice(-1, 1, up);                    // what the sentence names is always in the list
   const less = enough.filter((e) => e.lift < 1 && !best.includes(e)), worst = less.slice(-ST_WORST);
   if (less.includes(down) && !worst.includes(down)) worst.splice(0, 1, down);
   return `${stSay(d) || ST_UNCLEAR}${stBars(d, ST.all ? d.values : best)}
     ${!ST.all && worst.length ? `<h5>Works less well</h5>${stBars(d, worst)}` : ""}
-    ${!enough.length ? `<p class="muted small">It is early: nothing here has ${ST_ENOUGH} videos yet.</p>`
-      : left && !ST.all ? `<p class="muted small">${many} with only 1 or 2 videos are left out.</p>` : ""}
     ${d.values.length > best.length + worst.length ? `<button id="st-all">${ST.all ? "Show fewer" : `Show all ${d.values.length}`}</button>` : ""}`;
+}
+function stLeft(L) {                                       // what the bars leave out
+  const d = ST.dim !== "more" && stOf(L, ST.dim)[0], enough = d ? d.values.filter((e) => e.videos >= ST_ENOUGH).length : 0;
+  return !d || ST.all || enough === d.values.length ? "" : enough ? `${ST_DIMS[d.dim][1]} with only 1 or 2 videos are left out.` : `It is early: nothing here has ${ST_ENOUGH} videos yet.`;
 }
 function stLearning(L) {                                   // do auto-made videos use it?
   if (!L.dims) return "";
@@ -109,8 +112,8 @@ async function pageStats() {
   const s = await api("GET", "/api/stats");
   if (!pageOpen("stats")) return;
   app.innerHTML = `<div class="st-page"><div class="assets-head st-head"><h2>Stats</h2>
-      <span class="muted small">${s.connected ? (s.fetched ? `Updated ${ago(s.fetched)}` : "Not updated yet") : "Not connected - set up Instagram, Facebook or YouTube in Settings."}</span>
-      <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button></div>
+      <span class="muted small">${s.connected ? (s.fetched ? `Updated ${ago(s.fetched)}` : "Not updated yet") : '<button class="linklike" data-goset="instagram">Connect Instagram, Facebook or YouTube first</button>'}</span>
+      <button id="st-fetch" class="${s.connected && Date.now() / 1000 - (s.fetched || 0) > ST_OLD ? "primary" : ""}" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button></div>
     <div class="inline-job" id="st-job"></div><div id="st-body"></div></div>`;
   $("#st-fetch").onclick = guard(async (e) => {
     const btn = e.currentTarget; btn.disabled = true;
@@ -147,12 +150,11 @@ function drawStats(s, keep = false) {
       <div class="seg">${[...Object.entries(ST_DIMS).map(([d, [name]]) => [d, name]), ["more", "More"]].map(([d, name]) =>
         `<button class="seg-btn ${d === ST.dim ? "on" : ""}" id="st-by-${d}" data-by="${d}" aria-pressed="${d === ST.dim}">${name}</button>`).join("")}</div>
       ${works}
-      ${L.error ? "" : `<p class="muted small">Compared with your usual video: views on every platform, how much people watch, likes and shares.${works.includes("not proven yet") ? " Not proven yet = it can still be luck." : works.includes("early hint") ? " Early hint = it can still be luck." : ""}${waiting ? ` ${stNum(waiting)} new video${waiting === 1 ? " waits until it is" : "s wait until they are"} 3 days old.` : ""}</p>`}
-      ${stLearning(L)}
+      ${L.error ? "" : stMore("st-how", "How this is worked out", `<p class="muted small">Compared with your usual video: views on every platform, how much people watch, likes and shares.${works.includes("not proven yet") ? " Not proven yet = it can still be luck." : works.includes("early hint") ? " Early hint = it can still be luck." : ""}${waiting ? ` ${stNum(waiting)} new video${waiting === 1 ? " waits until it is" : "s wait until they are"} 3 days old.` : ""} ${stLeft(L)}</p>${stLearning(L)}`)}
       ${stMore("st-watched", "How much people watch on YouTube", stWatched(s))}
       ${stMore("st-keys", "Keyword comments per video", stKeywords(s.keyword))}</div>
     <div class="panel"><div class="st-listhead"><h4>Your videos</h4><label>Order <select id="st-order">${options(["views", "newest", "title"], ST.order, { views: "Most views", newest: "Newest", title: "Title" })}</select></label></div>
-      ${counted.length ? list("stats", counted) : `<p class="muted">${blank.length ? 'No numbers yet. Press "Get the numbers", or open a video below and type its views.' : "No videos yet."}</p>`}
+      ${counted.length ? list("stats", counted) : `<p class="muted">${blank.length ? 'No numbers yet. Press "Get the numbers", or open a video below and type its views.' : 'No videos yet. <a href="#create">Make one</a>'}</p>`}
       ${blank.length ? `<button id="st-blank" aria-expanded="${ST.blank}">${ST.blank ? "Hide" : "Show"} ${stMany(blank.length, "video")} without numbers</button>${ST.blank ? list("stats-blank", blank) : ""}` : ""}
       <p class="muted small">TikTok's numbers aren't here yet. Which cover you posted is noted on 🖼 Cover.</p></div>`;
   if (had) document.getElementById(had)?.focus({ preventScroll: true });      // the keyboard stays where it was

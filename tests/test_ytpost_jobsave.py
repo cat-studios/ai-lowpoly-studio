@@ -138,6 +138,14 @@ class Restart(unittest.TestCase):
         self.assertFalse(got["c"]["tick"])                      # posting: ask first, unticked
         self.assertEqual(json.loads(jobsave.OPEN.read_text())["jobs"], [])
 
+    def test_a_post_that_was_going_out_is_looked_at_first(self):
+        jobsave.recover()
+        run, wait = fake_job("r", "running", "facebook"), fake_job("w", "queued", "instagram")
+        jobsave.save([run, wait, fake_job("v", "running")], {"post": [wait]})
+        jobsave.recover()
+        got = {j["id"]: (j["look"], j["tick"], bool(j["why"])) for j in jobsave.interrupted()}
+        self.assertEqual(got, {"r": (True, False, True), "w": (False, False, True), "v": (False, True, False)})
+
     def test_unanswered_ones_stay_over_another_restart(self):
         self.run_once()
         jobsave.recover()
