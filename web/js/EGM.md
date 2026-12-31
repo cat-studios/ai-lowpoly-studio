@@ -99,7 +99,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Characters | `pageCharacters`, `drawCharacter`, `pageRoom` (`#characters/room`: her room and cat, with the rows and Save bar of settings.js) [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|new\|earlier\|preview`), `/api/settings` |
 | Settings | `pageSettings`, `bindSaveBar` (from here on changes count), `openSettings(part, key)`, `drawSettingsTab` (a section), `drawPart`, `settingRow`, `bindSettings`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_NAV` (the six sections), `S_TABS` (their parts) [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
 | Stats | `pageStats`, `drawStats` (`ST` = what is open or picked), `stWorks` (what works best, from `learned.dims`; only `sure` values are findings), `stRow`, `stDetails` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
-| Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
+| Logs | `pageLogs`, `logsBad` (what didn't work last), `logsCopy` (for Claude), `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N` (+ `/copy`), `/traceimg/` |
 | GIF | `pageGif`, `gifTitle` (a GIF by its video's title) [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
 
 ## Invariants

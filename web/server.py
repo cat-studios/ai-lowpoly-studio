@@ -319,7 +319,7 @@ def run_job(job):
     try:
         import studiotrace
         studiotrace.event("job", f"{'Finished' if job.status == 'done' else 'FAILED'}: {job.title} "
-                                 f"({job.ended - job.started:.0f} s)", job=job.id, status=job.status)
+                                 f"({job.ended - job.started:.0f} s)", job=job.id, status="stopped" if job.stopped else job.status)
     except Exception:
         pass
 

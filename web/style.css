@@ -578,11 +578,8 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .lg-now { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; }
 .lg-now .jb-track { width: 180px; }
 .lg-stats { margin: 4px 0 8px; }
-.lg-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 2;
-  background: var(--bg); padding: 6px 0; }
 .lg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .lg-chips .chip.on { border-color: rgba(201, 174, 216, .45); background: var(--accent-soft); color: var(--text); }
-.lg-tools input[type=search] { flex: 1; min-width: 180px; }
 .lg-follow { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
 .lg-steps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0 10px; font-size: 12px; }
 .lg-step { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
@@ -1186,3 +1183,5 @@ label.ir-head { cursor: pointer; border-top: 1px solid var(--line); } label.ir-h
 .gf { display: flex; gap: 24px; align-items: flex-start; max-width: 860px; } .gf-main { flex: 1; min-width: 0; } #gf-prev:empty { display: none; }
 #gf-prev video { display: block; width: 220px; aspect-ratio: 9/16; background: #000; border-radius: 8px; } .gf-done { display: flex; gap: 16px; align-items: flex-end; margin-top: 16px; } .gf-done img { width: 120px; border-radius: 8px; background: #000; }
 @media (max-width: 760px) { .gf { flex-direction: column; align-items: stretch; } #gf-prev video { width: 160px; } }
+.lg-bad { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; border-color: rgba(232, 192, 106, .45); } .lg-bad > div:first-child { flex: 1 1 300px; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .lg-bad b { font-weight: 500; } .lg-bad .btns { margin: 0; }
+#lg-q { width: 100%; margin: 0; } .lg-filter { margin: 4px 0 8px; } .lg-filter > summary { width: fit-content; padding: 8px 0; color: var(--text2); cursor: pointer; } .lg-filter .btns { align-items: center; } .lg-filter button, #lg-copy { padding: 6px 10px; font-size: 13px; } #lg-copy { margin-left: auto; }

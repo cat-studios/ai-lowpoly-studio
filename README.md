@@ -415,7 +415,8 @@ Turn a video (one of yours or an upload) into a GIF. Pick it, press **🎞 Make 
 ### Logs
 
 Everything that happens in every job, live: AI prompts and answers with the pictures the AI saw, picture prompts, voice lines, the shots sent to Blender,
-steps with their times, warnings. Search, filter, copy. "The app itself" lists what the Create page asked the AI. Kept for 30 days.
+steps with their times, warnings. On top: the last thing that didn't work and why. **📋 Copy for Claude** copies its steps, warnings and last lines, without AI prompts and
+without your folders, names, addresses and keys. Look at it before you paste it. Search in a log, **Filter** by kind. "Writing on the Create page" lists what that page asked the AI. Kept for 30 days.
 The server's own log files are in `logs/` (90 days).
 
 ### Settings
