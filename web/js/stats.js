@@ -48,7 +48,7 @@ const stDims = (L) => (L.dims || []).filter((d) => (d.values || []).length);
 const stOf = (L, choice) => stDims(L).filter((d) => choice === "more" ? !ST_DIMS[d.dim] : d.dim === choice);
 const ST_UNCLEAR = '<p class="st-say">No clear difference yet. More videos will tell.</p>';
 function stWorks(L) {
-  if (L.error) return '<p class="muted">Couldn\'t compare the videos - see the Logs page.</p>';
+  if (L.error) return '<p class="muted">Couldn\'t compare the videos. The reason is on the <a href="#logs">Logs page</a>.</p>';
   const [d, ...rest] = stOf(L, ST.dim);
   if (!d) return '<p class="muted">Nothing to compare here yet.</p>';
   if (ST.dim === "more") return ([d, ...rest].some(stClear) ? "" : ST_UNCLEAR) + [d, ...rest].map((x) => `<h5>${esc(x.label)}</h5>${stSay(x)}${stBars(x, x.values)}`).join("");
@@ -115,7 +115,7 @@ async function pageStats() {
   $("#st-fetch").onclick = guard(async (e) => {
     const btn = e.currentTarget; btn.disabled = true;
     const job = await api("POST", "/api/stats/fetch").catch((x) => { btn.disabled = false; throw x; });
-    watchJob(job, $("#st-job"), (j) => { btn.disabled = false; toast(j.status === "done" ? "Numbers updated" : "Couldn't get them - see the log", j.status !== "done"); if (location.hash === "#stats") pageStats(); });
+    watchJob(job, $("#st-job"), (j) => { btn.disabled = false; if (j.status === "done") toast("Numbers updated"); else jobFailed(j, "Couldn't get the numbers"); if (location.hash === "#stats") pageStats(); });
   });
   drawStats(s);
 }

@@ -41,7 +41,7 @@ async function audioMusic(box) {
           <div style="flex:2;min-width:180px">${m.default ? '<span class="badge">DEFAULT</span> ' : ""}${esc(m.name)}<div class="muted small">${(m.size / 1048576).toFixed(1)} MB</div></div>
           <audio controls preload="none" src="${esc(m.url)}" style="flex:3;min-width:220px"></audio>
           <button data-def="${esc(m.path)}" ${m.default ? "disabled" : ""}>★ Make default</button>
-          <button data-del="${esc(m.name)}" title="Move to assets/music/.trash">🗑</button></div>`).join("")
+          <button data-del="${esc(m.name)}" title="Remove this track">🗑</button></div>`).join("")
         : '<p class="muted">No music yet - upload some tracks above.</p>'}
       ${music.some((m) => m.default) ? '<div class="btns"><button id="m-nodef">No default music</button></div>' : ""}</div>`;
   $("#m-up").onchange = guard(async (e) => {
@@ -57,7 +57,7 @@ async function audioMusic(box) {
       engine: $("#mg-engine").value, name: $("#mg-name").value });
     watchJob(job, $("#mg-job"), (j) => {
       if (j.status === "done") { toast("New track added to the library"); setTimeout(() => box.isConnected && audioMusic(box), 600); }
-      else toast("Music generation failed - see the log", true);
+      else jobFailed(j, "The music couldn't be made");
     });
   });
   const vol = $("#m-vol");
@@ -66,7 +66,7 @@ async function audioMusic(box) {
   $$("[data-def]", box).forEach((b) => b.onclick = guard(async () => { await saveSettingsPatch({ audio: { default_music: b.dataset.def } }); toast("Default music set"); audioMusic(box); }));
   if ($("#m-nodef")) $("#m-nodef").onclick = guard(async () => { await saveSettingsPatch({ audio: { default_music: "" } }); audioMusic(box); });
   $$("[data-del]", box).forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Remove ${b.dataset.del} from the library? It's moved to assets/music/.trash.`, { title: "Remove track", ok: "🗑 Remove", danger: true }))) return;
+    if (!(await uiConfirm(`Remove ${b.dataset.del} from the library? It goes to the trash.`, { title: "Remove track", ok: "🗑 Remove", danger: true }))) return;
     await api("DELETE", `/api/music/${encodeURIComponent(b.dataset.del)}`); audioMusic(box);
   }));
 }
@@ -121,7 +121,7 @@ async function audioSfx(box) {
   }));
   $$("[data-reset]", box).forEach((b) => b.onclick = guard(async () => { await api("DELETE", `/api/sfx/${b.dataset.reset}/custom`); audioSfx(box); }));
   $$("[data-rm]", box).forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Remove the sound “${b.dataset.rm}”? Its file goes to assets/sfx/custom/.trash.`, { title: "Remove sound", ok: "🗑 Remove", danger: true }))) return;
+    if (!(await uiConfirm(`Remove the sound “${b.dataset.rm}”? It goes to the trash.`, { title: "Remove sound", ok: "🗑 Remove", danger: true }))) return;
     await api("DELETE", `/api/sfx/${b.dataset.rm}`); await refreshMeta(); audioSfx(box);
   }));
   $$("#x-vol, #x-avol", box).forEach((r) => r.oninput = () => { r.nextElementSibling.textContent = Math.round(r.value * 100) + "%"; });
@@ -242,7 +242,7 @@ function animsBuiltin(box, built) {
     const job = await api("POST", "/api/anims/builtin_gifs", {});
     toast("Making the previews - one render, a few minutes");
     watchJob(job, $("#anb-job"), async (j) => {
-      toast(j.status === "done" ? "Previews ready ✓" : "The previews failed - see the log", j.status !== "done");
+      if (j.status === "done") toast("Previews ready ✓"); else jobFailed(j, "The previews couldn't be made");
       if (assetsOpen("anims")) await pageAssets();
     });
   });
@@ -299,7 +299,7 @@ function animsMade(box, own) {
     const job = await api("POST", "/api/anims/make", { name, description: $("#an-desc").value.trim() });
     toast("Making it - this takes a minute or two");
     watchJob(job, $("#an-job"), async (j) => {
-      if (j.status !== "done") return toast("Couldn't make it - see the log", true);
+      if (j.status !== "done") return jobFailed(j, "The animation couldn't be made");
       toast("Animation ready ✓");
       if (assetsOpen("anims")) await pageAssets();
     });
@@ -308,7 +308,7 @@ function animsMade(box, own) {
     const job = await api("POST", "/api/anims/gifs", {});
     toast("Making the GIFs - a short render each");
     watchJob(job, $("#an-gif-job"), async (j) => {
-      toast(j.status === "done" ? "GIF previews ready ✓" : "Some GIFs failed - see the log", j.status !== "done");
+      if (j.status === "done") toast("GIF previews ready ✓"); else jobFailed(j, "Not every GIF could be made");
       if (assetsOpen("anims")) await pageAssets();
     });
   });
@@ -328,19 +328,19 @@ function animsMade(box, own) {
     await pageAssets("anims");
   }));
   if ($("#an-trash-made")) $("#an-trash-made").onclick = guard(async () => {
-    if (!(await uiConfirm(`Move all ${own.length} animations made on demand to the animations trash folder? Built-in gestures are used first; one is made again only when nothing built in fits.`,
+    if (!(await uiConfirm(`Move all ${own.length} animations made on demand to the trash? Built-in gestures are used first; one is made again only when nothing built in fits.`,
       { title: "Clear made animations", ok: "Move to the trash", danger: true }))) return;
     const r = await api("POST", "/api/anims/trash_made", {});
-    toast(`${r.moved.length} moved to the animations trash folder`);
+    toast(`${r.moved.length} moved to the trash`);
     await pageAssets("anims");
   });
   if ($("#an-tidy")) $("#an-tidy").onclick = guard(async () => {
     const r = await api("POST", "/api/anims/tidy", {});
-    toast(`${r.moved.length} moved to the animations trash folder`);
+    toast(`${r.moved.length} moved to the trash`);
     await pageAssets("anims");
   });
   $$("[data-an-del]").forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Delete the "${b.dataset.anDel}" animation? It moves to the animations trash folder.`, { title: "Delete animation", ok: "Delete", danger: true }))) return;
+    if (!(await uiConfirm(`Delete the "${b.dataset.anDel}" animation? It goes to the trash.`, { title: "Delete animation", ok: "Delete", danger: true }))) return;
     await api("DELETE", `/api/anims/${encodeURIComponent(b.dataset.anDel)}`);
     toast("Deleted");
     await pageAssets("anims");
@@ -358,8 +358,8 @@ async function makeReal(p) {
     body: `<p class="muted small" style="margin-top:0">Each one is drawn, then made into a 3D model by TRELLIS 2 on your graphics card (about a minute each). You can close this - it carries on in the background.</p><div class="inline-job" data-mj></div>`,
     buttons: [{ label: "Close", primary: true }],
     onOpen: (m, close) => watchJob(job, $("[data-mj]", m), (j) => {
-      toast(j.status === "done" ? (all ? "Props made real 3D" : `${titleCase(p.name)} is real 3D now`) : "Couldn't make it - see the log", j.status !== "done");
-      if (j.status === "done") { close(); if (assetsOpen(tab)) pageAssets("props"); }
+      if (j.status !== "done") jobFailed(j, all ? "Not every prop could be made real 3D" : `${titleCase(p.name)} couldn't be made real 3D`);
+      else { toast(all ? "Props made real 3D" : `${titleCase(p.name)} is real 3D now`); close(); if (assetsOpen(tab)) pageAssets("props"); }
     }) });
 }
 function propCard(p) {
@@ -503,8 +503,8 @@ function assetsProps(box, props, form) {
 
 async function deleteProp(p) {
   const msg = p.used_in.length
-    ? `“${titleCase(p.name)}” is used in ${p.used_in.length} set(s): ${p.used_in.map((s) => s.name).join(", ")}.\nThose sets keep their own copy, but new sets won't reuse it. It goes to assets/props/.trash.`
-    : `Remove “${titleCase(p.name)}” from the prop library? It goes to assets/props/.trash.`;
+    ? `“${titleCase(p.name)}” is used in ${p.used_in.length} set(s): ${p.used_in.map((s) => s.name).join(", ")}.\nThose sets keep their own copy, but new sets won't reuse it. It goes to the trash.`
+    : `Remove “${titleCase(p.name)}” from the prop library? It goes to the trash.`;
   if (!(await uiConfirm(msg, { title: "Delete prop", ok: "🗑 Delete", danger: true }))) return false;
   await api("DELETE", `/api/props/${p.kind}`);
   toast(`Deleted ${titleCase(p.name)}`);
@@ -519,8 +519,8 @@ async function redrawProp(p, looks) {
   await openModal({ title: `Drawing ${titleCase(p.name)}…`, body: `<div class="inline-job" data-rj></div>`,
     buttons: [{ label: "Close", primary: true }],
     onOpen: (m, close) => watchJob(job, $("[data-rj]", m), (j) => {
-      toast(j.status === "done" ? `${titleCase(p.name)} redrawn` : "Redraw failed - see the log", j.status !== "done");
-      if (j.status === "done") { close(); if (assetsOpen(tab)) pageAssets("sprites"); }      // a drawing makes it a 2D sprite
+      if (j.status !== "done") jobFailed(j, `${titleCase(p.name)} couldn't be drawn again`);
+      else { toast(`${titleCase(p.name)} redrawn`); close(); if (assetsOpen(tab)) pageAssets("sprites"); }      // a drawing makes it a 2D sprite
     }) });
 }
 
@@ -606,12 +606,12 @@ function assetsFx(box, fx) {
   }
   $("#fx-all").onclick = guard(async () => {
     const job = await api("POST", "/api/assets/fx/preview", { names: missing.length ? missing : [] });
-    watchJob(job, $("#fx-job"), (j) => { toast(j.status === "done" ? "Previews ready" : "Preview render failed", j.status !== "done"); if (j.status === "done" && assetsOpen("fx")) pageAssets(); });
+    watchJob(job, $("#fx-job"), (j) => { if (j.status !== "done") return jobFailed(j, "The previews couldn't be made"); toast("Previews ready"); if (assetsOpen("fx")) pageAssets(); });
   });
 }
 
 function editFx(f) {
-  const st = { colors: [...f.colors], amount: f.amount, speed: f.speed, size: f.size };
+  const st = { colors: [...f.colors], amount: f.amount, speed: f.speed, size: f.size }, was = JSON.stringify(st);
   const slider = (k, label, help) => `<label class="modal-field">${label} <b class="mono" data-v="${k}">${(+st[k]).toFixed(2)}×</b>
       <input type="range" min="0.25" max="3" step="0.05" data-s="${k}" value="${st[k]}"><span class="muted small">${help}</span></label>`;
   const save = async (m, render) => {
@@ -623,7 +623,7 @@ function editFx(f) {
       watchJob(job, $("#fx-job"), (j) => { if (j.status === "done" && assetsOpen("fx")) pageAssets(); });
     } else { toast(`Saved ${f.label}`); pageAssets(); }
   };
-  return openModal({ title: `✨ ${f.label}`, wide: true,
+  return openModal({ title: `✨ ${f.label}`, wide: true, changed: () => JSON.stringify(st) !== was,
     body: `<div class="prop-edit">
       <div class="prop-big fx-big">${f.video ? `<video src="${esc(f.video)}" poster="${esc(f.poster || "")}" autoplay muted loop playsinline></video>` : `<div class="asset-noimg"><span>✨</span><small>No preview yet</small></div>`}</div>
       <div class="prop-form">

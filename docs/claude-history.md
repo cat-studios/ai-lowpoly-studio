@@ -5621,3 +5621,8 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 - `keepCopies` found nothing at first: `episode_edit.apply` answered with what it knew before it had looked into the file. It now returns the look, captions, branding and clothes that are in the file, and one option changed on the page
   is laid over the video's copy instead of replacing it.
 - A deleted outfit counts as usual on the page, except in the key of the last render, which filmed it.
+
+## 2026-12-31: every page, part 0: the shared pieces
+- Popups (`core.js openModal`, `changed`): a click beside one threw a typed caption away. The Post boxes' own Cancel goes the same way (`videos.js vidBox`).
+- Undo in the message after deleting: `videos_web.put_back`, `schedule.put_back` (time passed, or posted there since = missed; another post waiting there = refused), `ideas.put_back` (under what is there now). Never over a file that is there. One time stamp for all files of a deleted video, its given name beside them.
+- `jobFailed` instead of "see the log", chevrons for turning pages (▶ was drawn as Play), date / search / typeless fields styled, "Close" never lavender.

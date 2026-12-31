@@ -170,7 +170,7 @@ What's trending, turned into video ideas by your AI, plus your own ideas.
 - **Your own:** **➕ Add**, **✨ Generate ideas** (8 made up by the AI, with an optional guide), and **✨ Make video ideas**, which
   turns a statement ("Mr. Fusion is possible in real life") into 5 whole ideas and says what is true about it.
 - **☑ Pick several** (up to 10) → **🎬 Make the videos**: each idea becomes its own video. One that fails doesn't stop the others.
-- **🗑 Clear all** empties the list (a copy is kept).
+- **🗑 Clear all** empties the list (**Undo** brings it back, and a copy is kept).
 
 ### Gaming mode
 
@@ -339,7 +339,7 @@ A skit is a short joke story told in pictures: your character and a second one, 
 ### Videos
 
 Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **More**:
-- **⬇ Download**, **🎞 Shots** (one picture per shot), **✏️ Rename** (only the name in the list), **🗑 Delete** (to `output/.trash`).
+- **⬇ Download**, **🎞 Shots** (one picture per shot), **✏️ Rename** (only the name in the list), **🗑 Delete** (to the trash, `output/.trash`; **Undo** stands in the message for a few seconds).
 - **🖼 Cover**: two covers (A and B) with the title on top. Let the AI pick again, or use shot N. Tap which one you posted, and Stats compares them.
 - **🎭 Guests**: keep a person from the video as an actor.
 - **🔁 Variation**: a part 2, or the same idea as another kind of video.

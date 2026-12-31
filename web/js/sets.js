@@ -85,8 +85,8 @@ async function pageSets(cached = false) {
       ${props.length ? `<div class="chips">${props.map((p) => `<span class="chip" title="${esc(p.looks)} (${p.parts} parts, ${p.height} m tall)">${esc(p.kind.replace(/_/g, " "))}<button class="chip-x" data-pdel="${esc(p.kind)}" title="Remove from the library (sets that use it keep their copy)">✕</button></span>`).join("")}</div>`
         : `<p class="muted small">None yet - generate a set with Ollama and it will add props here.</p>`}</details>
     <div class="panel"><h3 style="margin-top:0">Clean up</h3>
-      <p class="muted small" style="margin-top:0">Move every set the studio generated (this tab's ${counts.made || 0}) to <code>sets/.trash</code> - ready places, game maps, pattern worlds and her room stay.
-        Videos made in a removed set can't be rendered again until its files are moved back.</p>
+      <p class="muted small" style="margin-top:0">Move every set the studio generated (this tab's ${counts.made || 0}) to the trash - ready places, game maps, pattern worlds and her room stay.
+        Videos made in a removed set can't be rendered again.</p>
       <button class="danger" id="rs-trash" ${counts.made ? "" : "disabled"}>🧹 Move all ${counts.made || 0} made sets to the trash</button></div>` };
   app.innerHTML = `
     <nav class="atabs" role="tablist" aria-label="Kinds of set"><div class="atab-row">${SET_TABS.map(([k, ic, label]) => `<button role="tab" aria-selected="${k === tab}" class="atab ${k === tab ? "on" : ""}" data-settab="${k}"><span class="atab-ic">${ic}</span><span class="atab-txt">${label}</span><span class="seg-n">${counts[k] || 0}</span></button>`).join("")}</div></nav>
@@ -112,9 +112,9 @@ async function pageSets(cached = false) {
   if ($("#missed-box")) $("#missed-box").ontoggle = () => { if ($("#missed-box").open) drawMissed(); };
   if ($("#rs-unhide")) $("#rs-unhide").onclick = guard(async () => { await api("POST", "/api/sets/unhide"); await refreshMeta(); pageSets(); });
   if ($("#rs-trash")) $("#rs-trash").onclick = guard(async () => {
-    if (!(await uiConfirm(`Move all ${counts.made} made sets to sets/.trash? Ready places, game maps, pattern worlds and her room stay. Videos made in a removed set won't render again until its files are moved back.`, { title: "Clean up the made sets?", ok: "🧹 Move them", danger: true }))) return;
+    if (!(await uiConfirm(`Move all ${counts.made} made sets to the trash? Ready places, game maps, pattern worlds and her room stay. Videos made in a removed set can't be rendered again.`, { title: "Clean up the made sets?", ok: "🧹 Move them", danger: true }))) return;
     const r = await api("POST", "/api/sets/trash_made", {});
-    toast(`${r.moved} sets moved to ${r.folder || "the trash"}`); await refreshMeta(); pageSets();
+    toast(`${r.moved} sets moved to the trash`); await refreshMeta(); pageSets();
   });
   api("GET", "/api/comfy/status").then((cs) => {
     const el = $("#g-comfy-st");
@@ -124,14 +124,14 @@ async function pageSets(cached = false) {
   if ($("#g-starter")) $("#g-starter").onclick = guard(async () => {
     const job = await api("POST", "/api/sets/starter", {});
     watchJob(job, $("#g-starter-job"), guard(async (j) => {
-      if (j.status !== "done") return toast("Starter sets failed - see the log", true);
+      if (j.status !== "done") return jobFailed(j, "The starter sets couldn't be made");
       await refreshMeta(); toast("3 starter sets ready"); redrawOpen("sets");
     }));
   });
   if ($("#g-go")) $("#g-go").onclick = guard(async () => {
     const job = await api("POST", "/api/sets/generate", { idea: $("#g-idea").value, ai: $("#g-ai").value, where: $("#g-where").value, light: $("#g-light").value, name: $("#g-name").value, comfy: $("#g-comfy").value, theme: $("#g-theme").value, style: $("#g-style").value });
     watchJob(job, $("#g-job"), guard(async (j) => {
-      if (j.status !== "done") return toast("Set generation failed", true);
+      if (j.status !== "done") return jobFailed(j, "The set couldn't be made");
       await refreshMeta(); toast("New set ready"); redrawOpen("sets");
     }));
   });
@@ -140,7 +140,7 @@ async function pageSets(cached = false) {
   $$("[data-mregion]").forEach((b) => b.onclick = guard(() => openMapRegion({ set: b.dataset.mregion })));
   $$("[data-mspot]").forEach((b) => b.onclick = guard(() => openMapRegion({ from_set: b.dataset.mspot })));
   $$("[data-pdel]").forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Remove “${b.dataset.pdel.replace(/_/g, " ")}” from the prop library? It goes to assets/props/.trash.`, { title: "Delete prop", ok: "🗑 Delete", danger: true }))) return;
+    if (!(await uiConfirm(`Remove “${b.dataset.pdel.replace(/_/g, " ")}” from the prop library? It goes to the trash.`, { title: "Delete prop", ok: "🗑 Delete", danger: true }))) return;
     await api("DELETE", `/api/props/${b.dataset.pdel}`); await pageSets(); $("#props-lib").open = true;
   }));
   $$("[data-prev]").forEach((b) => b.onclick = guard(async () => {
@@ -148,7 +148,7 @@ async function pageSets(cached = false) {
     watchJob(job, $("#g-job"), () => redrawOpen("sets"));
   }));
   $$("[data-del]").forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm("Episodes that use this set won't render until it's restored. Its files go to sets/.trash.", { title: "Remove this set?", ok: "🗑 Remove", danger: true }))) return;
+    if (!(await uiConfirm("Videos made in it can't be rendered again without it. It goes to the trash.", { title: "Remove this set?", ok: "🗑 Remove", danger: true }))) return;
     await api("DELETE", `/api/sets/${b.dataset.del}`); await refreshMeta(); pageSets();
   }));
 }
@@ -195,7 +195,7 @@ async function drawMissed() {
   $$("[data-mmake]", box).forEach((b) => b.onclick = guard(async () => {
     const job = await api("POST", "/api/sets/generate", { idea: b.dataset.mmake, ai: "auto", where: "any", light: "", name: "", comfy: META.settings.comfy.mode, theme: "auto", style: (META.settings.sets || {}).style || "base" });
     toast(`Making a set for “${b.dataset.mmake}” - follow it at the top right`);
-    watchJob(job, $("#missed-job"), guard(async (j) => { if (j.status === "done") { await refreshMeta(); toast("New set ready ✓ (Made sets tab)"); } else toast("Set generation failed", true); }));
+    watchJob(job, $("#missed-job"), guard(async (j) => { if (j.status === "done") { await refreshMeta(); toast("New set ready ✓ (Made sets tab)"); } else jobFailed(j, "The set couldn't be made"); }));
   }));
 }
 
@@ -208,7 +208,7 @@ async function openHome() {
   openModal({
     title: "🏠 Her room",
     body: `<p class="muted small">“My Room” is her home set, built by hand (on the Ready places tab) - a script saying “my room” or “at home” goes there. After every video she keeps one thing from it (a cutaway, something she held): the newest on her shelf, then along the walls, ${10} at most.${h.on ? "" : " <b>Collecting is off</b> (Characters → Her room and cat)."}${h.hidden ? " <b>It's hidden</b> - show it again on the Ready places tab." : ""}</p>
-      ${h.old ? `<p><b>You still have the room the AI made earlier.</b> Switch to the hand-built one? The old room goes to sets/.trash and its souvenirs move over.</p>` : ""}
+      ${h.old ? `<p><b>You still have the room the AI made earlier.</b> Switch to the hand-built one? The old room goes to the trash and its souvenirs move over.</p>` : ""}
       ${souv}`,
     buttons: [...(h.old ? [{ label: "🏠 Use the hand-built room", primary: true, onClick: guard(async () => {
       const r = await api("POST", "/api/home/ready");
@@ -244,7 +244,7 @@ function openRegenerate(s, themes) {
       <label>Textures (ComfyUI)<select id="rg-comfy">${opt([["auto", "When available"], ["off", "Off - flat colours"], ["required", "Required"]], "auto")}</select></label>
     </div>
     <label>Seed (optional - the same seed gives the same layout)<input type="number" id="rg-seed" placeholder="random"></label>
-    <p class="muted small">The old set is backed up in sets/.trash before it's rebuilt, so nothing is lost if the new one isn't right.</p>
+    <p class="muted small">The old set goes to the trash, so it isn't lost if the new one isn't right.</p>
     <div class="inline-job" id="rg-job"></div>`;
   openModal({
     title: `🔄 Regenerate “${s.name}”`, wide: true, body,
@@ -257,7 +257,7 @@ function openRegenerate(s, themes) {
           floor: val("rg-floor"), theme: val("rg-theme"), light: val("rg-light"), ai: val("rg-ai"), comfy: val("rg-comfy"), seed: val("rg-seed"), style: val("rg-style") });
         watchJob(job, $("#rg-job", m), (j) => {
           if (j.status === "done") { toast("Set regenerated ✓"); redrawOpen("sets"); }
-          else toast("Regeneration failed - the old set is backed up in sets/.trash", true);
+          else jobFailed(j, "The set couldn't be built again. The old one is in the trash");
         });
         return false;
       } },
@@ -280,6 +280,7 @@ function openLayoutEditor(sid) {
   Promise.all([api("GET", `/api/sets/${sid}/layout`), api("GET", "/api/sets")]).then(([L, sets]) => {
     const st = { props: L.props.map((p) => ({ ...p, pos: [...p.pos] })), sel: null, drag: null,
                  pick: null, pq: "", pg: "all" };          // pick = {title, onPick} while the prop picker is open
+    let was = JSON.stringify(st.props);                       // as it is saved
     const labelOf = (p) => p.label || p.kind.replace(/_/g, " ");
     const bounds = L.indoor && L.room
       ? { x0: -L.room[0] / 2 - 1, x1: L.room[0] / 2 + 1, y0: -L.room[1] / 2 - 2, y1: L.room[1] / 2 + 1 }
@@ -289,9 +290,10 @@ function openLayoutEditor(sid) {
     const save = async () => {
       const body = { props: st.props.map((p) => ({ i: p.i, kind: p.kind, pos: p.pos, rot: p.rot, scale: p.scale })) };
       await api("PUT", `/api/sets/${sid}/layout`, body);
+      was = JSON.stringify(st.props);
     };
     openModal({
-      title: `🗺 Layout: ${L.name}`, wide: true,
+      title: `🗺 Layout: ${L.name}`, wide: true, changed: () => JSON.stringify(st.props) !== was,
       body: `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
         <div style="flex:1 1 300px;max-width:${LAY_S}px"><svg id="lay-svg" width="${LAY_S}" height="${LAY_S}" viewBox="0 0 ${LAY_S} ${LAY_S}" style="width:100%;max-width:${LAY_S}px;background:${L.indoor ? "#f3ead8" : "#9fcf7a"};border-radius:10px;touch-action:none;user-select:none"></svg>
           <p class="muted small" style="margin:6px 0 0">Top-down: the bottom of the map is the camera side. Drag a prop to move it.</p></div>
@@ -304,7 +306,7 @@ function openLayoutEditor(sid) {
           await save(m);
           const job = await api("POST", `/api/sets/${sid}/preview`, {});
           watchJob(job, $("#lay-job", m), (j) => {
-            toast(j.status === "done" ? "Preview updated ✓" : "Preview failed - see the log", j.status !== "done");
+            if (j.status === "done") toast("Preview updated ✓"); else jobFailed(j, "The layout is saved, but its picture couldn't be made");
             if (j.status === "done") $("#lay-job", m).innerHTML = `<img src="/setimg/${sid}.png?v=${Date.now()}" alt="" style="max-width:216px;border-radius:8px;margin-top:8px">`;
           });
           return false;
@@ -454,7 +456,7 @@ function openThreeD(s) {
         const job = await api("POST", `/api/sets/${s.id}/3d`, {});
         watchJob(job, $("#v3-job", m), (j) => {
           if (j.status === "done") { $("#v3-box", m).innerHTML = frame(s.id); $("[data-mb=\"1\"]", m).textContent = "🔄 Remake 3D view"; toast("3D view ready ✓"); redrawOpen("sets"); }
-          else toast("3D view failed - see the log", true);
+          else jobFailed(j, "The 3D view couldn't be made");
         });
         return false;
       } },
@@ -483,7 +485,7 @@ document.addEventListener("change", guard(async (e) => {
     "X-Filename": encodeURIComponent(f.name), "X-Idea": encodeURIComponent(idea) } });
   watchJob(job, $("#sp-job"), (j) => {
     if (j.status === "done") { toast("Scene ready ✓"); redrawOpen("sets"); }
-    else toast("Scene failed - see the log", true);
+    else jobFailed(j, "The set couldn't be made from this picture");
   });
 }));
 
@@ -494,7 +496,7 @@ document.addEventListener("click", guard(async (e) => {
     shape: $("#op-shape").value, change_every: +$("#op-every").value, name: ($("#op-name").value || "").trim() });
   watchJob(job, $("#op-job"), (j) => {
     if (j.status === "done") { toast("Pattern world ready ✓"); refreshMeta().then(() => redrawOpen("sets")); }
-    else toast("It failed - see the log", true);
+    else jobFailed(j, "The pattern world couldn't be made");
   });
 }));
 

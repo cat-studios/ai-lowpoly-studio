@@ -180,7 +180,7 @@ def _frames(root):
 def _previous(root):
     b, f = _size(root / "output" / "previous")
     return {"label": "Earlier versions of videos (output/previous)", "bytes": b, "files": f, "action": "trash",
-            "note": "Moved to output/.trash - empty the trash afterwards to free the space."}
+            "note": "Moved to the trash - empty it afterwards to free the space."}
 
 
 def _posting(root):
@@ -193,7 +193,7 @@ def _posting(root):
 def _gameplay(root):
     b, f = _sizes([p for p in _recordings(root) if not _sending(p)])
     return {"label": "Gameplay recordings (recordings)", "bytes": b, "files": f, "action": "trash",
-            "note": "What you uploaded or picked from Steam on the Gameplay page. Moved to recordings/.trash - empty the trash "
+            "note": "What you uploaded or picked from Steam on the Gameplay page. Moved to the trash - empty it "
                     "afterwards to free the space. Finished videos and the places you marked for names stay, and Steam's own "
                     "recordings are not touched. For another video of one you add it again. An unfinished upload stays "
                     "for an hour after its last piece."}

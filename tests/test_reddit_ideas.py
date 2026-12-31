@@ -206,7 +206,7 @@ class ClearAll(unittest.TestCase):
             ideas.DIR = pathlib.Path(d); ideas.DB = ideas.DIR / "ideas.json"
             try:
                 ideas.save({"fetched": 5, "pulled": {"reddit": 4}, "ideas": [{"id": "a"}, {"id": "b"}]})
-                self.assertEqual(ideas.clear(), 2)
+                self.assertEqual(ideas.clear()[0], 2)
                 db = ideas.load()
                 self.assertEqual((db["ideas"], db["fetched"], db["pulled"]), ([], 5, {"reddit": 4}))
                 self.assertEqual(len(list((ideas.DIR / ".trash").glob("ideas-*.json"))), 1)

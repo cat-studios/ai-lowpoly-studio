@@ -63,7 +63,7 @@ async function askInterrupted(force) {
       <span><b>${esc(j.title)}</b><br><span class="muted small">${j.status === "running" ? `was running${j.progress != null ? ` (${Math.round(j.progress * 100)} %${j.stage ? " · " + esc(j.stage) : ""})` : ""}` : "was waiting"}${j.stopped_at ? " · stopped around " + esc(when(j.stopped_at)) : ""}</span>
       ${j.why ? `<br><span class="small err">⚠ ${esc(j.why)}</span>` : ""}</span></label>`).join("")}</div>`;
   const ticked = (m) => $$("[data-intr]", m).filter((c) => c.checked).map((c) => c.dataset.intr);
-  await openModal({ title: "🔁 Jobs stopped by a restart", body, buttons: [
+  await openModal({ title: "🔁 Jobs stopped by a restart", body, changed: false, buttons: [
     { label: "Dismiss all", danger: true, left: true, onClick: async () => {
       if (!await uiConfirm("Forget all of these? (Nothing is deleted - you can start them again yourself.)", { ok: "Dismiss" })) return false;
       await api("POST", "/api/jobs/interrupted/dismiss", {}); toast("Dismissed");

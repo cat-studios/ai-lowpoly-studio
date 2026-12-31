@@ -8,6 +8,7 @@ The Ideas page (mounted by web/server.py under /api/ideas; data in pipeline/idea
     POST   /api/ideas {topic, angle?, template?} -> your own idea
     PUT    /api/ideas/<id> {starred?, hidden?}
     POST   /api/ideas/<id>/titles      -> {titles}: video titles from the idea (kept with it)
+    POST   /api/ideas/clear            -> {cleared, undo}; POST /api/ideas/restore {list: undo} brings them back
 Ideas are never deleted, only hidden.
 """
 import sys
@@ -78,7 +79,10 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
     if method == "POST" and arg == "clear":
         if _running(jobs):
             return h.send_json({"error": "ideas are being fetched - try again when that's done"}, 409)
-        return h.send_json({"cleared": ideas.clear()})
+        n, name = ideas.clear()
+        return h.send_json({"cleared": n, "undo": name})
+    if method == "POST" and arg == "restore":      # ↩ Undo: {list: the "undo" clear answered}
+        return h.send_json({"restored": ideas.put_back(str((h.body_json() or {}).get("list") or ""))})
     if method == "POST" and arg == "generate":     # ✨ Generate ideas: the AI makes some up (no trending source)
         import settings as S
         b = h.body_json() or {}

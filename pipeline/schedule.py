@@ -193,6 +193,31 @@ def delete(iid):
     return i
 
 
+def put_back(iid, now=None):
+    """↩ Undo of delete(). A post whose time has passed meanwhile never goes out by itself: it comes back as missed. Nor does
+    one the studio posted there since."""
+    now = time.time() if now is None else now
+    with _LOCK:
+        db = load()
+        gone = db.get("deleted") if isinstance(db.get("deleted"), list) else []
+        old = next((x for x in reversed(gone) if x.get("id") == iid), None)
+        if not old or any(x.get("id") == iid for x in db["items"]):
+            raise ValueError("this post can't be put back any more")
+        i = {k: v for k, v in old.items() if k != "deleted_at"}
+        if i["status"] == "waiting":
+            if any(x.get("video") == i["video"] and x.get("platform") == i["platform"] and x.get("status") in ("waiting", "posting")
+                   for x in db["items"]):
+                raise ValueError("another post of this video is waiting there now, so this one stays deleted")
+            if (_posted_record(i).get("at") or 0) > old["deleted_at"]:
+                i.update(status="missed", error="this video was posted there after you deleted this - look before you post it again")
+            elif (i.get("at") or 0) <= now:
+                i.update(status="missed", error="its time passed while it was deleted - pick a new time")
+        db["items"].append(i)
+        db["deleted"] = [x for x in gone if x is not old]
+        save(db)
+    return i
+
+
 def command(item):
     """The posting job's command (its spec written to build/schedule/<id>.json)."""
     p = PLATFORMS[item["platform"]]

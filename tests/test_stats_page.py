@@ -63,7 +63,7 @@ class StatsPage(unittest.TestCase):
         self.assertNotIn("best so far", more)
 
     def test_a_failed_comparison_says_so(self):
-        self.assertIn("Couldn't compare the videos - see the Logs page.", page('s.learned = { error: "boom" }; return draw();'))
+        self.assertIn("Couldn't compare the videos.", page('s.learned = { error: "boom" }; return draw();'))
 
     def test_an_old_or_empty_answer_still_draws(self):
         early, more, none = page("""s.learned.dims[0].values = [{ value: "k1", lift: 1.2, videos: 1 }]; const early = draw(); ST.dim = "more"; ST.picked = true; const more = draw();

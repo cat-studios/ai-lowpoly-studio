@@ -714,15 +714,31 @@ def save(db):
 
 def clear():
     """Every idea out: the database goes to assets/ideas/.trash/ (never deleted) and an empty one starts; the pull
-    times stay, so the page doesn't fetch everything again by itself. Returns how many ideas were cleared."""
+    times stay, so the page doesn't fetch everything again by itself. -> (how many, the list's name in the trash)."""
     db = load()
-    n = len(db.get("ideas") or [])
-    if DB.exists():
+    n, name = len(db.get("ideas") or []), ""
+    if n and DB.exists():
         trash = DIR / ".trash"
         trash.mkdir(parents=True, exist_ok=True)
-        DB.replace(trash / f"ideas-{dt.datetime.now():%Y%m%d-%H%M%S}.json")
+        name = f"ideas-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
+        DB.replace(trash / name)
     save({"fetched": db.get("fetched", 0), "pulled": db.get("pulled") or {}, "ideas": []})
-    return n
+    return n, name
+
+
+def put_back(name):
+    """↩ Undo of clear(): the ideas of that list in the trash, under the ones that are there now (those stay as they are).
+    -> how many came back. The list stays in the trash."""
+    import settings
+    f = DIR / ".trash" / name
+    if not re.fullmatch(r"ideas-\d{8}-\d{6}\.json", name) or not f.exists():
+        raise ValueError("this list isn't in the trash any more")
+    db = load()
+    have = {i["id"] for i in db["ideas"]}
+    back = [i for i in settings.read_json(f, {}).get("ideas") or [] if i["id"] not in have]
+    db["ideas"] += back
+    save(db)
+    return len(back)
 
 
 def _id(topic):

@@ -135,7 +135,7 @@ async function assetsImported(box, cached = false) {
     const job = await api("POST", "/api/imported/upload", undefined, { body: f, headers: {
       "X-Filename": encodeURIComponent(f.name), "X-Pack-Name": encodeURIComponent(name), "X-License": encodeURIComponent(lic) } });
     watchJob(job, $("#ip-job"), async (j) => {
-      if (j.status !== "done") return toast("Import failed - see the log", true);
+      if (j.status !== "done") return jobFailed(j, "The pack couldn't be imported");
       toast("Pack imported ✓");
       if (assetsOpen("imported")) await pageAssets();
     });
@@ -144,7 +144,7 @@ async function assetsImported(box, cached = false) {
     if (!await uiConfirm("Rebuild the model list from the pack folders? The current list is saved beside it first. Names and categories are kept where any copy of the list still has them; the rest are measured again and are Unknown until you sort them.", { title: "Rebuild the list", ok: "🛠 Rebuild" })) return;
     const job = await api("POST", "/api/imported/rebuild", {});
     toast("Rebuilding - the progress is in the jobs panel (top right)");
-    watchJob(job, null, (j) => { toast(j.status === "done" ? "List rebuilt ✓" : "Rebuild failed - see the log", j.status !== "done"); redraw(); });
+    watchJob(job, null, (j) => { if (j.status === "done") toast("List rebuilt ✓"); else jobFailed(j, "The list couldn't be rebuilt"); redraw(); });
   });
   if (!models.length) return;
   const qBox = $("#imp-q");
@@ -154,11 +154,11 @@ async function assetsImported(box, cached = false) {
   if ($("#imp-convert")) $("#imp-convert").onclick = guard(async () => {
     const job = await api("POST", "/api/imported/convert", {});
     toast("Converting - the progress is in the jobs panel (top right)");
-    watchJob(job, null, (j) => { toast(j.status === "done" ? "Converted ✓ - the models are ready to use" : "Conversion failed - see the log", j.status !== "done"); redraw(); });
+    watchJob(job, null, (j) => { if (j.status === "done") toast("Converted ✓ - the models are ready to use"); else jobFailed(j, "The models couldn't be converted"); redraw(); });
   });
   const rmFailed = $("#imp-rm-failed");
   if (rmFailed) rmFailed.onclick = guard(async () => {
-    if (!await uiConfirm(`Move the ${failed.length} models that can't be used to the trash? Their files go to assets/imported/packs/.trash (nothing is deleted for good).`)) return;
+    if (!await uiConfirm(`Move the ${failed.length} models that can't be used to the trash?`)) return;
     const r = await api("POST", "/api/imported/delete", { ids: failed.map((m) => m.id) });
     toast(`Moved ${r.deleted ?? failed.length} to the trash ✓`);
     IMP.cat = "all";
@@ -168,7 +168,7 @@ async function assetsImported(box, cached = false) {
     const d = await api("GET", "/api/imported/duplicates");
     if (!d.extra) return toast("No duplicates found ✓");
     const ex = d.examples.slice(0, 4).map((g) => `${g[0].name} (${g.length}×)`).join(", ");
-    if (!(await uiConfirm(`${d.extra} duplicate cop${d.extra === 1 ? "y" : "ies"} of ${d.groups} model${d.groups === 1 ? "" : "s"} - e.g. ${ex}. Keep one of each (OBJ when the same model came in several formats) and move the others to the trash folder?`,
+    if (!(await uiConfirm(`${d.extra} duplicate cop${d.extra === 1 ? "y" : "ies"} of ${d.groups} model${d.groups === 1 ? "" : "s"} - e.g. ${ex}. Keep one of each (OBJ when the same model came in several formats) and move the others to the trash?`,
       { title: "Remove duplicates", ok: `Remove ${d.extra}`, danger: true }))) return;
     const r = await api("POST", "/api/imported/dedupe", {});
     toast(`${r.removed} duplicate${r.removed === 1 ? "" : "s"} removed`);
@@ -189,7 +189,7 @@ async function assetsImported(box, cached = false) {
     });
     $("#imp-del").onclick = guard(async () => {
       const n = IMP.picked.size;
-      if (!n || !(await uiConfirm(`Delete ${n} model${n > 1 ? "s" : ""}? Their files move to the imported trash folder - nothing is deleted for good.`,
+      if (!n || !(await uiConfirm(`Delete ${n} model${n > 1 ? "s" : ""}? They go to the trash.`,
         { title: "Delete models", ok: `Delete ${n}`, danger: true }))) return;
       const r = await api("POST", "/api/imported/delete", { ids: [...IMP.picked] });
       IMP.picked.clear(); IMP.select = false;
@@ -227,7 +227,7 @@ async function assetsImported(box, cached = false) {
   $$("[data-imp-rm]").forEach((b) => b.onclick = guard(async (e) => {
     e.stopPropagation();
     const m = models.find((x) => x.id === b.dataset.impRm);
-    if (!(await uiConfirm(`Delete "${m.name}"? Its files move to the imported trash folder - nothing is deleted for good.`,
+    if (!(await uiConfirm(`Delete "${m.name}"? It goes to the trash.`,
       { title: "Delete model", ok: "Delete", danger: true }))) return;
     await api("DELETE", `/api/imported/model/${encodeURIComponent(m.id)}`);
     toast(`"${m.name}" deleted`);
@@ -235,7 +235,7 @@ async function assetsImported(box, cached = false) {
   }));
   $$("[data-imp-pack]").forEach((b) => b.onclick = guard(async () => {
     const p = data.packs.find((x) => x.id === b.dataset.impPack);
-    if (!(await uiConfirm(`Remove the whole "${p.name}" pack (${p.count} models)? Its files move to the pack trash folder - nothing is deleted for good.`,
+    if (!(await uiConfirm(`Remove the whole "${p.name}" pack (${p.count} models)? It goes to the trash.`,
       { title: "Remove pack", ok: "Remove", danger: true }))) return;
     await api("DELETE", `/api/imported/pack/${p.id}`);
     toast("Pack removed");

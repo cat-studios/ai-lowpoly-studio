@@ -91,7 +91,7 @@ main { padding: 24px; max-width: 1480px; margin: 0 auto; }
 label { display: block; font-size: 12px; color: var(--text2); }
 label > input, label > select, label > textarea { margin-top: 4px; }
 input, select, textarea, button { font: inherit; color: var(--text); }
-input[type=text], input[type=number], select, textarea {
+input[type=text], input[type=number], input:where(:not([type]), [type=search], [type=datetime-local]), select, textarea {
   width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
 textarea { resize: vertical; min-height: 80px; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -155,6 +155,7 @@ img.sheet { width: 100%; border-radius: 8px; margin-top: 10px; image-rendering: 
   border: 1px solid var(--line-strong); padding: 10px 16px; border-radius: 10px; z-index: 60; max-width: 90vw;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
 .toast.error { border-color: var(--bad); }
+.toast .linklike { margin: -8px -4px -8px 8px; padding: 8px 4px; }
 details summary { cursor: pointer; color: var(--text2); }
 
 .brainrot-check { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; color: var(--text2); }
@@ -219,7 +220,7 @@ button, .btn, select, input { touch-action: manipulation; }
   .side { position: static; }
   .panel { padding: 16px; border-radius: 12px; margin-bottom: 12px; }
   /* 16px+ inputs stop iOS Safari from zooming in when a field is tapped */
-  input[type=text], input[type=number], input[type=password], select, textarea { font-size: 16px; padding: 9px 10px; }
+  input[type=text], input[type=number], input[type=password], input:where(:not([type]), [type=search], [type=datetime-local]), select, textarea { font-size: 16px; padding: 9px 10px; }
   button, .btn { padding: 10px 14px; }
   .row { gap: 8px; }
   .row > label { flex: 1 1 calc(50% - 8px); min-width: 0; }

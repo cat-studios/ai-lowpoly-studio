@@ -8,6 +8,7 @@ PUT    /api/schedule/<id>              {at} move it, and/or {spec} change captio
 POST   /api/schedule/<id>/now          post it now
 DELETE /api/schedule/<id>              cancel (kept, greyed)
 POST   /api/schedule/<id>/delete       take it off the calendar altogether
+POST   /api/schedule/<id>/restore      ↩ Undo of that
 GET    /api/schedule/postall?video=    🚀 Post everywhere: which platforms would go now and why the others wouldn't
 POST   /api/schedule/postall           {video, at?} post it now (or schedule it at `at`) to every platform that's
                                         ready (Instagram, Facebook, YouTube)
@@ -278,6 +279,8 @@ def handle(h, method, parts):
         return h.send_json({"ok": True, "item": item})
     if method == "POST" and len(parts) == 2 and parts[1] == "delete":
         return h.send_json({"ok": True, "item": schedule.delete(arg)})
+    if method == "POST" and len(parts) == 2 and parts[1] == "restore":
+        return h.send_json({"ok": True, "item": schedule.put_back(arg)})
     if method == "POST" and len(parts) == 2 and parts[1] == "now":
         item = schedule.move(arg, time.time())
         schedule.tick(_start, _state)

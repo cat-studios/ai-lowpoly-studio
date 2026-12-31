@@ -142,7 +142,8 @@ async function gpBoxes(r) {
   if (!game) return;
   const d = await api("GET", `/api/gameplay/boxes?game=${encodeURIComponent(game)}`);
   let boxes = d.boxes, timer = 0, draw;
-  return openModal({ title: `Names in ${game}`, wide: true, body: `
+  const was = JSON.stringify(boxes);
+  return openModal({ title: `Names in ${game}`, wide: true, changed: () => JSON.stringify(boxes) !== was, body: `
     <p class="muted small" style="margin-top:0">Draw a box over each place where other players' names show up. Tap a box to remove it.</p>
     <div class="gp-pad" style="aspect-ratio:${r.w}/${r.h};width:min(100%, ${(55 * r.w / r.h).toFixed(2)}vh)"><img alt="A picture of the recording" draggable="false"><div data-gpmarks></div></div>
     <div class="gp-time"><button type="button" data-gpstep="-5" aria-label="5 seconds back">−5 s</button>
@@ -252,7 +253,7 @@ function gpBind(el, r) {
   on("[data-gpnames]", guard(() => gpBoxes(r)));
   on("[data-gpvideos]",() => { VID_FILTER = "all"; PAGER.videos = 1; });      // the newest are on its first page
   on("[data-gpdel]", guard(async () => {
-    if (!await uiConfirm(`Remove “${r.name}”? It moves to the trash (recordings/.trash).${r.videos.length ? " Its videos stay." : ""}`, { title: "Remove this recording?", ok: "🗑 Remove", danger: true })) return;
+    if (!await uiConfirm(`Remove “${r.name}”? It goes to the trash.${r.videos.length ? " Its videos stay." : ""}`, { title: "Remove this recording?", ok: "🗑 Remove", danger: true })) return;
     await api("DELETE", `/api/gameplay/${r.id}`);
     toast("Moved to the trash");
     await gpReload();

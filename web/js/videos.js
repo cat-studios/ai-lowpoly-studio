@@ -62,7 +62,7 @@ async function openGuests(episode) {
   const r = await api("POST", "/api/actors/guests", { episode });
   if (!r.guests.length) { toast("Nobody else is in this video - only the main characters"); return; }
   openModal({
-    title: "🎭 Keep a guest as a regular",
+    title: "🎭 Keep a guest as a regular", changed: false,
     body: `<p class="muted small">A regular keeps the look, height and voice they had here. Pick them on the Create page (⭐ Regulars) and the script brings them back; edit them in Assets → Actors.</p>
       ${r.guests.map((g, k) => `<div class="row guest-row" style="align-items:flex-end;gap:8px;margin-bottom:8px">
         <label style="flex:1">Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
@@ -89,7 +89,7 @@ function openCover(key, episode, img, title, imgB = "") {
   const draw = (src) => src ? `<div class="cover-pair">${one(src, "a")}${imgB ? one(imgB, "b") : ""}</div>`
     : `<p class="muted">No cover yet - this video was made before covers existed.</p>`;
   openModal({
-    title: `🖼 Cover - ${title}`, wide: !!imgB,
+    title: `🖼 Cover - ${title}`, wide: !!imgB, changed: false,
     body: `<div class="cover-wrap">${draw(img)}</div>
       <p class="muted small">${episode ? "The best frame of the video (the picture model picks it) with the title on top, in the video's look. " : ""}Post it as the Reel's cover.</p>
       <div class="btns" style="align-items:center">
@@ -232,14 +232,14 @@ function drawVideos() {
       const keys = [...picked];
       const names = keys.map((k) => { const v = all.find((x) => x.key === k); return v ? v.title || v.name : k; });
       const list = names.slice(0, 8).map((n) => "• " + n).join("\n") + (names.length > 8 ? `\n… and ${names.length - 8} more` : "");
-      if (!(await uiConfirm(`Delete ${keys.length} video${keys.length > 1 ? "s" : ""}? The files move to output/.trash and their scripts stay, so you can render them again.\n\n${list}`,
+      if (!(await uiConfirm(`Delete ${keys.length} video${keys.length > 1 ? "s" : ""}? They go to the trash. Their scripts stay, so you can render them again.\n\n${list}`,
         { title: "Delete videos", ok: `🗑 Delete ${keys.length}`, danger: true }))) return;
       const r = await api("POST", "/api/videos/delete", { keys });
       picked.clear();
       VID_SEL.on = false;
       const bad = r.failed || [];
-      toast(bad.length ? `Moved ${r.deleted} to the trash - ${bad.length} couldn't be: ${bad[0].error}`
-        : `Moved ${r.deleted} video${r.deleted === 1 ? "" : "s"} to the trash`, !!bad.length);
+      const said = bad.length ? `Moved ${r.deleted} to the trash - ${bad.length} couldn't be: ${bad[0].error}` : `Moved ${r.deleted} video${r.deleted === 1 ? "" : "s"} to the trash`;
+      if (r.deleted) undoable(said, () => vidBack(r.undo), !!bad.length); else toast(said, true);
       await pageVideos();
     });
   }
@@ -690,6 +690,11 @@ async function ttDirect(el, box, video, r) {
   }));
 }
 
+const vidBack = async (videos) => {                    // ↩ Undo of a delete: what the server said to put back
+  const r = await api("POST", "/api/videos/restore", { videos });
+  await videosChanged();
+  if (r.failed.length) throw new Error(`${r.restored} are back, ${r.failed.length} not: ${r.failed[0]}`);
+};
 const videosChanged = () => api("GET", "/api/videos").then((v) => { VID_ALL = v; if (pageOpen("videos")) drawVideos(); });
 
 // A platform's posting box (📸 / 📘 / ▶ / 🎵 / 📤 Postiz) in its own popup: the handlers fill `box` as before, and
@@ -697,7 +702,12 @@ const videosChanged = () => api("GET", "/api/videos").then((v) => { VID_ALL = v;
 function vidBox(video, title) {
   let shut = null;
   openModal({ title, wide: true, body: `<div class="pz-box" id="pz-${esc(video)}"><p class="muted">Getting ready…</p></div>`,
-    onOpen: (m, close) => { shut = close; } });
+    onOpen: (m, close) => {
+      shut = close;
+      m.addEventListener("click", (e) => {               // the box's own Cancel is the popup's ✕: it asks when something was typed
+        if (e.target.closest("[data-igx],[data-fbx],[data-ytx],[data-ttx],[data-tdx],[data-pzx]")) { e.stopPropagation(); $(".modal-x", m).click(); }
+      }, true);
+    } });
   const box = [...document.querySelectorAll(".pz-box")].filter((x) => x.id === "pz-" + video).pop();
   new MutationObserver((_, o) => { if (!box.innerHTML.trim()) { o.disconnect(); shut && shut(null); } }).observe(box, { childList: true });
   return box;
@@ -729,11 +739,12 @@ document.addEventListener("click", async (e) => {
   if (del) {
     const name = del.dataset.title || del.dataset.delete;
     const kind = !VID_ALL.find((v) => v.key === del.dataset.delete)?.episode && /^(gameplay|skit)_/.exec(del.dataset.delete)?.[1];
-    if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its ${kind === "gameplay" ? "recording stays" : kind ? "lines go to skits/.trash" : "script stays, so you can render it again"}.`,
+    if (!(await uiConfirm(`Delete "${name}"? It goes to the trash. Its ${kind === "gameplay" ? "recording stays" : kind ? "lines go with it" : "script stays, so you can render it again"}.`,
       { title: "Delete video", ok: "Delete", danger: true }))) return;
-    try { await api("DELETE", `/api/videos/${encodeURIComponent(del.dataset.delete)}`); }
+    let r;
+    try { r = await api("DELETE", `/api/videos/${encodeURIComponent(del.dataset.delete)}`); }
     catch (err) { return toast(err.message, true); }
-    toast("Video moved to the trash");
+    undoable("Video moved to the trash", () => vidBack(r.undo));
     pageVideos();
   }
 });

@@ -13,7 +13,7 @@ const PAGES = {};          // page name -> function that draws it (each page fil
 const igSongOptions = (songs, cur) => [["", "No song"], ...((songs || []).length ? [["auto", "Automatic - the one used longest ago"]] : []),
   ...(songs || []).map((s) => [s.id, `${s.title} - ${s.artist}`])].map(([v, l]) => `<option value="${esc(v)}" ${String(cur || "") === v ? "selected" : ""}>${esc(l)}</option>`).join("");
 
-// pageSlice(key, list, size) -> {items, page, pages, from, to}; pagerHtml(key, pg, total) = the ◀ 1 2 … ▶ row;
+// pageSlice(key, list, size) -> {items, page, pages, from, to}; pagerHtml(key, pg, total) = the ⏴ 1 2 … ⏵ row;
 // bindPager(key, redraw, root) wires its buttons. The page number is kept per list while the app is open.
 const PAGER = {};
 function pageSlice(key, list, size) {
@@ -27,10 +27,10 @@ function pagerHtml(key, pg, total, bottom = false) {
   if (pg.pages <= 1) return "";
   const nums = [...new Set([1, pg.page - 2, pg.page - 1, pg.page, pg.page + 1, pg.page + 2, pg.pages])]
     .filter((n) => n >= 1 && n <= pg.pages).sort((a, b) => a - b);
-  const btn = (n, label, cls = "") => `<button class="chip-btn ${cls}" data-pager="${esc(key)}" data-pg="${n}">${label}</button>`;
-  let row = pg.page > 1 ? btn(pg.page - 1, "◀") : "";
+  const btn = (n, label, cls = "", say = "") => `<button class="chip-btn ${cls}" data-pager="${esc(key)}" data-pg="${n}"${say ? ` aria-label="${say}"` : ""}>${label}</button>`;
+  let row = pg.page > 1 ? btn(pg.page - 1, "⏴", "", "Previous page") : "";
   nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) row += '<span class="muted">…</span>'; row += btn(n, n, n === pg.page ? "on" : ""); });
-  if (pg.page < pg.pages) row += btn(pg.page + 1, "▶");
+  if (pg.page < pg.pages) row += btn(pg.page + 1, "⏵", "", "Next page");
   return `<div class="pager"${bottom ? ' data-bottom="1"' : ""}>${row}<span class="muted small">${pg.from}-${pg.to} of ${total}</span></div>`;
 }
 function bindPager(key, redraw, root = document) {
@@ -54,14 +54,26 @@ async function api(method, url, body, raw) {
 }
 const refreshMeta = async () => { META = await api("GET", "/api/meta"); };
 
-function toast(msg, error = false) {
+// act = {label, run}: a button in the message (Undo, Details)
+function toast(msg, error = false, act = null) {
   const t = $("#toast");
   t.textContent = msg;
+  if (act) {
+    const b = document.createElement("button");
+    b.className = "linklike"; b.textContent = act.label;
+    b.onclick = (e) => { e.stopPropagation(); t.hidden = true; act.run(); };      // (a click outside closes the job panel)
+    t.append(b);
+  }
   t.className = "toast" + (error ? " error" : "");
   t.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.hidden = true), error ? 6000 : 2500);
+  toast.timer = setTimeout(() => (t.hidden = true), act ? 10000 : error ? 6000 : 2500);
 }
+// something was deleted: Undo in the message; back = the server's "put back"
+const undoable = (msg, back, error = false) => toast(msg, error, { label: "Undo", run: guard(async () => { await back(); toast("It's back"); }) });
+// a job didn't work: what happened, and Details opens its log
+const showJob = (id) => { JOBUI.openLog = id; toggleJobPanel(true); };
+const jobFailed = (j, msg) => (j.stopped ? toast("Stopped") : toast(msg, true, { label: "Details", run: () => showJob(j.id) }));
 // the page's own errors go to the server log ("PAGE ERROR"), with the button pressed just before - so a bug like
 // "e.currentTarget is null" is seen in logs/server-*.log without anyone having to report it
 let LAST_ACTION = "";
@@ -129,7 +141,7 @@ function watchJob(job, box, onDone, onGone) {
   box.innerHTML = `<div class="job-line"><span class="status ${job.status}">${job.status}</span> · ${esc(job.title)}
     <span class="muted small" data-jl></span> <button class="linklike" data-jopen title="The job panel: progress and the whole log">Details</button></div>`;
   const st = $(".status", box), line = $("[data-jl]", box);
-  $("[data-jopen]", box).onclick = (e) => { e.stopPropagation(); JOBUI.openLog = job.id; toggleJobPanel(true); };   // (a click outside closes the panel)
+  $("[data-jopen]", box).onclick = (e) => { e.stopPropagation(); showJob(job.id); };   // (a click outside closes the panel)
   let from = 0;
   const tick = async () => {
     let j;
@@ -175,7 +187,7 @@ function jobLine(j) {
   if (j.paused && j.paused_by === "game") return "⏸ Paused while you play · carries on by itself";
   if (j.paused) return `⏸ Paused${jobPct(j) != null ? ` at ${jobPct(j)}%` : ""} · press ▶ to carry on`;
   if (j.status === "done") return `Done${j.ended && j.started ? ` in ${fmtDur(j.ended - j.started)}` : ""}`;
-  if (j.status === "failed") return "Failed - open the log";
+  if (j.status === "failed") return j.last ? `Failed: ${j.last}` : "Failed";
   const eta = jobEta(j);
   return [j.stage || j.last || "Working…", jobPct(j) != null ? `${jobPct(j)}%` : "", eta != null ? `~${fmtDur(eta)} left` : ""].filter(Boolean).join(" · ");
 }
@@ -436,7 +448,13 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
 }
 
 /* ------------------------------------------------------------------ dialogs (used site-wide instead of prompt/confirm) */
-function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}) {
+// Closing a popup with something changed in it: a click beside it does nothing; ✕, Escape and a button that only closes ask
+// first. Never asked: a primary button that only closes ("Done") = the changes count already; fields whose job was started.
+// changed: false = nothing to lose here; a function (touched) => bool for what isn't a field (a drawing, a picked card).
+const fieldWas = (el) => (/^(checkbox|radio)$/.test(el.type) ? el.defaultChecked : el.options ? ([...el.options].find((o) => o.defaultSelected) || el.options[0])?.value ?? "" : el.defaultValue);
+const fieldNow = (el) => (/^(checkbox|radio)$/.test(el.type) ? el.checked : el.value);
+const fieldKept = (el) => el.type === "file" || "nosave" in el.dataset || /^\W*search/i.test(el.placeholder || "");      // (nothing of these is saved with the popup)
+function openModal({ title, body = "", wide = false, buttons = [], onOpen, changed } = {}) {
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
     wrap.className = "modal-wrap";
@@ -444,14 +462,29 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}
       <div class="modal-head"><h3>${esc(title)}</h3><button class="modal-x" aria-label="Close" title="Close (Esc)">✕</button></div>
       <div class="modal-body">${body}</div>
       <div class="modal-foot">${["left", "right"].map((side) => `<div class="foot-${side}">${buttons.map((b, i) => ((side === "left") === !!b.left)
-        ? `<button data-mb="${i}" class="${b.primary ? "primary" : ""} ${b.danger ? "danger" : ""}">${b.label}</button>` : "").join("")}</div>`).join("")}</div></div>`;
+        ? `<button data-mb="${i}" class="${b.primary && b.label !== "Close" ? "primary" : ""} ${b.danger ? "danger" : ""}">${b.label}</button>` : "").join("")}</div>`).join("")}</div></div>`;
     document.body.appendChild(wrap);
     document.body.classList.add("modal-open");
     const m = $(".modal", wrap);
-    let done = false;
+    let done = false, asking = false;
+    const touched = new Set(), inForce = buttons.some((b) => b.primary && !b.onClick);
+    for (const kind of ["input", "change"]) m.addEventListener(kind, (e) => { if (!fieldKept(e.target)) touched.add(e.target); }, true);
+    // shortcut: what is typed after a popup's job was started isn't asked about, until one popup starts several jobs
+    const typed = () => [...touched].some((el) => fieldNow(el) !== fieldWas(el)) && !$(".inline-job .status:not(.failed)", m);
+    const lose = () => (changed === undefined ? !inForce && typed() : changed && changed(typed));
+    const leave = async (value) => {
+      if (done || asking) return;
+      if (lose()) {
+        asking = true;
+        const go = await uiConfirm("What you changed here isn't saved. If you close it now, it's gone.", { title: "Close without saving?", ok: "Close anyway", cancel: "Keep editing", danger: true });
+        asking = false;
+        if (!go) return;
+      }
+      close(value);
+    };
     const onKey = (e) => {
       if ([...document.querySelectorAll(".modal-wrap")].pop() !== wrap) return;   // only the popup on top (a popup over the editor)
-      if (e.key === "Escape") { e.preventDefault(); close(null); }
+      if (e.key === "Escape") { e.preventDefault(); leave(null); }
       if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "range") {
         const p = buttons.findIndex((b) => b.primary);
         if (p >= 0) { e.preventDefault(); $(`[data-mb="${p}"]`, wrap).click(); }
@@ -466,11 +499,11 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}
       resolve(value);
     }
     document.addEventListener("keydown", onKey);
-    wrap.addEventListener("mousedown", (e) => { if (e.target === wrap) close(null); });
-    $(".modal-x", wrap).onclick = () => close(null);
+    wrap.addEventListener("mousedown", (e) => { if (e.target === wrap && !lose()) close(null); });
+    $(".modal-x", wrap).onclick = () => leave(null);
     buttons.forEach((b, i) => {
       $(`[data-mb="${i}"]`, wrap).onclick = async (ev) => {
-        if (!b.onClick) return close(b.value === undefined ? i : b.value);
+        if (!b.onClick) return (b.primary ? close : leave)(b.value === undefined ? i : b.value);
         const btn = ev.currentTarget;
         btn.disabled = true;
         try {
@@ -480,12 +513,12 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}
       };
     });
     if (onOpen) onOpen(m, close);
-    setTimeout(() => (m.querySelector("[autofocus]") || m.querySelector(".modal-body input:not([type=range]):not([type=color]), .modal-body textarea") || m.querySelector(".primary") || m).focus(), 40);
+    setTimeout(() => (m.querySelector("[autofocus]") || m.querySelector(".modal-body input:not([type=range]):not([type=color]), .modal-body textarea") || m.querySelector(".primary") || m).focus({ preventScroll: true }), 40);
   });
 }
-const uiConfirm = (message, { title = "Are you sure?", ok = "OK", danger = false } = {}) =>
+const uiConfirm = (message, { title = "Are you sure?", ok = "OK", cancel = "Cancel", danger = false } = {}) =>
   openModal({ title, body: `<p class="modal-msg">${esc(message).replace(/\n/g, "<br>")}</p>`,
-    buttons: [{ label: "Cancel", value: false }, { label: ok, primary: !danger, danger, value: true }] }).then((v) => v === true);
+    buttons: [{ label: cancel, value: false }, { label: ok, primary: !danger, danger, value: true }] }).then((v) => v === true);
 const uiPrompt = (title, { label = "", value = "", placeholder = "", multiline = false, ok = "Save" } = {}) =>
   openModal({ title,
     body: `<label class="modal-field">${esc(label)}${multiline

@@ -36,7 +36,7 @@ async function pageCalendar() {
   const up = d.upcoming || [];
   app.innerHTML = `<h2>Calendar</h2>
     <p class="muted small">Posts the studio publishes by itself at their time (it has to be running then). Schedule one on the Videos page: 📸 Instagram or 📘 Facebook → 📅 Schedule. Time slots: ${esc((d.times || []).join(", "))} (Settings → Posting → 📅 Times & hashtags). Postiz drafts keep their own calendar in Postiz.</p>
-    <div class="cal-bar"><button data-calm="-1">◀</button><b>${esc(monthName)}</b><button data-calm="1">▶</button><button data-calm="0">Today</button></div>
+    <div class="cal-bar"><button data-calm="-1" aria-label="Month before">⏴</button><b>${esc(monthName)}</b><button data-calm="1" aria-label="Next month">⏵</button><button data-calm="0">Today</button></div>
     <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div>
     <div class="panel" style="margin-top:12px"><h4 style="margin:0 0 6px">Coming up</h4>${up.length ? up.map((it) =>
       `<div class="cal-row"><button class="cal-item st-${esc(it.status)}" data-cal="${esc(it.id)}">${esc(new Date(it.at * 1000).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))} ${icon(it)} ${esc(name(it))}${it.spec?.trial ? " · 🧪 trial" : ""}</button>${it.status === "waiting" ? `<button class="cal-del" data-caldel="${esc(it.id)}" title="Delete this scheduled post">🗑</button>` : ""}</div>`).join("")
@@ -60,7 +60,8 @@ async function calDelete(it) {
     ? "Take this post off the calendar? It stays on the platform - only the calendar entry goes."
     : "Delete this scheduled post? It won't be posted. (The video stays.)";
   if (!await uiConfirm(msg, { ok: "🗑 Delete", danger: true })) return false;
-  await api("POST", `/api/schedule/${it.id}/delete`); toast("Deleted from the calendar");
+  await api("POST", `/api/schedule/${it.id}/delete`);
+  undoable("Deleted from the calendar", async () => { await api("POST", `/api/schedule/${it.id}/restore`); redrawOpen("calendar"); });
   return true;
 }
 

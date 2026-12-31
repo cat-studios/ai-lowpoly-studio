@@ -70,7 +70,7 @@ async function pageIdeas() {
       <span class="muted small" id="id-count"></span>
       <button id="id-pick" class="${IDEA_PICK ? "primary" : ""}" title="Tick several ideas and make one video from each">☑ ${IDEA_PICK ? "Done picking" : "Pick several"}</button>
       <button id="id-plan" title="Fresh ideas → videos → Postiz drafts, every week">📅 Weekly plan</button>
-      <button id="id-clear" title="Every idea out of the list (kept in assets/ideas/.trash)">🗑 Clear all</button></div>
+      <button id="id-clear" title="Every idea out of the list">🗑 Clear all</button></div>
     ${IDEA_PICK ? `<div class="panel id-batch"><b>🎬 Batch:</b> <span id="id-picked">${IDEA_PICK.size}</span> picked (up to 10) - one video each, in its own kind of video, queued to render one after another.
       <button id="id-batch" class="primary" ${IDEA_PICK.size ? "" : "disabled"}>🎬 Make the videos</button></div>` : ""}
     <div class="chips-row id-sources"><span class="muted small">Source:</span>
@@ -143,15 +143,15 @@ async function pageIdeas() {
     const name = source ? (d.sources || {})[source] || source : "";
     const job = await api("POST", "/api/ideas/fetch", source ? { source } : {});
     watchJob(job, $("#id-job"), (j) => {
-      toast(j.status === "done" ? (name ? `New ideas from ${name} are in` : "New ideas are in") : "Couldn't get the trends - see the log", j.status !== "done");
+      if (j.status === "done") toast(name ? `New ideas from ${name} are in` : "New ideas are in"); else jobFailed(j, "Couldn't get new ideas");
       if (location.hash === "#ideas") pageIdeas();
     });
   });
   $("#id-fetch").onclick = pull("");
   $("#id-clear").onclick = guard(async () => {
-    if (!await uiConfirm(`Clear all ${d.ideas.length} ideas? Starred and used ones go too. A copy is kept in assets/ideas/.trash.`, { title: "Clear all ideas?", ok: "🗑 Clear all", danger: true })) return;
+    if (!await uiConfirm(`Clear all ${d.ideas.length} ideas? Starred and used ones go too. They go to the trash.`, { title: "Clear all ideas?", ok: "🗑 Clear all", danger: true })) return;
     const r = await api("POST", "/api/ideas/clear");
-    toast(`Cleared ${r.cleared} ideas`);
+    undoable(`Cleared ${r.cleared} ideas`, async () => { await api("POST", "/api/ideas/restore", { list: r.undo }); redrawOpen("ideas"); });
     pageIdeas();
   });
   $$("[data-fetch]").forEach((b) => b.onclick = pull(b.dataset.fetch));
@@ -209,7 +209,7 @@ async function openBatchDialog(ids, all) {
         note: $("#bt-note", m).value.trim(), regulars: [...chosen], model: CS.model });
       IDEA_PICK = null;
       toast(`Making ${picked.length} video${picked.length > 1 ? "s" : ""} - follow it at the top right ✓`);
-      watchJob(job, null, (j) => toast(j.status === "done" ? "All batch videos are queued to render" : "The batch had a problem - see its log", j.status !== "done"));
+      watchJob(job, null, (j) => (j.status === "done" ? toast("All batch videos are queued to render") : jobFailed(j, "Not every video of the batch could be made")));
       if (location.hash.startsWith("#ideas")) pageIdeas();
     } }],
     onOpen: (m) => $$("[data-breg]", m).forEach((b) => b.onclick = () => {

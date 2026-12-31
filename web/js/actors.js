@@ -93,6 +93,7 @@ function actorEditor(a, data) {
   const cur = a ? { ...a } : { name: "", role: "", description: "", personality: "", regular: true, kind: "generic", height: 1.0, look: {} };
   const look = { ...ACT_DEFAULT_LOOK, ...(cur.look || {}) };
   let model = cur.kind === "rigged" ? cur.model : cur.kind === "imported" ? cur.model_id : "";
+  const firstModel = model;
   let madeId = a && !a.builtin ? a.id : null;     // a new actor is saved before its VRoid upload
   // the default voice (Eric) = automatic; shortcut: picking exactly that voice by hand also reads as automatic
   const AUTO_VOICE = "en-US-EricNeural";
@@ -124,7 +125,7 @@ function actorEditor(a, data) {
           <label class="check"><input type="checkbox" id="ae-ownvoice" ${ownVoice ? "checked" : ""}> Choose their voice myself</label>
           <p class="muted small" id="ae-autovoice" ${ownVoice ? "hidden" : ""}>Automatic: a man's, woman's, child's or older voice picked from their name and role.</p>
           <div id="ae-voice" ${ownVoice ? "" : "hidden"}></div>
-          <div class="row" style="margin-top:6px"><input type="text" id="ae-say" value="Hi! This is how I sound." style="flex:1">
+          <div class="row" style="margin-top:6px"><input type="text" id="ae-say" data-nosave value="Hi! This is how I sound." style="flex:1">
             <button id="ae-test" type="button">🔊 Test voice</button></div>
           <div id="ae-voicejob"></div></div>
         <label class="modal-field">Kind<select id="ae-kind">${Object.entries(ACT_KIND).map(([k, v]) =>
@@ -132,11 +133,11 @@ function actorEditor(a, data) {
       </div></div>
     <div id="ae-box" style="margin-top:12px"></div>`;
   openModal({
-    title: a ? `🧍 ${a.name}` : "🧍 New actor", wide: true, body,
+    title: a ? `🧍 ${a.name}` : "🧍 New actor", wide: true, body, changed: (typed) => typed() || model !== firstModel,
     buttons: [
       { label: "Cancel", value: null },
       ...(a && !a.builtin ? [{ label: "🗑 Delete", danger: true, closes: false, left: true, onClick: async (m, close) => {
-        if (!(await uiConfirm(`Delete the actor “${a.name}”? Its file goes to assets/actors/.trash.`, { title: "Delete actor", ok: "🗑 Delete", danger: true }))) return false;
+        if (!(await uiConfirm(`Delete the actor “${a.name}”? It goes to the trash.`, { title: "Delete actor", ok: "🗑 Delete", danger: true }))) return false;
         await api("DELETE", `/api/actors/${a.id}`);
         toast("Actor deleted");
         close(null);
@@ -222,7 +223,7 @@ function actorEditor(a, data) {
             toast(`Uploading ${f.name}…`);
             const job = await api("POST", `/api/actors/${madeId}/model`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
             watchJob(job, $("#ae-vrm-job", m), async (j) => {
-              if (j.status !== "done") { toast("Import failed - see the log", true); return; }
+              if (j.status !== "done") { jobFailed(j, "The model couldn't be imported"); return; }
               const fresh = await api("GET", "/api/actors");
               Object.assign(data, fresh);
               model = j.result.model;

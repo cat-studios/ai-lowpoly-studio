@@ -20,8 +20,8 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | `$`, `$$`, `esc`, `options`, `ago`, `titleCase`, `fmtDur` | DOM and string helpers. `esc` escapes `&<>"'`. [core.js:esc] |
 | `app`, `META`, `PAGES` | The page root, the server metadata (`refreshMeta` reads `GET /api/meta`) and the page registry. [core.js:app,META,PAGES,refreshMeta] |
 | `api(method, url, body, raw)` | The fetch wrapper. It sends JSON, or a raw `{body, headers}` for uploads. [core.js:api] |
-| `toast`, `guard(fn)`, `busy(btn, label, fn)` | Error and busy handling. `reportError` sends `POST /api/client-error`. [core.js:guard,reportError] |
-| `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. [core.js:openModal,uiConfirm,uiPrompt] |
+| `toast(msg, error, {label, run})`, `guard(fn)`, `busy(btn, label, fn)` | Error and busy handling. A message can have a button: `undoable(msg, back)` = Undo after a delete, `jobFailed(j, msg)` = Details, which opens the job (`showJob`). `reportError` sends `POST /api/client-error`. [core.js:guard,reportError] |
+| `openModal({title, body, buttons, wide, onOpen, changed})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. With a changed field in it a click beside it does nothing, and ✕, Escape and a button without `onClick` ask first. Not asked: search fields, a primary button without `onClick` ("Done": the changes count already), a started job. `changed`: `false` = nothing to lose, a function for what isn't a field. [core.js:openModal,uiConfirm,uiPrompt] |
 | `pageSlice`, `pagerHtml`, `bindPager`, `PAGER` | Lists shown a page at a time. [core.js:pageSlice,pagerHtml,bindPager] |
 | `watchJob(job, box, onDone, onGone)` | Polls `GET /api/jobs/<id>?from=N`. `onGone`: the server answers 404, the job is from before a restart; without it `onDone` gets `{status: "failed", stopped, gone}`. [core.js:watchJob] |
 | `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`). Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
@@ -142,7 +142,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - document click and change delegates in `sets.js`, `assets.js`, `characters.js` and `videos.js`;
   - `window` error handlers that report bugs. [icons.js:watchIcons; core.js:reportError]
 - **Server jobs:** renders, set builds, previews, uploads, imports, and the social posts all start server jobs, and `watchJob` tracks them. Posts to Instagram, Facebook and YouTube are live and ask with `uiConfirm` first. [videos.js:drawVideos]
-- **Deletes:** deletes ask with `uiConfirm`. The server moves the files to `.trash` folders. [sets.js; assets.js; videos.js]
+- **Deletes:** deletes ask with `uiConfirm`. The server moves the files to `.trash` folders; the pages only say "the trash". Videos, calendar posts and Clear all on Ideas have Undo (`POST /api/videos/restore`, `/api/schedule/<id>/restore`, `/api/ideas/restore`). [sets.js; assets.js; videos.js]
 - **Network:** three.js 0.160 is fetched from unpkg for the 3D map view. [mappick.js:show3d]
 - **Clipboard:** Zipline links, TikTok captions and log events are copied to the clipboard. [videos.js; logs.js]
 

@@ -208,36 +208,75 @@ def video_title(key):
     return " ".join(str(name or "").split())[:80] or base
 
 
-def trash_skit(key):
+def trash_skit(key, at=""):
     """A skit's story and lines, if this is one, to skits/.trash."""
     skit = SV.ROOT / "skits" / f"{key}.json"
     if skit.exists():
         (skit.parent / ".trash").mkdir(exist_ok=True)
-        skit.replace(skit.parent / ".trash" / f"{key}-{SV.stamp()}.json")
+        skit.replace(skit.parent / ".trash" / f"{key}-{at or SV.stamp()}.json")
 
 
-def delete_video(key):
-    """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept; a skit's lines go to skits/.trash."""
-    mp4 = video_file(key)
-    if not mp4.exists():
-        raise ValueError("no such video")
-    trash = SV.OUTPUT / ".trash"
-    trash.mkdir(exist_ok=True)
+def _parts(key, mp4):
+    """The video and every file that goes with it, the video first."""
     sheet = mp4.with_name(mp4.stem + "_shots.png")
     cover = mp4.with_name(mp4.stem + "_cover.jpg")
     m = re.fullmatch(r"(.+)-(\d{8}-\d{6})", mp4.stem)
     if key.startswith("previous/") and m:        # earlier versions keep their sheet as "<name>_shots-<stamp>.png"
         sheet = mp4.with_name(f"{m.group(1)}_shots-{m.group(2)}.png")
         cover = mp4.with_name(f"{m.group(1)}_cover-{m.group(2)}.jpg")
-    for f in (mp4, sheet, cover, mp4.with_name(mp4.stem + "_check.json"), mp4.with_name(mp4.stem + "_cover_b.jpg"),
-              mp4.with_name(mp4.stem + "_nokw.mp4")):
+    return (mp4, sheet, cover, mp4.with_name(mp4.stem + "_check.json"), mp4.with_name(mp4.stem + "_cover_b.jpg"),
+            mp4.with_name(mp4.stem + "_nokw.mp4"))
+
+
+def delete_video(key):
+    """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept; a skit's lines go to skits/.trash.
+    -> when, as the files there are named: put_back finds them by it."""
+    mp4 = video_file(key)
+    if not mp4.exists():
+        raise ValueError("no such video")
+    trash, at = SV.OUTPUT / ".trash", SV.stamp()
+    trash.mkdir(exist_ok=True)
+    for f in _parts(key, mp4):
         if f.exists():
-            f.replace(trash / f"{f.stem}-{SV.stamp()}{f.suffix}")
-    trash_skit(key)
+            f.replace(trash / f"{f.stem}-{at}{f.suffix}")
+    trash_skit(key, at)
     with S.locked(LABELS_FILE):
         labels = load_labels()
-        if labels.pop(key, None) is not None:
+        name = labels.pop(key, None)
+        if name is not None:
+            S.write_json(trash / f"{mp4.stem}_label-{at}.json", name)
             S.write_json(LABELS_FILE, labels)
+    return at
+
+
+def put_back(key, at):
+    """↩ Undo of delete_video(key), which said `at`: everything to its place again. Nothing that is there now is replaced."""
+    mp4, trash = video_file(key), SV.OUTPUT / ".trash"
+    if not re.fullmatch(r"\d{8}-\d{6}", at):
+        raise ValueError("no such video in the trash")
+    moves = [(trash / f"{f.stem}-{at}{f.suffix}", f) for f in _parts(key, mp4)]
+    if "/" not in key:
+        moves.append((SV.ROOT / "skits" / ".trash" / f"{key}-{at}.json", SV.ROOT / "skits" / f"{key}.json"))
+    if not moves[0][0].exists():
+        raise ValueError("this video isn't in the trash any more")
+    moves = [(old, f) for old, f in moves if old.exists()]
+    if any(f.exists() for _, f in moves):
+        raise ValueError("there is a video with this name again, so the deleted one stays in the trash")
+    done = []
+    try:
+        for old, f in moves:
+            f.parent.mkdir(exist_ok=True)
+            old.rename(f)                         # (never over a file: Windows refuses)
+            done.append((old, f))
+    except OSError as exc:
+        for old, f in reversed(done):
+            f.rename(old)
+        raise ValueError("a file of this video is in use - try again in a moment") from exc
+    label = trash / f"{mp4.stem}_label-{at}.json"
+    if label.exists():
+        with S.locked(LABELS_FILE):
+            S.write_json(LABELS_FILE, {key: S.read_json(label, ""), **load_labels()})
+        label.unlink()
 
 
 def list_previous_videos():
@@ -427,20 +466,30 @@ def handle(h, method, parts):
         keys = (h.body_json() or {}).get("keys") or []
         if not isinstance(keys, list) or not keys:
             raise ValueError("pick the videos to delete")
-        done, failed = 0, []
+        undo, failed = [], []
         for key in keys[:1000]:
             try:
-                delete_video(str(key))
-                done += 1
+                undo.append({"key": str(key), "at": delete_video(str(key))})
             except Exception as exc:
                 failed.append({"key": str(key), "error": str(exc)[:200]})
-        return h.send_json({"ok": not failed, "deleted": done, "failed": failed})
+        return h.send_json({"ok": not failed, "deleted": len(undo), "failed": failed, "undo": undo})
+
+    if head == "videos" and method == "POST" and arg == "restore" and len(parts) == 2:      # ↩ Undo: {videos: the "undo" a delete answered}
+        back, failed = 0, []
+        for v in ((h.body_json() or {}).get("videos") or [])[:1000]:
+            try:
+                put_back(str(v["key"]), str(v["at"]))
+                back += 1
+            except ValueError as exc:
+                failed.append(str(exc))
+        if not back:
+            raise ValueError(failed[0] if failed else "nothing to put back")
+        return h.send_json({"restored": back, "failed": failed})
 
     if head == "videos" and method in ("PUT", "DELETE") and len(parts) > 1:
         key = "/".join(parts[1:])
         if method == "DELETE":
-            delete_video(key)
-            return h.send_json({"ok": True})
+            return h.send_json({"ok": True, "undo": [{"key": key, "at": delete_video(key)}]})
         title = str((h.body_json() or {}).get("title") or "").strip()[:120]
         if not title:
             raise ValueError("give the video a name")

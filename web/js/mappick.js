@@ -103,7 +103,9 @@ async function openMapRegion(data) {
       ${mode === "add" ? `<button id="mp-add" title="Another spot - then click on the map">➕ Another spot</button>` : ""}
       <label>Time<select id="mp-light">${options(["day", "sunset", "night"], "day", { day: "☀️ Day", sunset: "🌇 Sunset", night: "🌙 Night" })}</select></label>
       <label class="check"><input type="checkbox" id="mp-props" checked> Static props packed in the map</label></div>`;
+  const was = JSON.stringify(st.spots);
   openModal({
+    changed: () => JSON.stringify(st.spots) !== was,
     title: mode === "move" ? `🗺 Move the spot of ${mine?.name || "this set"}` : `🗺 Spots on ${mapName}`, wide: true, body,
     buttons: [{ label: "Cancel" }, { label: mode === "move" ? "🗺 Cut it here" : "🗺 Make the sets", primary: true, onClick: (m) => make(m) }],
     onOpen: (m, close) => setup(m, close),
@@ -121,7 +123,7 @@ async function openMapRegion(data) {
       const one = document.createElement("div");
       box.appendChild(one);
       watchJob(job, one, (j) => {
-        if (j.status !== "done") toast(`“${bodyJ.name}” failed - see the log`, true);
+        if (j.status !== "done") jobFailed(j, `“${bodyJ.name}” couldn't be made`);
         if (--left === 0) { toast("Map sets ready ✓"); refreshMeta().then(() => redrawOpen("sets")); }
       });
     }
