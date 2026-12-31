@@ -1,10 +1,11 @@
 // The browser's half of shot_measure.py: opens each read-out with the page's own code (web/js/shot3d.js) and compares it with truth.json.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [url, work, ...cases] = process.argv.slice(2), MOST = 2, nap = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const home = mkdtempSync(join(work, "edge-")), port = 9300 + Math.floor(Math.random() * 600);
+const home = mkdtempSync(join(tmpdir(), "studio-3d-")), port = 9300 + Math.floor(Math.random() * 600);
 const edge = spawn(process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${home}`, "--no-first-run", "--ignore-gpu-blocklist", "about:blank"], { stdio: "ignore" });
 let tabs;
@@ -68,6 +69,5 @@ console.table(rows);
 writeFileSync(join(work, "result.json"), JSON.stringify(rows, null, 1));
 await Promise.race([send("Browser.close"), nap(3000)]);
 edge.kill();
-await nap(700);
-try { rmSync(home, { recursive: true, force: true }); } catch { /* Edge lets go of it later */ }
+for (let i = 0; i < 20; i++) { await nap(500); try { rmSync(home, { recursive: true, force: true }); break; } catch { /* Edge lets go of it a little later */ } }
 process.exit(bad ? 1 : 0);

@@ -113,12 +113,15 @@ def build(name):
         X.built(f, ep, shot, X.video_key(ep))
         at = ROOT / "build" / f"{R.slug(f.stem)}__3d"
         told = json.loads((at / "resolved.json").read_text(encoding="utf-8"))
-        told["cast"]["Bob"] = {"type": "person", "def": skeleton_person()}
+        told["cast"]["Bob"] = {"type": "thing", "def": skeleton_person()}      # (as run_episode writes imported people)
         (at / "resolved.json").write_text(json.dumps(told), encoding="utf-8")
         code, said = R.run_blender(R.tool("blender", "BLENDER", R.BLENDER_DEFAULT), at / "resolved.json", at / "frames", at / "blender.log", at / "scene.blend")
         if code or "Traceback" in said:
             raise X.Sorry(said[-1500:])
-    return X.export(f, shot, truth=True)
+    out = X.export(f, shot, truth=True)
+    if name == "skeleton person" and "Man" not in json.loads((out / "shot.json").read_text(encoding="utf-8"))["objs"]:
+        raise X.Sorry("the box person isn't in it: nothing was measured")
+    return out
 
 
 def main():
