@@ -75,12 +75,13 @@ minutes. If the phone can't connect: Windows Security → Firewall → *Allow an
 start it again. Your characters, voices, sets, videos and settings are never touched. Don't change code files in that folder, and
 never run `git clean` there: that WOULD delete your personal files.
 
-**Jobs:** the progress bar at the top right shows what is running. Click it for the live log.
+**Jobs:** the bar at the top right shows what is being made. Click it: **Making now**, **Next** and **Finished**, with what didn't work and why. **Details** has the live log.
 - Videos render one at a time, scenes build one at a time (also while a video renders), everything else has its own lane.
-- **⏸ Pause / ▶ Resume** freezes a job and goes on from the same spot. **⏹ Stop** ends it. **↻ Retry** starts it again.
-- Waiting jobs: **⏫ Next**, **▲ / ▼** and **✕ Remove**.
-- **After a restart or reboot** the app asks which open jobs should go on. A render keeps the frames it already made. Posting jobs
-  and batches come unticked, because the post may already be up: check first.
+- **⏸ Pause / ▶ Go on** freezes a job and goes on from the same spot. **⏹ Stop** ends it. **Try again** starts it again; a post asks first, and one that may be there already says **Look on Instagram first**.
+- Waiting jobs, under **More**: make it the next one, earlier, later, take it out.
+- **After a restart or reboot** the app asks which open jobs should go on. A video keeps the frames it already made. Posts and batches come unticked, and a post that was going out has to be looked at first.
+
+**The dot beside the menu:** yellow or red = something a video or a post needs doesn't work (only what you switched on). Click it to see what, with a button to the right setting.
 
 ## The pages
 

@@ -24,7 +24,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | `openModal({title, body, buttons, wide, onOpen, changed})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. With a changed field in it a click beside it does nothing, and ✕, Escape and a button without `onClick` ask first. Not asked: search fields, a primary button without `onClick` ("Done": the changes count already), a started job. `changed`: `false` = nothing to lose, a function for what isn't a field. [core.js:openModal,uiConfirm,uiPrompt] |
 | `pageSlice`, `pagerHtml`, `bindPager`, `PAGER` | Lists shown a page at a time. [core.js:pageSlice,pagerHtml,bindPager] |
 | `watchJob(job, box, onDone, onGone)` | Polls `GET /api/jobs/<id>?from=N`. `onGone`: the server answers 404, the job is from before a restart; without it `onDone` gets `{status: "failed", stopped, gone}`. [core.js:watchJob] |
-| `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`). Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
+| `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`): Making now, Next, Finished. `jobAct` = its buttons; a post asks first, and a job with `look` (it may be there already) has no Try again. `SITES` = where a post is looked at. Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
 | `voiceEditor(box, voice, onChange, {charId})` | The voice picker. Uses `GET /api/voices/edge` and `POST /api/characters/<id>/voice-ref`. [core.js:voiceEditor] |
 | `UNSAVED`, `redrawOpen(page)`, `copyText`, `calLocal` | The unsaved-work guard, a redraw only when that page is open, copying that works without https, local calendar times. [core.js] |
 | `WHERE`, `LIGHT`, `LIGHT_ICON`, `COMFY_MODES`, `JOB_ICON`, `ENGINES` | Shared label maps. [core.js] |
@@ -39,7 +39,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 - A page that waits for the server checks `pageOpen(...)` before it draws. `route()` shows an error only while its address is still open.
 - `route()` reads the first part of the hash, and `create` is the default. It draws the row with the four choices (`makingRow(makingNow())`) into `#making`, outside `#app`, before the page.
 - The start IIFE calls `refreshMeta`, `route`, `updateQueue` and `askInterrupted`.
-- `askInterrupted` uses `GET /api/jobs/interrupted` and `POST .../resume|dismiss`.
+- `askInterrupted` uses `GET /api/jobs/interrupted` and `POST .../resume|dismiss`. A job with `look` has no tick.
 - `refreshStatus` and `openStatus` use `GET /api/status`. [boot.js:route,askInterrupted,refreshStatus]
 
 ### Create page: the editor (`create.js`, `videos.js`, `vtimeline.js`)

@@ -52,58 +52,61 @@ async function askInterrupted(force) {
   let r;
   try { r = await api("GET", "/api/jobs/interrupted"); } catch { return; }
   const jobs = r.jobs || [];
-  if (!jobs.length) { if (force) toast("Nothing was stopped by a restart"); return; }
+  if (!jobs.length) { if (force) toast("Nothing was stopped"); return; }
   if (!force && jobs.every((j) => INTR_SEEN.has(j.id))) return;
   jobs.forEach((j) => INTR_SEEN.add(j.id));
   sessionStorage.setItem("lp_intr_seen", JSON.stringify([...INTR_SEEN]));
   INTR_OPEN = true;
-  const when = (t) => t ? new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  const body = `<p class="small">The studio was restarted while ${jobs.length === 1 ? "this job was" : "these jobs were"} waiting or running. Tick the ones to start again - a render keeps the frames it had already made.</p>
-    <div class="intr-list">${jobs.map((j) => `<label class="check intr-row"><input type="checkbox" data-intr="${esc(j.id)}" ${j.tick ? "checked" : ""}>
-      <span><b>${esc(j.title)}</b><br><span class="muted small">${j.status === "running" ? `was running${j.progress != null ? ` (${Math.round(j.progress * 100)} %${j.stage ? " · " + esc(j.stage) : ""})` : ""}` : "was waiting"}${j.stopped_at ? " · stopped around " + esc(when(j.stopped_at)) : ""}</span>
-      ${j.why ? `<br><span class="small err">⚠ ${esc(j.why)}</span>` : ""}</span></label>`).join("")}</div>`;
-  const ticked = (m) => $$("[data-intr]", m).filter((c) => c.checked).map((c) => c.dataset.intr);
-  await openModal({ title: "🔁 Jobs stopped by a restart", body, changed: false, buttons: [
-    { label: "Dismiss all", danger: true, left: true, onClick: async () => {
-      if (!await uiConfirm("Forget all of these? (Nothing is deleted - you can start them again yourself.)", { ok: "Dismiss" })) return false;
-      await api("POST", "/api/jobs/interrupted/dismiss", {}); toast("Dismissed");
+  const when = (t) => new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }), some = jobs.some((j) => !j.look);
+  const was = (j) => (j.status !== "running" ? "Was waiting" : `Was running${j.progress != null ? `, ${Math.round(j.progress * 100)} % done` : ""}`) + (j.stopped_at ? `, stopped ${when(j.stopped_at)}` : "");
+  const body = `<p>${some ? "Go on with the ticked ones? A video keeps the pictures it has already." : "Look before you post again."}</p>
+    <div class="intr-list">${jobs.map((j) => `<label class="intr-row">${j.look ? "<i></i>" : `<input type="checkbox" data-intr="${esc(j.id)}" ${j.tick ? "checked" : ""}>`}
+      <span><b>${esc(jobName(j))}</b><span class="muted small">${esc(was(j))}</span>${j.why ? `<span class="small intr-why">${esc(j.why)}</span>` : ""}
+      ${j.look ? `<a class="btn" href="${SITES[j.kind][1]}" target="_blank" rel="noopener">Look on ${SITES[j.kind][0]} first</a>` : ""}</span></label>`).join("")}</div>`;
+  await openModal({ title: "The studio restarted and these stopped", body, changed: false, buttons: [
+    { label: "Forget them", left: true, onClick: async () => {
+      if (!await uiConfirm("They are taken off this list. Nothing is deleted, and you can start them again yourself.", { title: "Forget them?", ok: "Forget them" })) return false;
+      await api("POST", "/api/jobs/interrupted/dismiss", {}); toast("Forgotten");
     } },
-    { label: "Later", value: null },
-    { label: "▶ Resume ticked", primary: true, onClick: async (m) => {
-      const ids = ticked(m);
-      if (!ids.length) { toast("Tick at least one, or press Later", true); return false; }
+    { label: "Not now", value: null },
+    ...(some ? [{ label: "Go on with these", primary: true, onClick: async (m) => {
+      const ids = $$("[data-intr]", m).filter((c) => c.checked).map((c) => c.dataset.intr);
+      if (!ids.length) { toast("Tick at least one, or press Not now", true); return false; }
       const x = await api("POST", "/api/jobs/interrupted/resume", { ids });
       const rest = jobs.length - ids.length;
       if (rest) await api("POST", "/api/jobs/interrupted/dismiss", { ids: jobs.map((j) => j.id).filter((i) => !ids.includes(i)) });
-      toast(`▶ ${x.jobs.length} job(s) started again${rest ? ` - ${rest} left out` : ""}`);
+      toast(`Going on with ${x.jobs.length}${rest ? `, ${rest} left out` : ""}`);
       updateQueue();
-    } },
+    } }] : []),
   ] }).finally(() => { INTR_OPEN = false; });
 }
 setInterval(() => { if (!document.hidden) askInterrupted(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) askInterrupted(); });
 
-/* ---- the status dot (top bar): every service the studio needs, green / amber / red (web/status_web.py) */
-const STATUS_ICON = { ok: "🟢", warn: "🟡", bad: "🔴" };
+/* ---- the status dot (top bar): yellow or red only for what a video or a post needs (web/status_web.py) */
 let STATUS = null;
 async function refreshStatus() {
   try { STATUS = await api("GET", "/api/status"); } catch { return; }
   const dot = document.getElementById("status-dot");
   if (!dot) return;
   dot.className = "status-dot " + STATUS.level;
-  const bad = STATUS.checks.filter((c) => c.level !== "ok").map((c) => c.name);
-  dot.title = bad.length ? "Needs a look: " + bad.join(", ") : "Everything is running";
+  dot.title = STATUS.checks.filter((c) => ["warn", "bad"].includes(c.level)).map((c) => c.detail).join("\n") || "Everything works";
+  dot.setAttribute("aria-label", dot.title);
+}
+function statusHtml() {
+  const of = (...l) => STATUS.checks.filter((c) => l.includes(c.level)), need = of("bad", "warn"), notes = of("note"), fine = of("ok");
+  const row = (c) => `<div class="stt ${c.level}"><div><b>${esc(c.detail)}</b><span class="muted small">${esc(c.fix || c.name)}</span></div>
+    ${c.go === "jobs" ? "<button data-jobs>Show them</button>" : c.go ? `<button data-goset="${esc(c.go)}">Open Settings</button>` : ""}</div>`;
+  return `${need.length ? `<h4>⚠ ${need.length === 1 ? "One thing needs" : `${need.length} things need`} a look</h4>${need.map(row).join("")}` : '<p class="stt-good">✓ You can make and post videos.</p>'}
+    ${notes.length ? `<h4>Good to know</h4>${notes.map(row).join("")}` : ""}
+    <details class="stt-fine"><summary>${need.length || notes.length ? "Everything else is fine" : "What was checked"} (${fine.length})</summary>${fine.map((c) => `<p><span>${esc(c.name)}</span><span class="muted">${esc(c.detail)}</span></p>`).join("")}</details>`;
 }
 async function openStatus() {
   await refreshStatus();
-  if (!STATUS) return toast("Couldn't ask the studio for its status", true);
-  openModal({ title: "Studio status", wide: true,
-    body: `<div class="status-list">${STATUS.checks.map((c) => `<div class="status-row ${c.level}">
-      <span class="status-ic">${STATUS_ICON[c.level]}</span><b>${esc(c.name)}</b>
-      <span class="muted small">${esc(c.detail)}</span>${c.fix ? `<span class="status-fix small">→ ${esc(c.fix)}</span>` : ""}</div>`).join("")}</div>
-      <p class="muted small" style="margin:10px 0 0">Checked ${new Date(STATUS.time * 1000).toLocaleTimeString()}.</p>`,
-    buttons: [{ label: "🔄 Check again", onClick: async (m) => { await refreshStatus(); $(".modal-x", m.parentElement)?.click(); setTimeout(openStatus, 200); return false; } },
-      { label: "Close", primary: true }] });
+  if (!STATUS) return toast("Couldn't ask the studio how it is", true);
+  openModal({ title: "Does everything work?", body: `<div id="stt">${statusHtml()}</div>`,
+    onOpen: (m, close) => { m.addEventListener("click", (e) => { if (e.target.closest("[data-jobs]")) { close(null); toggleJobPanel(true); } }); },
+    buttons: [{ label: "🔄 Check again", left: true, onClick: async (m) => { await refreshStatus(); $("#stt", m).innerHTML = statusHtml(); return false; } }, { label: "Close" }] });
 }
 document.getElementById("status-dot")?.addEventListener("click", () => openStatus());
 refreshStatus();

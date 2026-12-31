@@ -5636,3 +5636,8 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 ### All ideas
 - The first idea stood at y 825 (phone 1945) under 46 controls. Now it's the list first, one unfolded, the rest in three folds. "Use this idea" goes to Create's box; the wand's direct way to She talks is one tap further.
 - What you type is drawn once (`ideasFrame`), so a list that comes in while you type changes nothing under your hands.
+
+### Job panel, status dot, stopped jobs
+- The panel opened with a raw log and showed at most 14 rows; `/api/jobs` gave the 20 newest, so with 20 in line the one being made was missing. Now every open job is in the answer, in three parts, the log behind Details.
+- Retry on a failed post sent it without a question. It asks now, and with no clear answer (`server.look_first`: the platform's own list) there is only "Look on Instagram first". The same for a post a restart stopped halfway.
+- The dot was yellow for ComfyUI, a missing voice-venv nobody used, ideas never fetched, a failed GIF. `note` is for those. An AI that's down is yellow only when no other can write (`llm.writer_up`).

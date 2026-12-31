@@ -461,28 +461,11 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .jp-head b { flex: none; }
 .jp-head .muted { flex: 1; }
 .jp-x { background: none; border: 0; box-shadow: none; padding: 2px 6px; color: var(--muted); }
-.jp-list { overflow: auto; padding: 6px; }
-.jp-job { border-radius: 10px; }
-.jp-job.open { background: var(--deep); }
-.jp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border: 0; background: none;
-  border-radius: 8px; text-align: left; box-shadow: none; }
-.jp-row:hover { background: rgba(255, 255, 255, .04); }
-.jp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.jp-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jp-stage { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jp-status { flex: none; font-size: 11px; font-weight: 500; text-transform: capitalize; color: var(--muted); min-width: 44px; text-align: right; }
+.jp-status { flex: none; font-size: 11px; font-weight: 500; color: var(--muted); min-width: 44px; text-align: right; }      /* (the Logs page's) */
 .jp-status.running, .jp-status.queued { color: var(--accent2); }
 .jp-status.done { color: var(--good); }
 .jp-status.failed { color: var(--bad); }
-.jp-status.paused { color: var(--accent2); }
-.jp-status.stopped { color: var(--muted); }
-/* ⏸ / ⏹ for a running job, ⏫ ▲ ▼ ✕ for a waiting one (web/js/core.js drawJobPanel) */
-.jp-ctl { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px 8px 46px; }
-.jp-ctl button { padding: 4px 10px; font-size: 12px; min-height: 0; }
-.jp-ctl button:disabled { opacity: .35; cursor: default; }
-@media (hover: none) { .jp-ctl button { padding: 8px 12px; font-size: 13px; } }
 .jp-chev { flex: none; color: var(--muted); transition: transform .15s; }
-.jp-job.open .jp-chev { transform: rotate(180deg); }
 .jp-log { margin: 0 10px 10px; max-height: 260px; overflow: auto; font-size: 11px; line-height: 1.45;
   background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre-wrap;
   word-break: break-word; color: var(--text2); font-family: var(--mono); }
@@ -536,13 +519,6 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .status-dot.ok i { background: var(--good); }
 .status-dot.warn i { background: var(--accent2); }
 .status-dot.bad i { background: var(--bad); }
-.status-list { display: flex; flex-direction: column; gap: 6px; }
-.status-row { display: grid; grid-template-columns: 24px 170px 1fr; gap: 4px 8px; align-items: baseline;
-  padding: 8px 12px; border-radius: 8px; background: var(--panel2); }
-.status-row.bad { box-shadow: inset 3px 0 0 var(--bad); } .status-row.warn { box-shadow: inset 3px 0 0 var(--accent2); }
-.status-fix { grid-column: 3; color: var(--text2); }
-@media (max-width: 760px) { .status-row { grid-template-columns: 24px 1fr; } .status-row .muted, .status-fix { grid-column: 2; } }
-.status-row .muted { overflow-wrap: anywhere; }
 .cover-wrap { text-align: center; }
 .cover-big { width: min(300px, 100%); aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; background: #000; }
 .id-batch { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -584,8 +560,6 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 @media (max-width: 760px) { .idle-pill span { display: none; } .idle-pill { padding: 2px 6px; } }
 
 /* 🔎 Logs page (web/logs.js) */
-.jp-acts { display: flex; gap: 8px; align-items: center; padding: 0 12px 8px; flex-wrap: wrap; }
-.jp-every { font-size: 12px; padding: 4px 10px; border-radius: 8px; background: var(--panel2); text-decoration: none; }
 .lg-wrap { display: grid; grid-template-columns: 260px 1fr; gap: 14px; align-items: start; }
 .lg-side { position: sticky; top: 10px; max-height: calc(100vh - 90px); overflow: auto; background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
@@ -843,8 +817,6 @@ a.tab { text-decoration: none; }
 }
 
 /* 🔁 jobs stopped by a restart (boot.js askInterrupted) */
-.intr-list { display: grid; gap: 8px; max-height: 50vh; overflow: auto; margin-top: 8px; }
-.intr-row { align-items: flex-start; gap: 8px; }
 .pet-prev { display: flex; gap: 16px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--panel2); margin-bottom: 8px; }
 .pet-prev svg { flex: none; background: var(--deep); border-radius: 8px; }
 
@@ -1184,4 +1156,27 @@ label.ir-head { cursor: pointer; border-top: 1px solid var(--line); } label.ir-h
   .id-head h2 { flex-shrink: 0; } #id-status { order: 1; flex-basis: 100%; } #id-status:empty { display: none; }
   .ir-chev { position: absolute; right: 10px; bottom: 18px; } .ir-body { padding-left: 8px; }
   .id-add { flex-direction: column; align-items: stretch; }
+}
+.jp-head { padding: 12px 8px 12px 20px; } .jp-head b { flex: 1; font-weight: 500; } .jp-x { padding: 8px 12px; }
+.jp-list { overflow: auto; overflow-anchor: none; padding: 0 20px 16px; } .jp-list h4 { margin: 20px 0 0; font-size: 12px; font-weight: 500; color: var(--muted); } .jp-list section:first-child h4 { margin-top: 12px; }
+.jp-job { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); } .jp-list section:last-child .jp-job:last-child { border-bottom: 0; }
+.jp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jp-title { font-weight: 500; overflow-wrap: anywhere; } .jp-stage { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.jp-job.failed .jp-stage { color: var(--bad); }
+.jp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .jp-acts button, .jp-acts .btn { padding: 6px 10px; font-size: 13px; }
+.jp-job.running .jp-acts, .jp-job.failed .jp-acts, .jp-job.stopped .jp-acts, .jp-open { flex: 1 0 100%; padding-left: 28px; }
+.jp-acts button.ghost, .jp-list section > .ghost { color: var(--text2); } .jp-list section > .ghost { margin-top: 8px; }
+.jp-more { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; padding: 4px 0 0 28px; } .jp-more button { padding: 6px 10px; font-size: 13px; }
+@media (min-width: 761px) { .jobpanel { top: 72px; } }
+.jp-open { min-width: 0; width: 0; } .jp-open .jp-log { margin: 4px 0 8px; } .jp-open a { font-size: 13px; }
+.stt { display: flex; align-items: center; gap: 12px 16px; padding: 12px 0; border-top: 1px solid var(--line); } #stt h4 + .stt { border-top: 0; }
+.stt > div { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; } .stt b { font-weight: 500; color: var(--text); } .stt button { flex: none; }
+#stt h4 { margin: 20px 0 0; font-weight: 500; } #stt h4:first-child { margin: 0; color: var(--accent2); } .stt-good { margin: 0; } .stt-good svg.ic { color: var(--good); }
+.stt-fine { margin-top: 16px; } .stt-fine summary { padding: 8px 0; color: var(--text2); cursor: pointer; } .stt-fine p { display: flex; gap: 4px 16px; justify-content: space-between; margin: 0; padding: 6px 0; font-size: 13px; } .stt-fine p .muted { text-align: right; }
+.intr-list { display: grid; margin-top: 8px; } .intr-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; color: var(--text); font-size: 14px; }
+.intr-row > input, .intr-row > i { flex: none; width: 18px; height: 18px; margin: 2px 0 0; } .intr-row > span { display: grid; justify-items: start; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .intr-row b { font-weight: 500; } .intr-row .btn { margin-top: 6px; }
+.intr-why { color: var(--accent2); }
+@media (max-width: 760px) {
+  .jp-acts button, .jp-acts .btn, .jp-more button { padding: 9px 12px; }
+  .stt { flex-wrap: wrap; } .stt > div { flex-basis: 100%; }
 }

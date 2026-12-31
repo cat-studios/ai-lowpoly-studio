@@ -313,5 +313,17 @@ class Calendar(Base):
         self.assertEqual(started, [1])
 
 
+class JobPanel(unittest.TestCase):
+    def test_a_failed_post_without_a_clear_answer(self):
+        """The job panel says "look first" (server.look_first); a list nobody can read counts as unsure too."""
+        job = server.Job("instagram", "Reel", ["python", "-u", "igpost.py", "v"])
+        for recs, status, want in (({"v": [{"at": 1, "maybe": True}]}, "failed", True), ({"v": [{"at": 1, "maybe": True}]}, "running", False), ({"v": [{"at": 1}]}, "failed", False), ({}, "failed", False)):
+            job.status = status
+            with mock.patch.object(schedule, "posted_records", lambda p: recs):
+                self.assertIs(server.look_first(job), want)
+        with mock.patch.object(schedule, "posted_records", side_effect=ValueError("broken")):
+            self.assertIs(server.look_first(job), True)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -194,8 +194,11 @@ function watchJob(job, box, onDone, onGone) {
 }
 
 /* ------------------------------------------------------------------ job progress (top-right bar + panel) */
-const JOBUI = { jobs: [], open: false, openLog: null, logFrom: {}, logs: {}, timer: null, flash: null };
-const JOB_ICON = { render: "🎬", set: "🏞", music: "🎵", sfx: "🔊", props: "🎨", fx: "✨", postiz: "📤", voice: "🗣", preview: "👀" };
+// openLog = whose log is open, more = whose More, rest = every finished one
+const JOBUI = { jobs: [], open: false, openLog: null, more: null, rest: false, logFrom: {}, logs: {}, timer: null, flash: null };
+const JOB_ICON = { render: "🎬", set: "🏞", music: "🎵", sfx: "🔊", props: "🎨", fx: "✨", postiz: "📤", voice: "🗣", preview: "👀",
+  instagram: "📸", facebook: "📘", youtube: "▶", tiktok: "🎵", gameplay: "🎮", skit: "🎭", skit_write: "🎭", ideas: "💡", cover: "🖼", visual: "🖼", gif: "🎞", batch: "🎬", stats: "📊", import: "📦", anim: "🕺" };
+const jobName = (j) => j.title.replace(/^Render (?=.)/, "");          // (a video is called by its title: the icon says the rest)
 const fmtDur = (s) => { s = Math.max(0, Math.round(s)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s}s`; };
 const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
 // unix seconds -> the value of a datetime-local input, in this PC's time
@@ -212,14 +215,15 @@ function jobEta(j) {
 function jobPct(j) { return j.progress == null ? null : Math.round(j.progress * 100); }
 function jobLine(j) {
   if (j.held) return "Waiting: gaming mode is on";
-  if (j.status === "queued") return j.place ? `Waiting in line · ${j.place === 1 ? "next" : "#" + j.place}` : "Waiting in line…";
+  if (j.status === "queued") return j.place > 1 ? `Waiting, number ${j.place} in line` : j.place ? "Waiting, it's the next one" : "Waiting in line…";
+  if (j.look) return "It may already be there: no clear answer came back";
   if (j.stopped) return "Stopped";
   if (j.paused && j.paused_by === "game") return "⏸ Paused while you play · carries on by itself";
-  if (j.paused) return `⏸ Paused${jobPct(j) != null ? ` at ${jobPct(j)}%` : ""} · press ▶ to carry on`;
+  if (j.paused) return `⏸ Paused${jobPct(j) != null ? ` at ${jobPct(j)}%` : ""}`;
   if (j.status === "done") return `Done${j.ended && j.started ? ` in ${fmtDur(j.ended - j.started)}` : ""}`;
-  if (j.status === "failed") return j.last ? `Failed: ${j.last}` : "Failed";
+  if (j.status === "failed") return j.last ? `Didn't work: ${j.last.replace(/^ERROR: /, "")}` : "Didn't work";
   const eta = jobEta(j);
-  return [j.stage || j.last || "Working…", jobPct(j) != null ? `${jobPct(j)}%` : "", eta != null ? `~${fmtDur(eta)} left` : ""].filter(Boolean).join(" · ");
+  return [j.stage || j.last || "Working…", jobPct(j) != null ? `${jobPct(j)}%` : "", eta != null ? `about ${fmtDur(eta)} left` : ""].filter(Boolean).join(" · ");
 }
 function barHtml(j, cls = "") {
   const p = jobPct(j);
@@ -251,14 +255,14 @@ function drawQueue() {
   if (!box) return;
   const active = JOBUI.jobs.filter((j) => j.status === "running" || j.status === "queued");
   const flash = JOBUI.flash && Date.now() < JOBUI.flash.until ? JOBUI.jobs.find((j) => j.id === JOBUI.flash.id) : null;
-  const j = active.find((x) => x.status === "running") || active[0] || flash;
+  const j = active.find((x) => x.status === "running") || active.find((x) => x.place === 1) || active[0] || flash;
   if (!j) {
     box.innerHTML = JOBUI.jobs.length ? `<button class="jobbar idle" aria-label="Recent jobs" title="Recent jobs"><span class="jb-idle">✓ Idle</span></button>` : "";
   } else {
     const more = active.length - (active.includes(j) ? 1 : 0);
-    box.innerHTML = `<button class="jobbar ${j.status}" aria-label="Background jobs - show details" title="Click for details and logs">
+    box.innerHTML = `<button class="jobbar ${j.status}" aria-label="Jobs: ${esc(jobName(j))}">
       <span class="jb-ic">${JOB_ICON[j.kind] || "⚙"}</span>
-      <span class="jb-text"><span class="jb-title">${esc(j.title)}</span><span class="jb-stage">${esc(jobLine(j))}</span>${barHtml(j)}</span>
+      <span class="jb-text"><span class="jb-title">${esc(jobName(j))}</span><span class="jb-stage">${esc(jobLine(j))}</span>${barHtml(j)}</span>
       ${more > 0 ? `<span class="jb-badge" title="${more} more waiting">+${more}</span>` : ""}
     </button>`;
   }
@@ -269,98 +273,89 @@ function drawQueue() {
 function toggleJobPanel(force) {
   JOBUI.open = force ?? !JOBUI.open;
   let p = $("#jobpanel");
-  if (!JOBUI.open) { if (p) p.remove(); return; }
+  if (!JOBUI.open) { if (p) p.remove(); JOBUI.openLog = JOBUI.more = null; JOBUI.rest = false; return; }
   if (!p) {
     p = document.createElement("div");
     p.id = "jobpanel";
     p.className = "jobpanel";
     p.setAttribute("role", "dialog");
-    p.setAttribute("aria-label", "Background jobs");
+    p.setAttribute("aria-label", "Jobs");
     document.body.appendChild(p);
     p.addEventListener("click", (e) => e.stopPropagation());
-  }
-  if (!JOBUI.openLog) {
-    const run = JOBUI.jobs.find((j) => j.status === "running") || JOBUI.jobs[0];
-    JOBUI.openLog = run?.id || null;
+    p.onclick = guard((e) => { const b = e.target.closest("[data-do]"); if (b) return jobAct(b, JOBUI.jobs.find((j) => j.id === b.dataset.id)); });
   }
   drawJobPanel();
 }
-// a click outside closes it - not one in a popup it opened (⏹ Stop asks first)
+// a click outside closes it - not one in a popup it opened (Stop asks first)
 document.addEventListener("click", (e) => { if (JOBUI.open && !e.target.closest?.(".modal-wrap")) toggleJobPanel(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && JOBUI.open && !$(".modal-wrap")) toggleJobPanel(false); });
+
+// a button of the panel; j = its job
+async function jobAct(b, j) {
+  const what = b.dataset.do;
+  if (what === "close" || what === "everything") return toggleJobPanel(false);
+  if (what === "rest") JOBUI.rest = !JOBUI.rest;
+  if (what === "log") JOBUI.openLog = JOBUI.openLog === j.id ? null : j.id;
+  if (what === "more") JOBUI.more = JOBUI.more === j.id ? null : j.id;
+  if (["rest", "log", "more"].includes(what)) return drawJobPanel();
+  if (what === "stop" && j.status === "running" && !await uiConfirm(`“${jobName(j)}”\nWhat it has done so far is thrown away. You can run it again from the beginning.`,
+    { title: "Stop this job?", ok: "⏹ Stop", danger: true })) return;
+  if (what === "retry" && SITES[j.kind] && !await uiConfirm(`“${jobName(j)}”\nIt goes out to ${SITES[j.kind][0]} straight away.`, { title: "Post it now?", ok: "Post now" })) return;
+  b.disabled = true;
+  try {
+    if (["first", "up", "down"].includes(what)) await api("POST", `/api/jobs/${j.id}/move`, { to: what });
+    else {
+      const r = await api("POST", `/api/jobs/${j.id}/${what}`);
+      toast(what === "stop" && !r.stopped ? "It had already finished" : { stop: j.status === "queued" ? "Taken out of the line" : "Stopped", pause: "Paused", resume: "Going on", retry: "Trying again" }[what]);
+    }
+  } finally { b.disabled = false; }
+  updateQueue();
+}
 
 async function drawJobPanel() {
   const p = $("#jobpanel");
   if (!p) return;
-  // running first, then the line in its real order (lane by lane), then finished ones (newest first)
-  const LANE_ORDER = { render: 0, scene: 1, other: 2 };
-  const rank = (j) => j.status === "running" ? 0 : j.status === "queued" ? 1 : 2;
-  const jobs = JOBUI.jobs.map((j, i) => [j, i]).sort(([a, ia], [b, ib]) => rank(a) - rank(b)
-    || (rank(a) === 1 ? (LANE_ORDER[a.lane] ?? 3) - (LANE_ORDER[b.lane] ?? 3) || (a.place || 0) - (b.place || 0) : ia - ib))
-    .map(([j]) => j).slice(0, 14);
-  const lineLen = (lane) => JOBUI.jobs.filter((x) => x.status === "queued" && x.lane === lane).length;
-  const controls = (j) => {
-    const id = esc(j.id);
-    if (j.status === "running") return `<div class="jp-ctl">
-        ${j.paused ? `<button data-jact="resume" data-id="${id}" class="primary" title="Carry on from where it stopped">▶ Resume</button>`
-          : `<button data-jact="pause" data-id="${id}" title="Freeze it where it is (frees the processor, keeps its place); ▶ carries on">⏸ Pause</button>`}
-        <button data-jact="stop" data-id="${id}" class="danger" title="Stop it for good (↻ Run it again starts it from the beginning)">⏹ Stop</button></div>`;
-    if (j.status === "queued") {
-      const n = lineLen(j.lane), first = (j.place || 1) <= 1, last = (j.place || 1) >= n;
-      return `<div class="jp-ctl">
-        <button data-jmove="first" data-id="${id}" ${first ? "disabled" : ""} title="Make it the next one to run">⏫ Next</button>
-        <button data-jmove="up" data-id="${id}" ${first ? "disabled" : ""} title="One place earlier" aria-label="Move up">▲</button>
-        <button data-jmove="down" data-id="${id}" ${last ? "disabled" : ""} title="One place later" aria-label="Move down">▼</button>
-        <button data-jact="stop" data-id="${id}" class="danger" title="Take it out of the line - it never runs">✕ Remove</button></div>`;
-    }
-    return "";
+  // what waits in its real order (lane by lane), what ended the newest first
+  const LANE_ORDER = { render: 0, scene: 1, other: 2 }, is = (s) => JOBUI.jobs.filter((j) => j.status === s);
+  const next = is("queued").sort((a, b) => (LANE_ORDER[a.lane] ?? 3) - (LANE_ORDER[b.lane] ?? 3) || (a.place || 0) - (b.place || 0));
+  const past = JOBUI.jobs.filter((j) => j.status === "done" || j.status === "failed").sort((a, b) => (b.ended || 0) - (a.ended || 0));
+  const all = JOBUI.rest || past.slice(5).some((j) => j.id === JOBUI.openLog);
+  const btn = (j, what, label, cls = "", more = "") => `<button data-do="${what}" data-id="${esc(j.id)}" class="${cls}" ${more}>${label}</button>`;
+  const acts = (j) => {
+    if (j.status === "running") return (j.paused ? btn(j, "resume", "▶ Go on", "primary") : btn(j, "pause", "⏸ Pause")) + btn(j, "stop", "⏹ Stop");
+    if (j.status === "queued") return btn(j, "more", "More", "ghost", `aria-expanded="${JOBUI.more === j.id}"`);
+    if (j.status !== "failed") return "";
+    return j.look ? `<a class="btn" href="${SITES[j.kind][1]}" target="_blank" rel="noopener">Look on ${SITES[j.kind][0]} first</a>` : btn(j, "retry", j.stopped ? "Run it again" : "Try again");
   };
-  const keepScroll = {};
-  $$(".jp-log", p).forEach((pre) => { keepScroll[pre.dataset.id] = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 24 ? "end" : pre.scrollTop; });
-  p.innerHTML = `<div class="jp-head"><b>Background jobs</b><span class="muted small">${jobs.filter((j) => j.status === "running" || j.status === "queued").length} active</span>
-      <button class="jp-x" aria-label="Close">✕</button></div>
-    <div class="jp-list">${jobs.length ? jobs.map((j) => `
-      <div class="jp-job ${j.status} ${JOBUI.openLog === j.id ? "open" : ""}" data-id="${esc(j.id)}">
-        <button class="jp-row" data-toggle="${esc(j.id)}" aria-expanded="${JOBUI.openLog === j.id}">
-          <span class="jb-ic">${JOB_ICON[j.kind] || "⚙"}</span>
-          <span class="jp-main"><span class="jp-title">${esc(j.title)}</span><span class="jp-stage">${esc(jobLine(j))}</span>${barHtml(j, "thin")}</span>
-          <span class="jp-status ${j.paused ? "paused" : j.stopped ? "stopped" : j.status}">${j.paused ? "paused" : j.stopped ? "stopped" : j.status === "running" && jobPct(j) != null ? jobPct(j) + "%" : j.status === "queued" && j.place ? "#" + j.place : j.status}</span>
-          <span class="jp-chev">▾</span>
-        </button>
-        ${controls(j)}
-        ${JOBUI.openLog === j.id || j.status === "failed" ? `<div class="jp-acts">${j.status === "failed" ? `<button data-retry="${esc(j.id)}" class="primary">↻ ${j.stopped ? "Run it again" : "Retry"}</button>` : ""}
-          <a class="jp-every" href="#logs/job/${esc(j.id)}" data-everything>🔎 Everything (prompts, steps…)</a></div>` : ""}
-        ${JOBUI.openLog === j.id ? `<pre class="jp-log" data-id="${esc(j.id)}">${esc((JOBUI.logs[j.id] || []).join("\n")) || "…"}</pre>` : ""}
-      </div>`).join("") : `<p class="muted small" style="padding:14px">No jobs yet. Renders, new sets, music and uploads show up here.</p>`}</div>`;
-  $(".jp-x", p).onclick = () => toggleJobPanel(false);
-  $$("[data-everything]", p).forEach((a) => a.onclick = () => toggleJobPanel(false));
-  $$("[data-toggle]", p).forEach((b) => b.onclick = () => { JOBUI.openLog = JOBUI.openLog === b.dataset.toggle ? null : b.dataset.toggle; drawJobPanel(); });
-  $$("[data-jact]", p).forEach((b) => b.onclick = guard(async () => {
-    const j = JOBUI.jobs.find((x) => x.id === b.dataset.id);
-    if (b.dataset.jact === "stop" && j?.status === "running" && !(await uiConfirm(
-      `Stop “${j.title}” now? What it has done so far is thrown away - ↻ Run it again starts it from the beginning.`,
-      { title: "Stop this job?", ok: "⏹ Stop", danger: true }))) return;
-    b.disabled = true;
-    const r = await api("POST", `/api/jobs/${b.dataset.id}/${b.dataset.jact}`);
-    toast(b.dataset.jact === "stop" && !r.stopped ? "It had already finished"
-      : { stop: j?.status === "queued" ? "Taken out of the line" : "Stopped", pause: "Paused", resume: "Carrying on" }[b.dataset.jact]);
-    updateQueue();
-  }));
-  $$("[data-jmove]", p).forEach((b) => b.onclick = guard(async () => {
-    b.disabled = true;
-    await api("POST", `/api/jobs/${b.dataset.id}/move`, { to: b.dataset.jmove });
-    updateQueue();
-  }));
-  $$("[data-retry]", p).forEach((b) => b.onclick = guard(async () => {
-    const job = await api("POST", `/api/jobs/${b.dataset.retry}/retry`);
-    toast("Retrying…");
-    JOBUI.openLog = job.id;                      // show the new run's log straight away
-    updateQueue();
-  }));
+  const more = (j) => {
+    const first = (j.place || 1) <= 1, last = (j.place || 1) >= next.filter((x) => x.lane === j.lane).length;
+    return `<div class="jp-more">${first ? "" : btn(j, "first", "Make it the next one") + btn(j, "up", "Earlier")}${last ? "" : btn(j, "down", "Later")}${btn(j, "stop", "Take it out", "danger")}</div>`;
+  };
+  const row = (j) => {
+    const open = JOBUI.openLog === j.id;
+    return `<div class="jp-job ${j.stopped ? "stopped" : j.status} ${open ? "open" : ""}"><span class="jb-ic">${JOB_ICON[j.kind] || "⚙"}</span>
+        <div class="jp-main"><span class="jp-title">${esc(jobName(j))}</span><span class="jp-stage">${esc(jobLine(j))}</span>${j.status === "running" ? barHtml(j, "thin") : ""}</div>
+        <div class="jp-acts">${acts(j)}${j.status === "queued" && !open ? "" : btn(j, "log", open ? "Hide details" : "Details", "ghost", `aria-expanded="${open}"`)}</div>
+        ${j.status === "queued" && JOBUI.more === j.id ? more(j) : ""}${open ? `<div class="jp-open"><pre class="jp-log" data-id="${esc(j.id)}">${esc((JOBUI.logs[j.id] || []).join("\n")) || "Nothing to read yet."}</pre>
+          <a href="#logs/job/${esc(j.id)}" data-do="everything">Everything about this job</a></div>` : ""}</div>`;
+  };
+  const part = (name, list, end = "") => (list.length ? `<section><h4>${name}</h4>${list.map(row).join("")}${end}</section>` : "");
+  const html = `<div class="jp-head"><b>Jobs</b><button class="jp-x" data-do="close" aria-label="Close">✕</button></div>
+    <div class="jp-list">${part("Making now", is("running"))}${part("Next", next)}${part("Finished", all ? past : past.slice(0, 5),
+    past.length > 5 ? `<button class="ghost" data-do="rest">${all ? "Show fewer" : `Show ${past.length - 5} more`}</button>` : "")}
+    ${JOBUI.jobs.length ? "" : '<p class="muted">Nothing yet. Videos, places, music and posts show up here while they are made.</p>'}</div>`;
+  if (p.was !== html) {                                 // drawn every second: what you scrolled to and the button you are on stay
+    const end = {}, list = $(".jp-list", p)?.scrollTop, on = p.contains?.(document.activeElement) && document.activeElement.dataset;
+    $$(".jp-log", p).forEach((pre) => { end[pre.dataset.id] = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 24 ? "end" : pre.scrollTop; });
+    p.innerHTML = p.was = html;
+    if (list) $(".jp-list", p).scrollTop = list;
+    if (on?.do) $(`[data-do="${on.do}"]${on.id ? `[data-id="${on.id}"]` : ""}`, p)?.focus({ preventScroll: true });
+    const pre = $(".jp-log", p);
+    if (pre) pre.scrollTop = [undefined, "end"].includes(end[pre.dataset.id]) ? pre.scrollHeight : end[pre.dataset.id];
+  }
   const pre = $(".jp-log", p);
   if (pre) {
     const id = pre.dataset.id;
-    pre.scrollTop = keepScroll[id] === undefined || keepScroll[id] === "end" ? pre.scrollHeight : keepScroll[id];
     // fetch new log lines for the open job
     try {
       const from = JOBUI.logFrom[id] || 0, j = await api("GET", `/api/jobs/${id}?from=${from}`);
