@@ -234,6 +234,9 @@ class Touches(unittest.TestCase):
         self.assertEqual(last(f"{bank}, and they hug"), ("hug", False))
         self.assertEqual(last(f"{bank}, and they kiss"), ("kiss", True))              # as if the box was ticked
         self.assertEqual(last(f"{bank}, and they kiss", True, sister), ("hug", False))
+        aunt = [{**PEOPLE[0], "about": "raised by her aunt", "related": False}, PEOPLE[1]]
+        self.assertEqual(last(f"{bank}, and they kiss", True, aunt), ("kiss", True))   # not each other's
+        self.assertEqual(last(f"{bank}, and they kiss", True, [{**aunt[0], "related": True}, PEOPLE[1]]), ("hug", False))
         self.assertEqual(last(f"{bank}, and they never hug", True, touch="hug"), (None, True))
         self.assertEqual(last(bank, touch="boop"), ("boop", False))                   # the AI's answer
         self.assertEqual(last(bank, touch="kiss"), ("hug", False))

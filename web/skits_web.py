@@ -1,14 +1,14 @@
 """The Skits page's API (pipeline/skit.py). Mounted by web/server.py under /api/skits.
 
-    GET    /api/skits             {main, characters: [{id, name, picture, why ("" = can play), played}], note ("" = everything is
+    GET    /api/skits             {main, characters: [{id, name, picture, why ("" = can play), played, bond: {is, kiss} with the main one or null}], note ("" = everything is
                                   installed), skits: [CARD], newest first}
-    POST   /api/skits             {idea, with: character id, read, couple: they may kiss, texts: they text each other} -> {key, job}: a new skit; read = only the story, to look at it first
+    POST   /api/skits             {idea, with: character id, read, texts: they text each other} -> {key, job}: a new skit; read = only the story, to look at it first. What the two are to each other is looked up (persona.py) and stays in the story
     GET    /api/skits/<key>       {title, scenes: [{where, things, touch: "They hug" or "", lines: [{name, say}]}]}: the story to read
     PUT    /api/skits/<key>       {title, lines: [[text, ...] a scene]}: the user's own words; an empty line goes
     POST   /api/skits/<key>/make  {pictures: true = other ones, same story and voices} -> {key, job}; goes on where it stopped
     DELETE /api/skits/<key>       the story to skits/.trash, with a video as the Videos page deletes it
 
-    CARD = {key, title, idea, read, couple, texts, written, second, weak, why, video, cover, job}
+    CARD = {key, title, idea, read, texts, written, second, weak, why, video, cover, job}
 
 A skit is skits/<key>.json: the idea and who plays from the first moment on, later the story and the lines (skit.py). The idea is
 only there: never in a job's command or title, nor in the log. Nothing changes a story while a job works on it.
@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 
+import persona
 import settings as S
 import skit
 import skit_story
@@ -61,7 +62,7 @@ def _about(story):
     """What the list shows of a story (settings.glance)."""
     who = story.get("characters") or []
     return {"title": story.get("title") or "", "idea": story.get("idea") or "", "read": bool(story.get("read")),
-            "couple": bool(story.get("couple")), "texts": bool(story.get("texts")), "written": bool(story.get("scenes")), "second": who[1] if len(who) > 1 else "", "weak": bool(story.get("weak")),
+            "texts": bool(story.get("texts")), "written": bool(story.get("scenes")), "second": who[1] if len(who) > 1 else "", "weak": bool(story.get("weak")),
             "why": story.get("why") or "", "who": who, "filmed": bool(story.get("shots"))}
 
 
@@ -79,10 +80,10 @@ def listing():
         skits.append({"key": key, **about, "video": f"/media/{key}.mp4?v={int(video.stat().st_mtime)}" if video.exists() else None,
                       "cover": f"/media/{key}_cover.jpg?v={int(cover.stat().st_mtime)}" if cover.exists() else None,
                       "job": job.to_dict(log_from=10 ** 9) if job and job.status != "done" else None})
-    people = []
+    people, bonds = [], persona.bonds(cfg["active_character"])
     for id in S.character_ids():
         picture = S.CHAR_DIR / f"{id}.preview.png"
-        people.append({"id": id, "name": S.load_character(id)["name"], "why": _why(skit.player, id, cfg), "played": id in played,
+        people.append({"id": id, "name": S.load_character(id)["name"], "why": _why(skit.player, id, cfg), "played": id in played, "bond": bonds.get(id),
                        "picture": f"/charimg/{id}.preview.png?v={int(picture.stat().st_mtime)}" if picture.exists() else None})
     return {"main": cfg["active_character"], "characters": people, "note": _why(skit.tools), "skits": skits}
 
@@ -110,11 +111,12 @@ def start(b):
         raise ValueError("Pick the second character first.")
     ids = [S.load_settings()["active_character"], other]
     _can(ids)
+    bond = persona.bonds(ids[0]).get(other) or {"is": "", "kiss": False}
     with MAKE:
         while _file(key := f"skit_{time.strftime('%y%m%d_%H%M%S')}").exists():
             time.sleep(.2)
         story = {"title": "", "idea": " ".join(idea.split())[:300], "characters": ids, "seed": random.randrange(1, 10 ** 6),
-                 "read": bool(b.get("read")), "couple": bool(b.get("couple")), "texts": bool(b.get("texts"))}
+                 "read": bool(b.get("read")), "couple": bond["kiss"], "relation": bond["is"], "texts": bool(b.get("texts"))}
         S.write_json(_file(key), story)
         return _submit(key, story)
 

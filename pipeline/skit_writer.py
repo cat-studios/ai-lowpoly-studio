@@ -21,6 +21,7 @@ import re
 import llm
 import skit_story as S
 import story_editor
+from persona import names_kin
 
 ENGINES, DRAFTS = 3, 2                  # joke engines a run; for the user's idea: tries of each situation
 OWN = 3                                 # drafts of an idea's own story
@@ -1669,9 +1670,7 @@ NAMED = {                                                   # the last one that 
 }
 TOUCHY = re.compile(rf"\b(?:touch\w*|{'|'.join(NAMED.values())})\b", re.I)
 REFUSED = re.compile(r"\b(?:not?|never|nobody|none|without|cannot|instead|(?:refus|dislik|avoid|forbid|allerg|disgust|reject|stop|hat(?=e|ing)|ban(?=s|ned)|illegal|afraid|scared|dodg|escap|declin|pretend|fail|duck(?=s|ed)|gross)\w*|almost|nearly|hardly|(?:do|wo|ca|does|did|is|are)nt|too shy|tired of|runs? away|push\w*)\b|n['’]t\b", re.I)
-# shortcut: English words only; for an idea in another language the box on the page and the AI's answer are all there is
-RELATED = re.compile(r"\b(?:(?:step[- ]?|half[- ]?|grand|god)?(?:sister|brother|mother|father|daughter|son|child|children|parent)s?|(?:grand)?(?:ma|pa|mama|papa|mom|mum|dad)(?:my|dy)?s?|sis|siblings?|twins?"
-                     r"|cousins?|aunt(?:ie|y)?s?|uncles?|nieces?|nephews?|(?:step|grand|god)?(?:mom|mum|dad)|kids?|bab(?:y|ies)|toddlers?|teen\w*|pupils?|schoolgirls?|minors?|nana|grann(?:y|ies)|kin|in[- ]laws?|family|relatives?|related)\b", re.I)
+# shortcut: English words only; for an idea in another language the relationship and the AI's answer are all there is
 THEY = "they she he we i you both me us each".split()       # as the one who does it
 THEM = r"each other|one another|they|them|her|him|me|us|you|both"
 MORE = r"and|under|up|during|outside|at|in|on|when|while|until|after|before|because|as|so|then|again|back|good(?:bye|night)|now|once|anyway|but|too|tightly|softly|gently"
@@ -1731,7 +1730,7 @@ TEXTING = re.compile(r"(?<!no more )(?<!stop )(?<!stops )(?<!without )(?<!instea
 
 def write(idea, people, avoid, find, log=print, couple=False, texts=False):
     """A story (see skit_story), mended, without characters and seed, plus "engine" and "premise": keep them, a later `avoid` reads them.
-    people: [{"name", "about"}] of a and b; avoid: the last stories, the newest last (or just their titles); find: skit_things.find.
+    people: [{"name", "about", "related": are they, else the About text says it}] of a and b; avoid: the last stories, the newest last (or just their titles); find: skit_things.find.
     couple: they may kiss. An idea in which they do says so too; relatives never.
     texts: they text each other; an idea may say so too.
     NoStory with a sentence for the user when the AI can't be asked or writes nothing that can be used."""
@@ -1741,7 +1740,7 @@ def write(idea, people, avoid, find, log=print, couple=False, texts=False):
     def find(name, looks=""):                               # somebody's name is no thing, whatever else it means
         return None if name and not _nameless(str(name), names) else models(name, looks)
     touch = _touch(idea, people, find) if idea else ("", "")
-    couple = (couple or bool(touch) and touch[0] in S.KISSES) and not any(RELATED.search(str(x or "")) for x in (idea, *(p.get("about") for p in people)))
+    couple = (couple or bool(touch) and touch[0] in S.KISSES) and not (names_kin(idea) or any(p["related"] if "related" in p else names_kin(str(p.get("about") or "")) for p in people))
     texts = texts or bool(TEXTING.search(idea))
     if idea:
         about = [f"{p.get('name')}, {S.clean(p.get('about')) or 'an ordinary grown-up'}" for p in people]

@@ -223,7 +223,7 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
               + LL.AUDIENCE_RULE + "\n" + LL.name_rule(character) + (f"\n{rules}" if rules else "")
               + "\nAnswer with the script only.")
     user = (f"Video title: {title}\n" + (f"Tone: {tone}\n" if tone else "")
-            + ("Other characters in it: " + "; ".join(f"{o['name']} ({o.get('about', '')[:150]})" for o in others) + "\n"
+            + ("Other characters in it: " + "; ".join(f"{o['name']} ({o.get('about', '')[:150 + o.get('more', 0)]})" for o in others) + "\n"
                if others else "")
             + grounded.note(grounded.Picked(source), "")
             + "The script:\n" + "\n".join(shown) + f"\n\nWhat's wrong with it:\n{note}\n\nThe fixed script:")

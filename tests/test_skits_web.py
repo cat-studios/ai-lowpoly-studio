@@ -13,6 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "web"), str(ROOT / "pipeline"), str(ROOT / "tests")]
 import llm  # noqa: E402
+import persona  # noqa: E402
 import server  # noqa: E402
 import skits_web as W  # noqa: E402
 import test_pages_js as P  # noqa: E402
@@ -39,7 +40,7 @@ class Api(unittest.TestCase):
                                     (server.logs, "event", lambda *a: self.logged.append(a)), (server.logs, "error", lambda *a: self.logged.append(a)),
                                     (S, "load_settings", lambda: {"active_character": "one"}), (S, "character_ids", lambda: ["one", "two"]),
                                     (S, "load_character", lambda id: {"id": id, "name": id.title()}), (W.skit, "player", player),
-                                    (W.skit, "tools", lambda: None), (llm, "writer_up", lambda: self.up)):
+                                    (W.skit, "tools", lambda: None), (persona, "FILE", self.root / "relationships.json"), (llm, "writer_up", lambda: self.up)):
             p = mock.patch.object(target, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -73,12 +74,22 @@ class Api(unittest.TestCase):
         card = self.ask("GET")[1]["skits"][0]
         self.assertEqual((card["key"], card["written"], card["job"]["status"]), (got["key"], False, "queued"))
 
-    def test_a_couple_is_one_from_the_box_to_the_story_that_is_read(self):
-        for box in (True, False):
-            key = self.ask("POST", "", {"idea": "", "with": "two", "couple": box})[1]["key"]
-            self.assertIs(self.story(key)["couple"], box)
-            self.assertIs(self.ask("GET")[1]["skits"][0]["couple"], box)
+    def test_what_they_are_to_each_other_is_looked_up_and_stays_in_the_story(self):
+        keys = []
+        for who, bond in ((None, ("", False)), ("two", ("secret wives", True)), ("one", ("exes", False)), ("one", ("siblings", True))):
+            if who:
+                persona.set_bonds(who, {"one" if who == "two" else "two": {"is": bond[0], "kiss": bond[1]}})
+            got = self.ask("POST", "", {"idea": "", "with": "two", "couple": True})[1]         # (an older page can't say it)
+            keys.append(got["key"])
+            self.assertNotIn(bond[0] or "wives", repr(self.logged) + repr(server.JOBS[got["job"]["id"]].cmd) + got["job"]["title"])
             server.JOBS.clear()
+        self.assertEqual([(self.story(k)["relation"], self.story(k)["couple"]) for k in keys], [("", False), ("secret wives", True), ("exes", False), ("siblings", False)])
+        self.assertEqual([c["bond"] for c in self.ask("GET")[1]["characters"]], [None, {"is": "siblings", "kiss": False}])
+        self.story(couple=True)                                      # one from before
+        self.ask("POST", f"/{KEY}/make", {"pictures": True})
+        self.assertEqual((self.story()["couple"], "relation" in self.story()), (True, False))
+
+    def test_a_kiss_is_told_to_who_reads_the_story(self):
         scenes = [*STORY["scenes"], {**STORY["scenes"][0], "lines": [], "things": [], "touch": {"do": "cheek_kiss", "by": "b"}}]
         self.story(seed=3, couple=True, scenes=scenes)
         d = self.ask("GET", f"/{KEY}")[1]
@@ -162,10 +173,11 @@ class Page(unittest.TestCase):
             self.assertEqual('id="sk-make" disabled' in got[1], bool(says))
         self.assertIn("&lt;Two&gt;", got[1])
 
-    def test_the_box_for_a_couple_and_what_they_do(self):
-        got = self.js("""const html = [skFormHtml()]; SK.couple = true; html.push(skFormHtml());
-          return html;""")
-        self.assertEqual([re.search(r'id="sk-couple" ?(checked)?', x)[1] for x in got], [None, "checked"])
+    def test_what_the_two_are_and_what_they_do(self):
+        got = self.js("""const out = []; for (const bond of [null, { is: "wives", kiss: true }, { is: "<exes>", kiss: false }, { is: "", kiss: true }]) { SK.d.characters[1].bond = bond; out.push(skFormHtml()); }
+          return out;""")
+        self.assertEqual([re.search(r'class="sk-bond">(.*?) <a href="#characters"', x)[1] for x in got], ["Friends", "Wives · they may kiss", "&lt;exes&gt;", "They may kiss"])
+        self.assertNotIn("couple", got[0])
         scene = {"where": "garden, day", "things": "", "lines": []}
         html = self.js(f"return skStoryHtml({json.dumps({'title': 'T', 'scenes': [{**scene, 'touch': 'They <hug>'}, {**scene, 'touch': ''}]})});")
         self.assertIn(">They &lt;hug&gt;.<", html)

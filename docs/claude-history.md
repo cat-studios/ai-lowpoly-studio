@@ -5740,3 +5740,15 @@ The explosion, wave, meteor, quake and blackout of 2026-12-11 were in 2 of 413 f
 - `off_first_letters`, over the finished list: the studio's own sounds from 0.10 s before to 0.15 s after a line's start move to 0.15 s after it. Chosen or timed ones stay.
 - One that would be moved onto another sound (0.35 s) goes instead. The comic sound words follow `episode_sounds`, so no word without its sound; `review.py` still reads `sfx_events`.
 - Checked by Fennel on 200 finished videos, then on 146 after the fixes: no automatic meow, no second sparkle, no two effects within 0.35 s.
+
+### Characters: who they are, and what they are to each other (2027-01-01)
+The user wanted the couple box of the skits on the Characters page, for every possibility ("The studio is queer friendly so they can be in a polycule"), and pronouns, sexuality and more
+for each character. `pipeline/persona.py`:
+- **The sheet** (`sheet` in the profile): pronouns, gender, sexuality, age (18 or more), birthday, what they are, personality, likes, dislikes, habits, their days, their story. Own words, all optional;
+  empty = nothing is said and nothing assumed. About stays as the user wrote it.
+- **Relationships** belong to a pair and are kept once (`config/relationships.json`): own words and "They may kiss" as a choice of its own, any number for each character. Relatives never kiss; the first rule
+  also stopped "married with kids", "co-parents" and "found family", so families one chose or made are taken out before the words of kinship are looked for.
+- **The writers** (She talks, skits, so auto-make too) get it as plain sentences, pronouns first; facts, never the joke. Without a sheet every prompt is the same letter for letter. `resolve_character`
+  drops the sheet, else old videos would render again. It stays out of the trace, posts and DMs.
+- An old skit keeps the `couple` it was made with; a new one takes what the page says.
+- Open: the studio's own prompts and texts say "she" in well over a hundred places.

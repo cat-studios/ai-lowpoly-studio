@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import awake  # noqa: E402
 import model3d  # noqa: E402
+import persona  # noqa: E402
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
 import skit_beats as B  # noqa: E402
@@ -68,7 +69,7 @@ LIMITER = "alimiter=limit=.84:attack=4:release=250:level=0:asc=1"      # slow: i
 REMEMBERED = 30             # so many of the newest skits aren't told again
 JUMP, SMALL = 4, 1          # a jump: so many times the usual change between two pictures, and at least this much (of 255)
 TEXT = {"text": True, "encoding": "utf-8", "errors": "replace"}
-NO_AI = "No AI can write a story right now. Start Ollama on this PC, or look at Settings -> AI models."
+NO_AI = "No AI can write a story right now. Start Ollama on this PC, or look at Settings -> AI -> AI models."
 
 
 # ---- who plays
@@ -175,6 +176,17 @@ def told(root, key):
     return [x for x in (S.read_json(f, {}) for f in reversed(files[:REMEMBERED])) if x.get("scenes")]
 
 
+def described(people, story):
+    """The two for the writer, with what they were to each other when the skit was started (a story from before that has no "relation")."""
+    sheets = [S.load_character(p["id"]).get("sheet") or {} for p in people]
+    words, kiss = story.get("relation") or "", story.get("couple") is True
+    pair = "relation" in story and bool(words or kiss)                    # then only their own words say whether they are related
+    others = [[(people[1]["name"], words, kiss)] if pair else [], []]     # (said once)
+    return [{"name": p["name"], "about": persona.note({**p, "sheet": sheet}, who),
+             "related": persona.related(words) if pair else persona.names_kin(f"{p.get('about') or ''} {sheet.get('being') or ''}")}
+            for p, sheet, who in zip(people, sheets, others)]
+
+
 def write_story(key, root=ROOT):
     """The story in skits/<key>.json, written by the AI when it isn't there yet. The idea and the lines are only in that file."""
     import llm
@@ -193,12 +205,12 @@ def write_story(key, root=ROOT):
     report(.01, "Writing the story")
     find, _ = finder()
     with llm.unkept(), contextlib.redirect_stdout(io.StringIO()):               # (what is said about an answer may repeat it)
-        written = skit_writer.write(story["idea"], [{"name": p["name"], "about": p.get("about") or ""} for p in people], told(root, key), find, lambda *_: None,
+        written = skit_writer.write(story["idea"], described(people, story), told(root, key), find, lambda *_: None,
                                     couple=story.get("couple") is True, texts=story.get("texts") is True)
     # (titles are in the logs: the idea never becomes one, as it was typed or cleaned)
     title = "" if Y._label(story["idea"], 300).casefold().startswith(written["title"].casefold()) else written["title"]
     story = {**mended({**written, "title": title, "idea": "", "seed": story["seed"], "characters": story["characters"]}, find),
-             "idea": story["idea"], "read": bool(story.get("read"))}
+             "idea": story["idea"], "read": bool(story.get("read")), **({"relation": story["relation"]} if "relation" in story else {})}
     S.write_json(file, story)
     model3d.free_card(cfg.get("ollama"))
     return story

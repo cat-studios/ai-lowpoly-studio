@@ -1038,6 +1038,9 @@ def real_name(character):
 
 def name_rule(character):
     n = real_name(character)
+    if ((character or {}).get("sheet") or {}).get("pronouns"):
+        return (f"Their name is {n}: if they ever say their name it is exactly \"{n}\" - never any other name."
+                if n else "They have NO name: they never introduce or name themselves (no \"I'm Luna\", no \"my name is...\") - they just talk.")
     return (f"Her name is {n}: if she ever says her name it is exactly \"{n}\" - never any other name."
             if n else "She has NO name: she never introduces herself or names herself (no \"I'm Luna\", no "
                       "\"my name is...\") - she just talks.")

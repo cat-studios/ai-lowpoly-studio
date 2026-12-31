@@ -3,7 +3,7 @@
 JOB_ICON.skit = JOB_ICON.skit_write = "🎭";
 PAGES.skits = pageSkits;
 
-const SK = { idea: "", second: "", read: localStorage.getItem("lp_skits_read") === "1", couple: localStorage.getItem("lp_skits_couple") === "1", texts: localStorage.getItem("lp_skits_texts") === "1", d: null, jobs: {}, mark: "", mine: new Set() };      // mine: written to be read, started in this window
+const SK = { idea: "", second: "", read: localStorage.getItem("lp_skits_read") === "1", texts: localStorage.getItem("lp_skits_texts") === "1", d: null, jobs: {}, mark: "", mine: new Set() };      // mine: written to be read, started in this window
 const skBusy = (s) => !!s.job && s.job.status !== "failed";
 const skOther = () => SK.d.characters.filter((c) => c.id !== SK.d.main);
 // who is picked: the last choice, else who has played in a skit, else the first that can
@@ -25,12 +25,16 @@ function skPeopleHtml() {
     <span class="asset-info"><span class="asset-name">${esc(c.name)}</span>
       ${c.why ? `<span class="muted small">${esc(c.why)}</span>` : c.played ? "" : `<span class="muted small">New in skits. Look the first video over: with some clothes skin shows through.</span>`}</span></button>`).join("")}</div>`;
 }
+// what the main character and the one picked are to each other, as the Characters page has it
+function skBondHtml() {
+  const c = skSecond(), b = c?.bond || {}, is = b.is || (b.kiss ? "" : "Friends"), says = [is, b.kiss ? "they may kiss" : ""].filter(Boolean).join(" · ");
+  return c ? `<p class="sk-bond">${esc(says[0].toUpperCase() + says.slice(1))} <a href="#characters" id="sk-bond">Change</a></p>` : "";
+}
 function skFormHtml() {
   const missing = skMissing();
   return `<label>Idea (optional)<textarea id="sk-idea" rows="4" maxlength="300" placeholder="Leave it empty for a surprise, or write something like: an umbrella that is afraid of rain">${esc(SK.idea)}</textarea></label>
-    ${skOther().length ? `<p class="sk-head">Second character</p>${skPeopleHtml()}` : ""}
+    ${skOther().length ? `<p class="sk-head">Second character</p>${skPeopleHtml()}${skBondHtml()}` : ""}
     ${missing ? `<p class="warn">${esc(missing)}</p>` : ""}
-    <label class="check"><input type="checkbox" id="sk-couple" ${SK.couple ? "checked" : ""}> They're a couple (they may kiss)</label>
     <label class="check"><input type="checkbox" id="sk-texts" ${SK.texts ? "checked" : ""}> They text each other</label>
     <label class="check"><input type="checkbox" id="sk-read" ${SK.read ? "checked" : ""}> Let me read the story first</label>
     <div class="btns"><button class="primary" id="sk-make" ${missing ? "disabled" : ""}>🎬 Make a skit</button></div>`;
@@ -41,7 +45,7 @@ function skDrawForm() {
   box.innerHTML = skFormHtml();
   $("#sk-idea").oninput = (e) => { SK.idea = e.target.value; };
   $("#sk-read").onchange = (e) => { SK.read = e.target.checked; localStorage.setItem("lp_skits_read", SK.read ? "1" : ""); };
-  $("#sk-couple").onchange = (e) => { SK.couple = e.target.checked; localStorage.setItem("lp_skits_couple", SK.couple ? "1" : ""); };
+  if ($("#sk-bond")) $("#sk-bond").onclick = () => { CHAR_SEL = SK.d.main; };
   $("#sk-texts").onchange = (e) => { SK.texts = e.target.checked; localStorage.setItem("lp_skits_texts", SK.texts ? "1" : ""); };
   $$("[data-sksecond]", box).forEach((b) => { b.onclick = () => {
     SK.second = b.dataset.sksecond;
@@ -50,12 +54,12 @@ function skDrawForm() {
     $(`[data-sksecond="${SK.second}"]`)?.focus();
   }; });
   $("#sk-make").onclick = guard((e) => busy(e.currentTarget, "Starting…", async () => {
-    await skStart(SK.idea, skSecond().id, SK.read, SK.couple, SK.texts);
+    await skStart(SK.idea, skSecond().id, SK.read, SK.texts);
     SK.idea = $("#sk-idea") ? $("#sk-idea").value = "" : "";
   }));
 }
-async function skStart(idea, second, read, couple, texts) {
-  const r = await api("POST", "/api/skits", { idea, with: second, read, couple, texts });
+async function skStart(idea, second, read, texts) {
+  const r = await api("POST", "/api/skits", { idea, with: second, read, texts });
   if (read) SK.mine.add(r.key);
   toast(read ? "Writing the story. You can read it here when it's done." : "Making the skit. You can leave this page.");
   updateQueue();
@@ -109,10 +113,10 @@ function skBind(el, s) {
   on("[data-skread]", guard(() => skRead(s.key)));
   on("[data-skmake]", start(() => skMake(s.key)));
   on("[data-skpictures]", start(() => skMake(s.key, { pictures: true })));
-  on("[data-sknew]", start(() => skStart(s.idea, s.second, s.read, s.couple, s.texts)));
+  on("[data-sknew]", start(() => skStart(s.idea, s.second, s.read, s.texts)));
   on("[data-skvideos]", () => { VID_FILTER = "all"; PAGER.videos = 1; });      // the newest are on its first page
   on("[data-skdel]", guard(async () => {
-    if (!await uiConfirm(s.video ? `Remove “${s.title}”? The video moves to output/.trash, its story to skits/.trash.` : `Remove “${s.title || "this skit"}”? Its story moves to the trash (skits/.trash).`,
+    if (!await uiConfirm(s.video ? `Remove “${s.title}”? The video and its story move to the trash.` : `Remove “${s.title || "this skit"}”? Its story moves to the trash.`,
       { title: "Remove this skit?", ok: "🗑 Remove", danger: true })) return;
     await api("DELETE", `/api/skits/${s.key}`);
     toast("Moved to the trash");

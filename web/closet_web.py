@@ -152,7 +152,8 @@ def wear(c, cid, oid):
     _outfit(c, oid)
     if not pictures(oid, cid):
         raise ValueError(f"This hasn't been tried on {name} yet. Fit it first.")
-    S.save_character(cid, {**S.load_character(cid), "outfit": oid})
+    with S.CHANGING:
+        S.save_character(cid, {**S.load_character(cid), "outfit": oid})
 
 
 def fit(c, cid, oid):
@@ -194,13 +195,15 @@ def delete(c, ids):
     for oid in dict.fromkeys(ids):
         wearers = [i for i in S.character_ids() if S.load_character(i).get("outfit") == oid]
         for i in wearers:
-            S.save_character(i, {k: v for k, v in S.load_character(i).items() if k != "outfit"})
+            with S.CHANGING:
+                S.save_character(i, {k: v for k, v in S.load_character(i).items() if k != "outfit"})
         try:
             c.delete(oid)
             gone.append(oid)
         except Exception as exc:
             for i in wearers:
-                S.save_character(i, {**S.load_character(i), "outfit": oid})
+                with S.CHANGING:
+                    S.save_character(i, {**S.load_character(i), "outfit": oid})
             if not isinstance(exc, ValueError):
                 raise
             kept.append({"id": oid, "why": str(exc)})

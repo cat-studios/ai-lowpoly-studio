@@ -43,6 +43,7 @@ import crew  # noqa: E402
 import gaming  # noqa: E402
 import llm  # noqa: E402
 import logs  # noqa: E402
+import persona  # noqa: E402
 import watchdog  # noqa: E402
 import settings as S  # noqa: E402
 import templates  # noqa: E402
@@ -1133,6 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"catalog": catalog.as_dict(), "characters": S.character_ids(),
                                    "settings": S.public_settings(), "defaults": S.DEFAULTS,
                                    "presets": S.LOOK_PRESETS, "tints": S.TINTS, "effects": S.CAPTION_EFFECTS,
+                                   "related": [persona.FINE.pattern, persona.KIN.pattern],
                                    "sfx": sfxlib.all_slots(),
                                    "network": {"lan": SERVER_INFO["lan"], "port": SERVER_INFO["port"],
                                                "urls": [f"http://{ip}:{SERVER_INFO['port']}" for ip in lan_addresses()]}})

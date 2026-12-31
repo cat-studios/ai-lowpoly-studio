@@ -19,6 +19,7 @@ import desk
 import direct_places
 import igreply
 import llm
+import persona
 import settings as S
 import source
 import templates
@@ -156,11 +157,12 @@ def handle(h, method, parts):
         o = cfg["ollama"]
         model = b.get("model") or o["model"]
         char = S.load_character(b.get("character") or cfg["active_character"])
-        others = []                        # co-stars: the script gives them lines ("Ethan: ...")
-        for cid in [str(c) for c in (b.get("co_stars") or []) if S.valid_id(str(c))]:
-            prof = S.load_character(cid)
-            others.append({"name": prof.get("name") or cid, "about": prof.get("about", ""),
-                           "aliases": S.speaker_names(prof)})
+        co = [S.load_character(str(c)) for c in (b.get("co_stars") or []) if S.valid_id(str(c))]
+        mine, *theirs = persona.notes([char, *co])       # their About texts, with who they are and what they are to each other
+        more = lambda p, about: len(about) - len(p.get("about") or "")       # so many letters are new: what cuts an About text cuts later  # noqa: E731
+        char = {**char, "about": mine, "own_about": char.get("about") or "", "more": more(char, mine)}
+        others = [{"name": p["name"], "about": about, "more": more(p, about), "aliases": S.speaker_names(p)}      # co-stars: the script gives them lines ("Ethan: ...")
+                  for p, about in zip(co, theirs)]
         if arg == "fix":                  # 🪄 Make it better: the script rewritten with your note
             import script_fix
             from method import CASE_RULES, claim_rule  # (not "import method": the handler's argument is called method)

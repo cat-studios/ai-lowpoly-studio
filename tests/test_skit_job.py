@@ -436,7 +436,7 @@ class Story(unittest.TestCase):
         def write(idea, people, avoid, find, log, couple, texts):
             log(f"premise: {idea}")
             self.asked.append((idea, [p["name"] for p in people], [x["title"] for x in avoid]))
-            self.couple, self.texts = couple, texts
+            self.couple, self.texts, self.people = couple, texts, people
             return {k: v for k, v in self.told.items() if k not in ("characters", "seed")}
 
         def tts(text, wav, voice, *_, **__):
@@ -477,6 +477,24 @@ class Story(unittest.TestCase):
         with contextlib.redirect_stdout(self.out):
             K.write_story(self.KEY, self.root)
         self.assertEqual((self.couple, self.texts), (True, True))
+        self.assertEqual([p["about"] for p in self.people], [""] * 2)       # (a skit from before the relationships)
+
+    def test_what_they_are_to_each_other_reaches_the_writer_and_stays(self):
+        self.file.write_text(json.dumps({**self.story(), "couple": True, "relation": "wives"}), encoding="utf-8")
+        with contextlib.redirect_stdout(self.out):
+            story = K.write_story(self.KEY, self.root)
+        a, b = self.people
+        self.assertIn(f"What {a['name']} and {b['name']} are to each other: wives.", a["about"])
+        self.assertNotIn("wives", b["about"])
+        self.assertEqual((story["relation"], "wives" in self.out.getvalue()), ("wives", False))
+
+    def test_only_a_pairs_own_words_say_that_they_are_related(self):
+        two = [{"id": c, "name": c.title(), "about": f"{c}, her sister is loud"} for c in ("one", "two")]
+        with mock.patch.object(K.S, "load_character", lambda c: {"sheet": {}}):
+            for story, related in (({"relation": "wives", "couple": True}, False), ({"relation": "siblings", "couple": False}, True), ({"relation": "", "couple": True}, False),
+                                   ({"relation": "", "couple": False}, True), ({"couple": True}, True)):       # (nothing said, or from before: the old check)
+                self.assertEqual([p["related"] for p in K.described(two, story)], [related] * 2, story)
+            self.assertIn("exes. They don't kiss.", K.described(two, {"relation": "exes", "couple": False})[0]["about"])
 
     def test_a_story_is_written_once(self):
         self.whole_way()

@@ -314,7 +314,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
               '"head_fake": "what they expect -> what is really true", "punchline": "..."}. '
               f'"beats" is required: {n} of them.')
     user = (f"Title: {title}\nCharacter: {character.get('name') or 'the character'}. "
-            f"{str(character.get('about') or '')[:300]} {bits_note(character)}\nTone: {tone}\n"
+            f"{str(character.get('about') or '')[:300 + character.get('more', 0)]} {bits_note(character)}\nTone: {tone}\n"
             + (f"Notes for this kind of video: {extra[:900]}\n" if extra else "")
             + (f"{method.CLAIM_RULE}\n" if method.CLAIM_RULE in extra[900 - len(method.CLAIM_RULE) + 1:] else "")     # (cut off above)
             + grounded.note(facts, "Background facts (true, from Wikipedia)"))
@@ -368,12 +368,14 @@ HER_BITS = ("knocks something off a table while looking right at you", "gets dis
             "tiny (a dot, a noise) and snaps back", "overreacts hugely to something small", "a flat, deadpan "
             "'...nya.' after something ridiculous", "her running grudge against Mondays")
 
+CAT = re.compile(r"(?<![a-z])(?:cats?|cat[- _]?(?:girl|boy|woman|man|person|people|folk|maid|like)s?|kitt(?:y|ies|ens?)|feline)(?![a-z])", re.I)      # not "delicate"
+
 
 def bits_note(character):
     """The writer's note about her running bits ('' for a character without any)."""
     c = character or {}
-    bits = c.get("bits") or (HER_BITS if "cat" in f"{c.get('id', '')} {c.get('name', '')} {c.get('about', '')}".lower()
-                             else ())
+    who = f"{c.get('id', '')} {c.get('name', '')} {c.get('own_about', c.get('about', ''))} {(c.get('sheet') or {}).get('being', '')}"      # (not what they like)
+    bits = c.get("bits") or (HER_BITS if CAT.search(who) else ())
     return ("Her running bits - use ONE of them at most, only where it fits the game: " + "; ".join(bits) + ".") \
         if bits else ""
 
@@ -1033,7 +1035,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     ask = (f"Video title: {title}\n"
             f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
             + ("Other characters who talk with her (start their lines with the name and a colon):\n"
-               + "".join(f"- {o['name']}: {str(o.get('about') or '')[:200]}\n" for o in others) if others else "")
+               + "".join(f"- {o['name']}: {str(o.get('about') or '')[:200 + o.get('more', 0)]}\n" for o in others) if others else "")
             + f"Where it happens: {set_info.get('name', '')} - {set_info.get('description', '')}\n"
             + {"move": "The story may move to one other place, marked [@ place] at the start of that line.\n"}
               .get(scenes, "It all happens in this one place - no [@ ...].\n")
@@ -1265,7 +1267,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
            "colon, even if the description calls them something else:\n"
-           + "".join(f"- {o['name']} (write \"{o['name']}: ...\"): {str(o.get('about') or '')[:300]}\n"
+           + "".join(f"- {o['name']} (write \"{o['name']}: ...\"): {str(o.get('about') or '')[:300 + o.get('more', 0)]}\n"
                      for o in others) if others else "")
         + "Put every line on its own line.\n"
         + f"Location: {set_info.get('name', '')} - {set_info.get('description', '')}\n"

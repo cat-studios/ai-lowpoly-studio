@@ -20,6 +20,7 @@ import characters_web as C  # noqa: E402
 import closet  # noqa: E402
 import closet_web as W  # noqa: E402
 import new_body  # noqa: E402
+import persona  # noqa: E402
 import server  # noqa: E402
 import test_closet as T  # noqa: E402
 import test_pages_js as P  # noqa: E402
@@ -83,7 +84,7 @@ class Api(unittest.TestCase):
         self.jobs = []
         for target, name, value in ((server, "ROOT", self.root), (server, "EPISODES", self.root / "episodes"), (server, "JOBS", {}), (server, "JOB_ORDER", []),
                                     (server, "submit", self.submit), (server, "current_pin", lambda: ""), (server.logs, "request", lambda *a: None),
-                                    (server.logs, "event", lambda *a: None), (server.logs, "error", lambda *a: None), (S, "CHAR_DIR", self.chars),
+                                    (server.logs, "event", lambda *a: None), (server.logs, "error", lambda *a: None), (S, "CHAR_DIR", self.chars), (persona, "FILE", self.root / "config" / "relationships.json"),
                                     (S, "load_settings", lambda: {"active_character": "one"})):
             p = mock.patch.object(target, name, value)
             p.start()

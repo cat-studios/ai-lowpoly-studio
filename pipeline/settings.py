@@ -259,6 +259,7 @@ CAPTION_EFFECTS = ["none", "pop", "bounce", "fade"]
 CHARACTER_DEFAULTS = {
     "name": "",
     "about": "",
+    "sheet": {},                 # who they are, as far as the user says it (persona.py)
     "model": "",                 # .blend made by the importer; empty = built-in placeholder
     "voice": {},
     "tail": False,
@@ -525,6 +526,9 @@ def speaker_names(prof):
     if m:
         names.add(m.group(1).strip())
     return [n for n in names if n and len(n) <= 31]
+
+
+CHANGING = threading.RLock()       # held from reading a profile to writing it: two saves at once lose nothing
 
 
 def save_character(cid, data):

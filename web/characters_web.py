@@ -17,6 +17,7 @@ import threading
 import time
 
 import closet_web
+import persona
 import settings as S
 import shown
 
@@ -32,7 +33,7 @@ BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blende
 def character_info(cid):
     prof = S.load_character(cid)
     model = SV.ROOT / prof["model"] if prof.get("model") else None
-    info = {"profile": prof, "has_model": bool(model and model.exists()), "report": None,
+    info = {"profile": prof, "has_model": bool(model and model.exists()), "report": None, "bonds": persona.bonds(cid),
             "active": S.load_settings()["active_character"] == cid}
     rep = (model.with_suffix(".report.json") if model else None)
     if rep and rep.exists():
@@ -95,12 +96,13 @@ def swap_model(cid, files, clothes=None):
     os.utime(now[".blend"])                      # from now on: pictures made before are of another body (closet_web.pictures, shown.own_picture)
     if ".preview.png" in files:
         os.utime(now[".preview.png"])
-    prof = S.load_character(cid)
-    prof["model"] = f"assets/characters/{cid}.blend"
-    prof.pop("clothes", None)                    # (that answer was about the other model)
-    if isinstance(clothes, bool):
-        prof["clothes"] = clothes
-    S.save_character(cid, prof)
+    with S.CHANGING:
+        prof = S.load_character(cid)
+        prof["model"] = f"assets/characters/{cid}.blend"
+        prof.pop("clothes", None)                # (that answer was about the other model)
+        if isinstance(clothes, bool):
+            prof["clothes"] = clothes
+        S.save_character(cid, prof)
 
 
 # ---- a new model waits in .new/ until "Use this one"; .ready = its import finished
@@ -259,12 +261,20 @@ def handle(h, method, parts):
             return h.send_json(character_info(arg))
         if method == "PUT" and not sub:
             prof = h.body_json()
-            now = S.load_character(arg)
-            for k in ("outfit", "clothes"):           # chosen elsewhere: this page may be older than that choice
-                prof.pop(k, None)
-                if now.get(k) not in (None, ""):
-                    prof[k] = now[k]
-            S.save_character(arg, prof)
+            with S.CHANGING:
+                if arg not in S.character_ids():
+                    persona.forget(arg)
+                now = S.load_character(arg)
+                for k in ("outfit", "clothes"):           # chosen elsewhere: this page may be older than that choice
+                    prof.pop(k, None)
+                    if now.get(k) not in (None, ""):
+                        prof[k] = now[k]
+                prof["sheet"] = persona.changed(now, prof.get("sheet"))
+                S.save_character(arg, prof)
+            return h.send_json(character_info(arg))
+        if method == "PUT" and sub == "relationships":    # {id of another character: {is, kiss}}: only the pairs that were changed
+            h._logbody = ""                               # (who loves whom stays out of the log)
+            persona.set_bonds(arg, h.body_json())
             return h.send_json(character_info(arg))
         if method == "DELETE" and not sub:      # never destroys: everything goes to assets/characters/.trash
             if arg == S.load_settings().get("active_character"):
@@ -301,6 +311,7 @@ def handle(h, method, parts):
                 dest = new_dir() / f"{arg}.vrm"
                 h.body_to_file(dest)
                 if not there:
+                    persona.forget(arg)
                     S.save_character(arg, {"name": arg})
                 elif not (S.CHAR_DIR / f"{arg}.json").exists():
                     set_aside(arg)
@@ -326,7 +337,8 @@ def handle(h, method, parts):
                     (new_dir() / f"{arg}.clothes").write_text("true" if clothes else "false", encoding="ascii")
                     draw_new(arg)
                 elif character_info(arg)["ask"]:
-                    S.save_character(arg, {**S.load_character(arg), "clothes": clothes})
+                    with S.CHANGING:
+                        S.save_character(arg, {**S.load_character(arg), "clothes": clothes})
                     dress_again(arg)
                     if clothes:
                         first_picture(arg)
@@ -358,10 +370,11 @@ def handle(h, method, parts):
             tmp.unlink(missing_ok=True)
             if r.returncode != 0:
                 raise ValueError("could not read that audio file: " + r.stderr[-300:])
-            prof = S.load_character(arg)
-            prof["voice"] = {**(prof.get("voice") or {}), "engine": "local",
-                             "ref": f"assets/voices/{arg}.wav"}
-            S.save_character(arg, prof)
+            with S.CHANGING:
+                prof = S.load_character(arg)
+                prof["voice"] = {**(prof.get("voice") or {}), "engine": "local",
+                                 "ref": f"assets/voices/{arg}.wav"}
+                S.save_character(arg, prof)
             return h.send_json(character_info(arg))
         if method == "POST" and sub == "say":
             text = (h.body_json().get("text") or "").strip()[:300]

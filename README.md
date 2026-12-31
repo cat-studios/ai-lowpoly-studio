@@ -332,7 +332,7 @@ A skit is a short joke story told in pictures: your character and a second one, 
 - **Where the jokes come from**: most are written by hand and come with the studio. The AI on your PC picks one and fits it to a thing or to your idea. If no joke fits your idea, it tells the idea as its own little story. Without an idea a joke stays away for 30 skits.
 - **Other pictures** films the same story again with other rooms and poses. **New story** makes a new skit.
 - **Hugs and kisses**: write it in your idea ("they hug at the end") and the last picture shows it: a hug, a kiss, a kiss on the cheek, a pat on the head, a nose boop, holding hands, a high
-  five or leaning together. Kisses need the box **They're a couple**, or an idea in which the two kiss. An idea that says no to it ("she hates hugs") gets none.
+  five or leaning together. Kisses need **They may kiss** for the two on the [Characters](#characters) page, or an idea in which they kiss. An idea that says no to it ("she hates hugs") gets none.
 - **They text each other**: with this box, or an idea about texting, the two are in different rooms and text. The messages are bubbles in the picture and are read aloud. At the end it
   comes out that they were close all along. Eight jokes come with the studio; for an idea of your own the AI on your PC writes the messages.
 - **Length**: never under 30 seconds, and over 60 is fine.
@@ -411,6 +411,8 @@ An actor only plays people their role is about. Each has a voice: automatic, a M
 
 **⭐ Regulars** come back from video to video. Tick Regular and give them a personality, a catchphrase and a running gag. The writer uses
 those and remembers what they said last time.
+- **Who they are, what they're like**: pronouns, gender, sexuality, age, birthday, personality, likes, habits, their story. Pick a word or write your own; everything is optional. The writer reads it.
+- **Relationships**: what a character is to each other one, in your own words, any number of them (wives, partners, metamours, best friends, it's complicated). **They may kiss** is a choice of its own for each pair.
 
 ### GIF
 

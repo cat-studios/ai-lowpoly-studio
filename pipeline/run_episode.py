@@ -588,6 +588,7 @@ def resolve_character(ep, cfg):
         cid = cfg["active_character"]
     prof = S.deep_merge(S.load_character(cid), over)
     prof["id"] = cid
+    prof.pop("sheet", None)      # for the writers only: in here it would change picture_key, and old videos render again
     prof["voice"] = unique_voice(cid, prof.get("voice") or {})
     model = prof.get("model") or ""
     if model and model != "placeholder" and (ROOT / model).exists():
