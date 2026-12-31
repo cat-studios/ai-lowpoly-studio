@@ -340,12 +340,12 @@ A skit is a short joke story told in pictures: your character and a second one, 
 ### Videos
 
 Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **More**:
-- **⬇ Download**, **🎞 Shots** (one picture per shot), **✏️ Rename** (only the name in the list), **🗑 Delete** (to the trash, `output/.trash`; **Undo** stands in the message for a few seconds).
-- **🖼 Cover**: two covers (A and B) with the title on top. Let the AI pick again, or use shot N. Tap which one you posted, and Stats compares them.
-- **🎭 Guests**: keep a person from the video as an actor.
-- **🔁 Variation**: a part 2, or the same idea as another kind of video.
-- **🎛 Remix**: the same script in another set, look or language, up to 3 at once. **⚖️ Compare** plays them side by side.
-- **Good method video**: teaches auto-make (method videos only).
+- **Make more of it**: **a part 2, or another kind of video**; **another place, look or language** with the same script, up to 3 at once, and **Compare the versions** plays them side by side;
+  **this is a good method video** teaches auto-make (method videos only).
+- **Look closer**: **Cover pictures**, two (A and B) with the title on top. Let the AI pick again, or tap a shot. Say which one went online, and Stats compares them. **One picture of every shot**.
+  **Keep somebody from this video** makes a person in it an actor.
+- **The file**: **Download**, **Rename** (only the name in the list), **Delete** (to the trash, `output/.trash`; **Undo** stands in the message for a few seconds).
+- Below stands what else is known: when it was made, what it was made from, the copy without the comment word, Postiz and Zipline.
 
 **The check after every render** looks for what goes wrong: she is missing or hidden, captions over a face, things too quick to see, props that don't look like
 themselves, two sounds at once, silence, wrong facts, a broken file. The card says **N things to check** (tap it); nothing there = nothing found. For one-place videos the
@@ -524,7 +524,7 @@ And some special touches:
 
 In the editor each clip says its job, and you can change that, the staging, the Desk's mood, ticker (✏ Ticker) and cards, the Case File's number, chapter and signs,
 the prop that acts (what it shows, its word, 🗑 Remove) and the things in the room. If your change leaves a prop nothing to do, saving takes it out and tells you.
-**Good method video** (editor, or More on the Videos page) says you like it: after 3, auto-make uses the method for about half of its videos.
+**Good method video** (editor, or **This is a good method video** under More on the Videos page) says you like it: after 3, auto-make uses the method for about half of its videos.
 
 ### The 21 kinds
 

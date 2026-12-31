@@ -5,37 +5,35 @@
 function openVariation(episode, title) {
   const tpls = META.catalog.templates || [];
   openModal({
-    title: `🔁 More like “${title}”`,
-    body: `<label class="check"><input type="radio" name="vm" value="part2" checked> 📺 <b>Part 2</b> - new facts, a new twist, a nod to this one</label>
-      <label class="check"><input type="radio" name="vm" value="kind"> 🔄 <b>The same idea as another kind of video</b></label>
-      <label class="modal-field">Kind<select id="vk">${tpls.map((t) => `<option value="${esc(t.id)}">${esc(t.icon + " " + t.name)}</option>`).join("")}</select></label>
+    title: `More like “${title}”`,
+    body: `<label class="check"><input type="radio" name="vm" value="part2" checked> Part 2: new facts, a new twist, a nod to this one</label>
+      <label class="check"><input type="radio" name="vm" value="kind"> The same idea as another kind of video</label>
+      <label class="modal-field" data-vkind hidden>Kind<select id="vk">${tpls.map((t) => `<option value="${esc(t.id)}">${esc(t.icon + " " + t.name)}</option>`).join("")}</select></label>
       <label class="modal-field">Length<select id="vl"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></label>
-      <p class="muted small">It's written, directed and rendered like a video from the Ideas page - follow it at the top right.</p>`,
-    buttons: [{ label: "Cancel", value: null }, { label: "🔁 Make it", primary: true, onClick: async (m) => {
+      <p class="muted small">It's written and rendered by itself, like a video from an idea.</p>`,
+    onOpen: (m) => $$("input[name=vm]", m).forEach((x) => { x.onchange = () => { $("[data-vkind]", m).hidden = $("input[name=vm]:checked", m).value !== "kind"; }; }),
+    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
       await api("POST", "/api/variation", { episode, mode: $("input[name=vm]:checked", m).value, template: $("#vk", m).value, length: $("#vl", m).value });
-      toast("Making it - follow it at the top right ✓");
+      toast("Making it. The job list at the top right shows how far it is.");
     } }],
   });
 }
 
 // 🎛 a remix: the same script in another set, look or language (up to 3), rendered for ⚖️ Compare
+const REMIXES = 3;
 function openRemix(episode, title) {
-  const sets = Object.entries(META.catalog.sets || {});
-  const looks = Object.keys(META.presets || {});
-  const langs = Object.entries(META.catalog.languages || {});
-  const row = (n) => `<div class="row" style="gap:6px;align-items:end;margin-bottom:8px"><b style="flex:0 0 18px">${n}</b>
-    <label style="flex:2">Set<select data-rs="${n}"><option value="">same</option>${sets.map(([id, s]) => `<option value="${esc(id)}">${esc(s.name || id)}</option>`).join("")}</select></label>
-    <label style="flex:1">Look<select data-rl="${n}"><option value="">same</option>${looks.map((l) => `<option>${esc(l)}</option>`).join("")}</select></label>
-    <label style="flex:1">Language<select data-rg="${n}"><option value="">same</option>${langs.map(([c, nm]) => `<option value="${esc(c)}">${esc(nm)}</option>`).join("")}</select></label></div>`;
+  const sets = Object.entries(META.catalog.sets || {}), looks = Object.keys(META.presets || {}), langs = Object.entries(META.catalog.languages || {});
+  const pick = (key, label, pairs) => `<label>${label}<select data-${key}><option value="">As it is</option>${pairs.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>`;
+  const row = () => `<div class="row remix-row">${pick("rs", "Place", sets.map(([id, x]) => [id, x.name || id]))}${pick("rl", "Look", looks.map((l) => [l, l]))}${pick("rg", "Language", langs)}</div>`;
   openModal({
-    title: `🎛 Remix “${title}”`, wide: true,
-    body: `<p class="muted small">Same script, something different - each row is one more video. Then ⚖️ Compare them side by side and keep the best.</p>${[1, 2, 3].map(row).join("")}`,
-    buttons: [{ label: "Cancel", value: null }, { label: "🎛 Make the remixes", primary: true, onClick: async (m) => {
-      const variants = [1, 2, 3].map((n) => ({ set: $(`[data-rs="${n}"]`, m).value, look_preset: $(`[data-rl="${n}"]`, m).value, language: $(`[data-rg="${n}"]`, m).value }))
-        .filter((v) => v.set || v.look_preset || v.language);
+    title: `Another place, look or language for “${title}”`, wide: true,
+    body: `<p class="muted small">The same script, something different. Each row becomes a video of its own; then compare them side by side.</p><div data-rows>${row()}</div><button data-add>Add another</button>`,
+    onOpen: (m) => { $("[data-add]", m).onclick = () => { $("[data-rows]", m).insertAdjacentHTML("beforeend", row()); $("[data-add]", m).hidden = $$(".remix-row", m).length >= REMIXES; }; },
+    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
+      const variants = $$(".remix-row", m).map((r) => ({ set: $("[data-rs]", r).value, look_preset: $("[data-rl]", r).value, language: $("[data-rg]", r).value })).filter((v) => v.set || v.look_preset || v.language);
       if (!variants.length) { toast("Change something in at least one row", true); return false; }
-      const r = await api("POST", "/api/remix", { episode, variants });
-      toast(`${r.jobs.length} remix${r.jobs.length > 1 ? "es" : ""} rendering - ⚖️ Compare when they're done${r.pictures_lost ? `. ${r.pictures_lost} picture${r.pictures_lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+      const r = await api("POST", "/api/remix", { episode, variants }), n = r.pictures_lost;
+      toast(`Rendering ${r.jobs.length} video${r.jobs.length > 1 ? "s" : ""}. When ${r.jobs.length > 1 ? "they are" : "it is"} done: More, then Compare the versions${n ? `. ${n} picture${n === 1 ? "" : "s"} left out: the line changed` : ""}.`);
     } }],
   });
 }
@@ -44,15 +42,15 @@ function openRemix(episode, title) {
 function openCompare(group, vids) {
   const list = vids.filter((v) => v.remix && v.remix.group === group && !v.previous);
   openModal({
-    title: "⚖️ Compare the remixes", wide: true,
+    title: "Compare the versions", wide: true,
     body: `<div class="cmp-grid">${list.map((v) => `<div class="cmp-item"><video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls playsinline preload="none"></video>
-      <div class="small"><b>${esc(v.remix.what || "")}</b>${v.remix.picked ? " ⭐" : ""}</div>
-      <button class="small-btn" data-keep="${esc(v.episode)}">⭐ Keep this one</button></div>`).join("")}</div>
-      <p class="muted small">Still rendering ones appear here when they're done. ⭐ marks the one you'll post (the others stay - delete them on the Videos page if you like).</p>`,
+      <div class="small"><b>${esc(v.remix.what || "")}</b>${v.remix.picked ? ", the one you kept" : ""}</div>
+      <button class="small-btn" data-keep="${esc(v.episode)}">Keep this one</button></div>`).join("")}</div>
+      <p class="muted small">One that is still rendering appears here when it's done. The others stay until you delete them.</p>`,
     buttons: [{ label: "Close" }],
     onOpen: (m) => $$("[data-keep]", m).forEach((b) => b.onclick = guard(async () => {
       await api("POST", "/api/remix/pick", { episode: b.dataset.keep });
-      toast("Kept ⭐"); pageVideos();
+      toast("Kept"); pageVideos();
     })),
   });
 }
@@ -62,12 +60,12 @@ async function openGuests(episode) {
   const r = await api("POST", "/api/actors/guests", { episode });
   if (!r.guests.length) { toast("Nobody else is in this video - only the main characters"); return; }
   openModal({
-    title: "🎭 Keep a guest as a regular", changed: false,
+    title: "Keep somebody from this video", changed: false,
     body: `<p class="muted small">A regular keeps the look, height and voice they had here. Pick them on the Create page (⭐ Regulars) and the script brings them back; edit them in Assets → Actors.</p>
-      ${r.guests.map((g, k) => `<div class="row guest-row" style="align-items:flex-end;gap:8px;margin-bottom:8px">
-        <label style="flex:1">Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
-        <span class="muted small" style="flex:2">${esc(g.looks || "")}</span>
-        ${g.kept ? `<span class="pill">⭐ a regular</span>` : `<button data-gkeep="${k}">⭐ Keep</button>`}</div>`).join("")}`,
+      ${r.guests.map((g, k) => `<div class="guest-row">
+        <label>Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
+                ${g.kept ? `<span class="pill">⭐ a regular</span>` : `<button data-gkeep="${k}">Keep</button>`}
+        <span class="muted small">${esc(g.looks || "")}</span></div>`).join("")}`,
     buttons: [{ label: "Close" }],
     onOpen: (m) => $$("[data-gkeep]", m).forEach((b) => b.onclick = guard(async (e) => {
       const btnEl = e.currentTarget, g = r.guests[Number(btnEl.dataset.gkeep)];
@@ -82,31 +80,33 @@ async function openGuests(episode) {
   });
 }
 
-// 🖼 Cover: the video's cover picture (made with every render), downloaded for posting, or picked again
+// 🖼 Cover: the video's cover pictures (made with every render), downloaded for posting, or picked again
 function openCover(key, episode, img, title, imgB = "") {
-  const one = (src, ab) => `<div class="cover-ab"><img src="${esc(src)}" alt="Cover ${ab}" class="cover-big">
-    <button class="small-btn" data-posted="${ab}">📤 I posted ${ab.toUpperCase()}</button></div>`;
+  const one = (src, ab) => `<div class="cover-ab"><img src="${esc(src)}" alt="Cover ${ab.toUpperCase()}" class="cover-big">
+    <button class="small-btn" data-posted="${ab}" aria-pressed="false">This one went online</button></div>`;
   const draw = (src) => src ? `<div class="cover-pair">${one(src, "a")}${imgB ? one(imgB, "b") : ""}</div>`
-    : `<p class="muted">No cover yet - this video was made before covers existed.</p>`;
+    : `<p class="muted">No cover yet: this video was made before covers existed.</p>`;
   openModal({
-    title: `🖼 Cover - ${title}`, wide: !!imgB, changed: false,
+    title: `Cover of “${title}”`, wide: !!imgB, changed: false,
     body: `<div class="cover-wrap">${draw(img)}</div>
-      <p class="muted small">${episode ? "The best frame of the video (the picture model picks it) with the title on top, in the video's look. " : ""}Post it as the Reel's cover.</p>
-      <div class="btns" style="align-items:center">
-        ${img ? `<a class="btn" id="cv-dl" href="${esc(img.split("?")[0])}" download>⬇ Download</a>` : ""}
-        ${episode ? `<button id="cv-again">🔄 Let the AI pick again</button>
-        <label class="small" style="display:flex;gap:6px;align-items:center">or use shot <input id="cv-shot" type="number" min="1" style="width:64px"></label>
-        <button id="cv-use">Use it</button>` : ""}</div>
-      <div id="cv-job" class="inline-job"></div>`,
+      <p class="muted small">Say which one you posted, and Stats compares them.</p>
+      <div class="btns">${img ? `<a class="btn" id="cv-dl" href="${esc(img.split("?")[0])}" download>⬇ Download</a>` : ""}
+        ${episode ? '<button id="cv-again">🔄 Let the AI pick again</button><button id="cv-pick">Pick a shot myself</button>' : ""}</div>
+      <div id="cv-shots" hidden></div><div id="cv-job" class="inline-job"></div>`,
     buttons: [{ label: "Close" }],
     onOpen: (box) => {
-      const run = (shot) => guard(async (e) => {
-        const btnEl = e.currentTarget;
-        btnEl.disabled = true;
+      const mark = (ab) => $$("[data-posted]", box).forEach((x) => { const on = x.dataset.posted === ab; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); x.textContent = on ? "✓ This one is online" : "This one went online"; });
+      const posted = () => $$("[data-posted]", box).forEach((b) => b.onclick = guard(async () => {     // A/B: which one went up
+        await api("PUT", `/api/stats/${encodeURIComponent(key)}`, { posted_cover: b.dataset.posted });
+        mark(b.dataset.posted);
+        toast("Noted. Stats compares the two.");
+      }));
+      const run = async (shot) => {
         const job = await api("POST", `/api/videos/${encodeURIComponent(key)}/cover`, { episode, shot });
+        $$("#cv-again, #cv-pick, [data-shot]", box).forEach((b) => { b.disabled = true; });
         watchJob(job, $("#cv-job", box), (j) => {
-          btnEl.disabled = false;
-          if (j.status !== "done") { toast("Couldn't make the cover - see the log", true); return; }
+          $$("#cv-again, #cv-pick, [data-shot]", box).forEach((b) => { b.disabled = false; });
+          if (j.status !== "done") return jobFailed(j, "The cover couldn't be made");
           toast("New cover ✓");
           if (!box.isConnected) {                 // the popup was closed while it worked: refresh the Videos page
             if (location.hash === "#videos") pageVideos();
@@ -114,21 +114,25 @@ function openCover(key, episode, img, title, imgB = "") {
           }
           $(".cover-wrap", box).innerHTML = draw(j.result.cover + "?t=" + Date.now());
           $("#cv-job", box).innerHTML = "";
+          posted();
         });
-      });
-      if ($("#cv-again", box)) $("#cv-again", box).onclick = run(0);
-      const posted = () => $$("[data-posted]", box).forEach((b) => b.onclick = guard(async () => {     // A/B: which one went up
-        await api("PUT", `/api/stats/${encodeURIComponent(key)}`, { posted_cover: b.dataset.posted });
-        $$("[data-posted]", box).forEach((x) => x.classList.toggle("primary", x === b));
-        toast(`Cover ${b.dataset.posted.toUpperCase()} noted - 📊 Stats compares them`);
-      }));
-      posted();
-      api("GET", "/api/stats").then((s) => { const c = s.covers[key]; if (c) $(`[data-posted="${c}"]`, box)?.classList.add("primary"); }).catch(() => {});
-      if ($("#cv-use", box)) $("#cv-use", box).onclick = (e) => {
-        const n = Number($("#cv-shot", box).value);
-        if (!n) { toast("Type a shot number (🎞 Shots shows them in order)", true); return; }
-        run(n)(e);
       };
+      posted();
+      api("GET", "/api/stats").then((s) => { if (s.covers[key]) mark(s.covers[key]); }).catch(() => {});
+      if (!episode) return;
+      $("#cv-again", box).onclick = guard(() => run(0));
+      // the last render's pictures in one strip, a button on each (as 🎞 every shot shows them); none = its number
+      $("#cv-pick", box).onclick = guard(async () => {
+        const at = $("#cv-shots", box), t = await api("GET", `/api/episodes/${encodeURIComponent(episode)}/timeline`);
+        at.hidden = false;
+        if (t.sheet && t.tiles) {
+          at.innerHTML = `<p class="muted small">Tap the shot for the cover.</p><div class="sheet-strip"><div class="shot-pick"><img src="${esc(t.sheet)}" alt="">${Array.from({ length: t.tiles }, (_, i) =>
+            `<button data-shot="${i + 1}" aria-label="Shot ${i + 1}" style="left:${100 * i / t.tiles}%;width:${100 / t.tiles}%"><span>${i + 1}</span></button>`).join("")}</div></div>`;
+        } else at.innerHTML = '<div class="row"><label>Number of the shot<input id="cv-shot" type="number" min="1" value="1"></label><button id="cv-use">Use it</button></div>';
+        at.scrollIntoView({ block: "nearest" });
+        $$("[data-shot]", at).forEach((b) => b.onclick = guard(() => run(+b.dataset.shot)));
+        if ($("#cv-use", at)) $("#cv-use", at).onclick = guard(async () => { const n = +$("#cv-shot", at).value; if (!(n >= 1)) throw new Error("Type the number of a shot"); await run(n); });
+      });
     },
   });
 }
@@ -280,7 +284,7 @@ function vidCard(v) {
 function vidAbout(v) {
   const from = [byClaude(v) ? "Made by Claude, outside the studio" : "", v.series ? `Part ${v.series.part} of ${v.series.of}: ${v.series.idea || ""}` : "", v.batch ? `Video ${v.batch.part} of ${v.batch.of} made together` : "",
     v.variation ? `${v.variation.mode === "part2" ? "Part 2 of" : "Another kind of"} “${v.variation.title || ""}”` : ""].filter(Boolean);
-  const facts = [["Made", esc(vidTime(v.updated))], ["Size", fmtBytes(v.size)], ["From", esc(from.join(". "))],
+  const facts = [["Made", esc(vidTime(v.updated))], ["From", esc(from.join(". "))],
     ["Check", !Array.isArray(v.check) || vidIssues(v).length ? "" : v.check.length ? `Nothing wrong. <button class="linklike" data-check="${esc(v.key)}">Notes on the pace</button>` : "Nothing wrong"],
     ["Without the comment word", v.nokw ? `<a href="${esc(v.nokw)}" target="_blank" rel="noopener">This copy</a> goes everywhere but Instagram` : ""],
     ["Postiz", v.postiz ? esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", ")) : ""],
@@ -303,21 +307,7 @@ function openMaybe(v, p) {
 // the card's actions - on the page, and again inside the 📤 Post / More popups that hold the buttons now
 function bindVideoActs(root) {
   $$("[data-cover]", root).forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
-  $$("[data-check]", root).forEach((b) => b.onclick = () => {
-    const v = VID_ALL.find((x) => x.key === b.dataset.check);
-    openModal({
-      title: `⚠️ ${v.title || v.name}`,
-      body: `<p class="muted small">Checked automatically after the render - the things someone reviewing the video would look for. Shot numbers are in the order 🎞 Shots shows them.</p>
-        <div class="check-list">${v.check.map((i) => `<div class="check-item ${i.level}">
-          <div>${i.level === "warn" ? "⚠️" : "ℹ️"} ${esc(i.what)}${i.shots.length ? ` <span class="muted small">(shot${i.shots.length > 1 ? "s" : ""} ${esc(i.shots.join(", "))})</span>` : ""}</div>
-          ${i.fix ? `<div class="muted small">→ ${esc(i.fix)}</div>` : ""}</div>`).join("")}</div>`,
-      buttons: [...(v.sheet ? [{ label: "🎞 Show the shots", left: true, onClick: (m) => {
-        if (!$(".sheet-strip", m)) $(".modal-body", m).insertAdjacentHTML("beforeend", `<div class="sheet-strip" style="overflow-x:auto;margin-top:8px;border-radius:8px;background:#000">
-          <img src="${esc(v.sheet)}?v=${Date.now()}" alt="" style="height:220px;max-width:none;display:block;image-rendering:pixelated"></div>`);
-        return false;
-      } }] : []), { label: "Close" }],
-    });
-  });
+  $$("[data-check]", root).forEach((b) => b.onclick = () => openCheck(VID_ALL.find((x) => x.key === b.dataset.check)));
   $$("[data-vfail]", root).forEach((b) => b.onclick = guard(() => openPosting(VID_ALL.find((x) => x.key === b.dataset.key), b.dataset.vfail)));
   $$("[data-vmaybe]", root).forEach((b) => b.onclick = () => openMaybe(VID_ALL.find((x) => x.key === b.dataset.key), b.dataset.vmaybe));
   $$("[data-guests]", root).forEach((b) => b.onclick = guard(() => openGuests(b.dataset.guests)));
@@ -330,10 +320,7 @@ function bindVideoActs(root) {
     VID_ALL = await api("GET", "/api/videos");
     drawVideos();
   }));
-  $$("[data-sheet]", root).forEach((b) => b.onclick = () => openModal({ title: "🎞 Shots", wide: true,
-    body: `<div class="sheet-strip" style="overflow-x:auto;border-radius:8px;background:#000">
-      <img src="${esc(b.dataset.sheet)}?v=${Date.now()}" alt="One frame from every shot" style="height:300px;max-width:none;display:block;image-rendering:pixelated"></div>`,
-    buttons: [{ label: "Close", primary: true }] }));
+  $$("[data-sheet]", root).forEach((b) => b.onclick = () => openModal({ title: "Every shot", wide: true, body: sheetStrip(b.dataset.sheet), buttons: [{ label: "Close", value: null }] }));
   $$("[data-zip]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🔗 Uploading…", async () => {
     const r = await api("POST", "/api/zipline/link", { video: b.dataset.zip });
     if (!r.ok) throw new Error(r.error);
@@ -341,28 +328,42 @@ function bindVideoActs(root) {
     catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
   })));
   $$("[data-post]", root).forEach((b) => b.onclick = guard(async () => { b.disabled = true; try { await openPost(b.dataset.post); } finally { b.disabled = false; } }));
-  $$("[data-more]", root).forEach((b) => b.onclick = () => {
-    const v = VID_ALL.find((x) => x.key === b.dataset.more);
-    if (!v) return;
-    const t = esc(v.title || v.name);
-    openModal({ title: v.title || v.name,
-      body: `<div class="more-grid">
-        <a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
-        ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
-        ${!v.previous && (v.cover || v.episode) ? `<button data-cover="${esc(v.key)}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}" data-title="${t}" title="The cover pictures for posting (A and B)">🖼 Cover</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-guests="${esc(v.episode)}" title="Keep someone from this video as a regular">🎭 Guests</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-vary="${esc(v.episode)}" data-title="${t}" title="A part 2, or the same idea as another kind of video">🔁 Variation</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-remix="${esc(v.episode)}" data-title="${t}" title="The same script in another set, look or language">🎛 Remix</button>` : ""}
-        ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
-        ${!v.previous && v.method !== null && v.method !== undefined ? `<button data-mgood="${esc(v.episode)}" data-ok="${v.method ? "" : "1"}" title="Three good method videos and auto-make may use the method">${v.method ? "✅ Good method video (take it back)" : "✅ Good method video"}</button>` : ""}
-        <button data-rename="${esc(v.key)}" data-title="${t}">✏️ Rename</button>
-        <button data-delete="${esc(v.key)}" data-title="${t}" class="danger">🗑 Delete</button></div>${vidAbout(v)}`,
-      buttons: [{ label: "Close", primary: true }],
-      onOpen: (m, close) => {
-        bindVideoActs(m);
-        m.addEventListener("click", (ev) => { if (ev.target.closest(".more-grid button, .more-grid a")) setTimeout(() => close(null), 0); });
-      } });
-  });
+  $$("[data-more]", root).forEach((b) => b.onclick = () => openMore(VID_ALL.find((x) => x.key === b.dataset.more)));
+}
+
+const sheetStrip = (sheet) => `<div class="sheet-strip"><img src="${esc(sheet)}?v=${Date.now()}" alt="One picture of every shot, in order"></div>`;
+// what the check after the render found; only notes on the pace = nothing is wrong
+function openCheck(v) {
+  const n = vidIssues(v).length;
+  return openModal({ title: n ? `${n} thing${n === 1 ? "" : "s"} to check` : "Notes on the pace",
+    body: `<p class="muted small">${n ? "The studio looked the video over after the render." : "Nothing is wrong. These are tips, not rules."} Shots are counted from the first.</p>
+      <div class="check-list">${v.check.map((i) => `<div class="check-item ${i.level}">
+        <div>${i.level === "warn" ? "⚠ " : ""}${esc(i.what)}${i.shots.length ? ` <span class="muted small">(shot${i.shots.length > 1 ? "s" : ""} ${esc(i.shots.join(", "))})</span>` : ""}</div>
+        ${i.fix ? `<div class="muted small">${esc(i.fix)}</div>` : ""}</div>`).join("")}</div>`,
+    buttons: [...(v.sheet ? [{ label: "Show the shots", left: true, onClick: (m) => {
+      if (!$(".sheet-strip", m)) $(".modal-body", m).insertAdjacentHTML("beforeend", sheetStrip(v.sheet));
+      return false;
+    } }] : []), { label: "Close", value: null }, ...(v.episode ? [{ label: "Open the editor", primary: true, onClick: () => openVideoEditor(v.episode) }] : [])] });
+}
+
+// More: what can be made of it, looked at, and done with the file; then what is known about it
+function openMore(v) {
+  if (!v) return;
+  const t = esc(v.title || v.name), key = esc(v.key), ep = !v.previous && v.episode ? esc(v.episode) : "";
+  const line = (attrs, label, hint = "") => `<button class="vid-line" ${attrs} data-title="${t}">${label}${hint ? `<span>${hint}</span>` : ""}</button>`;
+  const groups = [["Make more of it", [ep && line(`data-vary="${ep}"`, "A part 2, or another kind of video"), ep && line(`data-remix="${ep}"`, "Another place, look or language"),
+      v.remix && line(`data-compare="${esc(v.remix.group)}"`, "Compare the versions"),
+      ep && v.method !== null && v.method !== undefined && line(`data-mgood="${ep}" data-ok="${v.method ? "" : "1"}"`, v.method ? "Not a good method video after all" : "This is a good method video", "Auto-make learns from it")]],
+    ["Look closer", [!v.previous && (v.cover || v.episode) && line(`data-cover="${key}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}"`, "Cover pictures", v.cover_b ? "A and B" : ""),
+      v.sheet && line(`data-sheet="${esc(v.sheet)}"`, "One picture of every shot"), ep && line(`data-guests="${ep}"`, "Keep somebody from this video", "for later videos")]],
+    ["The file", [`<a class="vid-line" href="${esc(v.url)}" download>Download<span>${fmtBytes(v.size)}</span></a>`, line(`data-rename="${key}"`, "Rename", "only its name here"),
+      `<button class="vid-line danger" data-delete="${key}" data-title="${t}">Delete<span>to the trash</span></button>`]]];
+  return openModal({ title: v.title || v.name, buttons: [{ label: "Close", value: null }],
+    body: groups.map(([g, lines]) => [g, lines.filter(Boolean)]).filter(([, l]) => l.length).map(([g, l]) => `<div class="vid-group"><h4>${g}</h4>${l.join("")}</div>`).join("") + vidAbout(v),
+    onOpen: (m, close) => {
+      bindVideoActs(m);
+      m.addEventListener("click", (ev) => { if (ev.target.closest(".vid-line, [data-check]")) setTimeout(() => close(null), 0); });
+    } });
 }
 
 /* ---- 📤 Post: tick the places, now or at a time, one button. "Change the text" opens a place's own box and hands back a
@@ -1181,7 +1182,7 @@ async function editorPage(id, root, preset) {
   const same = (fn) => { const clean = stateNow() === saved; fn(); if (clean) saved = stateNow(); };      // the studio's own change
   const askChanged = () => openModal({ title: "This video was changed somewhere else",
     body: `<p class="modal-msg">It was saved in another window or on another device after you opened it here. Which one do you want to keep?</p>
-      <p class="muted small">Keep mine: your version is saved, the other one goes to episodes/.trash.<br>Open the other one: your changes here are gone.</p>`,
+      <p class="muted small">Keep mine: your version is saved, the other one goes to the trash.<br>Open the other one: your changes here are gone.</p>`,
     buttons: [{ label: "Cancel", value: null }, { label: "Open the other one", danger: true, value: "other" }, { label: "Keep mine", primary: true, value: "mine" }] });
   // what the save had to take out of the file goes from the page too
   const takeOut = (mended) => {
@@ -1246,7 +1247,7 @@ async function editorPage(id, root, preset) {
     const own = new Set(idx.map((i) => vtKey(ep.shots[i])));       // (they may be moved or cut while it's made)
     const job = await api("POST", "/api/sets/generate", { idea });
     watchJob(job, $("#ve-job", m), async (j) => {
-      if (j.status !== "done" || !j.result?.set) return toast("The new place wasn't made - see the log", true);
+      if (j.status !== "done" || !j.result?.set) return jobFailed(j, "The new place couldn't be made");
       await refreshMeta();                                   // the new place is now in the scene lists
       for (const s of ep.shots) if (own.has(s._k)) { s.set = j.result.set; walkFix(s); }
       toast("New place ready ✓");

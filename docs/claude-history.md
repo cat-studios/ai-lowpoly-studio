@@ -5637,3 +5637,10 @@ Stock props drew all 1,073 cards at once and Animations 166 (149,000 and 68,000 
 of stock prop are a dropdown too. A card is a picture and a name, the rest is in the popup it opens. Each tab has at most one lavender button; what is rarely needed is under More.
 - Sounds and music are rows: a name, play, More. The volumes were in two places; Settings keeps them, the page links there. What plays under new videos (`sfx.ambience`) isn't in Settings, so it stayed (More).
 - `tests/test_library_pages.py` holds every server call the four files could make before: none may go missing.
+
+## 2026-12-31: Videos, as drawn (the user: "Yes build")
+- Cards say what goes on in words (`vidLines`), the chips are gone, their facts are under More (`vidAbout`). `videos_web._not_out`: a failed or missed post nothing followed; a lost answer is "maybe", never one of these. "Needs a look" = that, maybe posted, or something the check found.
+- One Post popup (`openPost`): places, next free time or Now, one button. A place's own box (`postBox`, `POST_BOX`) gives back a `spec`; it goes the way the box went before (`/api/<place>/post`, `/api/schedule`), the others through `postall`. One that waits on the calendar is changed in the calendar's popup, so it can't become a second post.
+- TikTok's direct form still sends by itself: TikTok wants the consent right at its button.
+- `tests/post_boxes.json` = what every box sent at 218b09c. Change it only when a platform's fields change on purpose.
+- `tests/minidom.js`: a stand-in page with real fields and events, for tests of a whole popup.

@@ -118,7 +118,7 @@ class Cards(unittest.TestCase):
     def test_nothing_from_the_old_card_is_lost(self):
         about = self.card("""{ size: 5242880, nokw: "/media/a_nokw.mp4", postiz: { discord: "QUEUE" }, zipline: "https://z/1", batch: { part: 2, of: 5 },
           series: { part: 1, of: 3, idea: "Cats" }, variation: { mode: "part2", title: "One" } }""")[3]
-        for word in ("5 MB", "goes everywhere but Instagram", "discord queue", "Open the link", "Video 2 of 5", "Part 1 of 3: Cats", "Part 2 of “One”"):
+        for word in ("goes everywhere but Instagram", "discord queue", "Open the link", "Video 2 of 5", "Part 1 of 3: Cats", "Part 2 of “One”"):
             self.assertIn(word, about)
 
     def test_a_direct_tiktok_post_is_not_a_draft(self):

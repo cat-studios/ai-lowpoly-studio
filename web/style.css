@@ -997,9 +997,6 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
   .vt[data-side="tool"] .vt-pick, .vt[data-side="clip"] .vt-tool { display: none; }
 }
 
-/* Videos: the 📤 Post and More popups (the card keeps only Edit · Post · More) */
-.more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.more-grid > * { justify-content: center; text-align: center; }
 
 /* a job started from a page: one line (status · what · stage) + Details = the job panel */
 .job-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; margin-top: 6px; }
@@ -1227,3 +1224,18 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
 .post-box > .pz-cap { margin: 0; } .post-box label > :is(input, select, textarea) { font-size: 14px; } [data-ttdraft] { display: grid; gap: 12px; }
 @media (max-width: 760px) { .post-box label > :is(input, select, textarea) { font-size: 16px; } }
 .tt-foot { width: 100%; } .tt-foot p { margin: 0 0 8px; } .tt-foot .foot-right { justify-content: flex-end; }
+/* More, and the popups behind it */
+.vid-group { margin: 0 0 16px; } .vid-group h4 { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.vid-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 10px 8px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
+  color: var(--text); font-size: 14px; line-height: 20px; text-align: left; text-decoration: none; }
+.vid-line:hover { background: var(--panel2); border-color: var(--line); } .vid-line span { flex: none; color: var(--muted); font-size: 12px; } button.vid-line.danger { border-color: var(--line); }
+.sheet-strip { margin-top: 12px; overflow-x: auto; border-radius: 8px; background: #000; } .sheet-strip img { display: block; height: 260px; max-width: none; image-rendering: pixelated; }
+.shot-pick { position: relative; width: max-content; } .shot-pick img { height: 200px; }
+.shot-pick button { position: absolute; top: 0; bottom: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; } .shot-pick button:hover, .shot-pick button:focus-visible { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.shot-pick span { position: absolute; left: 6px; bottom: 4px; padding: 0 6px; border-radius: 4px; background: rgba(20, 20, 21, .85); font-size: 12px; }
+.cover-ab button.on { color: var(--good); border-color: rgba(76, 195, 138, .3); }
+.remix-row { margin-bottom: 12px; }
+.modal input[type=radio] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); } [data-vkind] { margin-top: 12px; }
+.guest-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: end; padding: 12px 0; border-top: 1px solid var(--line); } .guest-row > .small { grid-column: 1 / -1; } .guest-row > .pill { align-self: center; }
+.cmp-item video { max-height: 56vh; }
+a.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; } a.btn.primary:hover { background: var(--accent-ink); }
