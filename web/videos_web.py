@@ -208,12 +208,12 @@ def video_title(key):
     return " ".join(str(name or "").split())[:80] or base
 
 
-def trash_skit(key, at=""):
+def trash_skit(key):
     """A skit's story and lines, if this is one, to skits/.trash."""
     skit = SV.ROOT / "skits" / f"{key}.json"
     if skit.exists():
         (skit.parent / ".trash").mkdir(exist_ok=True)
-        skit.replace(skit.parent / ".trash" / f"{key}-{at or SV.stamp()}.json")
+        skit.replace(skit.parent / ".trash" / f"{key}-{SV.stamp()}.json")
 
 
 def _parts(key, mp4):
@@ -228,6 +228,28 @@ def _parts(key, mp4):
             mp4.with_name(mp4.stem + "_nokw.mp4"))
 
 
+def _to_trash(key, mp4, at):
+    """[(where it is, where in the trash it goes)] of a video deleted at `at`, the video first; a skit's story too."""
+    out = [(f, SV.OUTPUT / ".trash" / f"{f.stem}-{at}{f.suffix}") for f in _parts(key, mp4)]
+    skits = SV.ROOT / "skits"
+    return out if "/" in key else [*out, (skits / f"{key}.json", skits / ".trash" / f"{key}-{at}.json")]
+
+
+def _move_all(moves):
+    """All of them or none: one that is in use brings the others back. Never over a file (Windows' rename refuses)."""
+    done = []
+    try:
+        for a, b in moves:
+            b.parent.mkdir(exist_ok=True)
+            a.rename(b)
+            done.append((a, b))
+    except OSError as exc:
+        for a, b in reversed(done):
+            with contextlib.suppress(OSError):
+                b.rename(a)
+        raise ValueError("a file of this video is in use - try again in a moment") from exc
+
+
 def delete_video(key):
     """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept; a skit's lines go to skits/.trash.
     -> when, as the files there are named: put_back finds them by it."""
@@ -235,11 +257,7 @@ def delete_video(key):
     if not mp4.exists():
         raise ValueError("no such video")
     trash, at = SV.OUTPUT / ".trash", SV.stamp()
-    trash.mkdir(exist_ok=True)
-    for f in _parts(key, mp4):
-        if f.exists():
-            f.replace(trash / f"{f.stem}-{at}{f.suffix}")
-    trash_skit(key, at)
+    _move_all([(a, b) for a, b in _to_trash(key, mp4, at) if a.exists()])
     with S.locked(LABELS_FILE):
         labels = load_labels()
         name = labels.pop(key, None)
@@ -254,24 +272,13 @@ def put_back(key, at):
     mp4, trash = video_file(key), SV.OUTPUT / ".trash"
     if not re.fullmatch(r"\d{8}-\d{6}", at):
         raise ValueError("no such video in the trash")
-    moves = [(trash / f"{f.stem}-{at}{f.suffix}", f) for f in _parts(key, mp4)]
-    if "/" not in key:
-        moves.append((SV.ROOT / "skits" / ".trash" / f"{key}-{at}.json", SV.ROOT / "skits" / f"{key}.json"))
+    moves = [(b, a) for a, b in _to_trash(key, mp4, at)]
     if not moves[0][0].exists():
         raise ValueError("this video isn't in the trash any more")
     moves = [(old, f) for old, f in moves if old.exists()]
     if any(f.exists() for _, f in moves):
         raise ValueError("there is a video with this name again, so the deleted one stays in the trash")
-    done = []
-    try:
-        for old, f in moves:
-            f.parent.mkdir(exist_ok=True)
-            old.rename(f)                         # (never over a file: Windows refuses)
-            done.append((old, f))
-    except OSError as exc:
-        for old, f in reversed(done):
-            f.rename(old)
-        raise ValueError("a file of this video is in use - try again in a moment") from exc
+    _move_all(moves)
     label = trash / f"{mp4.stem}_label-{at}.json"
     if label.exists():
         with S.locked(LABELS_FILE):
@@ -744,20 +751,22 @@ def handle(h, method, parts):
             key = str(b.get("video") or "")
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
                 raise ValueError("no such video")
+            import schedule
+            import schedule_web
             spec, name = {"caption": str(b.get("caption") or "")}, "ttpost"
-            if b.get("direct"):                         # refused without the user's choices and consent
-                import schedule
-                import schedule_web
-                spec, name = ttpost.approved(key, b), "ttdirect"       # its own file: a draft still in line keeps its own
-                if schedule_web._job_for(key, "tiktok"):
-                    raise ValueError("this video is already on its way to TikTok - wait until that is done")
-                schedule.no_second_direct(key)
-            tmp = SV.ROOT / "build" / f"{name}_{key}.json"
-            tmp.parent.mkdir(exist_ok=True)
-            tmp.write_text(json.dumps(spec), encoding="utf-8")
-            cmd = [sys.executable, "-u", str(SV.PIPE / "ttpost.py"), key, "--spec", str(tmp)]
-            title = f"TikTok {'direct post' if spec.get('direct') else 'draft'}: {video_title(key)}"
-            return h.send_json(SV.submit(SV.Job("tiktok", title, cmd)).to_dict())
+            with schedule_web._PREP_LOCK:
+                if b.get("direct"):                     # refused without the user's choices and consent
+                    spec, name = ttpost.approved(key, b), "ttdirect"       # its own file: a draft still in line keeps its own
+                    if schedule_web._job_for(key, "tiktok"):
+                        raise ValueError("this video is already on its way to TikTok - wait until that is done")
+                    schedule.no_second_direct(key)
+                tmp = SV.ROOT / "build" / f"{name}_{key}.json"
+                tmp.parent.mkdir(exist_ok=True)
+                tmp.write_text(json.dumps(spec), encoding="utf-8")
+                cmd = [sys.executable, "-u", str(SV.PIPE / "ttpost.py"), key, "--spec", str(tmp)]
+                title = f"TikTok {'direct post' if spec.get('direct') else 'draft'}: {video_title(key)}"
+                job = SV.submit(SV.Job("tiktok", title, cmd))
+            return h.send_json(job.to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "facebook":                   # 📘 posting a video to the Facebook Page as a Reel (pipeline/fbpost.py)

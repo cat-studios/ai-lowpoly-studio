@@ -193,14 +193,19 @@ def delete(iid):
     return i
 
 
+def deleted(iid, db=None):
+    """The post as it was when it was deleted, the newest; None = not kept."""
+    gone = (db or load()).get("deleted")
+    return next((x for x in reversed(gone if isinstance(gone, list) else []) if x.get("id") == iid), None)
+
+
 def put_back(iid, now=None):
     """↩ Undo of delete(). A post whose time has passed meanwhile never goes out by itself: it comes back as missed. Nor does
     one the studio posted there since."""
     now = time.time() if now is None else now
     with _LOCK:
         db = load()
-        gone = db.get("deleted") if isinstance(db.get("deleted"), list) else []
-        old = next((x for x in reversed(gone) if x.get("id") == iid), None)
+        old = deleted(iid, db)
         if not old or any(x.get("id") == iid for x in db["items"]):
             raise ValueError("this post can't be put back any more")
         i = {k: v for k, v in old.items() if k != "deleted_at"}
@@ -213,7 +218,7 @@ def put_back(iid, now=None):
             elif (i.get("at") or 0) <= now:
                 i.update(status="missed", error="its time passed while it was deleted - pick a new time")
         db["items"].append(i)
-        db["deleted"] = [x for x in gone if x is not old]
+        db["deleted"] = [x for x in db["deleted"] if x is not old]
         save(db)
     return i
 

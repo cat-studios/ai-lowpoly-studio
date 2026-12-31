@@ -13,6 +13,7 @@ for p in ("web", "pipeline"):
     sys.path.insert(0, str(ROOT / p))
 import ideas  # noqa: E402
 import schedule  # noqa: E402
+import schedule_web  # noqa: E402
 import server as SV  # noqa: E402
 import settings as S  # noqa: E402
 import videos_web as W  # noqa: E402
@@ -101,6 +102,19 @@ class Videos(Case):
         W.put_back("a", at)
         self.assertTrue((self.out / "a.mp4").exists())
 
+    def test_a_file_in_use_keeps_the_whole_video(self):
+        (self.root / "skits").mkdir()
+        (self.root / "skits" / "a.json").write_text("story")
+        was, real = self.here(), Path.rename
+        for part in ("a_cover.jpg", "a_nokw.mp4", "a.json"):
+            def rename(p, to, part=part):
+                if p.name == part:
+                    raise PermissionError("in use")
+                return real(p, to)
+            with mock.patch.object(Path, "rename", rename), self.assertRaises(ValueError):
+                W.delete_video("a")
+            self.assertEqual(self.here(), was, part)               # the video, its files and its name are where they were
+
     def test_only_names_from_the_trash(self):
         at = W.delete_video("a")
         for key, when in (("a", "../../x"), ("a", ""), ("../a", at), ("a", AT), ("b", at), ("a/../b", at)):
@@ -159,6 +173,47 @@ class Posts(Case):
         self.gone()
         S.write_json(self.out / "instagram.json", {"v": [{"at": time.time() + 1}]})      # posted after it was deleted
         self.assertEqual(schedule.put_back("p1")["status"], "missed")
+
+    def test_not_while_it_is_being_posted(self):
+        """Post now in a platform's own box is a job, and Post everywhere writes captions first: neither is on the calendar yet."""
+        def job(video="v", kind="tiktok", status="running"):
+            return {"j": mock.Mock(kind=kind, status=status, cmd=["py", "-u", "ttpost.py", video])}
+        self.gone(platform="tiktok", spec={"direct": True})
+        for status in ("queued", "running"):
+            with mock.patch.object(SV, "JOBS", job(status=status)), self.assertRaises(ValueError):
+                schedule_web.put_back("p1")
+        with mock.patch.object(schedule_web, "PREPARING", {"v"}), self.assertRaises(ValueError):
+            schedule_web.put_back("p1")
+        self.assertEqual(schedule.items(), [])
+        for other in (job("w"), job(kind="youtube"), job(status="done")):
+            with mock.patch.object(SV, "JOBS", other):
+                self.assertEqual(schedule_web.put_back("p1")["status"], "waiting")
+            schedule.delete("p1")
+
+    def test_the_check_and_the_put_back_are_one(self):
+        self.gone()
+        seen = []
+        with mock.patch.object(schedule, "put_back", side_effect=lambda i: seen.append(schedule_web._PREP_LOCK.locked())), \
+                mock.patch.object(schedule_web, "_job_for", side_effect=lambda *a: seen.append(schedule_web._PREP_LOCK.locked())):
+            schedule_web.put_back("p1")
+        self.assertEqual(seen, [True, True])
+        self.assertFalse(schedule_web._PREP_LOCK.locked())
+
+    def test_a_direct_post_sees_the_one_that_came_back(self):
+        import ttpost
+        self.patch((SV, "ROOT", self.root), (SV, "OUTPUT", self.out), (SV, "JOBS", {}), (ttpost, "approved", lambda key, b: {"direct": True}))
+        (self.out / "v.mp4").write_bytes(b"v")
+        self.gone(platform="tiktok", spec={"direct": True})
+        h = mock.Mock()
+        h.body_json.return_value = {"video": "v", "direct": True}
+        with mock.patch.object(SV, "submit", side_effect=lambda j: self.assertTrue(schedule_web._PREP_LOCK.locked()) or j) as submit, \
+                mock.patch.object(SV, "Job"):
+            W.handle(h, "POST", ["tiktok", "post"])
+            submit.assert_called_once()
+            schedule_web.put_back("p1")
+            with self.assertRaises(ValueError):
+                W.handle(h, "POST", ["tiktok", "post"])
+            submit.assert_called_once()
 
     def test_only_a_deleted_one(self):
         schedule.save({"items": []})

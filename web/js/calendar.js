@@ -61,7 +61,11 @@ async function calDelete(it) {
     : "Delete this scheduled post? It won't be posted. (The video stays.)";
   if (!await uiConfirm(msg, { ok: "🗑 Delete", danger: true })) return false;
   await api("POST", `/api/schedule/${it.id}/delete`);
-  undoable("Deleted from the calendar", async () => { await api("POST", `/api/schedule/${it.id}/restore`); redrawOpen("calendar"); });
+  undoable("Deleted from the calendar", async () => {
+    const { item } = await api("POST", `/api/schedule/${it.id}/restore`);
+    redrawOpen("calendar");
+    return item.status === "missed" ? `It's back, but ${item.error || "its time has passed - pick a new time"}.` : "";
+  });
   return true;
 }
 
@@ -110,16 +114,19 @@ async function calItem(it, title, plat) {
       if (!await uiConfirm("Take this post off the calendar? (The video stays.)", { ok: "Cancel the post", danger: true })) return false;
       await api("DELETE", `/api/schedule/${it.id}`); toast("Taken off the calendar");
     } });
-    buttons.push({ label: `${p.icon} Post now`, onClick: async () => {
+    const typed = (m) => {                                   // what the popup says now, as the server keeps it
+      const cap = $("[data-calcap]", m), spec = cap ? { caption: cap.value } : {};
+      $$("[data-calopt]", m).forEach((el) => { spec[el.dataset.calopt] = el.type === "checkbox" ? el.checked : el.value; });
+      return Object.keys(spec).length ? spec : null;
+    };
+    buttons.push({ label: `${p.icon} Post now`, onClick: async (m) => {
       if (!await uiConfirm("Post it now? It goes live straight away.", { ok: "Post now" })) return false;
+      await api("PUT", `/api/schedule/${it.id}`, { at: null, spec: typed(m) });      // (it fails = nothing is posted)
       await api("POST", `/api/schedule/${it.id}/now`); toast("Posting - see the job panel");
     } });
     buttons.push({ label: "💾 Save", primary: true, onClick: async (m) => {
       const v = $("[data-calwhen]", m).value;
-      const cap = $("[data-calcap]", m);
-      const spec = cap ? { caption: cap.value } : {};
-      m.querySelectorAll("[data-calopt]").forEach((el) => { spec[el.dataset.calopt] = el.type === "checkbox" ? el.checked : el.value; });
-      await api("PUT", `/api/schedule/${it.id}`, { at: v ? new Date(v).getTime() / 1000 : null, spec: Object.keys(spec).length ? spec : null });
+      await api("PUT", `/api/schedule/${it.id}`, { at: v ? new Date(v).getTime() / 1000 : null, spec: typed(m) });
       toast("Saved ✓");
     } });
   }

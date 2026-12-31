@@ -177,7 +177,7 @@ def post_all_plan(key, platforms=POST_ALL):
 
 
 PREPARING = set()               # videos whose captions are being written: a second press would post them twice
-_PREP_LOCK = threading.Lock()
+_PREP_LOCK = threading.Lock()     # held too while a post is put back or a direct TikTok post starts: neither may miss the other
 
 
 def post_all(key, at=None, trial=False, platforms=None, log=print):
@@ -204,6 +204,15 @@ def post_all(key, at=None, trial=False, platforms=None, log=print):
         PREPARING.discard(key)
         raise
     return plan
+
+
+def put_back(iid):
+    """↩ Undo of a deleted post, but not while the same video is on its way there from the Videos page: it would go out twice."""
+    with _PREP_LOCK:
+        old = schedule.deleted(iid)
+        if old and (old["video"] in PREPARING or _job_for(old["video"], old["platform"])):
+            raise ValueError("this video is being posted there right now - press Undo again when that's done")
+        return schedule.put_back(iid)
 
 
 def _post_all(key, at, trial, platforms):
@@ -280,7 +289,7 @@ def handle(h, method, parts):
     if method == "POST" and len(parts) == 2 and parts[1] == "delete":
         return h.send_json({"ok": True, "item": schedule.delete(arg)})
     if method == "POST" and len(parts) == 2 and parts[1] == "restore":
-        return h.send_json({"ok": True, "item": schedule.put_back(arg)})
+        return h.send_json({"ok": True, "item": put_back(arg)})
     if method == "POST" and len(parts) == 2 and parts[1] == "now":
         item = schedule.move(arg, time.time())
         schedule.tick(_start, _state)

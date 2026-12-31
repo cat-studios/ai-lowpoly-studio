@@ -54,8 +54,18 @@ async function api(method, url, body, raw) {
 }
 const refreshMeta = async () => { META = await api("GET", "/api/meta"); };
 
-// act = {label, run}: a button in the message (Undo, Details)
+// act = {label, run}: a button in the message (Details). While an Undo stands there an ordinary message waits until it's gone
 function toast(msg, error = false, act = null) {
+  if (UNDOS.length && !error && !act) { toast.held = msg; return; }
+  showToast(msg, error, act);
+}
+const UNDOS = [];              // the messages with Undo: each stands by itself, one above the other, #toast on top
+function stackToasts() {
+  let up = 0;
+  for (const t of [...UNDOS, $("#toast")]) { t.style.marginBottom = `${up}px`; if (!t.hidden) up += t.offsetHeight + 8; }
+}
+const freeToast = () => { if (!UNDOS.length && $("#toast").hidden && toast.held) { const msg = toast.held; toast.held = null; showToast(msg); } };
+function showToast(msg, error = false, act = null) {
   const t = $("#toast");
   t.textContent = msg;
   if (act) {
@@ -67,10 +77,28 @@ function toast(msg, error = false, act = null) {
   t.className = "toast" + (error ? " error" : "");
   t.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.hidden = true), act ? 10000 : error ? 6000 : 2500);
+  toast.timer = setTimeout(() => { t.hidden = true; freeToast(); }, act ? 10000 : error ? 6000 : 2500);
+  stackToasts();
 }
-// something was deleted: Undo in the message; back = the server's "put back"
-const undoable = (msg, back, error = false) => toast(msg, error, { label: "Undo", run: guard(async () => { await back(); toast("It's back"); }) });
+// something was deleted: a message with Undo. back = the server's "put back" -> what to say when it isn't simply back;
+// it says no = its reason, and Undo again
+function undoable(msg, back, error = false) {
+  const t = document.createElement("div"), b = document.createElement("button");
+  t.className = "toast" + (error ? " error" : ""); t.textContent = msg;
+  b.className = "linklike"; b.textContent = "Undo";
+  const end = () => { clearTimeout(timer); t.remove(); UNDOS.splice(UNDOS.indexOf(t), 1); stackToasts(); };
+  const timer = setTimeout(() => { end(); freeToast(); }, 10000);
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    end();
+    try { const said = await back(); showToast(said || "It's back", !!said); }
+    catch (x) { if (isBug(x)) reportError(x); undoable(x.message, back, true); }
+  };
+  t.append(b);
+  document.body.appendChild(t);
+  UNDOS.push(t);
+  stackToasts();
+}
 // a job didn't work: what happened, and Details opens its log
 const showJob = (id) => { JOBUI.openLog = id; toggleJobPanel(true); };
 const jobFailed = (j, msg) => (j.stopped ? toast("Stopped") : toast(msg, true, { label: "Details", run: () => showJob(j.id) }));
