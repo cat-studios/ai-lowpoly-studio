@@ -189,6 +189,14 @@ class Api(unittest.TestCase):
         self.assertEqual((got["test_a"]["worn_by"], got["test_a"]["videos"], list(got["test_a"]["tried"])), (["one"], ["A test video"], ["one"]))
         self.assertEqual((got["test_b"]["worn_by"], got["test_b"]["videos"], got["test_b"]["tried"]), ([], [], {}))
 
+    def test_what_fits_a_video(self):
+        rainy = {"set": "park", "shots": [{"line": "Oh no.", "particles": "rain"}]}
+        ask = lambda cid, ep: self.ask("POST", "/api/closet/propose", {"character": cid, "episode": ep})      # noqa: E731
+        self.assertEqual(ask("one", rainy), (200, {"outfit": "test_a", "name": "test_a", "why": "It rains in this story"}))       # test_b fits too, but wasn't tried on
+        self.assertEqual(ask("one", {"shots": [{"line": "Hello."}]})[1]["outfit"], None)
+        self.assertEqual((ask("two", rainy)[0], ask("one", None)[0]), (400, 400))
+        self.assertFalse(self.wears("one"))                           # it only says what fits
+
     # ---- models
     def upload(self, cid, vrm):
         self.assertEqual(self.ask("POST", f"/api/characters/{cid}/model", raw=vrm)[0], 200)

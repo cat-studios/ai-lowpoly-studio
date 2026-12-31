@@ -1,0 +1,74 @@
+"""Which outfit fits a video (pipeline/outfit_pick.py): clear cases get one with its reason, unclear ones none. python -m unittest discover tests"""
+import datetime
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import outfit_pick as P  # noqa: E402
+
+CLOSET = [{"id": f"test_{n}", "words": w.split()} for n, w in {"rain": "rain", "cosy": "cosy everyday", "sleep": "sleep cosy", "party": "party", "snow": "winter", "plain": "everyday"}.items()]
+SPRING = datetime.date(2026, 4, 1)
+
+
+def video(*lines, set="cafe", **shot):
+    return {"set": set, "shots": [{"line": x, **shot} for x in lines or ("Hello.", "Listen.", "Bye.")]}
+
+
+def pick(ep, closet=CLOSET, **more):
+    got = P.propose(ep, closet, today=SPRING, **more)
+    return got and (got["outfit"], got["why"])
+
+
+class Pick(unittest.TestCase):
+    def test_clear(self):
+        for name, ep, want in (
+                ("weather", video(particles="rain"), ("test_rain", "It rains in this story")),
+                ("several at once", video(particles=["snow", "stars"]), ("test_snow", "It's cold in this story")),
+                ("the place", video(set="r_snowy_village"), ("test_snow", "It's cold in this story")),
+                ("a place in the shots", video(set="r_party"), ("test_party", "There is a party in this story")),
+                ("two lines say it", video("It was raining.", "My umbrella broke.", "Bye."), ("test_rain", "It rains in this story")),
+                ("a bedroom at night", video(set="r_bedroom", light="night"), ("test_sleep", "It's bedtime in this story")),
+                ("not directed yet", {"script": "[@ park, rain] So.\n[rain] It pours."}, ("test_rain", "It rains in this story"))):
+            with self.subTest(name):
+                self.assertEqual(pick(ep), want)
+
+    def test_unclear_is_nothing(self):
+        for name, ep in (("nothing said", video()), ("one word in passing", video("It rained money.", "I bought a boat.", "Bye.")), ("night alone", video(light="night")),
+                         ("empty", {}), ("no lines", {"shots": []}),
+                         ("rain and a party", video(particles="rain confetti"))):
+            with self.subTest(name):
+                self.assertIsNone(pick(ep))
+
+    def test_a_short_shower_isnt_the_weather(self):
+        ep = video(*["Something else."] * 9)
+        ep["shots"][0]["particles"] = "rain"
+        self.assertIsNone(pick(ep))
+
+    def test_beats_of_one_line_count_once(self):
+        ep = video("When it", "rains the rain", "is rain", "Bye.")
+        for s in ep["shots"][:3]:
+            s["beat_group"] = 1
+        self.assertIsNone(pick(ep))
+
+    def test_the_season_alone_never_picks(self):
+        for month in range(1, 13):
+            self.assertIsNone(P.propose(video(), CLOSET, today=datetime.date(2026, month, 1)))
+
+    def test_nothing_in_the_closet_for_it(self):
+        self.assertIsNone(pick(video(particles="rain"), [{"id": "test_plain", "words": ["everyday"]}, {"id": "test_none"}]))
+        self.assertIsNone(pick(video(particles="rain"), []))
+
+    def test_two_that_fit_the_same(self):
+        two = [{"id": "test_b", "words": ["rain"]}, {"id": "test_a", "words": ["rain"]}]
+        self.assertEqual(pick(video(particles="rain"), two)[0], "test_a")
+        self.assertEqual(pick(video(particles="rain"), two, worn="test_b")[0], "test_b")            # what they wear anyway
+
+    def test_a_translated_video_is_read_in_english(self):
+        ep = video("Lyja.", "Mano skėtis.", "Iki.")
+        ep["shots"][0]["line_src"], ep["shots"][1]["line_src"] = "It's raining.", "My umbrella."
+        self.assertEqual(pick(ep)[0], "test_rain")
+
+
+if __name__ == "__main__":
+    unittest.main()

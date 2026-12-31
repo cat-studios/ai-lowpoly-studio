@@ -5540,6 +5540,10 @@ and the dressing are another session's (`pipeline/closet.py`), imported lazily: 
 - Saving a profile never writes the outfit: a page opened before the choice would have undone it.
 - Leaving a character with changes now asks (it didn't before).
 
+### Step 5: what to wear in a video
+`pipeline/outfit_pick.py` compares an outfit's words with the video: weather that is there counts most, then the place, then what is said. One line with "rain" in it isn't
+rain (figures of speech), two lines are. Two different things that say as much = nothing, and the season alone never picks. The page part in Create comes later.
+
 ## 2026-12-31: The closet: base models, clothes sewn by code, cloth that hangs
 
 The user makes the main characters as base models without clothes and wants them dressed when a video is made, "like dolls".

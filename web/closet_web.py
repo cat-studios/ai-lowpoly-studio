@@ -139,6 +139,15 @@ def fit(c, cid, oid):
                                      result={"fits": True, "outfit": oid, "character": cid}))
 
 
+def propose(c, cid, ep):
+    """What fits this video (pipeline/outfit_pick.py, no AI), only from what was tried on them: {"outfit", "name", "why"}; outfit None = nothing clear."""
+    import outfit_pick
+    _base(cid)
+    can = {o["id"]: o for o in c.outfits() if pictures(o["id"], cid)}
+    got = outfit_pick.propose(ep, list(can.values()), worn=default_for(cid))
+    return {**got, "name": can[got["outfit"]].get("name") or got["outfit"]} if got else {"outfit": None, "name": "", "why": ""}
+
+
 def edit(c, oid, new):
     """Only what the page may change, beside what is in the file already."""
     _outfit(c, oid)
@@ -192,6 +201,11 @@ def handle(h, method, parts):
             return h.send_json({"ok": True})
         if arg == "fit":
             return h.send_json(fit(c, cid, oid).to_dict())
+        if arg == "propose":                          # the video as the page has it, saved or not
+            ep = body.get("episode")
+            if not isinstance(ep, dict):
+                raise ValueError("Which video?")
+            return h.send_json(propose(c, cid, ep))
         if arg == "delete":
             return h.send_json(delete(c, [str(i) for i in body.get("ids") or []]))
         if arg == "restore":

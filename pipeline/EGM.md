@@ -113,6 +113,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Module | Entry points |
 |---|---|
 | `actors.py` | `all_actors`, `get`, `pick`, `regulars`, `side_character`, `role_voice`, `save`, `remove`, `from_cast`, `remember`, `writer_note`; `GENERIC_ID` `generic_human` [actors.py:pick] |
+| `outfit_pick.py` | `propose(ep, outfits, worn)`: which outfit fits a video and one plain reason, or None when nothing fits clearly. By the outfits' words against weather, places, light and lines; the season only tips the scale. No AI [outfit_pick.py:propose] |
 | `castcards.py` | `cards(ep)` and `card_for`: what plays each cast member. Makes no AI calls [castcards.py:cards] |
 | `pet.py` | `cat_def`, `add_to_episode(ep, cfg)` [pet.py:add_to_episode] |
 | `settings.py` | Settings and character profiles:<br>• `load_settings`, `save_settings`, `public_settings`, `write_json` (atomic)<br>• `load_character`, `save_character`, `speaker_names`, `valid_id`<br>• `LOOK_PRESETS`, `SECRETS`, `SERVER_OWNED`<br>[settings.py:load_settings,public_settings] `glance(path, pick, st)`: a file's JSON, kept until the file changes. Never change what it returns; missing or broken = `None`. `locked(path)`: one process at a time reads, changes and writes a shared list. |
