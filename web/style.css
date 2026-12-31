@@ -1172,11 +1172,11 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
 .cal-bad, .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
 .cal-wrong h3 + .cal-bad, #cal h3 + .cal-row { border-top: 0; }
 .cal-bad-t { flex: 1 1 280px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; } .cal-bad-t b, .cal-row b { font-weight: 500; }
-.cal-bad .btns { margin: 0; }
+.cal-bad .btns { margin: 0; } .cal-rest > summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--text2); cursor: pointer; }
 .cal-when { flex: 0 0 150px; color: var(--text2); font-size: 13px; } .cal-row b { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .cal-to { display: flex; flex-wrap: wrap; gap: 6px; } .cal-plat { padding: 6px 10px; font-size: 13px; }
 .cal-month { margin: 24px 0 12px; } .cal-month > summary { padding: 4px 0; font-size: 15px; font-weight: 500; color: var(--text); }
-.cal-dots { display: none; }
+.cal-dots { display: none; } .modal-body > p:first-child { margin-top: 0; }
 .cal-list { display: grid; gap: 8px; } .cal-list button { display: grid; gap: 2px; text-align: left; } .cal-list b { font-weight: 500; }
 @media (max-width: 760px) {
   .cal-day { position: relative; min-height: 48px; } .cal-day .cal-item { display: none; }

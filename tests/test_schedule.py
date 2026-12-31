@@ -70,6 +70,17 @@ class Calendar(unittest.TestCase):
         # posted since (f), waiting there again (g), long ago (h): not said; an unclear answer is looked at first
         self.assertEqual(got, {"a": False, "b": False, "c": True, "i": True, "k": True})
 
+    def test_posted_by_hand_after_it_without_an_answer(self):
+        """The post itself failed clearly; a second try from the Videos page may be there: no Try again for either."""
+        now = time.time()
+        schedule.save({"items": [{"id": "a", "video": "v", "platform": "instagram", "at": now - 1000, "made": now - 2000, "asked": now - 1000, "spec": {},
+                                  "status": "failed", "error": "the posting job failed"}]})
+        for at, look in ((now - 500, True), (now - 1500, False)):          # (the older one: you asked again after it)
+            with mock.patch.object(schedule, "posted_records", lambda p: {"v": [{"at": at, "maybe": True}]} if p == "instagram" else {}):
+                day = datetime.datetime.fromtimestamp(now - 1000)
+                got = [schedule.wrong(), [i for i in schedule.month(day.year, day.month) if i["id"] == "a"]]
+            self.assertEqual([[(i["look"], i["error"].startswith("maybe")) for i in g] for g in got], [[(look, look)]] * 2)
+
     def test_delete(self):
         a = schedule.add("v", "instagram", None, {"caption": "a"})
         b = schedule.add("v", "instagram", None, {"caption": "b"})

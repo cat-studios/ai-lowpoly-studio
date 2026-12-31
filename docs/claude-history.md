@@ -5631,3 +5631,4 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 ### Calendar
 - What didn't go out stood only in its month, in the platform's raw words. `schedule.wrong()` gives it for 30 days, also the studio's own posts without a clear answer, but not what was posted there since or waits there again. `look` = look there first: no Try again.
 - One video on three platforms is one line. Cancel and Delete were nearly the same: one "Take it off the calendar", with Undo. Cancelled ones from before are still in the month.
+- Checked after that: a post that failed and was then sent by hand without a clear answer still offered Try again (`schedule.seen`); an empty month hid the months before it (on the 1st, all of them); more than four are folded.

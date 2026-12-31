@@ -1,10 +1,9 @@
 // 📅 Calendar page: what didn't go out, what goes out when (pipeline/schedule.py, web/schedule_web.py), and the month with what was
 // posted. Nothing here posts without a question that says so. A post that may already be there is never offered "Try again".
-const CAL = { year: null, month: null, open: null };           // open = is the month unfolded, null = as wide as the screen allows
+const CAL = { year: null, month: null, open: null, look: 0 };           // open = is the month unfolded, null = as the page thinks best; look = the timer while something goes out
 const CAL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CAL_STATUS = { waiting: "📅 waiting", posting: "⏳ posting", posted: "✓ posted", failed: "⚠ failed",
   cancelled: "✕ cancelled", missed: "⚠ missed" };
-const CAL_SITE = { instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/", youtube: "https://studio.youtube.com/", tiktok: "https://www.tiktok.com/" };
 const calMaybe = (it) => /^maybe posted/.test(it.error || "");      // (schedule.maybe)
 const calStatus = (it) => (calMaybe(it) ? "⚠ maybe posted" : CAL_STATUS[it.status] || it.status);
 const calName = (it, plat) => (plat[it.platform] || {}).label || it.platform;
@@ -54,27 +53,33 @@ async function pageCalendar() {
   }
   const monthName = first.toLocaleDateString([], { month: "long", year: "numeric" });
   const gone = (it) => `<div class="cal-bad"><div class="cal-bad-t"><b>${esc(name(it))}</b><span>${icon(it)} ${esc(calWhy(it, plat))} <span class="muted small">${esc(calTime(it.at, { weekday: "short", month: "short", day: "numeric" }))}</span></span></div>
-      <div class="btns">${it.look ? `<a class="btn" href="${esc(it.permalink || CAL_SITE[it.platform] || "#videos")}" target="_blank" rel="noopener">Look on ${esc(calName(it, plat))} first</a>`
+      <div class="btns">${it.look ? `<a class="btn" href="${esc(it.permalink || SITES[it.platform]?.[1] || "#videos")}" target="_blank" rel="noopener">Look on ${esc(calName(it, plat))} first</a>`
         : `<button data-calagain="${esc(it.id)}">Try again</button>`}
-      ${it.direct ? "" : `<button class="ghost" data-calnew="${esc(it.id)}">${it.look ? "Open" : "Pick another time"}</button>`}</div></div>`;
+      ${it.direct ? "" : `<button class="ghost" data-calnew="${esc(it.id)}">${it.look ? "Change or remove" : "Pick another time"}</button>`}</div></div>`;
   const next = (g) => `<div class="cal-row"><span class="cal-when">${esc(calTime(g[0].at, { weekday: "short", month: "short", day: "numeric" }))}</span><b>${esc(name(g[0]))}</b>
       <span class="cal-to">${g.map((it) => `<button class="cal-plat" data-cal="${esc(it.id)}" title="Change this post">${icon(it)} ${esc(calName(it, plat))}${it.status === "posting" ? " · going out now" : it.spec?.trial ? " · trial" : ""}</button>`).join("")}</span></div>`;
-  const wide = !matchMedia("(max-width: 760px)").matches, nothing = !up.length && !wrong.length && !(d.items || []).length;
+  const spread = CAL.open ?? (!matchMedia("(max-width: 760px)").matches && !!(up.length || wrong.length || (d.items || []).length));
   app.innerHTML = `<div id="cal"><h2 class="page-title">Calendar</h2>
-    ${wrong.length ? `<section class="panel cal-wrong"><h3>⚠ ${wrong.length === 1 ? "One post" : `${wrong.length} posts`} ${wrong.some((it) => it.look) ? (wrong.length === 1 ? "needs a look" : "need a look") : "didn't go out"}</h3>${wrong.map(gone).join("")}</section>` : ""}
+    ${wrong.length ? `<section class="panel cal-wrong"><h3>⚠ ${wrong.length === 1 ? "One post" : `${wrong.length} posts`} ${wrong.some((it) => it.look) ? (wrong.length === 1 ? "needs a look" : "need a look") : "didn't go out"}</h3>${wrong.slice(0, 4).map(gone).join("")}
+      ${wrong.length > 4 ? `<details class="cal-rest" ${CAL.rest ? "open" : ""}><summary>${wrong.length - 4} more</summary>${wrong.slice(4).map(gone).join("")}</details>` : ""}</section>` : ""}
     <section class="panel"><h3>Coming up</h3>${up.length ? calGroups(up).map(next).join("") : `<p class="muted">Nothing is planned. Pick a video and send it out, now or at a time you choose.</p><a class="btn cal-go" href="#videos">🎬 Pick a video</a>`}</section>
-    ${nothing && CAL.open !== true && isToday(now.getDate()) ? "" : `<details class="cal-month" ${CAL.open ?? wide ? "open" : ""}><summary>The month</summary>
+    <details class="cal-month" ${spread ? "open" : ""}><summary>The month</summary>
       <div class="cal-bar"><button data-calm="-1" aria-label="Month before">⏴</button><b>${esc(monthName)}</b><button data-calm="1" aria-label="Next month">⏵</button><button data-calm="0">Today</button></div>
-      <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div></details>`}
-    <p class="muted small">The studio posts by itself, so it has to be running at that time. Usual times: ${esc((d.times || []).join(", "))}. <button class="linklike" data-goset="when">Change them</button> Postiz drafts have their own calendar, in Postiz.</p></div>`;
+      <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div></details>
+    <p class="muted small">The studio posts by itself, so it has to be running at that time. Usual times: ${esc((d.times || []).join(", "))}. <button class="linklike" data-goset="when">Change them</button>. Postiz drafts have their own calendar, in Postiz.</p></div>`;
   $$("[data-calm]").forEach((b) => b.onclick = () => {
     const k = +b.dataset.calm;
+    CAL.open = true;                                           // (an empty month stays open while you leaf through)
     if (!k) { CAL.year = now.getFullYear(); CAL.month = now.getMonth() + 1; }
     else { const x = new Date(CAL.year, CAL.month - 1 + k, 1); CAL.year = x.getFullYear(); CAL.month = x.getMonth() + 1; }
     pageCalendar();
   });
   const fold = $(".cal-month");
-  if (fold) fold.ontoggle = () => { if (fold.open !== (CAL.open ?? wide)) CAL.open = fold.open; };
+  if (fold) fold.ontoggle = () => { if (fold.open !== spread) CAL.open = fold.open; };
+  const rest = $(".cal-rest");
+  if (rest) rest.ontoggle = () => { CAL.rest = rest.open; };
+  clearTimeout(CAL.look);
+  if (up.some((it) => it.status === "posting")) CAL.look = setTimeout(() => { if (pageOpen("calendar")) pageCalendar().catch(() => {}); }, 5000);
   const all = Object.fromEntries([...(d.items || []), ...up, ...wrong].map((it) => [it.id, it]));
   const show = async (list) => {
     if (list.length === 1) return calItem(list[0], name(list[0]), plat);
@@ -139,11 +144,11 @@ async function calItem(it, title, plat) {
   const p = plat[it.platform] || { label: it.platform, icon: "📤" }, bad = ["failed", "missed"].includes(it.status);
   const open = ["waiting", "missed", "failed", "cancelled"].includes(it.status) && !it.direct;
   const songs = it.platform === "instagram" && it.spec ? (await api("GET", "/api/instagram/songs").catch(() => ({}))).songs : [];
-  const opts = it.spec ? calOptions(it, open, songs) : "";
-  const body = `<p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""}${it.platform === "tiktok" ? (it.spec?.direct ? " · a direct post" : " · a draft for your inbox") : ""} · ${esc(calStatus(it))}${it.direct ? " (posted straight away)" : ""}</p>
+  const opts = it.spec && !it.direct ? calOptions(it, open, songs) : "";
+  const body = `<p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""}${it.platform === "tiktok" ? (it.spec?.direct ? " · a direct post" : " · a draft for your inbox") : ""} · ${esc(calStatus(it))}</p>
     ${bad ? `<p class="warn">${esc(calWhy(it, plat))}</p>` : ""}
     ${it.permalink ? `<p class="small"><a href="${esc(it.permalink)}" target="_blank" rel="noopener">Open the post</a></p>` : ""}
-    ${it.spec ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="${it.platform === "facebook" ? 5000 : 2200}">${esc(it.spec.caption || "")}</textarea>` : ""}
+    ${it.spec && (open || it.spec.caption) ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="${it.platform === "facebook" ? 5000 : 2200}">${esc(it.spec.caption || "")}</textarea>` : ""}
     ${open && it.platform === "tiktok" && it.spec?.direct ? `<p class="muted small">Goes to @${esc(it.spec.account)}, who can see it: ${esc(TT_WHO[it.spec.privacy] || "")}. To change that, take this post off the calendar and make it again in the TikTok box.</p>` : ""}
     ${open ? `<label class="muted small">When</label><input type="datetime-local" data-calwhen value="${calLocal(it.at)}">`
       : `<p class="small">${esc(new Date(it.at * 1000).toLocaleString())}</p>`}

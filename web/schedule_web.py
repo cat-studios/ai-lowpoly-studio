@@ -25,8 +25,9 @@ import server as SV
 
 
 def _start(item):
+    import videos_web
     p = schedule.PLATFORMS[item["platform"]]
-    job = SV.submit(SV.Job(p["kind"], f"📅 {p['label']} (scheduled): {item['video']}", schedule.command(item)))
+    job = SV.submit(SV.Job(p["kind"], f"📅 {p['label']} (scheduled): {videos_web.video_title(item['video'])}", schedule.command(item)))
     return job.id
 
 
@@ -264,11 +265,11 @@ def handle(h, method, parts):
         now = time.localtime()
         y, m = int(q.get("year") or now.tm_year), int(q.get("month") or now.tm_mon)
         c = schedule.cfg()
-        return h.send_json({"items": [{**i, "look": schedule.look_first(i)} for i in schedule.month(y, m)], "wrong": schedule.wrong(), "year": y, "month": m,
+        return h.send_json({"items": schedule.month(y, m), "wrong": schedule.wrong(), "year": y, "month": m,
                             "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()},
                             "next": schedule.next_slot(),
                             "times": [f"{a:02d}:{b:02d}" for a, b in c["times"]], "days": c["days"],
-                            "upcoming": [i for i in schedule.items(active_only=True)][:30]})
+                            "upcoming": list(schedule.upcoming())[:30]})
     if method == "GET" and arg == "postall":
         every = q.get("all") == "1"           # the 📤 Post popup asks about TikTok too
         return h.send_json({"plan": post_all_plan(q.get("video") or "", POST_TO if every else POST_ALL),

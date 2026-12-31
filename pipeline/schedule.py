@@ -322,8 +322,31 @@ def look_first(item):
     return bool(re.search(r"^maybe posted|restarted while it was posting|was posted there after", item.get("error") or ""))
 
 
+def seen(item, rec):
+    """The post with "look": also when the video was posted there by hand after it, without a clear answer (`rec` = its newest post there)."""
+    lost = _lost(item, rec) and item.get("status") != "posted"
+    said = {"error": maybe(item["platform"])} if lost and item["status"] in ("failed", "missed") else {}
+    return {**item, **said, "look": look_first(item) or lost}
+
+
+def _newest(records, video):
+    recs = records.get(video)
+    return recs[-1] if isinstance(recs, list) and recs else {}
+
+
+def upcoming():
+    recs = {}
+    for i in items(active_only=True):
+        if i["platform"] not in recs:
+            try:
+                recs[i["platform"]] = posted_records(i["platform"])
+            except (OSError, ValueError):
+                recs[i["platform"]] = {}
+        yield seen(i, _newest(recs[i["platform"]], i["video"]))
+
+
 def wrong(now=None):
-    """What didn't go out, the newest first, each with "look" (look_first): failed and missed posts, and the studio's own posts without a
+    """What didn't go out, the newest first, each with "look" (seen): failed and missed posts, and the studio's own posts without a
     clear answer. Not what was posted there since, and not what waits there again."""
     now = time.time() if now is None else now
     db, out = load()["items"], []
@@ -338,14 +361,14 @@ def wrong(now=None):
             recs = records.get(i["video"])
             since = [r for r in (recs if isinstance(recs, list) else []) if not r.get("maybe") and (r.get("at") or 0) > (i.get("at") or 0)]
             if (i["video"], plat) not in again and not since:
-                out.append(i)
-        for key, recs in records.items():
-            r = recs[-1] if isinstance(recs, list) and recs else {}
+                out.append(seen(i, _newest(records, i["video"])))
+        for key in records:
+            r = _newest(records, key)
             if r.get("maybe") and (key, plat) not in again and not any(i["video"] == key for i in mine):
                 at = r.get("at") or r.get("posted_at") or 0
                 out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at, "status": "failed", "direct": True,
-                            "permalink": r.get("permalink"), "error": maybe(plat), "spec": {}})
-    return [{**i, "look": look_first(i)} for i in sorted(out, key=lambda i: -(i.get("at") or 0)) if now - (i.get("at") or 0) < SHOWN]
+                            "permalink": r.get("permalink"), "error": maybe(plat), "spec": {}, "look": True})
+    return [i for i in sorted(out, key=lambda i: -(i.get("at") or 0)) if now - (i.get("at") or 0) < SHOWN]
 
 
 def month(year, mon):
@@ -354,19 +377,20 @@ def month(year, mon):
     nxt = datetime.datetime(year + (mon == 12), mon % 12 + 1, 1)
     lo, hi = first.timestamp(), nxt.timestamp()
     out = [i for i in load()["items"] if lo <= (i.get("at") or 0) < hi]
-    seen = {(i["video"], i.get("platform"), i.get("status")) for i in out}
+    known = {(i["video"], i.get("platform"), i.get("status")) for i in out}
     for plat in PLATFORMS:
         try:
             posts = posted_records(plat)
         except (OSError, ValueError):                # the calendar still opens
-            continue
+            posts = {}
+        out = [seen(i, _newest(posts, i["video"])) if i.get("platform") == plat else i for i in out]
         for key, recs in posts.items():
             for r in recs if isinstance(recs, list) else []:
                 at = r.get("at") or r.get("posted_at") or 0
                 status = "failed" if r.get("maybe") else "posted"
-                if lo <= at < hi and (key, plat, status) not in seen:
+                if lo <= at < hi and (key, plat, status) not in known:
                     out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,
                                 "status": status, "permalink": r.get("permalink"), "direct": True,
-                                **({"error": maybe(plat)} if r.get("maybe") else {}),
+                                "look": bool(r.get("maybe")), **({"error": maybe(plat)} if r.get("maybe") else {}),
                                 "spec": {"trial": r.get("trial"), **({"direct": True} if r.get("direct") else {})}})
     return sorted(out, key=lambda i: i["at"])

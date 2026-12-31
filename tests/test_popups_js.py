@@ -152,7 +152,7 @@ class Calendar(unittest.TestCase):
         self.assertEqual(got, [True, True, 'data-calagain="a",data-calagain="c"', True, False, 2])      # (the raw words are in the popup; one line a video)
 
     def test_an_empty_calendar_leads_on(self):
-        self.assertEqual(js(self.PAGE + """await pageCalendar(); return [has('href="#videos"'), has("cal-grid"), has("undefined")];""", "videos.js", "calendar.js"), [True, False, False])
+        self.assertEqual(js(self.PAGE + """await pageCalendar(); return [has('href="#videos"'), has('class="cal-month" open'), has('data-calm="-1"'), has("undefined")];""", "videos.js", "calendar.js"), [True, False, True, False])
 
     def test_what_cannot_be_saved_is_not_posted(self):
         self.assertEqual(js(self.ASK + """fail = "too long"; const e = await post.onClick(m).catch((x) => x.message); return [e, asked.length];""", "videos.js", "calendar.js"), ["too long", 1])

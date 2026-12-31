@@ -6,6 +6,8 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = $("#app");
 let META = null;
+// where a post can be looked at: name, address
+const SITES = { instagram: ["Instagram", "https://www.instagram.com/"], facebook: ["Facebook", "https://www.facebook.com/"], youtube: ["YouTube", "https://studio.youtube.com/"], tiktok: ["TikTok", "https://www.tiktok.com/"] };
 const PAGES = {};          // page name -> function that draws it (each page file adds its own; web/js/boot.js routes)
 
 // Long lists a page at a time (2026-12-04: 345 videos / 3,462 imported models drawn at once made the browser lag).
