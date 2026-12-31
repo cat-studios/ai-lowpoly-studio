@@ -146,7 +146,7 @@ async function drawFresh(box, paint) {
       e.currentTarget.disabled = true;
       const job = await api("POST", "/api/ideas/fetch", {}).catch((err) => { $("#mk-get").disabled = false; throw err; });
       watchJob(job, $("#mk-job"), (j) => {
-        toast(j.status === "done" ? "New ideas are in" : "Couldn't get the trends - see the log", j.status !== "done");
+        if (j.status === "done") toast("New ideas are in"); else jobFailed(j, "Couldn't get new ideas");
         if (box.isConnected) drawFresh(box, paint);
       });
     });
