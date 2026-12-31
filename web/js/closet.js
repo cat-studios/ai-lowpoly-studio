@@ -83,7 +83,7 @@ function drawCloset() {
 
 // the character on the stand, and the one button that counts
 function clStand(c) {
-  if (c.base === null) return `${stageHtml(c, null)}<p class="muted">The closet can't dress ${esc(c.name)}: their model is missing or can't be read.</p>`;
+  if (c.base === null) return `${stageHtml(c, null)}<p class="muted">I can't tell whether this model wears clothes. <a href="#characters">Say it on the Characters tab</a>.</p>`;
   if (!c.base) return `${stageHtml(c, c.picture, c.name)}<p class="muted">${esc(c.name)}'s clothes are part of their model. To dress them from the closet, <a href="#characters">give them a base model</a>.</p>`;
   const o = clOutfit(CL.on), pics = o?.tried[c.id];
   if (!pics) {

@@ -38,7 +38,9 @@ class Closet(types.ModuleType):
     def base_of(self, profile):
         blend = Path(profile["model"])
         base = blend.is_file() and b"BASE" in blend.read_bytes()
-        return base, blend.with_suffix(".vrm") if base else None
+        if b"UNCLEAR" in blend.read_bytes():
+            base = None
+        return base, blend.with_suffix(".vrm") if base or profile.get("clothes") is False else None
 
     def get(self, oid):
         return next((o for o in self.outfits() if o["id"] == oid), None)
@@ -288,11 +290,12 @@ class Api(unittest.TestCase):
         out.with_suffix(".report.json").write_text("{}", encoding="utf-8")
         job.on_done(job)
 
-    def drawn(self, cid):
+    def drawn(self, cid, outfit="test_a"):
         """What pipeline/new_body.py leaves."""
         job = self.jobs[-1]
         self.assertEqual((job.cmd[-2].endswith("new_body.py"), job.cmd[-1]), (True, cid))
         (self.chars / ".new" / f"{cid}.picture.png").write_bytes(PNG)
+        (self.chars / ".new" / f"{cid}.outfit").write_text(outfit)
         job.status = "done"
 
     def new(self, cid, do):
@@ -323,6 +326,100 @@ class Api(unittest.TestCase):
         self.assertEqual(self.new("two", "use")[0], 200)
         self.assertEqual(self.ask("GET", "/charimg/two.preview.png"), (200, PNG))
         self.assertEqual(len(self.jobs), 2)
+
+    def test_the_picture_is_filed_under_the_outfit_that_was_drawn(self):
+        self.finish(self.upload("one", b"BASE 2"), b"BASE 2")
+        self.jobs[0].status = "done"
+        self.drawn("one", outfit="test_b")
+        self.closet.own = "test_a"                                   # they changed clothes since
+        self.assertEqual(self.new("one", "use")[0], 200)
+        self.assertEqual((list(W.pictures("test_b", "one")), W.pictures("test_a", "one")), (["front"], {}))
+
+    def test_the_model_never_changes_while_clothes_are_fitted(self):
+        self.finish(self.upload("one", b"BASE 2"), b"BASE 2")
+        self.jobs[0].status = "done"
+        self.drawn("one")
+        (self.chars / "one-20260101-120000.vrm").write_bytes(b"x")
+        (self.chars / "one-20260101-120000.blend").write_bytes(b"x")
+        self.ask("POST", "/api/closet/fit", {"character": "one", "outfit": "test_a"})
+        for got in (self.new("one", "use"), self.ask("POST", "/api/characters/one/earlier", {"stamp": "20260101-120000"})):
+            self.assertEqual((got[0], "being fitted" in got[1]["error"]), (400, True))
+        self.assertEqual((self.chars / "one.vrm").read_bytes(), b"BASE")
+        self.jobs[-1].status = "done"
+        self.assertEqual(self.new("one", "use")[0], 200)
+        self.assertEqual(self.jobs[-1].cmd[-1], "one")
+
+    def test_two_uploads_never_mix_and_nobody_is_deleted_meanwhile(self):
+        started, go, real, got = threading.Event(), threading.Event(), server.Handler.body_to_file, []
+
+        def slow(h, dest):
+            started.set()
+            go.wait(20)
+            return real(h, dest)
+        with mock.patch.object(server.Handler, "body_to_file", slow):
+            first = threading.Thread(target=lambda: got.append(self.ask("POST", "/api/characters/two/model", raw=b"BASE 2")[0]))
+            first.start()
+            self.assertTrue(started.wait(20))
+            self.assertEqual(self.ask("DELETE", "/api/characters/two")[0], 400)
+            self.assertEqual(self.ask("POST", "/api/characters/two/new", {"do": "keep"})[0], 400)
+            with mock.patch.object(server.Handler, "body_to_file", real):
+                self.assertEqual(self.ask("POST", "/api/characters/two/model", raw=b"other")[0], 400)
+            go.set()
+            first.join(20)
+        self.assertEqual((got, len(self.jobs), (self.chars / ".new" / "two.vrm").read_bytes()), ([200], 1, b"BASE 2"))
+
+    def test_deleted_by_hand_during_the_upload_stays_deleted(self):
+        real = server.Handler.body_to_file
+
+        def gone(h, dest):
+            (self.chars / "two.json").unlink()
+            return real(h, dest)
+        with mock.patch.object(server.Handler, "body_to_file", gone):
+            self.assertEqual(self.ask("POST", "/api/characters/two/model", raw=b"BASE 2")[0], 400)
+        self.assertEqual((self.jobs, (self.chars / "two.json").exists()), ([], False))
+        self.assertEqual(self.ask("POST", "/api/characters/one/model", raw=b"BASE 2")[0], 200)     # (nothing stays held)
+
+    def say(self, cid, clothes):
+        return self.ask("POST", f"/api/characters/{cid}/clothes", {"clothes": clothes})
+
+    def test_a_new_model_nobody_can_tell_is_asked_about_once(self):
+        for clothes, base in ((False, True), (True, False)):
+            self.jobs.clear()
+            self.finish(self.upload("two", b"UNCLEAR"), b"UNCLEAR")
+            self.jobs[0].status = "done"
+            self.assertEqual((C.waiting("two")["state"], len(self.jobs), self.new("two", "use")[0]), ("ask", 1, 400))
+            self.assertEqual(self.say("two", clothes)[1]["new"]["state"], "drawing")
+            self.drawn("two")
+            self.assertEqual(C.waiting("two")["base"], base)
+            code, got = self.new("two", "use")
+            self.assertEqual((code, got["base"], got["ask"], S.load_character("two")["clothes"]), (200, base, False, clothes))
+            for j in self.jobs:
+                j.status = "done"
+        self.ask("PUT", "/api/characters/two", {"name": "Two", "clothes": False})                  # an older page doesn't change the answer
+        self.assertIs(S.load_character("two")["clothes"], True)
+        self.finish(self.upload("two", b"clothed"), b"clothed")
+        for j in self.jobs:
+            j.status = "done"
+        self.drawn("two")
+        self.new("two", "use")
+        self.assertNotIn("clothes", S.load_character("two"))                                       # another model, another answer
+
+    def test_the_model_in_use_is_asked_about_too(self):
+        (self.chars / "two.blend").write_bytes(b"UNCLEAR")
+        (self.chars / "two.preview.png").write_bytes(OLD)
+        self.nothing_of("two")
+        self.assertTrue(C.character_info("two")["ask"])
+        self.assertEqual(self.say("two", "yes")[0], 400)
+        self.assertEqual(self.say("two", True)[1]["base"], False)
+        self.assertEqual((self.ask("GET", "/charimg/two.preview.png"), self.say("two", False)[0]), ((200, OLD), 400))
+
+    def test_the_answer_only_counts_when_the_closet_looked(self):
+        S.save_character("one", {**S.load_character("one"), "clothes": True})
+        self.assertTrue(W.is_base("one"))                            # it can tell: a base stays a base
+        with mock.patch.dict(sys.modules, {"closet": None}):
+            self.assertIsNone(W.is_base("one"))
+        with mock.patch.object(self.closet, "base_of", side_effect=OSError("broken")):
+            self.assertIsNone(W.is_base("one"))
 
     def test_keep_the_old_one(self):
         self.finish(self.upload("two", b"BASE 2"), b"BASE 2")
@@ -482,13 +579,15 @@ for _name in [n for n in dir(Api) if n.startswith("test_")]:
 
 class NewBody(unittest.TestCase):
     """pipeline/new_body.py: a base is only ever drawn in clothes."""
-    def draw(self, body, dressed=b"clothed"):
+    def draw(self, body, dressed=b"clothed", said=None):
         with tempfile.TemporaryDirectory() as tmp:
             chars = Path(tmp)
             new = chars / ".new"
             new.mkdir()
             (new / "one.vrm").write_bytes(body)
             (new / "one.blend").write_bytes(body)
+            if said:
+                (new / "one.clothes").write_text(said)
             closet, drawn = Closet(chars), []
             closet.fitted = lambda vrm, outfit: vrm.with_name("dressed.blend") if vrm.with_name("dressed.blend").write_bytes(dressed) else None
 
@@ -506,6 +605,8 @@ class NewBody(unittest.TestCase):
                     new_body.draw("one")
                 except RuntimeError as exc:
                     return str(exc), drawn, (new / "one.picture.png").exists()
+                if b"BASE" in body or said == "false":
+                    self.assertEqual((new / "one.outfit").read_text(), "test_plain")
                 return "", drawn, (new / "one.picture.png").exists()
 
     def test_drawn_in_clothes_or_not_at_all(self):
@@ -513,6 +614,19 @@ class NewBody(unittest.TestCase):
         self.assertEqual(self.draw(b"clothed 2"), ("", [b"clothed 2"], True))
         why, drawn, there = self.draw(b"BASE", dressed=b"still BASE")
         self.assertEqual((bool(why), drawn, there), (True, [], False))
+        why, drawn, there = self.draw(b"UNCLEAR")
+        self.assertEqual((bool(why), drawn, there), (True, [], False))
+        self.assertEqual(self.draw(b"UNCLEAR", said="false"), ("", [b"clothed"], True))
+        self.assertEqual(self.draw(b"UNCLEAR", said="true"), ("", [b"UNCLEAR"], True))
+
+
+@unittest.skipUnless(P.NODE, "needs Node")
+class News(unittest.TestCase):
+    def test_news_behind_unsaved_changes_is_said(self):
+        got = P.js("""location.hash = "#characters"; const drawn = [], asked = []; globalThis.pageCharacters = () => drawn.push(1);
+          UNSAVED = () => asked.push(CHAR_NEWS); redrawCharsCalmly(); const first = [CHAR_NEWS, asked.at(-1), drawn.length];
+          return first;""", "closet.js", "characters.js")
+        self.assertEqual(got, [True, True, 0])                       # nothing typed is lost, and the bar is written again with the news
 
 
 @unittest.skipUnless(P.NODE, "needs Node")

@@ -368,7 +368,7 @@ The tab **Her room and cat** holds her room's options and how her cat looks. The
 
 **Main characters** star in videos. Pick who at the top, then change their clothes, name, *about* text (the AI writer reads it), voice
 (**🔊 Listen**) or body. **Replace model** takes a `.vrm` from VRoid Studio. You see the new one first (a base model dressed), then **Use this one** or
-**Keep the old one**. The model from before is kept, and **Put an earlier model back** brings it back. Under **More**: camera distance, a simple tail, a new picture, model details and **🗑 Delete**
+**Keep the old one**. When the studio can't tell whether a model wears clothes, it asks you once. The model from before is kept, and **Put an earlier model back** brings it back. Under **More**: camera distance, a simple tail, a new picture, model details and **🗑 Delete**
 (to the trash; not for the main character). Leaving with unsaved changes asks first.
 
 **Closet:** a character with a base model (one without clothes) is dressed from here, like a doll.

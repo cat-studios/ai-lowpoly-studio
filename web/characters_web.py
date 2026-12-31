@@ -8,10 +8,12 @@ from pathlib import Path
 from urllib.parse import unquote
 import json
 import os
+import contextlib
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 import closet_web
@@ -46,7 +48,7 @@ def character_info(cid):
     ref = (prof.get("voice") or {}).get("ref")
     info["voice_ref_exists"] = bool(ref and (SV.ROOT / ref).exists())
     info.update(closet_web.look(cid), closet=bool(closet_web.module()), earlier=[e["stamp"] for e in earlier(cid)], new=waiting(cid),
-                fitting=next((f for f in closet_web._fitting() if f["character"] == cid), None))
+                fitting=closet_web.fitting(cid), ask=shown.ask(prof.get("model"), SV.ROOT, prof.get("clothes")))
     return info
 
 
@@ -72,7 +74,7 @@ def earlier(cid):
     return sorted(out, key=lambda e: e["stamp"], reverse=True)
 
 
-def swap_model(cid, files):
+def swap_model(cid, files, clothes=None):
     """`files` {".vrm": path, ...} become the character's model; the one they had is kept under a new stamp. All of it or nothing."""
     stamp, done = SV.stamp(), []
     while any(S.CHAR_DIR.glob(f"{cid}-{stamp}.*")):          # two changes in one second
@@ -95,6 +97,9 @@ def swap_model(cid, files):
         os.utime(now[".preview.png"])
     prof = S.load_character(cid)
     prof["model"] = f"assets/characters/{cid}.blend"
+    prof.pop("clothes", None)                    # (that answer was about the other model)
+    if isinstance(clothes, bool):
+        prof["clothes"] = clothes
     S.save_character(cid, prof)
 
 
@@ -108,6 +113,28 @@ def is_open(cid):
     return next((j for j in list(SV.JOBS.values()) if cid in (j.result.get("imports"), j.result.get("tries")) and j.status in ("queued", "running")), None)
 
 
+_LOCK, _HELD = threading.Lock(), set()
+
+
+@contextlib.contextmanager
+def held(cid):
+    """One change of a character's model at a time, also while an upload is still coming in: refused when another one is open."""
+    with _LOCK:
+        if cid in _HELD or is_open(cid):
+            raise ValueError("A model for this character is being added or drawn. Wait until that's done, or stop it in the job panel.")
+        _HELD.add(cid)
+    try:
+        yield
+    finally:
+        with _LOCK:
+            _HELD.discard(cid)
+
+
+def not_fitting(cid):
+    if closet_web.fitting(cid):                  # its pictures would show the body from before
+        raise ValueError("Clothes are being fitted on them right now. Wait until that's done, or stop it in the job panel.")
+
+
 def set_aside(cid):
     """What waits in .new/ goes to the trash: another model is uploaded, the old one stays, or the character goes."""
     files = [p for p in new_dir().glob(f"{cid}.*") if p.is_file()] if new_dir().is_dir() else []
@@ -118,22 +145,35 @@ def set_aside(cid):
             p.replace(bin_ / p.name)
 
 
+def new_clothes(cid):
+    """What the user said about the waiting model: it has clothes (True), it's a base (False), or nothing yet (None)."""
+    f = new_dir() / f"{cid}.clothes"
+    return f.read_text(encoding="ascii") == "true" if f.exists() else None
+
+
 def waiting(cid):
-    """The new model that waits for a yes: {"state": "drawing" | "ready" | "failed", "base", "picture", "job", "why"}, or None."""
+    """The new model that waits for a yes: {"state": "ask" | "drawing" | "ready" | "failed", "base", "picture", "job", "why"}, or None."""
     at, pic = new_dir(), new_dir() / f"{cid}.picture.png"
     if not all((at / f"{cid}{end}").exists() for end in (".ready", ".vrm", ".blend")):
         return None
-    job = is_open(cid)
+    job, clothes = is_open(cid), new_clothes(cid)
+    base = shown.is_base(at / f"{cid}.blend", clothes=clothes)
+    if not job and shown.ask(at / f"{cid}.blend", clothes=clothes):
+        return {"state": "ask", "base": None, "picture": None, "job": None, "why": ""}
     if job or not pic.exists():
         last = next((j for j in reversed(list(SV.JOBS.values())) if j.result.get("tries") == cid and j.status == "failed" and j.log), None)
-        return {"state": "drawing" if job else "failed", "base": shown.is_base(at / f"{cid}.blend"), "picture": None, "job": job and job.to_dict(log_from=10 ** 9),
+        return {"state": "drawing" if job else "failed", "base": base, "picture": None, "job": job and job.to_dict(log_from=10 ** 9),
                 "why": "" if job or not last else last.log[-1]}
-    return {"state": "ready", "base": shown.is_base(at / f"{cid}.blend"), "picture": f"/newimg/{cid}.png?v={int(pic.stat().st_mtime)}", "job": None, "why": ""}
+    return {"state": "ready", "base": base, "picture": f"/newimg/{cid}.png?v={int(pic.stat().st_mtime)}", "job": None, "why": ""}
 
 
 def draw_new(cid):
     cmd = [sys.executable, "-u", str(SV.PIPE / "new_body.py"), cid]
-    return is_open(cid) or SV.submit(SV.Job("preview", f"New model for {S.load_character(cid)['name']}", cmd, result={"tries": cid}))
+    return SV.submit(SV.Job("preview", f"New model for {S.load_character(cid)['name']}", cmd, result={"tries": cid}))
+
+
+def first_picture(cid):
+    SV.submit(SV.Job("preview", f"Character preview: {cid}", [sys.executable, "-u", str(SV.PIPE / "character_preview.py"), cid]))
 
 
 def dress_again(cid):
@@ -148,14 +188,15 @@ def use_new(cid):
     got = waiting(cid)
     if not got or got["state"] != "ready" or got["base"] is None:
         raise ValueError("The new model has no picture yet, so it can't be used.")
+    not_fitting(cid)
     at = new_dir()
     files = {end: at / f"{cid}{end}" for end in PARTS if (at / f"{cid}{end}").exists()}
-    pic = at / f"{cid}.picture.png"
+    pic, drawn = at / f"{cid}.picture.png", at / f"{cid}.outfit"
     if not got["base"]:
         files[".preview.png"] = pic
-    swap_model(cid, files)
-    outfit = closet_web.default_for(cid) if got["base"] else None
-    if outfit:                                   # it shows them in this outfit: the page has a picture at once, the fitting makes the others
+    swap_model(cid, files, new_clothes(cid))
+    outfit = drawn.read_text(encoding="utf-8") if got["base"] and drawn.exists() else None      # (they may have changed clothes since it was drawn)
+    if outfit and any(o["id"] == outfit for o in closet_web.module().outfits()):      # a picture at once, the fitting makes the others
         front = closet_web.folder() / outfit / cid / "front.png"
         front.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(pic, front)
@@ -171,15 +212,16 @@ def imported(cid):
             raise ValueError("The import made no model. Nothing changed.")
         if (S.CHAR_DIR / f"{cid}.blend").exists():
             (at / f"{cid}.ready").touch()
-            job.result = {"waits": cid}          # (the import is over: what is open now is the picture)
-            draw_new(cid)
+            if not shown.ask(at / f"{cid}.blend"):
+                draw_new(cid)
+            job.result = {"waits": cid}          # (the import is over: what is open now is the picture, or the question)
             return
         swap_model(cid, {end: at / f"{cid}{end}" for end in PARTS if (at / f"{cid}{end}").exists()})
         job.result = character_info(cid)
         if job.result["base"]:
             dress_again(cid)
         elif job.result["base"] is False:
-            SV.submit(SV.Job("preview", f"Character preview: {cid}", [sys.executable, "-u", str(SV.PIPE / "character_preview.py"), cid]))
+            first_picture(cid)
     return done
 
 
@@ -205,7 +247,7 @@ def handle(h, method, parts):
                 raise ValueError("this character has no model yet - import one first")
             base = closet_web.is_base(arg)
             if base is None:
-                raise ValueError(NO_CLOSET if not closet_web.module() else "The closet can't read this model, so it isn't drawn.")
+                raise ValueError(NO_CLOSET if not closet_web.module() else "I can't tell whether this model wears clothes, so it isn't drawn.")
             if base:                                  # never without clothes: the closet dresses them for the picture
                 outfit = closet_web.default_for(arg)
                 if not outfit:
@@ -217,28 +259,29 @@ def handle(h, method, parts):
             return h.send_json(character_info(arg))
         if method == "PUT" and not sub:
             prof = h.body_json()
-            prof.pop("outfit", None)                  # only the Closet changes it: this page may be older than that choice
-            if outfit := S.load_character(arg).get("outfit"):
-                prof["outfit"] = outfit
+            now = S.load_character(arg)
+            for k in ("outfit", "clothes"):           # chosen elsewhere: this page may be older than that choice
+                prof.pop(k, None)
+                if now.get(k) not in (None, ""):
+                    prof[k] = now[k]
             S.save_character(arg, prof)
             return h.send_json(character_info(arg))
         if method == "DELETE" and not sub:      # never destroys: everything goes to assets/characters/.trash
             if arg == S.load_settings().get("active_character"):
                 raise ValueError("that's the active character - make another one active first")
-            if is_open(arg):
-                raise ValueError("A model for this character is being added. Wait until it's in, or stop it, then delete them.")
             if not (S.CHAR_DIR / f"{arg}.json").exists():
                 return h.fail("no such character", 404)
-            set_aside(arg)
-            bin_ = S.CHAR_DIR / ".trash" / f"{arg}-{SV.stamp()}"
-            bin_.mkdir(parents=True, exist_ok=True)
-            mine = re.compile(rf"{re.escape(arg)}(\..+|-\d{{8}}-\d{{6}}(\.\w+)+)")     # catgirl.blend, catgirl-<stamp>.vrm
-            moved = []
-            for folder in (S.CHAR_DIR, VOICES):
-                for f in list(folder.glob(f"{arg}*")):
-                    if f.is_file() and mine.fullmatch(f.name):
-                        f.replace(bin_ / f.name)
-                        moved.append(f.name)
+            with held(arg):
+                set_aside(arg)
+                bin_ = S.CHAR_DIR / ".trash" / f"{arg}-{SV.stamp()}"
+                bin_.mkdir(parents=True, exist_ok=True)
+                mine = re.compile(rf"{re.escape(arg)}(\..+|-\d{{8}}-\d{{6}}(\.\w+)+)")     # catgirl.blend, catgirl-<stamp>.vrm
+                moved = []
+                for folder in (S.CHAR_DIR, VOICES):
+                    for f in list(folder.glob(f"{arg}*")):
+                        if f.is_file() and mine.fullmatch(f.name):
+                            f.replace(bin_ / f.name)
+                            moved.append(f.name)
             return h.send_json({"ok": True, "moved": moved, "trash": str(bin_.relative_to(SV.ROOT))})
         if method == "POST" and sub == "activate":
             cfg = S.load_settings()
@@ -251,35 +294,56 @@ def handle(h, method, parts):
                 raise ValueError("upload a .vrm file exported from VRoid Studio")
             if not closet_web.module():
                 raise ValueError(NO_CLOSET)
-            if is_open(arg):
-                raise ValueError("A model for this character is being added already. Wait until it's in.")
-            set_aside(arg)
-            new_dir().mkdir(exist_ok=True)            # beside the old one until you say yes: a failed import changes nothing
-            dest = new_dir() / f"{arg}.vrm"
-            h.body_to_file(dest)
-            if not (S.CHAR_DIR / f"{arg}.json").exists():
-                S.save_character(arg, {"name": arg})
-            return h.send_json(SV.submit(import_model_job(arg, dest)).to_dict())
+            with held(arg):                           # from before the first byte until its job is in the line
+                there = (S.CHAR_DIR / f"{arg}.json").exists()
+                set_aside(arg)
+                new_dir().mkdir(exist_ok=True)        # beside the old one until you say yes: a failed import changes nothing
+                dest = new_dir() / f"{arg}.vrm"
+                h.body_to_file(dest)
+                if not there:
+                    S.save_character(arg, {"name": arg})
+                elif not (S.CHAR_DIR / f"{arg}.json").exists():
+                    set_aside(arg)
+                    raise ValueError("This character was deleted meanwhile.")
+                return h.send_json(SV.submit(import_model_job(arg, dest)).to_dict())
         if method == "POST" and sub == "earlier":       # put one of the models from before back
             stamp = str(h.body_json().get("stamp") or "")
             old = next((e for e in earlier(arg) if e["stamp"] == stamp), None)
             if not old:
                 raise ValueError("That model isn't there any more.")
-            swap_model(arg, old["files"])
-            dress_again(arg)
+            with held(arg):
+                not_fitting(arg)
+                swap_model(arg, old["files"])
+                dress_again(arg)
+            return h.send_json(character_info(arg))
+        if method == "POST" and sub == "clothes":       # the user's answer when the closet can't tell, about the waiting model or the one in use
+            clothes = h.body_json().get("clothes")
+            if not isinstance(clothes, bool):
+                raise ValueError("Does it have clothes, or is it a base?")
+            with held(arg):
+                new = waiting(arg)
+                if new and new["state"] == "ask":
+                    (new_dir() / f"{arg}.clothes").write_text("true" if clothes else "false", encoding="ascii")
+                    draw_new(arg)
+                elif character_info(arg)["ask"]:
+                    S.save_character(arg, {**S.load_character(arg), "clothes": clothes})
+                    dress_again(arg)
+                    if clothes:
+                        first_picture(arg)
+                else:
+                    raise ValueError("The studio knows that about this model already.")
             return h.send_json(character_info(arg))
         if method == "POST" and sub == "new":           # the model that waits: use it, keep the old one, or draw it again
             do = h.body_json().get("do")
-            if do == "use":
-                use_new(arg)
-            elif do == "again" and waiting(arg):
-                draw_new(arg)
-            elif do == "keep":
-                if is_open(arg):
-                    raise ValueError("Its picture is being made. Wait for it, or stop it in the job panel.")
-                set_aside(arg)
-            else:
-                raise ValueError("There is no new model waiting.")
+            with held(arg):
+                if do == "use":
+                    use_new(arg)
+                elif do == "again" and waiting(arg):
+                    draw_new(arg)
+                elif do == "keep":
+                    set_aside(arg)
+                else:
+                    raise ValueError("There is no new model waiting.")
             return h.send_json(character_info(arg))
         if method == "POST" and sub == "voice-ref":
             fname = unquote(h.headers.get("X-Filename") or "voice.wav")

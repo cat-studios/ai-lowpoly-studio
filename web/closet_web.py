@@ -28,7 +28,8 @@ def folder():
 
 def is_base(cid):
     """True for a model without clothes, False with, None when it can't be told (then nothing is shown)."""
-    return shown.is_base(S.load_character(cid).get("model"), SV.ROOT)
+    prof = S.load_character(cid)
+    return shown.is_base(prof.get("model"), SV.ROOT, prof.get("clothes"))
 
 
 def default_for(cid):
@@ -64,8 +65,8 @@ def look(cid):
         outfit = default_for(cid)
         pics = pictures(outfit, cid) if outfit else {}
         return {"base": True, "outfit": outfit, "picture": pics.get("front") or pics.get("close"), "face": pics.get("close") or pics.get("front")}
-    own = S.CHAR_DIR / f"{cid}.preview.png"
-    pic = f"/charimg/{cid}.preview.png?v={int(own.stat().st_mtime)}" if shown.own_picture(S.load_character(cid).get("model"), own, SV.ROOT) else None
+    own, prof = S.CHAR_DIR / f"{cid}.preview.png", S.load_character(cid)
+    pic = f"/charimg/{cid}.preview.png?v={int(own.stat().st_mtime)}" if shown.own_picture(prof.get("model"), own, SV.ROOT, prof.get("clothes")) else None
     return {"base": base, "outfit": None, "picture": pic, "face": pic}
 
 
@@ -101,6 +102,11 @@ def _fitting():
             if j.result.get("fits") and j.status in ("queued", "running")]
 
 
+def fitting(cid):
+    """The open job that fits something on this character, or None."""
+    return next((f for f in _fitting() if f["character"] == cid), None)
+
+
 def everything():
     c = module()
     people = [{"id": i, "name": (p := S.load_character(i))["name"], "chosen": p.get("outfit") or None, **look(i)} for i in S.character_ids()]
@@ -130,7 +136,7 @@ def _base(cid):
     name = S.load_character(cid)["name"]
     base = is_base(cid)
     if not base:
-        raise ValueError(f"{name}'s clothes are part of their model, so they can't change." if base is False else f"The closet can't read {name}'s model.")
+        raise ValueError(f"{name}'s clothes are part of their model, so they can't change." if base is False else f"I can't tell whether {name}'s model wears clothes. Say it on the Characters page.")
     return name
 
 

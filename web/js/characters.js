@@ -16,6 +16,7 @@ async function pageCharacters() {
   if (location.hash === "#characters/closet") return pageCloset();
   const chars = (await api("GET", "/api/characters")).map((c) => ({ ...c, id: c.profile.id, name: c.profile.name }));
   if (location.hash !== "#characters") return;
+  CHAR_NEWS = false;
   CHAR_SEL = CHAR_SEL && chars.some((c) => c.id === CHAR_SEL) ? CHAR_SEL : (chars.find((c) => c.active) || chars[0])?.id;
   const c = chars.find((x) => x.id === CHAR_SEL);
   app.innerHTML = `${charTabs()}<div class="cl-cols"><div class="cl-left">${whoHtml(chars, chars.find((x) => x.active)?.id)}
@@ -50,7 +51,12 @@ async function pageCharacters() {
 // a finished job never redraws the other tabs: they may hold changes not saved yet
 const redrawChars = () => (location.hash === "#characters" ? pageCharacters() : undefined);
 // ...nor this one while something is typed: what's new shows after the next Save
-const redrawCharsCalmly = () => (unsaved() ? undefined : redrawChars());
+let CHAR_NEWS = false;               // something new waits behind unsaved changes: the Save bar says so
+const redrawCharsCalmly = () => {
+  if (!unsaved()) return redrawChars();
+  CHAR_NEWS = true;
+  unsaved();                         // (writes the bar's line again)
+};
 
 function modelDetails(info) {
   const r = info.report;
@@ -63,10 +69,13 @@ function modelDetails(info) {
 }
 const stampText = (s) => new Date(+s.slice(0, 4), s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13)).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
+// only the user can say it: asked once for a model, the profile keeps the answer
+const askHtml = `<p class="muted small">A base is a body without clothes. It is never shown like that: the Closet dresses it.</p>
+  <div class="btns"><button type="button" data-clothes="1">It has clothes</button><button type="button" data-clothes="">It's a base</button></div>`;
 function clothesHtml(info, name) {
   if (!info.closet) return '<p class="muted">The closet isn\'t there yet.</p>';
   if (!info.has_model) return `<p class="muted">${name} needs a model first: see Body.</p>`;
-  if (info.base === null) return `<p class="muted">The closet can't read ${name}'s model.</p>`;
+  if (info.base === null) return `<p class="muted">I can't tell whether this model wears clothes.</p>${info.ask ? askHtml : ""}`;
   if (!info.base) return `<p class="muted">They are part of ${name}'s model. With a base model you can change them in the Closet.</p>`;
   return `<div class="cl-row"><span id="c-wears">${info.outfit ? "" : "Base model, needs an outfit"}</span><a class="btn" href="#characters/closet">Change clothes</a></div>`;
 }
@@ -79,6 +88,7 @@ function newModelHtml(info, name) {
   return `<section class="cl-sec cl-newbody"><h3>New model for ${name}</h3>
     ${n.state === "ready" ? `<div class="cl-stage"><img src="${esc(n.picture)}" alt="${name} with the new model"></div>
         <p class="muted">Videos use the old one until you choose.</p><div class="btns"><button type="button" class="primary" data-new="use">Use this one</button>${keep}</div>`
+      : n.state === "ask" ? `<p>I can't tell whether this model wears clothes.</p>${askHtml}<div class="btns">${keep}</div>`
       : n.state === "drawing" ? `<p class="muted">${n.base ? "Dressing it and taking a picture…" : "Taking a picture…"} Videos use the old one meanwhile.</p>`
       : `<p class="warn">It couldn't be shown${n.why ? `: ${esc(n.why)}` : "."}</p><div class="btns"><button type="button" data-new="again">Try again</button>${keep}</div>`}</section>`;
 }
@@ -108,7 +118,7 @@ function drawCharacter(info) {
         <label class="check"><input type="checkbox" id="c-tailtip" ${p.tail_tip ? "checked" : ""}> White tip</label>
         <label>Tail colour<input type="color" id="c-tailcol" value="${esc(p.tail_color || "#c9aed8")}"></label></div>
       <h4>Picture</h4>
-      <div class="cl-row"><span class="muted">${noPreview ? (!info.has_model ? "Needs a model first" : info.base ? "Base model, needs an outfit" : "Can't be made: it isn't clear whether this model has clothes.") : info.base ? `Fits what ${name} wears again and takes new pictures.` : "The picture of them in the studio."}</span>
+      <div class="cl-row"><span class="muted">${noPreview ? (!info.has_model ? "Needs a model first" : info.base ? "Base model, needs an outfit" : "I can't tell whether this model wears clothes.") : info.base ? `Fits what ${name} wears again and takes new pictures.` : "The picture of them in the studio."}</span>
         <button type="button" data-char-preview="${esc(p.id)}" ${noPreview ? "disabled" : ""}>🖼 ${info.picture ? "Make a new one" : "Make one"}</button></div>
       <div id="char-prev-job"></div>
       <h4>Model details</h4>${modelDetails(info)}
@@ -126,7 +136,7 @@ function drawCharacter(info) {
   const state = () => {
     const on = JSON.stringify(collect()) !== was;
     $("#c-bar", box).classList.toggle("dirty", on);
-    $("#c-state", box).textContent = on ? "● Unsaved changes" : "✓ All changes saved";
+    $("#c-state", box).textContent = on ? (CHAR_NEWS ? "● Unsaved changes. Save to see what's new" : "● Unsaved changes") : "✓ All changes saved";
     return on;
   };
   voiceEditor($("#c-voice"), p.voice, () => state(), { charId: p.id });
@@ -155,6 +165,11 @@ function drawCharacter(info) {
     });
   });
   for (const job of [info.new?.job, info.fitting]) if (job) followFit(job, redrawCharsCalmly);
+  $$("[data-clothes]", box).forEach((b) => b.onclick = guard(async () => {
+    await save();
+    await busy(b, "One moment…", () => api("POST", `/api/characters/${p.id}/clothes`, { clothes: !!b.dataset.clothes }));
+    redrawChars();
+  }));
   $$("[data-new]", box).forEach((b) => b.onclick = guard(async () => {
     await save();
     await busy(b, "One moment…", () => api("POST", `/api/characters/${p.id}/new`, { do: b.dataset.new }));
@@ -168,7 +183,7 @@ function drawCharacter(info) {
     toast(`Uploading ${f.name}…`);
     const job = await api("POST", `/api/characters/${p.id}/model`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
     watchJob(job, $("#c-import"), (j) => {
-      if (j.status === "done") { if (!j.result?.waits) toast("Model added"); redrawCharsCalmly(); }
+      if (j.status === "done") { toast(j.result?.waits ? "The new model is in. You see it here first" : "Model added"); redrawCharsCalmly(); }
       else toast("The model couldn't be added. The one from before is still in use.", true);
     });
   });

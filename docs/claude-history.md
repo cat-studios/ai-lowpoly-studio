@@ -5552,6 +5552,9 @@ rain (figures of speech), two lines are. Two different things that say as much =
 - Replace shows the new model first (`pipeline/new_body.py`), a base dressed in what they wear. It waits in `.new/` until "Use this one".
 - The import runs with `--python-exit-code 1` (a crash in the script used to end with 0), and only swaps when the `.vrm` and the `.blend` are both there.
 - `outfit_pick`: a place alone proposed silly things (the post office as an office), and "I did not go to the beach" counted as the beach.
+- One change of a model at a time (`held`), from before the upload's first byte: two uploads mixed, and a delete meanwhile brought the character back. While clothes are
+  being fitted, the model can't change: the pictures would show the old body. The first picture is filed under the outfit that was drawn.
+- When the closet looked and can't tell, the user is asked once (`clothes` in the profile); the answer goes with the model.
 - The look pictures in Settings are drawn from two stored stills (`assets/looks/`), not from a character: nothing to dress there.
 
 ## 2026-12-31: The closet: base models, clothes sewn by code, cloth that hangs

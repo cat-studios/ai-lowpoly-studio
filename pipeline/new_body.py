@@ -15,7 +15,9 @@ def draw(cid):
     new = S.CHAR_DIR / ".new"
     model, out = new / f"{cid}.blend", new / f"{cid}.picture.png"
     out.unlink(missing_ok=True)
-    base = shown.is_base(model)
+    answer = new / f"{cid}.clothes"                 # what the user said, when the closet couldn't tell
+    clothes = answer.read_text(encoding="ascii") == "true" if answer.exists() else None
+    base = shown.is_base(model, clothes=clothes)
     if base is None:
         raise RuntimeError("Can't tell whether this model has clothes, so it isn't drawn.")
     import character_preview as P
@@ -23,7 +25,7 @@ def draw(cid):
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
     if base:
         closet = shown.closet()
-        vrm = closet.base_of({"model": str(model)})[1]
+        vrm = closet.base_of({"model": str(model), "clothes": clothes})[1]
         outfit = closet.get(closet.default_for(cid))
         if not vrm or not outfit:
             raise RuntimeError("There is no outfit for this model yet.")
@@ -31,6 +33,7 @@ def draw(cid):
         model = closet.fitted(vrm, outfit)
         if shown.is_base(model) is not False:
             raise RuntimeError("The outfit didn't hold, so it isn't drawn.")
+        (new / f"{cid}.outfit").write_text(outfit["id"], encoding="utf-8")            # the picture is filed under this one
     report(0.6, "Taking a picture")
     tmp = new / f"{cid}.part.png"                    # a half made picture never counts as one
     if not P.preview(cid, blender, model=str(model), out=tmp):
