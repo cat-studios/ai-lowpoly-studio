@@ -21,6 +21,9 @@ video, while it still looks like a traditional video editor**, a shorter menu, a
 - C: a start page with drafts and a separate editor page. Simple, but one page more on the way.
 
 ## Must stay true
+- **The whole studio is intuitive** (the user). For every page, checked before it's pushed: one clear thing to do first; the next step is
+  visible, not explained; buttons say what happens in everyday words; the same thing works the same way everywhere; rarely used
+  things are folded, never gone; a mistake can be undone.
 - Every option and tool that exists today can still be reached. Moving a setting changes where it is drawn, never its key or value.
 - Old addresses (`#skits`, `#gameplay`, `#gif`, `#logs/job/<id>`, `#create/<id>`) keep working. Old videos stay editable.
 - Dark, one lavender accent. No sideways scrolling at 375 px. Menus work by touch and keyboard.
@@ -47,6 +50,12 @@ Escape, on a tap outside and after a choice, and isn't cut off by the phone's sc
 - An idea or a set goes straight to She talks, filled in. The picked set is shown there and ✨ Write keeps it (today it is
   overwritten). A remix still renders straight away, as now.
 - Going to Create with unsaved changes asks first (today `boot.js` ignores that click).
+
+### 2b. Ideas are part of Create (drawn, waits for the user's yes)
+- The start page begins with one box, "Type an idea, or pick one below"; then the four cards; then five fresh ideas with "Show others".
+- With an idea in the box, Skit and She talks light up: a tap goes there with the idea filled in. Gameplay and Empty work without one.
+- "All ideas" opens today's Ideas page with everything it can do (sources, stars, hiding, several at once, weekly plan); it leaves the menu
+  and counts as Create. Showing the start page never starts an AI job: it reads what is there, and offers "Get ideas" when there is nothing.
 
 ### 3. The editor, tidied (two pushes)
 - 3a: one shared box becomes two. Left: Script, Add (Cast, Places, Sound, Text), Look (Look, Brand). Right: the picked clip. Middle:
