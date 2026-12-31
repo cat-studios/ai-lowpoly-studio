@@ -10,7 +10,7 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 
 **From idea to video**
 
-1. **Idea**: press **She talks** on the **Create** page and type a title, or take one from the **Ideas** page.
+1. **Idea**: type one on the **Create** page or pick a fresh one there, then press **She talks**.
 2. **Script**: write it yourself, or press ✨ Write the script.
 3. **Make the shots**: the lines become shots with cameras, actions, faces and places. `[closeup, angry, boom]` in front of a
    line decides it yourself.
@@ -88,13 +88,14 @@ The menu has three dropdowns: **Library** (Characters, Sets, Assets), **Info** (
 
 ### Create
 
-Every video starts here. Pick what to make:
+Every video starts here. Type an idea or tap one of the **Fresh ideas** (tap again to let it go), then pick what to make of it. You can also start without one.
 - **Skit**: two characters, a joke story. See [Skits](#skits).
-- **Gameplay**: drop in a recording. See [Gameplay](#gameplay).
 - **She talks**: she tells it, you can edit everything.
+- **Gameplay**: drop in a recording. See [Gameplay](#gameplay). Your idea isn't used here, and not in Empty, but it waits for you on the start page.
 - **Empty**: the editor with one empty shot, to build it shot by shot. Nothing is saved until you press Save.
 
-Below the cards: **Go on with** your last video, and **📂 Open** for all the others. An idea or a set you pick on its page goes straight to She talks.
+Below the cards: **Go on with** your last video, and **📂 Open** for all the others. A set you pick on its page goes straight to She talks.
+**Show others** shows five more ideas, **All ideas** opens the [Ideas](#ideas) page. The start page only shows ideas that are there already. When there are none, **Get ideas** fetches some.
 
 **She talks** first shows only the title and the script. Write it, press **🎬 Make the shots**, and the page becomes the video editor.
 - **Options** (closed until you change something in it): who stars, co-stars, regulars, length, places, vibe, brain rot, the kind of video.
@@ -147,6 +148,8 @@ office, cinema, Theatre Stage...) they go on it and she points. Anywhere else th
 - A picture stays with its word when you split, merge or move shots. Changing one is a **full** re-render.
 
 ### Ideas
+
+Open it with **All ideas** on the [Create](#create) page. Tap a title to take it to the start page, then choose Skit or She talks.
 
 What's trending, turned into video ideas by your AI, plus your own ideas.
 - **Sources:** Google Trends and News (US, UK, Lithuania), Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube (needs a free

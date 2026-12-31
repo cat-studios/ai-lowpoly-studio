@@ -1,5 +1,5 @@
 "use strict";
-/* Low Poly Studio - Create page: first what to make (four cards), then the video editor (web/js/videos.js editorPage,
+/* Low Poly Studio - Create page: first an idea and what to make of it, then the video editor (web/js/videos.js editorPage,
    web/js/vtimeline.js) on a new or saved video, and its ✍ Script panel: the idea, the kind, who's in it, the AI writer, directing the shots, the fact check.
    Random videos and batches are made by 🌙 Auto-make (Settings) and the Ideas page; series were removed 2026-12-13. */
 
@@ -56,14 +56,14 @@ async function ctaSecret(ep, again) {
 }
 
 /* ------------------------------------------------------------------ CREATE
-   #create = the cards, #create/~talk = She talks (CS.preset fills it in; #create/new is its old address), #create/~empty = Empty,
+   #create = the start page, #create/~talk = She talks (CS.preset fills it in; #create/new is its old address), #create/~empty = Empty,
    #create/<id> = that video. A video's id never has a "~" (server.ID_RE). */
-const MAKE = [["skits", "#skits", "🎭", "Skit", "Two characters, a joke story"], ["gameplay", "#gameplay", "🎮", "Gameplay", "Drop in a recording"],
-  ["talk", "#create/~talk", "💬", "She talks", "She tells it, you can edit everything"], ["empty", "#create/~empty", "➕", "Empty", "Build it shot by shot"]];
+const MAKE = [["skits", "#skits", "🎭", "Skit", "Two characters, a joke story"], ["talk", "#create/~talk", "💬", "She talks", "She tells it, you can edit everything"],
+  ["gameplay", "#gameplay", "🎮", "Gameplay", "Drop in a recording"], ["empty", "#create/~empty", "➕", "Empty", "Build it shot by shot"]];
 const createArg = () => decodeURIComponent(location.hash.split("/")[1] || "");
 const createKind = (arg) => (!arg ? "cards" : arg === "~talk" || arg === "new" ? "talk" : arg === "~empty" ? "empty" : "video");
-// which of the four the address is, "" = no row above the page (a saved video without shots asks for it itself: editorPage)
-const makingNow = () => (pageOpen("skits") ? "skits" : pageOpen("gameplay") ? "gameplay" : pageOpen("create") && createKind(createArg()) === "talk" ? "talk" : "");
+// which of the four the address is ("ideas": the row, none of them marked), "" = no row above the page (a saved video without shots asks for it itself: editorPage)
+const makingNow = () => (pageOpen("skits") ? "skits" : pageOpen("gameplay") ? "gameplay" : pageOpen("ideas") ? "ideas" : pageOpen("create") && createKind(createArg()) === "talk" ? "talk" : "");
 // the slim row with the four choices, outside #app: the pages under it draw themselves over everything in there
 function makingRow(on) {
   const row = $("#making");
@@ -78,17 +78,86 @@ async function pageCreate() {
   scrollTo(0, 0);                             // (else it opens where the page before was scrolled to)
   await editorPage(kind === "video" ? arg : "", $("#create-ed"), preset);
 }
+// the start page's box: text = what it says, idea = the picked one (null = typed by you), at = the first of the five shown.
+// It stays while you look at other pages, until a video or skit was made of it: sent = what She talks got, skit = the Skits page got it
+const START = { text: "", idea: null, at: 0, sent: null, skit: false };
+const startWith = (idea, text) => Object.assign(START, { idea, text, sent: null, skit: false });
+const startText = () => START.text.replace(/\s+/g, " ").trim();
+function startHand(kind) {
+  const text = startText();
+  if (!text) return;
+  if (kind === "skits") { SK.idea = text.slice(0, 300); START.skit = true; }                 // (its field takes 300)
+  if (kind === "talk") CS.preset = START.sent = START.idea ? ideaPreset(START.idea, text) : { title: text };
+}
+const startSaved = (preset) => { if (preset && preset === START.sent) startWith(null, ""); };
 async function drawCards() {
-  app.innerHTML = `<h2>What do you want to make?</h2>
-    <div class="mk-cards">${MAKE.map(([, to, icon, name, about]) => `<a class="mk-card" href="${to}"><span class="mk-icon">${icon}</span><b>${name}</b><span class="mk-about">${about}</span></a>`).join("")}</div>
-    <div class="btns"><a class="btn" id="mk-last" hidden></a><button id="mk-open">📂 Open</button></div>`;
+  if (START.skit && !SK.idea) startWith(null, "");      // (the Skits page empties its field once the skit is started)
+  app.innerHTML = `<div class="mk-start"><h2 class="page-title">What do you want to make?</h2>
+    <div class="mk-box"><textarea id="mk-q" rows="1" maxlength="300" aria-label="What is it about?" placeholder="Type an idea, or pick one below"></textarea><button class="ghost" id="mk-x">Clear</button></div>
+    <p class="mk-ask" id="mk-ask" role="status"></p>
+    <div class="mk-cards">${MAKE.map(([k, to, icon, name, about]) => `<a class="mk-card" data-make="${k}" href="${to}"><span class="mk-icon">${icon}</span><b>${name}</b><span class="mk-about">${about}</span></a>`).join("")}</div>
+    <div class="btns"><a class="btn" id="mk-last" hidden></a><button id="mk-open">📂 Open</button></div>
+    <div class="mk-head"><h3>Fresh ideas</h3><button class="ghost" id="mk-others" hidden>Show others</button><a class="btn" href="#ideas">All ideas</a></div>
+    <div id="mk-ideas"><p class="muted">Loading…</p></div></div>`;
+  scrollTo(0, 0);
+  const q = $("#mk-q");
+  const paint = () => {
+    const on = !!startText();
+    if (q.value !== START.text) q.value = START.text;
+    $(".mk-start").classList.toggle("has", on);
+    q.style.height = "auto"; q.style.height = q.scrollHeight + 2 + "px";                     // a long idea wraps
+    $("#mk-x").hidden = !START.text;
+    if ($("#mk-ask").textContent !== (on ? "Make it as" : "Then choose how")) $("#mk-ask").textContent = on ? "Make it as" : "Then choose how";
+    $$(".mk-idea").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === START.idea?.id));
+  };
+  q.oninput = () => { startWith(null, q.value); paint(); };
+  q.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $(".mk-card").focus(); } };      // (one line: on to the choice)
+  $("#mk-x").onclick = () => { startWith(null, ""); paint(); q.focus(); };
+  $$(".mk-card").forEach((a) => a.onclick = (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) startHand(a.dataset.make); });      // (those open a new tab)
   $("#mk-open").onclick = guard(() => openEpisodePicker());
+  paint();
+  drawFresh($("#mk-ideas"), paint);
   const last = localStorage.getItem("lp_edit"), link = $("#mk-last");
   const ep = last && await api("GET", `/api/episodes/${last}`).catch(() => null);      // (it may be deleted by now)
   if (!ep) return;
   link.href = "#create/" + encodeURIComponent(last);
   link.textContent = `Go on with ${ep.title || "your last video"}`;
   link.hidden = false;
+}
+// five ideas from the list that is there; showing them never starts a fetch (look=1)
+async function drawFresh(box, paint) {
+  const d = await api("GET", "/api/ideas/fresh?n=30&look=1").catch(() => ({ ideas: [] }));
+  if (!box.isConnected) return;
+  const others = $("#mk-others"), from = (it) => stripEmoji((d.sources || {})[it.source === "calendar" ? "holidays" : it.source] || it.source || "").split(":")[0];
+  others.hidden = d.ideas.length <= 5;
+  if (!d.ideas.length) {
+    box.innerHTML = d.fetching ? `<p class="muted">Getting ideas, about a minute…</p>`
+      : `<p class="muted">No fresh ideas right now.</p><button id="mk-get">Get ideas</button><div class="inline-job" id="mk-job"></div>`;
+    if (d.fetching) return void setTimeout(() => box.isConnected && drawFresh(box, paint), 8000);
+    $("#mk-get").onclick = guard(async (e) => {
+      e.currentTarget.disabled = true;
+      const job = await api("POST", "/api/ideas/fetch", {}).catch((err) => { $("#mk-get").disabled = false; throw err; });
+      watchJob(job, $("#mk-job"), (j) => {
+        toast(j.status === "done" ? "New ideas are in" : "Couldn't get the trends - see the log", j.status !== "done");
+        if (box.isConnected) drawFresh(box, paint);
+      });
+    });
+    return;
+  }
+  const show = () => {
+    if (START.at >= d.ideas.length) START.at = 0;
+    box.innerHTML = d.ideas.slice(START.at, START.at + 5).map((it) => `<button class="mk-idea" data-id="${esc(it.id)}" aria-pressed="false"><span class="mk-from">${esc(from(it))}</span><span class="mk-topic">${esc(it.topic)}</span><span class="mk-on" aria-hidden="true">picked</span></button>`).join("");
+    paint();
+  };
+  box.onclick = (e) => {
+    const b = e.target.closest(".mk-idea"), it = b && d.ideas.find((x) => x.id === b.dataset.id);
+    if (!it) return;
+    if (START.idea?.id === it.id) startWith(null, ""); else startWith(it, it.topic);        // (tapped again: not this one)
+    paint();
+    scrollTo({ top: 0, behavior: "smooth" });                    // the box and the cards, on a phone
+  };
+  others.onclick = () => { START.at += 5; show(); };
+  show();
 }
 
 // 📂 Open: your videos and drafts, newest first

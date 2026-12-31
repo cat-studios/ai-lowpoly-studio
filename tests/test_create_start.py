@@ -2,6 +2,7 @@
 run in Node; skipped without it). python -m unittest discover tests"""
 import re
 import unittest
+from unittest import mock
 
 from test_pages_js import js as page_js
 from test_source_box import NODE, ROOT, js
@@ -12,10 +13,10 @@ PLACE = """globalThis.location = { hash: "" }; globalThis.pageOpen = (n) => (loc
 @unittest.skipUnless(NODE, "needs Node")
 class Start(unittest.TestCase):
     def test_the_addresses(self):
-        got = js(PLACE + """return ["", "#create", "#create/new", "#create/~talk", "#create/~empty", "#create/empty", "#create/my_video_ab12c", "#skits", "#gameplay", "#videos"]
+        got = js(PLACE + """return ["", "#create", "#create/new", "#create/~talk", "#create/~empty", "#create/empty", "#create/my_video_ab12c", "#skits", "#gameplay", "#ideas", "#videos"]
           .map((h) => { location.hash = h; return [pageOpen("create") ? createKind(createArg()) : "", makingNow()]; });""")
         self.assertEqual(got, [["cards", ""], ["cards", ""], ["talk", "talk"], ["talk", "talk"], ["empty", ""], ["video", ""], ["video", ""],
-                               ["", "skits"], ["", "gameplay"], ["", ""]])
+                               ["", "skits"], ["", "gameplay"], ["", "ideas"], ["", ""]])
 
     def test_no_video_has_a_reserved_address(self):
         ids = re.compile(re.search(r'^ID_RE = re\.compile\(r"(.+)"\)', (ROOT / "web/server.py").read_text(encoding="utf-8"), re.M)[1])
@@ -70,6 +71,30 @@ class Start(unittest.TestCase):
     def test_the_open_choice_is_no_link(self):
         got = (ROOT / "web/js/create.js").read_text(encoding="utf-8")
         self.assertIn('k === on ? `<span aria-current="page">', got)
+
+    def test_an_idea_goes_to_the_choice(self):
+        ideas = (ROOT / "web/js/ideas.js").read_text(encoding="utf-8")
+        got = js("""globalThis.SK = { idea: "" }; globalThis.ideaPreset = """ + ideas.split("const ideaPreset = ")[1].split("\n")[0] + """
+          const out = [], it = { id: "i1", topic: "Boxes", angle: "warm", source: "nasa", url: "https://nasa.gov/x", where: "" };
+          startHand("talk"); out.push(CS.preset);                                        // nothing in the box
+          startWith(null, "  my\\n own "); startHand("talk"); out.push(CS.preset);
+          startWith(it, "Why boxes?"); startHand("talk"); out.push(CS.preset);
+          startHand("gameplay"); startHand("empty"); startSaved({ title: "Another" }); out.push(START.text, SK.idea);
+          startHand("skits"); out.push(SK.idea); startSaved(START.sent); out.push(START.text, START.idea);
+          startWith(null, "x".repeat(400)); startHand("skits"); out.push(SK.idea.length);
+          return out;""")
+        self.assertEqual(got, [None, {"title": "my own"}, {"title": "Why boxes?", "topic": "Boxes - warm", "idea": "i1", "link": "https://nasa.gov/x", "where": ""},
+                               "Why boxes?", "", "Why boxes?", "", None, 300])
+
+    def test_the_start_page_starts_no_fetch(self):
+        import ideas
+        import ideas_web
+        for path, started in (("/api/ideas/fresh?n=5&look=1", 0), ("/api/ideas/fresh?n=5", 1)):
+            h, submit = mock.Mock(path=path), mock.Mock()
+            with mock.patch.object(ideas, "load", return_value={"ideas": []}):               # (never fetched: stale)
+                ideas_web.handle(h, "GET", ["fresh"], submit=submit, Job=mock.Mock(), root=ROOT, jobs={})
+            self.assertEqual(submit.call_count, started)
+            self.assertEqual(h.send_json.call_args[0][0]["ideas"], [])
 
     def test_a_slow_page_isnt_drawn_over_another(self):
         for page, name in (("Ideas", "ideas"), ("Sets", "sets"), ("Videos", "videos"), ("Assets", "assets"), ("Tiktok", "tiktok"), ("Gif", "gif"),

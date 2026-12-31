@@ -9,7 +9,7 @@ These are plain browser scripts with no modules and no build step. They share on
 3. Then the page files.
 4. `boot.js` comes last.
 
-Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The menu with its dropdowns is in `web/index.html`; `boot.js` marks the open page (Create for Skits and Gameplay too) and closes them. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
+Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The menu with its dropdowns is in `web/index.html`; `boot.js` marks the open page (Create for Skits, Gameplay and Ideas too) and closes them. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
 
 ## Interface
 
@@ -44,7 +44,9 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ### Create page: the editor (`create.js`, `videos.js`, `vtimeline.js`)
 
-- **Addresses:** `#create` = the four cards (`drawCards`, `MAKE`), `#create/~talk` = She talks (`#create/new` too), `#create/~empty` = Empty, `#create/<id>` = that video. No video id has a `~`. [create.js:createKind,makingNow]
+- **Addresses:** `#create` = the start page (`drawCards`, `MAKE`), `#create/~talk` = She talks (`#create/new` too), `#create/~empty` = Empty, `#create/<id>` = that video. No video id has a `~`. [create.js:createKind,makingNow]
+- **The start page's box** is `START`: `text`, and `idea` when one was picked (typing drops it: typed text never claims a source). `startHand` gives it to Skits (`SK.idea`, 300 characters) or
+  She talks (`CS.preset`, the same `ideaPreset` as the Ideas page). It empties once the video is saved or the skit started. `drawFresh` reads `/api/ideas/fresh?look=1`, which never starts a fetch. [create.js]
 - **Before there are shots** `.ve-page` has the class `ve-start`: the timeline is mounted as always, but only the title, the Script panel and a folded More (`drawText(true)`) show. The class goes with the first shots and never comes back while the video is open. [videos.js:stage]
 - A picked set is `S.place`: ✨ Write and 🎬 Make the shots keep it until it's taken off (`S.off`: an Undo can't bring that one back unseen). It is known while the video is open, and for a saved video without shots. [create.js:scriptPanel]
 - `pageCreate()` opens the editor on a new or saved video: `editorPage(id, root, preset)` [videos.js] with the timeline `veTimeline` [vtimeline.js] and the ✍ Script panel `scriptPanel` [create.js]. `openEpisodePicker` is 📂 Open.

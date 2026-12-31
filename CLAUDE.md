@@ -61,7 +61,7 @@ developer map: what is true **today**, by topic.
 - Instagram keyword ("comment WORD") in ~30 % of auto-made videos (when `instagram.cta_auto` is on; only Instagram answers it), and a copy without it for the
   other platforms. Trial reel: ticked by default in the 📸 Instagram box, **unticked** by default in 📤 Post everywhere.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
-- Create = a choice first, then the editor. Never back: Series, Random / Batch buttons, Custom Video popup. Popups for choices,
+- Create = idea + choice, then the editor. Not back: Series, Random / Batch buttons, Custom Video popup. Popups for choices,
   logs only in the job panel and on 🔎 Logs. Emoji become line icons. Dark only.
 - Auto-make is a plain on / off switch, no daily limit, pauses on low disk or no AI (`llm.writer_up`).
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
@@ -407,7 +407,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
   `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
-- Create: `#create` = 4 cards; `~talk`, `~empty`, `<id>` = `editorPage` + `veTimeline` + `scriptPanel` + `visualPanel`; no shots yet = `ve-start`. What cuts, moves or joins shots goes through `vzKeep`.
+- Create: `#create` = idea box, 4 cards, fresh ideas (`look=1`: **no job**); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Cutting, moving, joining shots: `vzKeep`.
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),

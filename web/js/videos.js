@@ -1159,6 +1159,7 @@ async function editorPage(id, root, preset) {
       id = episodeId(ep.title);
       const made = await api("PUT", `/api/episodes/${id}`, clean);
       known = JSON.parse(JSON.stringify(made.base || clean)); saved = state;
+      startSaved(preset);                   // (its idea leaves the start page's box)
       takeOut(made.mended);
       if (document.body.contains(root)) {     // (a slow link: another page may be open by now)
         history.replaceState(null, "", "#create/" + encodeURIComponent(id));

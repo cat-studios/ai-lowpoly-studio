@@ -1000,8 +1000,26 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 button.linklike { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent-ink); text-decoration: underline; cursor: pointer; font: inherit; }
 
 /* Create: the four cards, the slim row above Skits / Gameplay / She talks (web/js/create.js), and the editor before there are shots */
-.mk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
-.mk-card { display: flex; flex-direction: column; gap: 6px; padding: 24px 20px; background: var(--panel); border: 1px solid var(--line);
+.mk-start { max-width: 1040px; margin: 0 auto; }
+.mk-box { position: relative; margin: 16px 0; }
+.mk-box textarea { display: block; min-height: 56px; margin: 0; padding: 14px 84px 14px 16px; font-size: 18px; line-height: 26px; border-radius: 12px; resize: none; overflow: hidden; }
+.mk-start:not(.has) .mk-box textarea { padding-right: 14px; }      /* (no Clear yet) */
+.has .mk-box textarea { border-color: var(--accent); }
+.mk-box button { position: absolute; right: 8px; top: 10px; border-color: transparent; box-shadow: none; color: var(--text2); }
+.mk-ask { margin: 0 0 8px; color: var(--text2); }
+.has .mk-card[data-make="skits"], .has .mk-card[data-make="talk"] { border-color: var(--accent); background: var(--accent-soft); }
+.mk-head { display: flex; align-items: center; gap: 8px; margin: 32px 0 8px; } .mk-head h3 { flex: 1; margin: 0; }
+.mk-head .ghost, .mk-head .btn { padding: 8px 10px; background: transparent; border-color: transparent; box-shadow: none; color: var(--text2); }
+.mk-head .ghost:hover, .mk-head .btn:hover { color: var(--text); }
+.mk-idea { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 12px 8px; text-align: left; background: transparent; border: 0;
+  border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+.mk-idea:hover { background: var(--panel); }
+.mk-from { flex: 0 0 104px; font-size: 12px; color: var(--muted); }
+.mk-topic { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mk-on { visibility: hidden; font-size: 12px; color: var(--accent); }
+.mk-idea[aria-pressed="true"] { background: var(--accent-soft); } .mk-idea[aria-pressed="true"] .mk-on { visibility: visible; }
+.mk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+.mk-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--radius); color: var(--text); text-decoration: none; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
 .mk-card:hover { background: var(--panel2); border-color: var(--line-strong); }
 .mk-card b { font-size: 17px; font-weight: 500; }
@@ -1012,7 +1030,7 @@ button.linklike { background: none; border: 0; padding: 0; min-height: 0; color:
 .mk-row > * { padding: 6px 12px; border-radius: 8px; color: var(--text2); text-decoration: none; white-space: nowrap; }
 .mk-row a:hover { color: var(--text); }
 .mk-row [aria-current] { background: var(--accent-soft); color: var(--text); }
-.mk-row[hidden], #mk-last[hidden] { display: none; }
+.mk-row[hidden], .mk-start [hidden] { display: none; }
 .sp-opts > summary { padding: 4px 0; } .sp-opts[open] > summary { margin-bottom: 8px; }
 .ve-start { max-width: 900px; margin: 0 auto; }
 .ve-start [data-sp="source"] { min-height: 56px; }
@@ -1024,8 +1042,10 @@ button.linklike { background: none; border: 0; padding: 0; min-height: 0; color:
 .ve-start .vt-top { display: block; }
 .ve-start .vt-insp { max-height: none; overflow: visible; margin: 0; padding: 0; }
 @media (max-width: 760px) {
-  .mk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
-  .mk-card { padding: 16px; }
+  .mk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+  .mk-card { padding: 12px; }
+  .mk-from { flex-basis: 72px; }
+  .mk-box textarea { font-size: 18px; padding: 14px 84px 14px 14px; }
   .mk-row { padding: 8px 12px 0; gap: 2px; justify-content: space-between; }
   .mk-row > * { padding: 10px 6px; font-size: 14px; }
   .mk-row svg.ic { display: none; }
