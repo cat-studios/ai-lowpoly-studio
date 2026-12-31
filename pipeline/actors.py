@@ -171,7 +171,24 @@ def _load(path):
     rec.setdefault("gag", "")
     rec.setdefault("history", [])
     rec["builtin"] = False
+    if rec.pop("clothes_at", None) != _made(rec.get("model")):
+        rec.pop("clothes", None)                          # that answer was about another model in this place
     return rec
+
+
+def _made(model):
+    """When this .blend was made (ns), or None."""
+    try:
+        return (ROOT / model).stat().st_mtime_ns if model else None
+    except OSError:
+        return None
+
+
+def said(model):
+    """The user's answer for a rigged actor's .blend: it has clothes (True), it's a base (False), None = not said, or two actors differ."""
+    path = str(model).replace("\\", "/")
+    got = {a["clothes"] for a in all_actors() if a.get("model") == path and isinstance(a.get("clothes"), bool)}
+    return got.pop() if len(got) == 1 else None
 
 
 def all_actors():
@@ -243,7 +260,7 @@ def model_choices():
                 img = ("/charimg/" if folder.name == "characters" else "/actorimg/") + f"{p.stem}.preview.png"
                 rigs.append({"path": str(p.relative_to(ROOT)).replace("\\", "/"), "name": p.stem.replace("_", " "),
                              "source": "character" if folder.name == "characters" else "actor rig",
-                             "preview": f"{img}?v={int(pic.stat().st_mtime)}" if shown.own_picture(p, pic, ROOT) else None})
+                             "preview": f"{img}?v={int(pic.stat().st_mtime)}" if shown.own_picture(p, pic, ROOT, said(p.relative_to(ROOT))) else None})
     imported = []
     cats = IMP.category_map()                 # the same categories as Assets -> Imported (the picker's chips)
     for pack in IMP.packs():
@@ -306,6 +323,9 @@ def save(data, aid=None):
         rec["model"] = str(data["model"]).replace("\\", "/")
         if not (ROOT / rec["model"]).exists():
             raise ValueError(f"model not found: {rec['model']}")
+        clothes = data["clothes"] if "clothes" in data else old.get("clothes") if old and old.get("model") == rec["model"] else None
+        if isinstance(clothes, bool):                     # the user's answer, about the model as it is now (closet.base_of)
+            rec["clothes"], rec["clothes_at"] = clothes, _made(rec["model"])
     if kind == "imported":
         rec["model_id"] = str(data["model_id"])
     DIR.mkdir(parents=True, exist_ok=True)

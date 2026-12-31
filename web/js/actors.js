@@ -34,6 +34,18 @@ function actorPicture(a) {
   return `<img src="${esc(a.picture)}" alt="" loading="lazy">`;
 }
 
+// a rigged model nobody can tell about: a stand-in plays in videos until the user says it (the same question as on Characters)
+const actorAsk = (a) => (a?.ask ? `<div class="ac-ask"><p class="muted">I can't tell whether this model wears clothes. Until you say it, a stand-in plays.</p>${askHtml}</div>` : "");
+const bindActorAsk = (root, a, after) => $$("[data-clothes]", root).forEach((b) => {
+  b.onkeydown = (e) => e.stopPropagation();               // (the card around it opens on Enter)
+  b.onclick = guard(async (e) => {
+    e.stopPropagation();
+    await busy(b, "One moment…", () => api("POST", `/api/actors/${a.id}/clothes`, { clothes: !!b.dataset.clothes }));
+    toast(b.dataset.clothes ? "Saved. The picture follows in a minute" : "Saved. It is dressed from the closet in videos");
+    await after();
+  });
+});
+
 function assetsActors(box, data) {
   const filters = { all: "All", generic: "Bodies", rigged: "Rigged", imported: "Imported" };
   const keep = (a) => (!AC_Q || `${a.name} ${a.role} ${a.description}`.toLowerCase().includes(AC_Q.toLowerCase()))
@@ -63,7 +75,9 @@ function assetsActors(box, data) {
       + group("🎭 Your models", "- rigged and imported characters", others))
       || `<div class="empty"><div class="empty-ic">🧍</div><p>${data.actors.length ? "Nothing matches." : "No actors yet."}</p></div>`;
     $$("[data-ac]", $("#ac-grid")).forEach((card) => {
-      const open = () => actorEditor(data.actors.find((x) => x.id === card.dataset.ac), data);
+      const who = data.actors.find((x) => x.id === card.dataset.ac), open = () => actorEditor(who, data);
+      if (who.ask) $(".asset-info", card).insertAdjacentHTML("beforeend", actorAsk(who));
+      bindActorAsk(card, who, () => pageAssets("actors"));
       card.onclick = open;
       card.onkeydown = (e) => { if (e.key === "Enter") open(); };
     });
@@ -184,16 +198,18 @@ function actorEditor(a, data) {
           $("#ae-height", m).oninput = (e) => { $("#ae-h-v", m).textContent = Number(e.target.value).toFixed(2); };
           $$("input[type=color]", el).forEach((i) => i.oninput = pic);
         } else if (k === "rigged") {
+          const asked = data.actors.find((x) => x.id === madeId && x.model === model);
           el.innerHTML = `<p class="muted small" style="margin:0 0 8px">A rigged model - a VRoid character like the main ones. It walks, talks (mouth, faces) and poses like a main character, with the voice set for this actor.</p>
             <div class="row" style="gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
               <label class="small-btn" style="cursor:pointer">📤 Upload a VRoid model (.vrm)<input type="file" id="ae-vrm" accept=".vrm" hidden></label>
               <span class="muted small">Exported from VRoid Studio - made ready the same way as a main character (a minute or two).</span></div>
-            <div id="ae-vrm-job"></div>
+            <div id="ae-vrm-job"></div>${asked ? actorAsk(asked) : ""}
             <div class="asset-grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-height:300px;overflow:auto">${data.models.rigs.map((r) =>
               `<div class="asset-card ${r.path === model ? "pick-on" : ""}" tabindex="0" data-pick="${esc(r.path)}">${r.preview ? `<div class="asset-thumb checker"><img src="${esc(r.preview)}" alt="" loading="lazy"></div>` : ""}<div class="asset-info">
                 <div class="asset-name">${esc(r.name)}</div><div class="asset-meta"><span class="chip">${esc(r.source)}</span></div></div></div>`).join("")
               || '<div class="empty"><p>No rigged models yet - upload a VRoid .vrm above.</p></div>'}</div>`;
           bindPick(el);
+          bindActorAsk(el, asked, async () => { Object.assign(data, await api("GET", "/api/actors")); box(); });
           $("#ae-vrm", el).onchange = guard(async (e) => {
             const f = e.target.files[0]; if (!f) return;
             if (!madeId) {          // a new actor: save it first (as a body) so the model has someone to belong to
@@ -208,9 +224,9 @@ function actorEditor(a, data) {
             watchJob(job, $("#ae-vrm-job", m), async (j) => {
               if (j.status !== "done") { toast("Import failed - see the log", true); return; }
               const fresh = await api("GET", "/api/actors");
-              data.models = fresh.models;
+              Object.assign(data, fresh);
               model = j.result.model;
-              toast("Model imported - its picture follows in a minute ✓");
+              toast(fresh.actors.find((x) => x.id === madeId)?.ask ? "Model imported. One question about it is below" : "Model imported ✓");
               box();
             });
           });

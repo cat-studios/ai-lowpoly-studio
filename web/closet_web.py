@@ -82,7 +82,9 @@ def send_picture(h, name):
 def send_actor_picture(h, name):
     """/actorimg/<rig>.preview.png: an uploaded actor's own model, checked like a character's."""
     rigs = SV.ROOT / "assets" / "actors" / "rigs"
-    if not shown.own_picture(rigs / f"{name.removesuffix('.preview.png')}.blend", rigs / name, SV.ROOT):
+    import actors
+    blend = f"assets/actors/rigs/{name.removesuffix('.preview.png')}.blend"
+    if not shown.own_picture(blend, rigs / name, SV.ROOT, actors.said(blend)):
         return h.fail("not found", 404)
     return h.send_file(rigs / name)
 

@@ -40,12 +40,17 @@ def _import_vrm_job(aid, vrm, root, submit, Job):
     def done(job):
         a = AC.get(aid) or {"name": aid}
         rel = str(blend.relative_to(root)).replace("\\", "/")
-        AC.save({**a, "kind": "rigged", "model": rel}, aid=aid)
+        a = AC.save({**a, "kind": "rigged", "model": rel, "clothes": None}, aid=aid)      # (an answer about the model before is gone)
         job.result = {"actor": aid, "model": rel}
-        if shown.is_base(rel, root) is False:         # a base is never drawn as it is, so it gets no picture
-            submit(Job("import", f"Actor preview: {a.get('name', aid)}",
-                       [sys.executable, "-u", str(root / "pipeline" / "character_preview.py"), "--actor", aid]))
+        _draw(aid, a or {}, rel, root, submit, Job)
     return Job("import", f"Import {vrm.name} -> actor {aid}", cmd, done)
+
+
+def _draw(aid, a, rel, root, submit, Job):
+    """A picture of an uploaded model, only when it's sure to have clothes: a base is never drawn as it is."""
+    if "/rigs/" in rel and shown.is_base(rel, root, a.get("clothes")) is False:
+        submit(Job("import", f"Actor preview: {a.get('name', aid)}",
+                   [sys.executable, "-u", str(Path(root) / "pipeline" / "character_preview.py"), "--actor", aid]))
 
 
 def _picture(a, root):
@@ -54,7 +59,7 @@ def _picture(a, root):
         stem = Path(a["model"]).stem
         rig = root / "assets" / "actors" / "rigs" / f"{stem}.preview.png"      # an uploaded VRoid actor
         if "/rigs/" in a["model"]:
-            return f"/actorimg/{stem}.preview.png?v={int(rig.stat().st_mtime)}" if shown.own_picture(a["model"], rig, root) else None
+            return f"/actorimg/{stem}.preview.png?v={int(rig.stat().st_mtime)}" if shown.own_picture(a["model"], rig, root, a.get("clothes")) else None
         import closet_web                  # one of your characters: a base only in a picture of what they wear
         return closet_web.look(stem)["picture"]
     if a["kind"] == "imported" and a.get("model_id"):
@@ -71,7 +76,7 @@ def handle(h, method, parts, *, submit, Job, root):
     if method == "GET" and not arg:
         out = []
         for a in AC.all_actors():
-            out.append({**a, "picture": _picture(a, root)})
+            out.append({**a, "picture": _picture(a, root), "ask": a["kind"] == "rigged" and shown.ask(a.get("model"), root, a.get("clothes"))})
         return h.send_json({"actors": out, "models": AC.model_choices()})
 
     if method == "POST" and not arg:
@@ -167,6 +172,16 @@ def handle(h, method, parts, *, submit, Job, root):
                 shutil.copy2(old, bak / f"{old.stem}-{_stamp()}{old.suffix}")
         h.body_to_file(dest)
         return h.send_json(submit(_import_vrm_job(arg, dest, root, submit, Job)).to_dict())
+
+    if method == "POST" and arg and len(parts) > 1 and parts[1] == "clothes":      # the user's answer when the closet can't tell
+        a, clothes = AC.get(arg), h.body_json().get("clothes")
+        if not a or a["kind"] != "rigged" or not shown.ask(a.get("model"), root, a.get("clothes")):
+            raise ValueError("The studio knows that about this model already.")
+        if not isinstance(clothes, bool):
+            raise ValueError("Does it have clothes, or is it a base?")
+        a = AC.save({**a, "clothes": clothes}, aid=arg)
+        _draw(arg, a, a["model"], root, submit, Job)
+        return h.send_json(a)
 
     if method == "DELETE" and arg:
         if not re.fullmatch(r"[a-z0-9_]{1,48}", arg):

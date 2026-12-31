@@ -391,7 +391,8 @@ by itself and dresses them each time something is filmed:
 **Actors** (Assets → Actors) are everybody else:
 - **Generic body**: the studio's own body in colours you pick. Anyone without a fitting actor is a generic man or woman with a random look
   and voice. The same name always looks and sounds the same.
-- **Rigged model**: a VRoid model. Walks, talks and makes faces like the main character. Best for regulars.
+- **Rigged model**: a VRoid model. Walks, talks and makes faces like the main character. Best for regulars. When the studio can't tell whether it wears
+  clothes, its card asks you; until then a stand-in plays.
 - **Imported model**: one of your imported people. With a skeleton it moves like any guest, but its mouth can't.
 
 An actor only plays people their role is about. Each has a voice: automatic, a Microsoft or Kokoro voice, or a cloned recording.

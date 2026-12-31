@@ -173,6 +173,30 @@ class Api(unittest.TestCase):
         os.utime(rigs / "guest.preview.png", (5, 5))
         self.assertEqual(self.ask("GET", "/actorimg/guest.preview.png")[0], 404)
 
+    def test_an_actor_nobody_can_tell_about_is_asked_once(self):
+        at = self.root / "assets" / "actors"
+        (at / "rigs").mkdir(parents=True)
+        blend = at / "rigs" / "guest.blend"
+        ask = lambda *a: self.ask(*a)[1]                             # noqa: E731
+        guest = lambda: next(a for a in ask("GET", "/api/actors")["actors"] if a["id"] == "guest")      # noqa: E731
+        with mock.patch.object(actors, "DIR", at), mock.patch.object(actors, "ROOT", self.root), mock.patch.object(actors.IMP, "packs", list):
+            for clothes, pictures in ((True, 1), (False, 0)):
+                self.jobs.clear()
+                blend.write_bytes(b"UNCLEAR %d" % pictures)
+                os.utime(blend, (1000 + pictures, 1000 + pictures))
+                actors.save({"name": "Guest", "kind": "rigged", "model": "assets/actors/rigs/guest.blend", "clothes": None}, aid="guest")
+                (at / "rigs" / "guest.preview.png").write_bytes(OLD)
+                self.assertEqual((guest()["ask"], guest()["picture"], self.ask("GET", "/actorimg/guest.preview.png")[0]), (True, None, 404))
+                self.assertEqual(self.ask("POST", "/api/actors/guest/clothes", {"clothes": "yes"})[0], 400)
+                self.assertEqual(self.ask("POST", "/api/actors/guest/clothes", {"clothes": clothes})[0], 200)
+                self.assertEqual((guest()["ask"], guest()["clothes"], len(self.jobs)), (False, clothes, pictures))
+                self.assertEqual((bool(guest()["picture"]), self.ask("GET", "/actorimg/guest.preview.png")[0]), (clothes, 200 if clothes else 404))
+                self.assertEqual(self.ask("POST", "/api/actors/guest/clothes", {"clothes": True})[0], 400)       # once
+                self.ask("PUT", "/api/actors/guest", {"name": "Guest", "kind": "rigged", "model": "assets/actors/rigs/guest.blend", "role": "clerk"})
+                self.assertEqual((guest()["role"], guest()["clothes"]), ("clerk", clothes))                      # the form doesn't send it: it stays
+            blend.write_bytes(b"UNCLEAR, another one")
+            self.assertEqual((guest()["ask"], "clothes" in guest()), (True, False))
+
     def test_an_actor_made_from_a_base_gets_no_picture(self):
         rigs = self.root / "assets" / "actors" / "rigs"
         rigs.mkdir(parents=True)
@@ -591,7 +615,8 @@ class NewBody(unittest.TestCase):
             closet, drawn = Closet(chars), []
             closet.fitted = lambda vrm, outfit: vrm.with_name("dressed.blend") if vrm.with_name("dressed.blend").write_bytes(dressed) else None
 
-            def preview(cid, blender, model=None, out=None):
+            def preview(cid, blender, model=None, out=None, clothes=None):
+                self.assertIs(clothes, True)                         # (else the closet puts a stand-in there)
                 drawn.append(Path(model).read_bytes())
                 Path(out).write_bytes(PNG)
                 return True

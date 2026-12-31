@@ -36,7 +36,7 @@ def draw(cid):
         (new / f"{cid}.outfit").write_text(outfit["id"], encoding="utf-8")            # the picture is filed under this one
     report(0.6, "Taking a picture")
     tmp = new / f"{cid}.part.png"                    # a half made picture never counts as one
-    if not P.preview(cid, blender, model=str(model), out=tmp):
+    if not P.preview(cid, blender, model=str(model), out=tmp, clothes=True):          # (sure by now: it's dressed, or the user said so)
         raise RuntimeError("There was nothing to draw.")
     tmp.replace(out)
     report(1.0, "Done")
