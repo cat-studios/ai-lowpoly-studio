@@ -108,6 +108,8 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 - `watchdog.py`: `start(port)`, `dump`, `no_quick_edit`. [watchdog.py]
 - `make_icons.py`: a CLI that needs Pillow. [make_icons.py:main]
 - `viewer.html`: the three.js page that loads `/api/sets/<id>/model.glb`. [viewer.html]
+- `shot3d_web.py` (`/api/shot3d`): one shot for the editor's 3D view. `POST {id, shot, who}` gives a key and starts a `shot3d` job (lane `scene`) unless the read-out is there; `GET /<key>?who=` tells how far it is and that this page still waits; `POST /<key>/close`; `GET /<key>/shot.json|shot.bin`. A job nobody waits for is stopped (`GONE` 90 s) and never offered again after a restart. [shot3d_web.py:start,state,close]
+- `three/`: three.js 0.160 with its GLTFLoader, unchanged, and its licence. `tests/test_shot3d.py` checks that they are the originals.
 
 ### Job queue
 

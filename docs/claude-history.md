@@ -5752,3 +5752,17 @@ for each character. `pipeline/persona.py`:
   drops the sheet, else old videos would render again. It stays out of the trace, posts and DMs.
 - An old skit keeps the `couple` it was made with; a new one takes what the page says.
 - Open: the studio's own prompts and texts say "she" in well over a hundred places.
+
+## 2027-01-01: one shot in 3D, step 7a "Look and play" (Marshmallow)
+The try-out used Blender's glTF export for the shapes and its own list of places for the movement. The real one writes the shapes itself too: a glTF file keeps four bones a point like ours, but
+it needed the scene rebuilt first (materials, parents, names), and it silently drops people who stand still. Now a shot is `shot.json` + `shot.bin`, about 3.5 MB, and agrees within 0.05 px (try-out: 0.23).
+- `shot_measure.py`: eleven kinds of shot, 3,200 to 5,900 points each at ten moments, against Blender's own. Look at pictures too: its "skeleton person" was a drawn guest at first (the studio
+  casts one over a made-up person), so the numbers were right and proved nothing. It now stops when the box person isn't in the scene.
+- What the numbers couldn't show either: fog worked out per corner turned the park's one big ground into sky (it's per pixel now), and a place's fill and rim lights, which fall on the characters alone in
+  Blender, made a white pool on the floor (left out in the browser: three.js has no such lights).
+- Every read-out checks itself in Blender at three moments; a thing over 2 px off is named in `wrong` and the page says the shot can't be shown exactly.
+- Which scene: the render's own `scene.blend` while the video, the code and the models are older than it. Else `run_episode --preview 3d` builds the shot's place in `build/<name>__3d`: no voice (timing guessed), no AI.
+- `--preview` made a missing animation with AI when a shot's action had a name nobody knows: previews skip that now, as their description always said.
+- Looking around, the 8 degree limit at the hem was not enough close by: beside her the lens stays 35 cm above it, less and less up to 2.4 m away.
+- On a phone the menu grows while a job runs and covered the view's own buttons: that row is at the bottom there.
+- `blender_build.py` is untouched, and the new files aren't named `blender_*`: no old video is drawn again because of this.

@@ -37,7 +37,7 @@ module promises, this file = the developer map: what is true **today**, by topic
   films / famous people are fine as a TOPIC, never shown or modelled; private people, gossip, crime, politics, tragedies stay out). From reference Reels take techniques only.
   **One exception (the user)**: a game may be shown in a recording they upload or pick from Steam, nowhere else; the studio itself never draws or models it.
 - New outside assets: **CC0 / public domain** only, nothing that needs credit. Already in and staying: pixel explosion (MIT), web fonts (OFL),
-  line icons (ISC). No more without asking.
+  line icons (ISC), three.js (MIT, `web/three`). No more without asking.
 - Adult audience by default, no switch: swearing, drinks, smoking, dark humour, innuendo and crude memes OK; **nothing explicit,
   no nudes / porn / fetish, no slurs, no hate slogans, nothing aimed at a group of people, no guessing origin or nationality from looks**. All characters are adults. No camera
   up her skirt (seated, jumping, low shots have limits for this: keep them).
@@ -417,11 +417,13 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Shots' words: `names.js`; cut / move / join: `vzKeep`.
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
-- **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),
-  `videos_web.warm_up`, small covers in `build/thumbs`, gzip + ETag except video and sound.
+- **3D view** (`shot3d.js`, `shot3d_web.py`): `shot_export.py` opens one shot (the render's `scene.blend` when nothing changed since, else
+  `--preview 3d`), `shot_read.py` writes every place at every frame to `build/shot3d/` and checks itself: over 2 px off = never shown.
+  The browser works out no movement. After a change: `shot_measure.py` (no render). Next: the 2027-01-01 design.
+- **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`, gzip + ETag.
 - The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
-  (`--accent2`) only for warnings and running jobs, no gradients / glows, weights 400 / 500, no uppercase labels. A new emoji = an entry in `EMOJI_ICON`
+  (`--accent2`) for warnings and running jobs, no gradients / glows / uppercase, weights 400 / 500. A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: `look_previews.py` after changing a preset;
   its chain copies run_episode's final encode.
 - 🔎 Logs: `studiotrace.event` -> `logs/trace/`, daily `logs/server-*.log`, `logs/jobs/`.
@@ -432,20 +434,17 @@ Each file's promise: the `EGM.md` files. Not named above:
 - `llm.py` (AI routing; re-exports `llm_lines` rules + cleanup, `llm_sets` plans, `llm_writer` scripts, titles), `examples.py`
   (`assets/examples/starters.json`; the user's own list wins). `blender_*.py` run inside Blender.
 - **web/** `server.py`, `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render, videos, posting), else a `<page>_web.py`;
-  `watchdog.py` (`logs/hang-*.txt`), `viewer.html` (3D view).
+  `watchdog.py` (`logs/hang-*.txt`), `viewer.html` (a set in 3D).
   **web/js/**: a file per page, `core.js` (helpers, job panel), `editors.js` (pickers), `boot.js` (router).
 
 ## Gotchas
 **Tooling / Windows**
 - No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF.
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. No long `python -c`.
-- Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
-  JSON list must never be read as empty.
-- Probes raise `SystemExit`: catch it.
+- Windows can't replace an open file: retry (`write_json`). Two writers never share one temp file name; a broken JSON list is never read as empty.
 - Application Control can block voice-venv DLLs: report it, no workaround.
-- Jobs start with `NO_WINDOW` and `stdin=DEVNULL`; a server without a console makes every child open a window.
-- HTTP headers are Latin-1: `encodeURIComponent` file names.
-- A MutationObserver only writes on a change (else a freeze). `.empty` is a global CSS class.
+- Jobs start with `NO_WINDOW` and `stdin=DEVNULL` (else every child opens a window).
+- HTTP headers are Latin-1: `encodeURIComponent`. A MutationObserver only writes on a change (else a freeze). `.empty` is global CSS.
 
 **ffmpeg**
 - `blend` multiply on `gbrp` (YUV turns green); `bandpass` needs `width_type=h`; escape commas in expressions.
@@ -456,14 +455,13 @@ Each file's promise: the `EGM.md` files. Not named above:
 **Blender**
 - `prim()` copies a cached mesh, no operator: a new object's `matrix_world` is only right after `view_layer.update()`.
 - 5.x: `use_nodes` only when there's no node tree; `action.fcurves` is gone; socket names differ by version (try both). Look at
-  stderr too for tracebacks. An unknown animation, camera or mark stops the render (`SystemExit`).
-- AI parts are built at least 2 cm thick (half-size floor 0.01; stock 1.5 mm): text or pictures on a face must sit further out.
+  stderr too. An unknown animation, camera or mark stops the render.
+- AI parts are at least 2 cm thick (stock 1.5 mm): text or pictures on a face sit further out.
 - A generated image: colour space BEFORE pixels (after = black).
 - Transparency: dithered alpha at 1-4 samples = speckles: hard cut-out for hair / clothes, `BLENDED` for glass, ghosts, shadows.
 - Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up.
-- Physics proxies: centred origin.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.
 
 **Framing / layout**

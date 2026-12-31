@@ -136,6 +136,12 @@ returns that one to your usual setting.
   the shot under the playhead), **🔗 Merge** joins it with the next, **🗑 Delete**.
 - Dashed shots have estimated timing: they changed since the render.
 - **👀 Preview**: **Storyboard** (stills, no voice) and **Rough preview** (a small moving video) show it without a full render, **Choose pictures** adds [pictures](#pictures-on-cue).
+- **🧊 3D** opens the picked shot in 3D, in the place of the video: everybody and everything stands where it stands in the video.
+  - **▶** (or Space) plays it, the arrow keys go picture by picture, the small pictures jump. **👀 Look around** lets you walk round in it (drag; scroll or pinch
+    to come nearer; two fingers or the right mouse button to slide), **🎥 Through the camera** goes back. **✕** or Escape closes it.
+  - The first time takes 10 to 40 seconds (Blender builds the shot, nothing is rendered), after that it opens at once. Closing it stops the building.
+  - Light and colours are simpler than in the video. For a shot that was never rendered, or changed since, the timing is a guess and what isn't made yet has a stand-in; **Good to know** says so.
+  - **Changed since** means the shot or the video was changed: **Open again** shows it as it is now. A shot that can't be shown exactly isn't shown.
 - **🧊 Open in Blender** opens the picked shot in the Blender that is open on this PC (with the Blender MCP add-on).
 - The page says what a render costs: **quick** (only text, sound or the look changed) or **full** (every frame again).
 
@@ -827,4 +833,5 @@ The code is under the [MIT licence](LICENSE). Not under it:
   the app icon), and the videos made with them. They belong to the owner. Their models and voices aren't in this repository.
 - **Parts made by others** keep their own licence: the [pixel explosion](assets/fx_sprites/LICENSE-pixelfx.txt) (MIT), the fonts
   [Inter](web/fonts/inter.LICENSE), [JetBrains Mono](web/fonts/jetbrains-mono.LICENSE) and [VT323](web/fonts/vt323.LICENSE) (OFL), and the
-  [Lucide line icons](web/js/icons.LICENSE) (ISC).
+  [Lucide line icons](web/js/icons.LICENSE) (ISC),
+  [three.js](web/three/LICENSE) 0.160 (MIT, unchanged), which draws the 3D views.

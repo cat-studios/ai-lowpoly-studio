@@ -3,7 +3,8 @@
 //   nothing worked out here, never between two frames. show(k) is all there is to it; changes by hand come on top of it later.
 //   openShot3d(o) is the page's part: the picture while it opens, Play, the strip of pictures, Look around.
 // Checked against Blender in pixels by pipeline/shot_measure.py: run it after changing anything in shot3dScene.
-const S3_TILT = Math.tan(8 * Math.PI / 180), S3_NEAR = 0.2;        // looking around: never more than 8 degrees up at a hem, 20 cm round the body
+const S3_TILT = Math.tan(8 * Math.PI / 180), S3_NEAR = 0.2;        // looking around: never more than 8 degrees up at a hem, 20 cm round the body,
+const S3_ABOVE = 0.35, S3_CLOSE = 2.4;                                    // and beside her 35 cm above it, less and less up to 2.4 m away
 
 function shot3dScene(THREE, meta, bin) {
   const T = {}, kind = { f4: Float32Array, u1: Uint8Array, u2: Uint16Array, u4: Uint32Array };
@@ -96,7 +97,7 @@ function shot3dScene(THREE, meta, bin) {
       let low = 0.1;
       for (let i = k * meta.parts.people[1][1] * 4, end = i + meta.parts.people[1][1] * 4; i < end; i += 4) {
         const [x, y, hem, least] = T.people.subarray(i, i + 4), d = Math.hypot(p.x - x, p.y - y);
-        low = Math.max(low, hem - Math.max(0, d - S3_NEAR) * S3_TILT, d < 3.6 ? least : 0);
+        low = Math.max(low, hem + S3_ABOVE * Math.max(0, 1 - d / S3_CLOSE) - Math.max(0, d - S3_NEAR) * S3_TILT, d < 3.6 ? least : 0);
       }
       return low;
     },
@@ -278,7 +279,7 @@ function openShot3d(o) {
     fingers.set(e.pointerId, now);
     draw();
   });
-  const near = (by) => { around.dist = Math.max(0.7, Math.min(25, around.dist * by)); draw(); };
+  const near = (by) => { around.dist = Math.max(1.4, Math.min(25, around.dist * by)); draw(); };
   for (const n of ["pointerup", "pointercancel"]) view.addEventListener(n, (e) => fingers.delete(e.pointerId));
   view.addEventListener("wheel", (e) => { if (!around) return; e.preventDefault(); near(Math.exp(e.deltaY * 0.001)); }, { passive: false });
   for (const n of ["contextmenu", "dragstart"]) view.addEventListener(n, (e) => e.preventDefault());

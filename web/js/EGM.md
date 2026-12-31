@@ -78,6 +78,12 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 - `visualPanel(o)` is the block in every clip's panel (`html`, `paint`, `click`, `pick`) and the Choose pictures button (`choose`). Routes: `POST /api/visuals/choose|draw|upload`, `/visualimg/`. [visuals.js:visualPanel]
 - `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job`, `_prev` and `_fail` are never saved: `vzSaved` writes the old picture while its replacement is drawn. After a restart the visual waits for the resumed job. Only Draw it now replaces a drawn or uploaded file; Save keeps it. [visuals.js:vzSettle,vzBare]
 
+### One shot in 3D (`shot3d.js`)
+
+- `openShot3d({host, id, shot, picture, changed, again, closed})` puts the view over the video (`veTimeline.in3d` opens it) and returns `{close, check}`. It saves nothing. While it is open it takes Space, Escape and the arrow keys before the timeline does. A closed view tells the server, so building stops. [shot3d.js:openShot3d; vtimeline.js:in3d]
+- `shot3dScene(THREE, meta, bin)` places everything as `pipeline/shot_read.py` wrote it: `show(k)`, `floor(p, k)` (the lowest a camera may be while looking around). It never works out a movement and never shows a moment between two frames. `pipeline/shot_measure.py` checks it against Blender. [shot3d.js:shot3dScene]
+- A read-out with anything in `wrong` isn't shown. [shot3d.js:show]
+
 ### The method (`method.js`)
 
 - `methodPanel(o)` is the method's block in every clip's panel of a method video (`html`, `paint`, `pick`, `click`, `load`): the clip's job, the staging (asks, then directs again), the Void's note, Good method video. A Desk video also shows her mood (calm / gossip, calm only for a serious topic: full re-render), the ticker (✏ Ticker, as typed: quick), her label and the clip's fact card (🗑 Remove: quick). A Case File shows its number, the clip's chapter and a claim's sign words (quick); one that may be one offers Make it a Case File. Routes: `/api/method`, `/api/method/job|desk|case|approve`. Nothing is saved until you save; Undo brings shots, `desk_news` and `case_file` back. [method.js:methodPanel] The prop that acts (`actHtml`, `actStates`, `actSet`, `actRemove`...) and the things in the room (`dressHtml`, `dressOff`) are changed on the page only, no route; the server mends them at the save.
@@ -143,7 +149,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - `window` error handlers that report bugs. [icons.js:watchIcons; core.js:reportError]
 - **Server jobs:** renders, set builds, previews, uploads, imports, and the social posts all start server jobs, and `watchJob` tracks them. Posts to Instagram, Facebook and YouTube are live and ask with `uiConfirm` first. [videos.js:drawVideos]
 - **Deletes:** deletes ask with `uiConfirm`. The server moves the files to `.trash` folders; the pages only say "the trash". Videos, calendar posts and Clear all on Ideas have Undo (`POST /api/videos/restore`, `/api/schedule/<id>/restore`, `/api/ideas/restore`). [sets.js; assets.js; videos.js]
-- **Network:** three.js 0.160 is fetched from unpkg for the 3D map view. [mappick.js:show3d]
+- **Network:** nothing outside the studio. three.js 0.160 comes from `web/three`, loaded when a 3D view opens (`window.__THREE`). [shot3d.js:s3Three; mappick.js:show3d]
 - **Clipboard:** Zipline links, TikTok captions and log events are copied to the clipboard. [videos.js; logs.js]
 
 ## Verification

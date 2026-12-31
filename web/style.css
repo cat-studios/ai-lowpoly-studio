@@ -935,7 +935,8 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
   /* phone: the video, toolbar, tracks, one row of tools, then the open one (a picked shot opens in a popup instead) */
   .vt { display: flex; flex-direction: column; }
   .vt-top { display: contents; }
-  .vt { --h: 34vh; } .vt.s3-on { --h: 74vh; }
+  .vt { --h: 34vh; } .vt.s3-on { --h: 74vh; } .vt-stage { scroll-margin-top: 145px; }
+  .s3-top { order: 1; padding-bottom: 8px; } .s3-top b { font-size: 13px; } .s3-notes ul { top: auto; bottom: 52px; }      /* (at the top the menu covers it when a job is running) */
   .vt-stage { order: 1; }
   .vt-bar { order: 2; } .vt-tracks { order: 3; }
   .vt-rail { order: 4; flex-direction: row; margin-top: 12px; }
