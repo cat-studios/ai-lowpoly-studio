@@ -5,9 +5,19 @@
 Object.assign(PAGES, { create: pageCreate, ideas: pageIdeas, sets: pageSets, assets: () => pageAssets(), audio: pageAudio, videos: pageVideos, stats: pageStats, characters: pageCharacters, settings: pageSettings });
 async function route() {
   const page = (location.hash || "#create").slice(1).split("/")[0];     // "#logs/job/<id>" -> logs
-  $$("nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === (page === "audio" ? "assets" : page)));
+  $$(".top nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === (page === "audio" ? "assets" : page)));
+  $$(".top nav details").forEach((d) => { d.open = false; d.classList.toggle("on", !!$("a.on", d)); });
   try { await (PAGES[page] || pageCreate)(); } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
+// the menu's dropdowns: one open at a time; a choice, a tap outside or Escape closes it
+// (pointerdown, caught first: the job bar keeps its clicks to itself, and an iPhone sends none for an empty spot)
+const closeMenus = (e) => { $$(".top nav details[open]").forEach((d) => { if (!d.contains(e.target) || (e.type === "click" && e.target.closest("a"))) d.open = false; }); };
+document.addEventListener("pointerdown", closeMenus, true);
+document.addEventListener("click", closeMenus, true);
+document.addEventListener("keydown", (e) => {
+  const d = e.key === "Escape" && $(".top nav details[open]");
+  if (d) { d.open = false; $("summary", d).focus(); }
+});
 let ASKING = false;
 window.addEventListener("hashchange", async (e) => {
   if (!ASKING && !unsaved()) return route();

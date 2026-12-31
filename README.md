@@ -84,6 +84,8 @@ never run `git clean` there: that WOULD delete your personal files.
 
 ## The pages
 
+The menu has three dropdowns: **Library** (Characters, Sets, Assets), **Info** (Stats, Logs) and **Other** (GIF, TikTok drafts).
+
 ### Create
 
 The Create page is the video editor. At the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New**,
@@ -658,7 +660,7 @@ The video lands in your **TikTok inbox as a draft**. You paste the caption (📋
 
 At most 5 drafts can wait a day.
 
-The **TikTok** page in the menu lists the drafts you sent. **Copy caption**, paste it in TikTok, post, then tap **I posted it**. You can change a caption there, or let the AI write a missing one.
+**Other → TikTok drafts** lists the drafts you sent. **Copy caption**, paste it in TikTok, post, then tap **I posted it**. You can change a caption there, or let the AI write a missing one.
 
 **Post directly** (off by default): when your TikTok app has **Direct Post** and the scope **video.publish** (Sandbox or approved), switch on Settings → 🎵 TikTok → **Post straight to TikTok**,
 save and connect again. A video's TikTok box then has **Post directly** beside the draft: you see the account and the video, choose who can see it and what's allowed, and post it now or

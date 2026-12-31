@@ -65,6 +65,16 @@ nav a { padding: 6px 10px; border-radius: 8px; text-decoration: none; color: var
   transition: color .15s var(--ease), background-color .15s var(--ease); }
 nav a:hover { color: var(--text); }
 nav a.on { background: var(--panel2); color: var(--text); }
+.top nav details { position: relative; }
+.top nav summary { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; color: var(--text2); cursor: pointer;
+  list-style: none; user-select: none; transition: color .15s var(--ease), background-color .15s var(--ease); }
+.top nav summary::-webkit-details-marker { display: none; }
+.top nav summary::after { content: ""; width: 5px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.top nav summary:hover, .top nav details[open] summary { color: var(--text); }
+.top nav details.on summary { background: var(--panel2); color: var(--text); }
+.top nav details > div { position: absolute; top: calc(100% + 8px); left: 0; z-index: 6; display: grid; gap: 2px; min-width: 168px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px; }
+.top nav details a { padding: 8px 10px; }
 .queue { margin-left: auto; font-size: 12px; color: var(--muted); }
 .queue .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   background: var(--accent); margin-right: 8px; animation: pulse 1.6s ease-in-out infinite alternate; }
@@ -198,7 +208,11 @@ button, .btn, select, input { touch-action: manipulation; }
   nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch;
     scrollbar-width: none; margin: 0 -4px; }
   nav::-webkit-scrollbar { display: none; }
-  nav a { white-space: nowrap; padding: 8px 12px; }
+  nav a, .top nav summary { white-space: nowrap; padding: 8px 12px; }
+  .top nav details { position: static; }      /* the row scrolls: the menu belongs to the whole bar, so the row can't cut it off */
+  .top nav details > div { top: auto; margin-top: 6px; left: 12px; right: 12px; }
+  .top nav :focus-visible { outline-offset: -2px; }
+  .top nav details a { padding: 12px; }
   .queue { font-size: 11px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   main { padding: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
   .grid2 { grid-template-columns: 1fr !important; gap: 0; }

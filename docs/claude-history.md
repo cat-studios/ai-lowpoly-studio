@@ -5464,3 +5464,10 @@ Who is huffy and looks away had turned the body as well as the head, and the fac
 
 ### Videos: a tag for the ones made by Claude (2026-12-31)
 The user asked for it. A video named `claude_...` without an episode gets the pill "✨ Claude" and a filter of its own. Nothing is stored.
+
+## 2026-12-31: The studio redesign, step by step
+The user: too much on the Create page, boring videos, too much in the menu. Design and steps: `docs/superpowers/specs/2026-12-31-studio-redesign-design.md`.
+
+### Step 1: the menu
+14 links became 8 items and three dropdowns (`<details>`): Library, Info, Other. On a phone the menu row scrolls and would cut a dropdown off, so there
+the dropdown belongs to the whole bar (`position: static` on the `<details>`). Skits and Gameplay keep their links until Create starts with a choice.

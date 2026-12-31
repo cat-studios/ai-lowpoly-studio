@@ -12,15 +12,6 @@ const LOGKINDS = {
 const LV = { sel: null, events: [], next: 0, timer: null, filter: new Set(), q: "", follow: true, t0: null, live: null };
 
 PAGES.logs = pageLogs;
-(() => {      // the nav link (after Stats) and the job panel's "everything" button
-  const stats = document.querySelector('nav a[data-page="stats"]');
-  if (stats && !document.querySelector('nav a[data-page="logs"]')) {
-    const a = document.createElement("a");
-    a.href = "#logs"; a.dataset.page = "logs"; a.textContent = "Logs";
-    stats.after(a);
-  }
-})();
-
 function logsTime(t) {
   if (!t) return "";
   const d = new Date(t * 1000);

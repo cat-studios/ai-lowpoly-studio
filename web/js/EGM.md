@@ -9,7 +9,7 @@ These are plain browser scripts with no modules and no build step. They share on
 3. Then the page files.
 4. `boot.js` comes last.
 
-Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
+Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The menu with its dropdowns is in `web/index.html`; `boot.js` marks the open page and closes them. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
 
 ## Interface
 

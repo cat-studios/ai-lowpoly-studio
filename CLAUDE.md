@@ -28,7 +28,7 @@ developer map: what is true **today**, by topic.
 - New ideas / reference videos: propose and wait for a yes before coding. Unsure = ask, never guess.
 - Stopping processes, restarting the live app, deleting anything: only with an explicit go-ahead.
 - **Never hard-delete their things**: `.trash/` folders, `sets/.hidden.json` for code-built sets, timestamped backups for
-  replaced models / voices. Never delete the active character. (Settings -> Free up disk space is their own button.)
+  replaced models / voices. Never delete the active character. (Free up disk space = their own button.)
 - **Never post, schedule or send anything live.** Postiz = drafts only; TikTok = inbox drafts,
   or a direct post of one video the user approves by hand in its TikTok box; never automatic, never part of Post everywhere.
 - Never change the user's settings behind their back: files on disk are theirs. Never install Ollama models or use extra ones on the big server without a yes; never pull or load models there.
@@ -70,7 +70,7 @@ developer map: what is true **today**, by topic.
   character's). She signs her commits: `git commit --author="Name <name@catgirl.email>"` (their domain; git config stays).
 
 Designs: `docs/superpowers/specs/`
-(one-method = built; **gameplay-tab** = parts 1 and 2 built; to do: 3 = the editor).
+(one-method = built; **gameplay-tab** = parts 1, 2 built, to do: 3, the editor; **studio-redesign** = being built).
 
 ## Run it
 
@@ -406,7 +406,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   API areas in `*_web.py` (`AREAS` / `ROUTES`; they `import server as SV`). PIN cookie (`config/cookie.key`), localhost exempt, foreign Origin / Host refused.
 - Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
+  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other (`index.html`, `boot.js`). `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
@@ -422,7 +422,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout there.
 
 ## File map
-What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not named above:
+Each file's promise: the `EGM.md` files. Not named above:
 - `llm.py` (AI routing; re-exports `llm_lines` rules + cleanup, `llm_sets` plans, `llm_writer` scripts, titles), `examples.py`
   (`assets/examples/starters.json`; the user's own list wins). `blender_*.py` run inside Blender.
 - **web/** `server.py`, `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render, videos, posting), else a `<page>_web.py`;

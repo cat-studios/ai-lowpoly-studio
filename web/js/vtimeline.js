@@ -499,7 +499,7 @@ function veTimeline(c) {
       if (at.isConnected) at.focus({ preventScroll: true });
       return $("#ve-save", T.m).click();
     }
-    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector(".modal")) return;   // typing, or a popup is open
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.closest?.(".top") || document.querySelector(".modal")) return;   // typing, in the menu, or a popup is open
     if (e.key === " ") { e.preventDefault(); play(!T.playing); }
     else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
     else if (ctrl || e.altKey) return;
