@@ -25,7 +25,7 @@ video, while it still looks like a traditional video editor**, a shorter menu, a
 - Old addresses (`#skits`, `#gameplay`, `#gif`, `#logs/job/<id>`, `#create/<id>`) keep working. Old videos stay editable.
 - Dark, one lavender accent. No sideways scrolling at 375 px. Menus work by touch and keyboard.
 - Not back: Series, Random / Batch buttons, the Custom Video popup.
-- `pipeline/skit*.py`, `web/skits_web.py`, `web/js/skits.js` and their tests are another session's: not edited in steps 1-4.
+- `pipeline/skit*.py`, `web/skits_web.py`, `web/js/skits.js` and their tests are another session's: not edited in steps 1-5 without asking it.
 - No renders and no real AI runs without a yes.
 
 ## Steps (each is pushed by itself)
@@ -65,7 +65,7 @@ Escape, on a tap outside and after a choice, and isn't cut off by the phone's sc
 | Posting | Post times (now under Instagram), hashtags (now under Postiz), then a folded part each: Instagram, Facebook, YouTube, TikTok, Postiz with its channels, Zipline. Each keeps its own first comment and cover |
 | This PC | Video file and language, Gameplay's Steam folder, Gaming mode, Phone & PIN, Maintenance |
 
-Her room and her cat move to a block of their own on Characters ("for all characters") with its own save and unsaved question; the
+Her room and her cat move to a tab of their own on Characters ("for all characters") with its own save and unsaved question; the
 settings search still finds them and links there. Room is left for the outfits.
 
 - One `openSettings(old name)` knows where all 23 old sections went. Every jump uses it (four of today's, from the post boxes, open
@@ -73,12 +73,22 @@ settings search still finds them and links there. Room is left for the outfits.
 - Special parts keep working when sections share a page: look presets, Try it on a video, default voice, example scripts, connection
   tests, Postiz channels, auto-make status, phone help, maintenance. The Save bar shows wherever something can be saved.
 
-### 5. "She talks", reworked (its own round)
+### 5. Characters and the Closet (page drawn, waits for the user's yes)
+Clothes live apart from the characters; a base model is dressed from the closet when a video is made, like a doll.
+- **Characters** tab: pick who, a big picture as dressed, then Clothes, About, Voice, Body; camera distance, tail, model details and
+  delete under More. **Closet** tab: the character on a stand, the clothes beside it; a tap tries one on, one button = worn in videos.
+- Who does what: the clothing session makes the clothes, the fitting, the dressed pictures and the dressing at render. This step makes the
+  pages and the choice per video. The format is agreed first and written down before either side builds on it.
+- A base model is never shown without clothes: not in a video, preview, thumbnail, cover or on this page. No outfit, or one that fails to
+  load = a plain default outfit, and the render says so.
+- Characters whose clothes are part of their model work as now. A video keeps the outfit it was made with.
+
+### 6. "She talks", reworked (its own round)
 The page alone doesn't make the videos better. Seen in stills: the older ones are mostly one place, one character, nothing happening;
 the ones the user likes have two characters, several places, and things that drive the story. First a proposal with example stories to
 choose from, then code.
 
-### 6. The 3D view (its own design first)
+### 7. The 3D view (its own design first)
 Tap a shot, then 🧊 3D: the shot's real place with its people and things, seen through its camera.
 - By hand: move, turn and lift characters and things, set where the camera starts and ends, bend arms, legs and head.
 - A change counts for this moment, softly around it, or from here to the end. ↩ Undo for everything, and "Back to the studio's own".
@@ -91,7 +101,7 @@ Tap a shot, then 🧊 3D: the shot's real place with its people and things, seen
   an untouched shot renders as before, and it works with mouse and finger.
 - The camera limits that keep skirt shots decent hold here too.
 
-### 7. Skits and gameplay videos open in the editor
+### 8. Skits and gameplay videos open in the editor
 Needs a way to save their edits. Skits first need the other session to be done. Then the 3D view works for skits too.
 
 ## Decisions of theirs this changes
