@@ -192,7 +192,7 @@ def recent_stagings(folder=None):
 
 
 def wants_method(recent):
-    """The method for the next video made without you? Only once you approved enough method videos (method.ready), then
+    """The method for the weekly plan's next video (auto-make takes turns: automake.py)? Only once you approved enough method videos (method.ready), then
     when fewer than half of the last 10 were method ones (recent: kinds, newest first): half and half."""
     import method
     last = list(recent)[:10]

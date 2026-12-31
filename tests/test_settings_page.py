@@ -11,7 +11,7 @@ import schedule  # noqa: E402
 import settings  # noqa: E402
 import test_pages_js as pages  # noqa: E402
 
-# the 23 sections there were, each with the settings it drew
+# the 23 sections there were, each with the settings it drew (gone since, on purpose: idle.method, idle.count - automake.py)
 OLD = {
     "look": "render.width render.height look.sharp_pixels look.blur look.color_bits look.dither look.tint "
     "look.saturation look.contrast look.black look.white look.fringe look.bloom look.grain look.scanlines look.vignette "
@@ -41,7 +41,7 @@ OLD = {
     "ideas.reddit_subs ideas.youtube ideas.youtube_key facts.check facts.contact",
     "gameplay": "gameplay.steam_folder",
     "gaming": "gaming.live gaming.now gaming.auto gaming.ignore gaming.note",
-    "auto": "idle.live idle.on idle.method idle.count idle.random_chance idle.brainrot_chance idle.co_star_chance "
+    "auto": "idle.live idle.on idle.random_chance idle.brainrot_chance idle.co_star_chance "
     "idle.guest_chance idle.new_set_chance idle.calendar idle.calendar_skip_warn learn.on learn.explore "
     "learn.min_videos plan.on plan.day plan.hour plan.count plan.length plan.drafts plan.brainrot_chance "
     "plan.co_star_chance plan.guest_chance plan.new_set_chance plan.calendar plan.calendar_skip_warn",
@@ -87,7 +87,7 @@ def js(code, saved=None):
 @unittest.skipUnless(pages.NODE, "needs Node")
 class Settings(unittest.TestCase):
     def test_the_list_is_whole(self):
-        self.assertEqual((len(OLD), len(KEYS), len(set(KEYS))), (23, 257, 257))
+        self.assertEqual((len(OLD), len(KEYS), len(set(KEYS))), (23, 255, 255))
 
     def test_every_setting_is_drawn_once(self):
         got = js("""const st = %s, places = [...Object.values(S_NAV).flatMap(([, parts]) => parts), "room"];

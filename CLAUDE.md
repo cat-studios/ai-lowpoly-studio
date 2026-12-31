@@ -370,11 +370,11 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   Redlib or Arctic Shift) -> `BLOCK` words -> AI picks -> `assets/ideas/ideas.json`. `name_problem` drops brands, the catgirl herself.
   NSFW Reddit posts are kept (the user's choice; `BLOCK` words still apply, minus `ADULT_OK`). Their Redlib address never goes into
   the repo (empty default). Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
-- `server.idle_loop` (🌙) and `plan_loop` (weekly) -> `batch.py` through the studio's own API; `autopick`, `randomvid`, `learn` choose kind,
-  guest, co-star, place. `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
-  TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (unused first, then `ideas.invent`): a new picky kind
-  needs both. Half `build` captions (`wants_sentences`). After 3 approvals ~half use the method (`wants_method`, `next_staging`).
-  `PUT /api/idle` changes only `idle.on`. Finished ones can go on the calendar (`to_calendar`).
+- 🌙 `server.idle_loop`: `automake.py` plans three videos ahead (`build/automake.json`, each with a true `why`), one a round; method and old kinds
+  in turn, counted when tried. It and the weekly `plan_loop` (method after 3 approvals) -> `batch.py` through the studio's API.
+- `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
+  TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (then `ideas.invent`): a new picky kind
+  needs both. Half `build` captions (`wants_sentences`). `PUT /api/idle` changes only `idle.on`. `to_calendar` = onto the calendar.
 
 ## Gameplay (`gameplay.py`, `commentary.py`, `gameplay_host.py`, `steamrec.py`, `gamenames.py`, `listen.py`)
 - An upload (any size, goes on after a break) or a Steam recording (Steam's folders are **only read**, never one on the network) ->

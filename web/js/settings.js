@@ -238,11 +238,9 @@ const S_TABS = {
   auto: ["🌙 Auto-make", [
     ["While the switch is on", [
       ["idle.live", "", "idlelive"],
-      ["idle.on", "Auto-make videos", "switch", {}, "On: it makes videos from fresh ideas one round after another, for as long as it's on (each round waits for whatever is already rendering). Off: it makes nothing. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. It pauses when the disk has under 15 GB free. Never reaches Postiz - these stay on your Videos page."],
-      ["idle.method", "", "methodgate"],
-      ["idle.count", "Videos each time", "range", { min: 1, max: 3, step: 1 }, "It writes three scripts for each of these and renders only the best."],
-      ["idle.random_chance", "Random videos, in %", "range", { min: 0, max: 100, step: 10 }, "Each video is a random one (a place, vibe, guest, time and length from the 🎲 cards) this often; the rest come from fresh ideas. 0 = ideas only, 100 = random only."],
-      ["idle.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often an idle video is made in brain rot mode (words and pacing: 🧠 Brain rot mode, also in Making videos). 0 = never."],
+      ["idle.on", "Auto-make videos", "switch", {}, "On: it makes one video after another from fresh ideas, for as long as it's on (each waits for whatever is already rendering). The new She talks style and the old kinds take turns. It writes three scripts for every video and renders only the best. Off: it makes nothing. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. It pauses when the disk has under 15 GB free. Never reaches Postiz - these stay on your Videos page."],
+      ["idle.random_chance", "Random videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video in one of the old kinds gets a random place, vibe, guest, time and length from the 🎲 cards. Never your own ideas, and never the new She talks style. 0 = never."],
+      ["idle.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video in one of the old kinds is made in brain rot mode (words and pacing: 🧠 Brain rot mode, also in Making videos). 0 = never."],
       ["idle.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters (the Characters page) is in the video with her and they talk to each other - Duo vibe and Conversation videos need one. 0 = never."],
       ["idle.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars (Assets → Actors) is in the video - the one whose role fits the topic (Business Man for money, Beach Dude for the ocean...), else any of them. 0 = just her."],
       ["idle.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video gets a brand-new set; the rest use a set you have that fits the place. 100 = always new (slower, fills the Sets page)."],
@@ -785,7 +783,6 @@ function settingRow(st, [key, label, type, o = {}, help]) {
     <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: TikTok sends you back to it. In your TikTok app's Login Kit settings, add this redirect URI exactly: <code id="tt-redirect">…</code>. 💾 Save the client key and secret first.</div></div>`;
   else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
   else if (type === "petpreview") return `<div class="pet-prev"><svg id="pet-svg" viewBox="-0.3 -0.56 0.6 0.6" width="180" height="180"></svg><p class="muted small" style="margin:0">Her cat from the front - the colours change as you pick them. Save to use it in the next video.</p></div>`;
-  else if (type === "methodgate") return `<div id="method-gate" class="muted small"></div>`;
   else if (type === "gamelive") return `<div id="game-live" class="idle-live small">${gameText(IDLE)}</div>`;
   else if (type === "gameswitch") input = `<label class="switch"><input type="checkbox" id="game-switch" ${IDLE?.gaming?.on ? "checked" : ""}><span class="sw"></span><b class="sw-word">${IDLE?.gaming?.on ? "ON" : "OFF"}</b></label>`;
   else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
@@ -874,10 +871,6 @@ const S_AFTER = {
 
 // makes the rows and blocks in `body` work; each only when it is there
 function bindSettings(st, body) {
-  // the method in auto-make (autopick.wants_method): after your "Good method video" approvals, about half of them
-  if ($("#method-gate", body)) api("GET", "/api/method").then((m) => { const el = $("#method-gate", body); if (el) el.textContent = m.ready
-    ? `Uses the method for about half of them (${m.approved} method videos approved), spread over its stagings: Desk only for ideas with a page whose numbers she says. Mystery stories and yes-or-no questions get a Case File by themselves.`
-    : `Uses the method after ${m.needed} approved method videos (${m.approved} so far): the "Good method video" button on a video.`; }, () => {});
   if ($('[data-key="idle.on"]', body)) refreshIdle().then(() => { if (IDLE) { st.idle = { ...(st.idle || {}), on: IDLE.on }; const sw = $('[data-key="idle.on"]', body); if (sw) { sw.checked = IDLE.on; sw.closest(".switch").querySelector(".sw-word").textContent = IDLE.on ? "ON" : "OFF"; } } });
   $$("[data-lrand]", body).forEach((c) => c.onchange = () => {
     const keep = (st.looks_random || []).filter((x) => x !== c.dataset.lrand);

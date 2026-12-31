@@ -920,7 +920,7 @@ def mine_jobs(shots, jobs, mine):
     return out
 
 
-READY_AFTER = 3                                      # approved method videos before auto-make uses the method (sub-part F)
+READY_AFTER = 3                                      # approved method videos before the weekly plan uses the method
 OK_FILE = Path(__file__).resolve().parent.parent / "output" / "method_ok.json"     # (output/ is gitignored: a pull never touches it)
 _OK_LOCK = threading.Lock()
 
@@ -951,7 +951,7 @@ def since(path=None):
 
 
 def ready(path=None):
-    """Enough method videos approved for auto-make to use the method (no file yet = none, and auto-make doesn't start one)."""
+    """Enough method videos approved for the weekly plan to use the method (no file yet = none, and it doesn't start one)."""
     return Path(path or OK_FILE).is_file() and len(approved(path)) >= READY_AFTER
 
 

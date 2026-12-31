@@ -15,6 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 sys.path.insert(0, str(ROOT / "web"))
+import automake  # noqa: E402
 import autopick  # noqa: E402
 import batch  # noqa: E402
 import learn  # noqa: E402
@@ -169,15 +170,19 @@ class Spread(unittest.TestCase):
         ideas = [{"id": f"i{n}", "topic": f"space rock {n}", "angle": "", "template": "quick_facts", "source": "reddit",
                   "added": 99 - n} for n in range(8)] + [{"id": "my", "topic": "my own", "template": "couch_date",
                                                          "source": "mine", "starred": True, "added": 1}]
-        cfg = S.deep_merge(S.load_settings(), {"plan": {"count": 4}})
+        idle = {"on": True, "random_chance": 100, "guest_chance": 0}
+        cfg = S.deep_merge(S.load_settings(), {"plan": {"count": 4}, "idle": idle})
         with tempfile.TemporaryDirectory() as d, mock.patch.object(server, "ROOT", Path(d)), \
                 mock.patch("ideas.load", return_value={"fetched": 9e12, "ideas": ideas}), \
-                mock.patch.object(server, "submit", side_effect=lambda j: j), mock.patch.object(server, "Job"), mock.patch.object(server.logs, "event"), \
+                mock.patch.object(server, "submit", side_effect=lambda j: j), mock.patch.object(server, "Job", return_value=mock.Mock(id="j")), \
+                mock.patch.object(server.logs, "event"), mock.patch.object(server, "JOBS", {}), mock.patch.object(server, "idle_ready", return_value=""), \
+                mock.patch.object(automake, "FILE", Path(d) / "automake.json"), \
+                mock.patch.object(autopick, "recent_videos", return_value=[("method", False)]), \
                 mock.patch.object(autopick, "recent_kinds", return_value=["quick_facts"] * 5), \
                 mock.patch.object(S, "load_settings", return_value=cfg), \
                 mock.patch.object(learn, "model", return_value=OFF), mock.patch.object(autopick, "co_star_ids", return_value=[]), \
                 mock.patch("weekly.regulars", return_value=[]):      # (not this PC's actors)
-            server.run_idle_batch({"count": 1, "random_chance": 100, "guest_chance": 0})
+            server.run_idle_batch(idle)
             server.run_weekly_plan(mark=False)
             specs = [json.loads(f.read_text()) for f in sorted((Path(d) / "build" / "series").glob("*.json"))]
         self.assertEqual(len(specs), 2)

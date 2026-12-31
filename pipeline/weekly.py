@@ -45,16 +45,20 @@ def due(plan, st, now=None):
 
 
 PREFER_SOURCES = ("reddit",)      # idea sources used before the others (pick, ideas.fresh)
+FIELDS = ("id", "topic", "angle", "titles", "trend", "starred", "source", "url", "where")      # what a batch item keeps of its idea
 
 
-def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=None):
+def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=None, style=None, planned=()):
     """n batch items: your own and starred ideas first (your kind stays; an idea's own only when it fits best), then the
     kind made least lately (recent: kinds, newest first) and an unused idea that suits THAT kind - Reddit's before the rest
     (far more unique ideas, the user, 2026-12-07), newest first - or, when none does, a topic of the kind's own. Topic first
     left the light kinds out: the news is rarely about a sofa (2026-12-16). used: autopick.used_topics().
     Once you approved enough method videos, about half of the videos made without you are method videos
     (autopick.wants_method; made: their kinds, newest first) on the newest idea, asking for the staging used least lately
-    (stagings: autopick.recent_stagings(), read when first needed)."""
+    (stagings: autopick.recent_stagings(), read when first needed).
+    style (auto-make's plan, automake.py): "method" = only method videos, whatever was approved, never on a starred idea or your
+    own (those keep their kind); "old" = none. planned: the items planned already: their ideas, topics and kinds don't come
+    again, their stagings count as made."""
     import autopick
     import method
     import randomvid
@@ -67,34 +71,45 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=
     pool = [it for it in db.get("ideas", []) if not it.get("hidden") and not it.get("used")
             and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
                                      subject=it.get("topic", ""))]
+    had = [it["topic"] for it in planned]
+    ids, said = {it.get("id") for it in planned}, {t.lower() for t in had}
+    pool = [it for it in pool if it.get("id") not in ids and str(it.get("topic")).lower() not in said] if planned else pool
     pool.sort(key=lambda it: (it.get("source") not in PREFER_SOURCES, -float(it.get("added") or it.get("time") or 0)))
-    kinds, recent, out = list(kinds or [k for k in templates.TEMPLATES if k not in templates.INTERNAL]), list(recent), []
+    kinds, recent, out = list(kinds or [k for k in templates.TEMPLATES if k not in templates.INTERNAL]), [i["template"] for i in planned] + list(recent), []
+    fresh = [k for k in kinds if k not in {i["template"] for i in planned}] or kinds
     # (company comes with the kind: plan_items)
     left = [(it, autopick.fitting_kinds({**it, "co_stars": ["any"]})) for it in pool]
-    if method.ready():                   # (not before: nothing read, nothing changes)
+    if style == "method":
+        left = [x for x in left if not (x[0].get("starred") or autopick.by_hand(x[0]))]
+    if style is None and method.ready():                   # (not before: nothing read, nothing changes)
         made = [k for k, _ in autopick.recent_videos(auto=True)] if made is None else list(made)
     left.sort(key=lambda x: (not x[0].get("starred"), not autopick.by_hand(x[0])))
+    own_topic = lambda kind: {"topic": randomvid.topic_for(kind, had + [t for k, t in used if k == kind], rng)}     # noqa: E731
     while len(out) < n:
         it, fits = left[0] if left else ({}, [])
         if it.get("starred") or autopick.by_hand(it):
             left.pop(0)
             kind = autopick.pick_kind([k for k in fits if k in kinds] or fits, recent, rng)
-        elif made is not None and autopick.wants_method(made):
-            kind, stagings = "method", autopick.recent_stagings() if stagings is None else list(stagings)
-            it = left.pop(0)[0] if left else {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)}
+        elif style == "method" or made is not None and autopick.wants_method(made):
+            kind = "method"
+            stagings = [i["staging"] for i in planned if i.get("staging")] + autopick.recent_stagings() if stagings is None else list(stagings)
+            it = left.pop(0)[0] if left else own_topic(kind)
             import batch                      # (an idea's page of facts: the desk may fit)
             page = it.get("source") in batch.IDEA_PAGES and bool(it.get("url"))
             it = {**it, "staging": autopick.next_staging(stagings, rng, sourced=page)}
             stagings.insert(0, it["staging"])
         else:
-            kind = autopick.pick_kind(kinds, recent, rng)
+            kind = autopick.pick_kind(fresh, recent, rng)
             at = next((i for i, (_, f) in enumerate(left) if kind in f), None)
-            it = {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)} if at is None else left.pop(at)[0]
-        out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source", "url", "where")}, "template": kind,
+            it = own_topic(kind) if at is None else left.pop(at)[0]
+        out.append({**{k: it.get(k) for k in FIELDS}, "template": kind,
                     **({"staging": it["staging"]} if kind == "method" else {})})
         recent.insert(0, kind)
         if made is not None:
             made.insert(0, kind)
+        if style:                            # no topic twice in the plan
+            had.insert(0, it["topic"])
+            left = [x for x in left if str(x[0].get("topic")).lower() != it["topic"].lower()]
     return out
 
 
@@ -129,26 +144,39 @@ def calendar_for(plan):
     return ",".join(dict.fromkeys(plats)) or None
 
 
-def spec_for(plan, db, base, postiz_on, recent=()):
-    """The batch spec: pick()'s items (recent = the kinds made lately), brain rot by chance, a regular guest by chance
-    (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`). A kind that needs
-    company is only made when there is some and its switch (`co_star_chance`, `guest_chance`) isn't 0."""
+def company(plan):
+    """(your regulars, your other main characters, the kinds that need company and have none). A switch
+    (`co_star_chance`, `guest_chance`) at 0 = nobody."""
     import autopick
     import randomvid
-    import story_editor
+    regs, ids = regulars(), autopick.co_star_ids() if plan.get("co_star_chance", 25) else []
+    return regs, ids, set() if ids else randomvid.NEEDS_CO_STAR - ({"conversation"} if regs and plan.get("guest_chance", 40) else set())
+
+
+def choose(plan, db, n, recent=(), style=None, planned=()):
+    """n items ready for batch.py: pick()'s (recent = the kinds made lately; style, planned: there), brain rot by chance, a
+    regular guest by chance (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`).
+    A kind that needs company is only made when there is some (company)."""
+    import autopick
+    import randomvid
     import templates
-    count = max(1, min(10, int(plan.get("count", 5))))
-    regs, guests, co = regulars(), plan.get("guest_chance", 40), plan.get("co_star_chance", 25)
-    ids = autopick.co_star_ids() if co else []
-    alone = set() if ids else randomvid.NEEDS_CO_STAR - ({"conversation"} if regs and guests else set())
-    items = pick(db, min(10, count * story_editor.CANDIDATES), recent, [k for k in templates.TEMPLATES if k not in alone | templates.INTERNAL],
-                 autopick.used_topics())
+    regs, ids, alone = company(plan)
+    items = pick(db, n, recent, [k for k in templates.TEMPLATES if k not in alone | templates.INTERNAL], autopick.used_topics(),
+                 style=style, planned=planned)
     for it in items:         # 🌙 auto-make: in a random place, mood and time - before the guests, who may suit the place
         if not autopick.by_hand(it) and it["template"] not in randomvid.NEEDS_CO_STAR | {"method"} \
                 and random.random() * 100 < float(plan.get("random_chance") or 0):
             it["random"] = randomvid.item()["random"]
-    autopick.plan_items(items, regs, guests, plan.get("new_set_chance", 30), co_star_chance=co, co_stars=ids)
-    return {"ideas": roll_brainrot(items, plan.get("brainrot_chance", 0)),
+    autopick.plan_items(items, regs, plan.get("guest_chance", 40), plan.get("new_set_chance", 30),
+                        co_star_chance=plan.get("co_star_chance", 25), co_stars=ids)
+    return roll_brainrot(items, plan.get("brainrot_chance", 0))
+
+
+def spec_for(plan, db, base, postiz_on, recent=(), items=None):
+    """The batch spec for `count` videos (items: chosen before, automake.py; else choose()'s)."""
+    import story_editor
+    count = max(1, min(10, int(plan.get("count", 5))))
+    return {"ideas": choose(plan, db, min(10, count * story_editor.CANDIDATES), recent) if items is None else items,
             "best": count,                                # batch.py writes them all and renders the best `count`
             "length": str(plan.get("length") or "medium"), "note": "", "model": "", "regulars": [],
             "render": True, "drafts": bool(plan.get("drafts", True)) and postiz_on,

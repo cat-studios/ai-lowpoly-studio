@@ -121,8 +121,7 @@ class Gate(unittest.TestCase):
 
     def test_settings_says_so(self):
         js = (ROOT / "web" / "js" / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("Uses the method after", js)
-        self.assertIn('"/api/method"', js)
+        self.assertIn("The new She talks style and the old kinds take turns.", js)      # (no approvals: automake.py)
 
 
 class Wish(unittest.TestCase):

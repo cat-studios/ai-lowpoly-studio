@@ -360,10 +360,10 @@ def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
 
 
 def run_idle_batch(cfg):
-    """An idle batch: `count` videos, each of a kind made least lately on an idea that suits it (weekly.pick), with
-    `random_chance` % in a random place, mood and time (the 🎲 cards, randomvid.py). Old trending ideas are refreshed first
-    and waited for, as the weekly plan does. Never reaches Postiz, and doesn't count as the week's plan."""
-    import autopick
+    """One video of auto-make's plan (automake.py): the first slot goes to batch.py, then the plan is three long again. Old
+    trending ideas are refreshed first and waited for, as the weekly plan does. Planning can take a while (the AI may be asked
+    for a topic): switched off or something queued meanwhile = nothing starts. Never reaches Postiz."""
+    import automake
     import ideas as IDB
     import weekly
     db = IDB.load()
@@ -373,19 +373,25 @@ def run_idle_batch(cfg):
         while fetch.status in ("queued", "running"):
             time.sleep(15)
         db = IDB.load()
-    count = max(1, min(3, int(cfg.get("count", 1))))
-    # (cfg: its random card, guest, set, co-star and brain rot chances, 📅 the post calendar)
-    plan = {"random_chance": 50, **cfg, "count": count, "length": (S.load_settings().get("plan") or {}).get("length", "medium"), "drafts": False}
-    spec = weekly.spec_for(plan, db, f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False, recent=autopick.recent_kinds())
-    items = spec["ideas"]
+    plan = automake.load()
+    automake.fill(plan, db, cfg)
+    now = S.load_settings()                               # as it is now: the switch, the length, 📅 the post calendar
+    cfg = now.get("idle") or {}
+    if idle_ready(cfg, list(JOBS.values()), shutil.disk_usage(ROOT).free / 1e9):
+        return None
+    slot = plan["next"][0]
+    items = slot["items"]
+    spec = weekly.spec_for({**cfg, "count": 1, "length": (now.get("plan") or {}).get("length", "medium"), "drafts": False}, db,
+                           f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False, items=items)
     f = ROOT / "build" / "series" / f"{stamp()}-idle.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
-    n_random = sum(1 for i in items if i.get("random"))
-    job = submit(Job("batch", f"Idle auto-make: the best {count} of {len(items)} scripts", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
+    job = submit(Job("batch", f"Idle auto-make: the best 1 of {len(items)} scripts", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
+    automake.take(plan, job.id)
     guests = [r for i in items for r in i.get("regulars") or []]
-    logs.event(f"IDLE AUTO-MAKE started: {len(items)} video(s), {n_random} random"
-               + (f", guest {', '.join(guests)}" if guests else "") + f" (job {job.id})")
+    logs.event(f"IDLE AUTO-MAKE started: {automake.says(slot)}, {sum(1 for i in items if i.get('random'))} random"
+               + (f", guest {', '.join(guests)}" if guests else "") + f" (job {job.id}). Next: {automake.says(plan['next'][0])}")
+    automake.fill(plan, db, cfg)
     return job
 
 
@@ -442,9 +448,8 @@ def say_paused(label, why, said, free_gb):
 
 
 def idle_round():
-    """One look of idle_loop: make a batch, or note why not."""
+    """One look of idle_loop: make a video, or note why not."""
     import llm
-    import weekly
     cfg = S.load_settings().get("idle") or {}
     free_gb = shutil.disk_usage(ROOT).free / 1e9
     why = idle_ready(cfg, list(JOBS.values()), free_gb)   # a copy of the jobs
@@ -458,17 +463,12 @@ def idle_round():
     cfg = S.load_settings().get("idle") or {}
     if idle_ready(cfg, list(JOBS.values()), free_gb):     # switched off or a job queued while the AI was asked
         return
-    st = weekly.state()
-    today = time.strftime("%Y-%m-%d")
-    made = int(st.get("idle_count") or 0) if st.get("idle_day") == today else 0
-    st.update(idle_day=today, idle_count=made + 1)      # kept for information only - no limit
-    weekly.save_state(st)
     run_idle_batch(cfg)
 
 
 def idle_loop():
-    """Every minute: with auto-make on and nothing queued or running, make a batch (`idle.count` videos, Settings ->
-    Auto-make) - no daily limit (the user, 2026-11-27: a cap of 3 a day stopped it at 3 overnight); it pauses while
+    """Every minute: with auto-make on and nothing queued or running, make the next video of its plan
+    (run_idle_batch) - no daily limit (the user, 2026-11-27: a cap of 3 a day stopped it at 3 overnight); it pauses while
     the disk has less than IDLE_MIN_FREE_GB free or no AI answers. Doesn't count as the week's plan."""
     while True:
         time.sleep(60)

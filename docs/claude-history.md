@@ -5693,3 +5693,16 @@ each draft is written from its own, a copy (`alike`, 0.8) is written once more, 
 All four drafts of one test topic held the same 7 lines of the coffee example. In 64 drafts copies matched 100 % and every other line at most 63 %, so 85 % of a line of 4 words or more is
 a copy (`copied`). That draft and everything after it are written without the examples (`_own_words`): what isn't seen can't be copied, and it costs one more draft at most. Both ways of writing
 have it. Telling the model "never reuse their lines" was already in the prompt and didn't help.
+
+## 2027-01-01: auto-make plans ahead (Nougat; step 1 of `specs/2026-12-31-automake-design.md`)
+A round picked and forgot, and the method waited for 3 approvals that never came (0 of the 60 newest auto-made videos used it).
+- `automake.py` keeps the next three in `build/automake.json`. A slot is one video: three items of one style, `batch.py` renders the best, as before.
+- Turns count what was TRIED: counting finished videos, a style whose scripts are all weak would be tried for ever.
+- `weekly.pick(style=, planned=)`: without them the weekly plan is as it was, with its approvals. The slot being made counts as planned too: its ideas are
+  only marked used when the episode is saved.
+- Checked before it's made: idea hidden, used, gone, or yours since then; co-star or regular gone; no company left. A slot that lost everything
+  is planned again in its place, so the turns stay. Your own pair idea without a second character is still made (`batch.py` turns it into the default kind).
+- `why` is worked out again at every look, so it never talks about an idea that dropped out.
+- Planning can ask the AI for a topic, so the switch and the queue are looked at once more right before a video starts.
+- Gone: `idle.count` (one video a round), the approvals row in Settings, `idle_count` / `idle_day` in `weekly_plan.json` (nobody read them).
+- Checked by 2,400 pretend rounds: always three slots of three, no topic twice, styles in turn.

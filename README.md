@@ -186,11 +186,12 @@ Settings → Making videos → **🌙 Auto-make** makes videos by itself while t
 while less than 15 GB of disk is free or no AI can write, and goes on by itself.
 - For every video it writes three scripts and renders only the best. A script that doesn't hold together is skipped; its idea
   moves to Ideas → Hidden (a starred one stays).
-- It takes the kind made least lately, then an unused idea that fits it (Reddit and starred ideas first). Your own ideas keep their
-  kind. Serious topics never get a funny kind. Titles naming a brand, a game or a person in the news are skipped.
+- It plans three videos ahead and makes one at a time. The new She talks style (the method) and the old kinds take turns.
+- For an old kind it takes the one made least lately, then an unused idea that fits it (Reddit and starred ideas first). Your own ideas
+  keep their kind and wait for a turn of the old kinds. An idea you hide or delete drops out of the plan. Serious topics never get a funny kind. Titles naming a brand, a game or a person in the news are skipped.
 - A **regular** joins only when their role fits the topic. Another main character joins in the % you set: Duo vibe and
   Couch date need that above 0.
-- About every second video uses Big sentence text. After you pressed **Good method video** on 3 videos, about half use the method.
+- About every second video uses Big sentence text.
 - Facts are checked before rendering, and wrong lines are rewritten or left out.
 - **📅 Put finished videos on the post calendar**: at the next free time slot, for the platforms you tick. With "Not when the check
   found a problem", those wait for you.
@@ -342,7 +343,7 @@ A skit is a short joke story told in pictures: your character and a second one, 
 
 Every video has **✏️ Edit**, **📤 Post** (see [Posting](#posting)) and **More**:
 - **Make more of it**: **a part 2, or another kind of video**; **another place, look or language** with the same script, up to 3 at once, and **Compare the versions** plays them side by side;
-  **this is a good method video** teaches auto-make (method videos only).
+  **this is a good method video** counts for the weekly plan (method videos only).
 - **Look closer**: **Cover pictures**, two (A and B) with the title on top. Let the AI pick again, or tap a shot. Say which one went online, and Stats compares them. **One picture of every shot**.
   **Keep somebody from this video** makes a person in it an actor.
 - **The file**: **Download**, **Rename** (only the name in the list), **Delete** (to the trash, `output/.trash`; **Undo** stands in the message for a few seconds).
@@ -530,7 +531,7 @@ And some special touches:
 
 In the editor each clip says its job, and you can change that, the staging, the Desk's mood, ticker (✏ Ticker) and cards, the Case File's number, chapter and signs,
 the prop that acts (what it shows, its word, 🗑 Remove) and the things in the room. If your change leaves a prop nothing to do, saving takes it out and tells you.
-**Good method video** (editor, or **This is a good method video** under More on the Videos page) says you like it: after 3, auto-make uses the method for about half of its videos.
+**Good method video** (editor, or **This is a good method video** under More on the Videos page) says you like it: after 3, the weekly plan uses the method for about half of its videos. Auto-make uses it every second time anyway.
 
 ### The 21 kinds
 
