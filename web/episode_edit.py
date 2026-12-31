@@ -67,6 +67,10 @@ def catch_up(base, disk, ep, sets):
             base.update(new)
             if "look" not in ep and "look_preset" not in ep:
                 ep.update(new)
+    for cid, oid in (disk.get("outfits") or {}).items():     # what they wore (run_episode.keep_outfits); a choice on the page wins
+        if cid not in (base.get("outfits") or {}):
+            base.setdefault("outfits", {})[cid] = oid
+            ep.setdefault("outfits", {}).setdefault(cid, oid)
     for k in ("captions", "branding"):
         if k not in base and set(disk.get(k) or ()) >= set(S.DEFAULTS[k]):
             base[k] = disk[k]

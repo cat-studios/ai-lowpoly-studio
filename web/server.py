@@ -47,6 +47,9 @@ import settings as S  # noqa: E402
 import templates  # noqa: E402
 import sfx as sfxlib  # noqa: E402
 import setgen  # noqa: E402
+import closet  # noqa: E402
+
+closet.sew = False          # this process only looks at characters: clothes are sewn in the jobs
 
 # the route modules (web/*_web.py) `import server`: the same module also when this file runs as a script
 sys.modules.setdefault("server", sys.modules[__name__])

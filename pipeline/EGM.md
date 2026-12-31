@@ -140,6 +140,8 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `skit_rooms.py`, `skit_things.py`, `skit_scene.py` | Blender: 8 places (`build(stage, name, seed)`); `find(name, text)` → a definition, `Thing`, `Shower`; `scene(stage, shot)` → people, things and camera of one scene; `Actor.rehearse` plans each movement's moment, `play(t)` depends on the time alone |
 | `skit_film.py` | Blender: renders the pictures, in parts side by side, `--stills` only some; `cover.json` = where the highest head is [skit_film.py:main] |
 | `skit_gags.py`, `skit_places.py` | Blender: `GAGS[id](stage)` → `step(t, dur, v)`; `PLACES[name](stage)` → `mood(light, fridge)` |
+| `closet.py` | Clothes for base models: `outfits`, `get`, `default_for`, `is_base`, `delete`; `dress(profile, episode)` swaps a base for a dressed copy and never lets a bare one through; `closet.py fit <outfit> <character>` sews and takes pictures [closet.py] |
+| `closet_sew.py` | Blender: measures a base, sews one private pattern on it, cuts away what nobody can see, writes the dressed `.vrm` |
 | `skit_touch.py` | Blender: `Touch` moves two people until mouth, cheek, crown, nose or palms meet (`skit_story.TOUCHES`), and blends from and back to what they did |
 | `skit_people.py`, `skit_kit.py`, `skit_import.py` | Blender: `Person` (pose, stand, walk, sit, loaf, rise, face), `measured`; simple shapes, camera, colours; `.vrm` → `.blend` |
 | `skit_sound.py` | voice-venv: `sound.json` → `mix.wav` and `sound_check.json`: music (`sneak` and five songs), effects and voices made in code [skit_sound.py:main] |

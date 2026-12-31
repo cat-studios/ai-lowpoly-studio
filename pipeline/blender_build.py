@@ -568,8 +568,54 @@ def attach_to_bone(obj, arm, bone_name, world_loc):
     obj.location = world_loc
 
 
+ARM_OUT_MAX = 0.5         # rad: further out than this reads as a gesture
+
+
+def arm_room(arm, shoulder, side):
+    """How far out (rad) a hanging arm must go so that it, its sleeve and its hand pass beside her hips and clothes.
+    Measured on the T-pose: how wide she is at each height, how deep the sleeve hangs under the arm."""
+    wide, deep = {}, {}
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.find_armature() != arm:
+            continue
+        names = {g.index: g.name for g in o.vertex_groups}
+        for v in o.data.vertices:
+            if not v.groups:
+                continue
+            n, co = names.get(max(v.groups, key=lambda g: g.weight).group, ""), v.co
+            limb = any(k in n for k in ("Arm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"))
+            if limb and side in n:
+                k = round((co.x - shoulder.x) * (1 if shoulder.x > 0 else -1) / 0.04)
+                deep[k] = max(deep.get(k, 0.0), shoulder.z - co.z)
+            elif not limb and "Hair" not in n and abs(co.y) < 0.16:
+                k = round((shoulder.z - co.z) / 0.04)
+                wide[k] = max(wide.get(k, 0.0), abs(co.x))
+    need = 0.0
+    for k, d in deep.items():
+        if k * 0.04 > 0.22 and k in wide:                       # from the elbow down: at the armpit cloth always touches
+            need = max(need, math.asin(clamp((wide[k] + d + 0.01 - abs(shoulder.x)) / (k * 0.04), 0, 1)))
+    return min(need, ARM_OUT_MAX)
+
+
+def knee_room(arm, joint, knee=0.45):
+    """How far (rad) a thigh turns in until the legs just touch: further, and they went through each other."""
+    gap = {}
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.find_armature() != arm:
+            continue
+        names = {g.index: g.name for g in o.vertex_groups}
+        for v in o.data.vertices:
+            n = names.get(max(v.groups, key=lambda g: g.weight).group, "") if v.groups else ""
+            if n.startswith("J_Bip_L_") and ("UpperLeg" in n or "LowerLeg" in n):
+                k = round((joint.z - v.co.z) / 0.04)
+                gap[k] = min(gap.get(k, 1.0), abs(v.co.x))
+    room = [math.asin(clamp(g / (k * 0.04), 0, 1)) for k, g in gap.items() if 0.24 < k * 0.04 < knee]      # the thighs above are soft
+    return min(room, default=1.0)
+
+
 class VRoidRig:
     unit = 1.0                        # metres per unit of the skeleton
+    arm_out, knees_meet = 0.0, math.inf        # measured per character; imported people (ModelRig) keep their arms and knees
     sole = 0.0                        # ankle to the ball of the foot (m): both heels up lift her (0: imported people stay down)
 
     def __init__(self, path, look):
@@ -625,6 +671,9 @@ class VRoidRig:
             ua, hand = bones[B["arm" + side]], bones.get(B["hand" + side])
             d = ((hand.head_local if hand else ua.tail_local) - ua.head_local).normalized()
             self.arm_down[side] = d.rotation_difference(Vector((0, 0, -1)))
+        self.arm_out = arm_room(self.arm, bones[B["armL"]].head_local, "_L_")
+        self.knees_meet = knee_room(self.arm, bones[B["legL"]].head_local,
+                                    bones[B["legL"]].head_local.z - bones[B["kneeL"]].head_local.z + 0.04)
         hips = bones[B["hips"]].head_local
         head = bones[B["head"]].head_local
         self.hip_h = hips.z
@@ -754,9 +803,13 @@ class VRoidRig:
         self._set("head", E(p["nod"] * 0.7, p["tilt"] * 0.7, p["turn"] * 0.7), fr)
         for side, sgn in (("L", -1), ("R", 1)):
             down = self.arm_down[side]
+            # a hanging arm stays clear of her hips, skirt and coat; a lifted, reaching or bent one is a gesture: left alone
+            hangs = clamp(1.6 - abs(p["arm" + side]) / 0.6, 0, 1) * clamp(1.6 - p.get("elbow" + side, 0.0) / 0.6, 0, 1)
+            out = p["raise" + side]
+            out = max(out, lerp(out, max(out, self.arm_out), hangs))
             # rot = upper-arm rotation about its own axis: turns the elbow so the forearm bends up/out, not forward
             spin = Quaternion((0, 0, 1), -sgn * p.get("rot" + side, 0.0))
-            self._set("arm" + side, E(p["arm" + side], sgn * p["raise" + side], 0) @ spin @ down, fr)
+            self._set("arm" + side, E(p["arm" + side], sgn * out, 0) @ spin @ down, fr)
             bend = -0.25 - p.get("elbow" + side, 0.0)          # relaxed elbow, forward
             fore = E(bend, 0, 0)
             if p.get("palm" + side):               # the forearm turned about itself (at the desk: palm down)
@@ -766,7 +819,7 @@ class VRoidRig:
             roll = math.asin(clamp(sh / max(0.2, self.thigh + self.shin), -0.5, 0.5))   # feet stay put
             # knees_in: both thighs turned in towards each other about the vertical (sitting: knees together, so a
             # camera in front doesn't see up her skirt); legs_side: both turned the same way (legs angled aside)
-            yaw = sgn * KNEE_IN_SIGN * p.get("knees_in", 0.0) + p.get("legs_side", 0.0)
+            yaw = sgn * KNEE_IN_SIGN * min(p.get("knees_in", 0.0), self.knees_meet) + p.get("legs_side", 0.0)
             self._set("leg" + side, E(p["leg" + side], roll, yaw), fr)
             self._set("knee" + side, E(p.get("knee" + side, 0.0), 0, 0), fr)
             level = -p["flat_feet"] * (p["leg" + side] + p["knee" + side])           # (bent knees tip the foot)

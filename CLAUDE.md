@@ -1,13 +1,12 @@
-# Low Poly Studio - notes for AI assistants
+# Low Poly Studio - notes for AI
 
-Automated pipeline + local web app: a short script becomes a vertical (1080×1920) Reel in an N64 / VHS low-poly style,
-starring the user's VRoid **catgirl** (just the active profile; other main characters can be co-stars). README.md = the
-user's guide, the `EGM.md` files = what each module promises, this file = the
-developer map: what is true **today**, by topic.
+Pipeline + local web app: a short script becomes a vertical (1080×1920) Reel in an N64 / VHS low-poly style, starring the
+user's VRoid characters (**catgirl** = the active one). README.md = the user's guide, the `EGM.md` files = what each
+module promises, this file = the developer map: what is true **today**, by topic.
 
-**How to keep this file**
+**Keeping this file**
 - Loaded into every session and sub agent: **under 50,000 characters**.
-- New work = change the topic's bullets here (a few lines), the long story as a dated section at the end of `docs/claude-history.md`, README.md too.
+- New work = change the topic's bullets here (a few lines), the long story dated at the end of `docs/claude-history.md`, README.md too.
 - Search `docs/claude-history.md` before redoing something. This file and the code win over it.
 
 ## Rules: working with this user
@@ -17,29 +16,29 @@ developer map: what is true **today**, by topic.
 - Production = `%USERPROFILE%\ai-lowpoly-studio`, a clean clone, port **8765** with `--lan`, holding all
   their data. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> ask the user to update
   (Settings -> Maintenance, or `git pull` + restart) -> test there on :8765.
-- Only the user presses Update / Restart. Never start anything on :8765 from dev.
+- Only the user presses Update / Restart. Never start :8765 from dev.
 - All personal data is gitignored so a pull never touches it: a new data folder goes into `.gitignore`. The repo and its wiki are
   public (code MIT, `LICENSE`; the characters, pictures and videos are not): no private addresses, names or paths in tracked files.
 - Test scenes and videos run in production after their pull (dev has no voice-venv and not their assets). Dev: code, unit tests,
   build checks (`_no_render`), storyboards, browser checks.
 
 **Asking first**
-- **No test renders or long encodes unless they ask.** Say plainly what was not run or tested. When they ask: look at the frames / `output/*_shots.png`, measure the audio, check the page also at phone size.
+- **No test renders or long encodes unless they ask.** Say plainly what wasn't run. When they ask: look at the frames / `output/*_shots.png`, measure the audio, check phone size too.
 - New ideas / reference videos: propose and wait for a yes before coding. Unsure = ask, never guess.
 - Stopping processes, restarting the live app, deleting anything: only with an explicit go-ahead.
 - **Never hard-delete their things**: `.trash/` folders, `sets/.hidden.json` for code-built sets, timestamped backups for
   replaced models / voices. Never delete the active character.
 - **Never post, schedule or send anything live.** Postiz = drafts only; TikTok = inbox drafts,
   or a direct post of one video the user approves by hand in its TikTok box; never automatic, never part of Post everywhere.
-- Never change the user's settings behind their back: files on disk are theirs. Never install Ollama models or use extra ones on the big server without a yes; never pull or load models there.
+- Never change the user's settings behind their back: files on disk are theirs. No new Ollama models without a yes; never pull or load any on the big server.
 - Nothing about the user goes into requests to outside services (generic User-Agent).
 
 **Content**
 - Original content only: their character, our sets, generated / royalty-free audio. No copyrighted characters (games / anime /
   films / famous people are fine as a TOPIC, never shown or modelled; private people, gossip, crime, politics, tragedies stay out). From reference Reels take techniques only.
   **One exception (the user)**: a game may be shown in a recording they upload or pick from Steam, nowhere else; the studio itself never draws or models it.
-- New outside assets must be **CC0 / public domain**; nothing that needs credit (no CC-BY).
-  Already in and staying (licence files beside them): pixel explosion (MIT), web fonts (OFL), line icons (ISC). No more without asking.
+- New outside assets: **CC0 / public domain** only, nothing that needs credit. Already in and staying: pixel explosion (MIT), web fonts (OFL),
+  line icons (ISC). No more without asking.
 - Adult audience by default, no switch: swearing, drinks, smoking, dark humour, innuendo and crude memes OK; **nothing explicit,
   no nudes / porn / fetish, no slurs, no hate slogans, nothing aimed at a group of people, no guessing origin or nationality from looks**. All characters are adults. No camera
   up her skirt (seated, jumping, low shots have limits for this: keep them).
@@ -86,12 +85,12 @@ python -m unittest discover tests  # before every push
 - **Restart the server after editing any `.py`** (it imports pipeline modules once; script writing runs inside it. Job processes
   get new code at once). Web files are re-read: reload with `?v=N`. A 404 on a new route = not restarted.
 - Blender code without rendering: an episode copy in the scratchpad with `"_no_render": true` builds every scene, writes `timing.json` + `scene.blend`, no frames.
-- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`.
+- `--no-render` re-encodes existing frames (not when the shots changed). Judge poses at `"render_res": [540, 960]`.
 
 ## Environment (Windows 11, PowerShell)
 - **Python 3.15** runs the pipeline and server: stdlib only, no pip deps (except `edge-tts`).
 - **tools/voice-venv** (production only) = Python 3.11, chatterbox-tts, torch 2.6.0+cu124,
-  faster-whisper, Pillow: `local_tts.py`, `listen.py`, icons, `sprite_cut.py`, `picture_colors.py`. Use `python -m pip`, not its `pip.exe`. Without it: Edge voices, no sprites, no picture colours.
+  faster-whisper, Pillow: `local_tts.py`, `listen.py`, icons, `sprite_cut.py`, `picture_colors.py`. Use `python -m pip`. Without it: Edge voices, no sprites or picture colours.
 - **tools/kokoro-venv** = own venv (CPU torch, Python 3.10-3.12), made by `kokoro_setup.py`; never mixed with voice-venv.
 - **Blender 5.3** headless, `--factory-startup`, engine id `BLENDER_EEVEE`. VRM add-on `bl_ext.blender_org.vrm` must be enabled
   with `addon_utils.enable(..., default_set=True)` or the importer crashes.
@@ -141,7 +140,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **Episode** `episodes/<id>.json`: `title`, `template` (kind), `script` (the text it was directed from), `set`, `start` (mark),
   `character`, `co_stars`, `cast`, `look_preset`, `look`, `captions`, `branding`, `music` (`""` = none), `ambience`, `voice`,
   `language`, `simple`, `cta` `{word, gift, message, ai}` (`ai` = the message is the studio's), `brainrot`, `idea`, `source` (`{url, title, text}`, `null` = none; the page adds `how`, `idea`), `translations`, `hook_style`, `bleep`, `staging`, `to_calendar`,
-  `home_bookend`, `set_variant`, `pet`, `shots[]`; a method video's `shape`, `staging`, `drift`, `neon`, `desk_news`, `case_file`, `dress`
+  `home_bookend`, `outfits`, `set_variant`, `pet`, `shots[]`; a method video's `shape`, `staging`, `drift`, `neon`, `desk_news`, `case_file`, `dress`
   `{place, things[]}`, `taken_off[]` (prop / things removed by hand: a remix leaves them out).
 - **Shot**: `line`, `speaker`, `camera` (+`zoom`), `move`, `action` (+`to` mark or `[x, y]`, `at`, `on`, `face`, `times`) or
   `actions[]`, `expression`, `duration`, `beat_group`, `job`, `sfx` (missing = auto, `""` = none), `particles`, `set`, `light`, `events`
@@ -150,7 +149,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   The render writes `lead`, `talk`, `word_t`, `mouth`, `line_src`, `visual_on`.
 - **Visual** (on its sentence's first beat): `kind` icon / picture / words / number / bars, `word` (its cue), `where` auto / float /
   surface, `side`, `subject`, `text`, `value` `unit` `count`, `bars[]` (`relation` = no figures), `cross`, `file`.
-- **Cast** `{name: {type: person|thing, looks, actor?, model_id?, def?, form?, generated?, style?, demo?, held?, label?, act?}}` (`act` = the prop, with `names` / `count` / `row`).
+- **Cast** `{name: {type: person|thing, looks, actor?, model_id?, def?, form?, generated?, style?, demo?, held?, label?, act?}}` (`act` = the prop).
 - **Set recipe** `sets/<id>.json`: `props[]` (`kind pos rot z scale`), `custom_props`, `marks`, `indoor`, `light`, `palette`, `floor`, `room`,
   `ambience`, `textures`... (`setgen.py`). Metres and radians; camera on the -y side, props face -y.
 - **Video** `output/<id>.mp4` + `_shots.png`, `_cover.jpg`, `_cover_b.jpg`, `_check.json`, `_nokw.mp4`; `output/labels.json` = display names.
@@ -259,7 +258,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   `imported`), `CAST_TRACKS`. Speaking people always have an actor or a generic body. `characters_named` turns your characters in
   a script into co-stars. `[+<co-star> enter]` = shot `arrive` (`direct_places`); `run_episode` works out who is `away` (strolls, POV, `exit`: no walk).
 - Imported people are turned, de-T-posed and lit. With a known skeleton (`blender_people.bones_of`, the 19 Quaternius people) they
-  play every animation like a generic guest (`blender_build.ModelRig`). No skeleton (43): the whole body moves (`whole_body`). Others play their own clips. Models `FROZEN` in a pose are never picked unless named; an actor whose model isn't `LIVING` (a wall) keeps `still`.
+  play every animation like a generic guest (`blender_build.ModelRig`). No skeleton (43): the whole body moves (`whole_body`). Others play their own clips. `FROZEN` ones only when named; an actor whose model isn't `LIVING` keeps `still`.
 - Guests never snap round: `blender_people.Turn` eases, except as they come on or after a fall. After a hug they step back (`off_her`).
 - Regulars (`writer_note`): auto-made videos get one only when the topic fits (`autopick.GUEST_TOPICS`).
 - Placement (`blender_cast`): `spot` / `demo_spot` beside her, free of people (`PERSON_R`, `room_for`), props and others, never behind
@@ -267,6 +266,12 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing; big ones sit lower, off her face: `hold_sink`), demo things 0.42-0.9 m (a real animal
   about life-size, 0.3-0.9: `propgen.real_animal`), others real size.
 - Seats: measured per prop (`seat_top`, `seat_edge`, `seat_place`; `NOT_SEAT`, two copies: lab benches); one facing away swivels. Her cat: `pet.py`. Her room: `home.py`.
+
+## Closet (`closet.py`, `closet_sew.py`)
+- Main characters = **base models without clothes, never drawn as they are**: `resolve_character` -> `closet.dress` (episode `outfits` >
+  profile `outfit` > default > `plain`).
+- **The clothing is private, never in the repo**: `assets/closet/patterns/`. Changed a pattern = raise its `version`. Nothing explicit.
+- Skirts hang and puff (`blender_springs`); limbs keep clear (`arm_room`, `knee_room`).
 
 ## Props and models
 - **Stock props**: 1,073 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
@@ -416,8 +421,8 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
   (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels. A new emoji = an entry in `EMOJI_ICON`
-  and `ICON_SVG`. Look pictures: rerun `look_previews.py` after changing a preset, and
-  keep its chain in step with run_episode's final encode (a hand-made copy).
+  and `ICON_SVG`. Look pictures: `look_previews.py` after changing a preset;
+  its chain is a hand-made copy of run_episode's final encode.
 - 🔎 Logs: `studiotrace.event` -> `logs/trace/`, daily `logs/server-*.log`, `logs/jobs/`.
 - Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never a reset, stash, clean or checkout.
 
@@ -431,8 +436,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 
 ## Gotchas
 **Tooling / Windows**
-- Don't patch files through bash heredocs with backslashes (`\n`, `\b` turn into real characters): write a patch script with the
-  Write tool or use Edit. Files are CRLF in the checkout; check line endings from Python, not `grep`.
+- No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF in the checkout.
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Temp scripts, no long `python -c`.
 - Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
   JSON list must never be read as empty.
@@ -464,15 +468,15 @@ Each file's promise: the `EGM.md` files. Not named above:
 **Framing / layout**
 - The 9:16 wide shot sees about |x| < 0.36·(y + 6), a medium shot ±1.5 m beside her: important props go in `showcase`.
 - `blender_cast.spot` reserves its place (`TAKEN`): peeks need `claim=False`. Side zones use `@` (`far@left`).
-- Walks are routed round `OBST` (`_route`, `WALK_MARGIN`); marks are pushed out of props.
+- Walks go round `OBST` (`_route`); marks are pushed out of props.
 - A one-shot turn (seat, hug, lying) must end with its shot, or every later camera sees her back.
 
 **AI models**
-- Models invent names, return objects for strings, glue words and leave out JSON keys asked last:
-  check types, ask the important key first. Small vision models: ask blind and simple yes / no, decide in code.
+- Models invent names, return objects for strings and drop JSON keys asked last: check types, the important key first. Small vision
+  models: blind, simple yes / no, decide in code.
 - Z-Image writes fake letters unless told "no text", ignores hex colours (`comfy.colour_word`), and draws what you forbid.
 
 ## Status and open items
-- Posting to all four platforms has run live in production; learning (`learn.on`) is off there.
-- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot.
+- Posting runs live in production; learning (`learn.on`) is off there.
+- **No real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs an audit), Instagram token renewal and music, the Discord webhook, YouTube Analytics numbers,
+  ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, the weekly plan by itself, resuming after a reboot, dressed bases in a full video.

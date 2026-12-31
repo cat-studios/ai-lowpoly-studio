@@ -21,13 +21,13 @@ ROOT = Path(__file__).resolve().parent.parent
 CHAR_DIR = ROOT / "assets" / "characters"
 
 
-def preview(cid, blender, model=None, out=None):
+def preview(cid, blender, model=None, out=None, camera="medium", zoom=None, scale=1):
     """model/out: draw that .blend (a rigged actor's) instead of the character's own, into out."""
     cfg = S.load_settings()
     ep = {"set": "park", "start": "center", "fps": 15,
-          "render_res": [cfg["render"]["width"], cfg["render"]["height"]],
+          "render_res": [cfg["render"]["width"] * scale, cfg["render"]["height"] * scale],
           "character": {"id": cid, "model": model} if model else cid,
-          "shots": [{"camera": "medium", "action": "idle", "move": "static", "expression": "happy",
+          "shots": [{"camera": camera, **({"zoom": zoom} if zoom else {}), "action": "idle", "move": "static", "expression": "happy",
                      "duration": 1.0, "talk": 0}]}
     prof = resolve_character(dict(ep), cfg)
     if prof.get("model") in (None, "placeholder"):

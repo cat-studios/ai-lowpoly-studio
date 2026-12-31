@@ -596,7 +596,8 @@ def resolve_character(ep, cfg):
         if model and model != "placeholder":
             print(f"  (model {model} not found - using the placeholder character)")
         prof["model"] = "placeholder"
-    return prof
+    import closet
+    return closet.dress(prof, ep)             # a base model is never drawn without clothes
 
 
 def resolve_co_stars(ep, cfg, log=print):
@@ -611,7 +612,7 @@ def resolve_co_stars(ep, cfg, log=print):
         if not cid or cid in seen:
             continue
         seen.add(cid)
-        prof = resolve_character({"character": over}, cfg)
+        prof = resolve_character({"character": over, "outfits": ep.get("outfits")}, cfg)
         prof["start"] = over.get("start")
         out.append(prof)
         log(f"  main character: {prof['name']} ({'placeholder' if prof['model'] == 'placeholder' else Path(prof['model']).name})")
@@ -626,6 +627,19 @@ def resolve_co_stars(ep, cfg, log=print):
                                                     or ((cast[sp] or {}).get("def") or {}).get("person"))):
             log(f"  (a line is spoken by '{sp}', who isn't in this video - {prim} says it)")
             shot.pop("speaker", None)
+
+
+def keep_outfits(ep, path=None):
+    """What everybody wears goes into the episode (and its file, at its first render): a later default never changes this video."""
+    worn = {p["id"]: p["outfit"] for p in [ep["character"], *ep["co_stars"]] if p.get("dressed")}
+    if not worn:
+        return
+    ep["outfits"] = {**(ep.get("outfits") or {}), **worn}
+    if path:
+        disk = S.read_json(path, {})
+        if disk and any(cid not in (disk.get("outfits") or {}) for cid in worn):
+            disk["outfits"] = {**worn, **(disk.get("outfits") or {})}
+            S.write_json(path, disk)
 
 
 def speaker_voice(ep, cfg, shot):
@@ -2815,7 +2829,11 @@ def resolve_cast(ep, cfg, log=print):
             if not had_height:
                 info["height"] = info["height"] * float(act.get("height") or 1.0)
             if act["kind"] == "rigged":                # its own rigged .blend: animated like a character
-                info["actor_model"] = str((AC.ROOT / act["model"]).resolve())
+                import closet
+                stem = Path(act["model"]).stem           # one of your characters as an actor wears that one's clothes
+                worn = closet.dress({"id": stem, "name": act.get("name") or who, "model": str((AC.ROOT / act["model"]).resolve())}, ep)
+                if worn["model"] != "placeholder":       # (a base without clothes that work: the generic body plays)
+                    info["actor_model"] = worn["model"]
             her_model = (ep.get("character") or {}).get("model") or ""
             if autodirect.is_self(who) and her_model not in ("", "placeholder") and Path(her_model).exists():
                 # "+past_self appear ghost": her own model (a ghost style makes it pale and see-through), her voice
@@ -3761,6 +3779,7 @@ def main():
     prof = resolve_character(ep, cfg)
     ep["character"] = prof
     resolve_co_stars(ep, cfg)
+    keep_outfits(ep, None if args.preview or args.no_keyword else args.episode)
     look0 = S.deep_merge(S.deep_merge(cfg["look"], S.LOOK_PRESETS.get(ep.get("look_preset") or "", {})),
                          ep.get("look", {}))
     if look0.get("hd_res") and not ep.get("render_res"):       # a smooth look (HD Anime): bigger, anti-aliased

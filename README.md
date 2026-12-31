@@ -370,6 +370,15 @@ The tab **Her room and cat** holds her room's options and how her cat looks. The
 simple tail. Import a `.vrm`, **🔊 Test voice**, **Make active**. A replaced model is kept as a backup. **🗑 Delete** moves a
 character to the trash; the active one can't be deleted.
 
+**Clothes** live apart from the characters. A main character can be a **base model**: a `.vrm` exported without clothes. The studio sees that
+by itself and dresses them each time something is filmed:
+- A video wears the outfit chosen for it, else the character's default, else a plain tee and shorts. What was worn is kept in the video.
+- Outfits fit every character: they are sewn to the body, once per character (up to a minute). `python pipeline/closet.py list` shows them,
+  `python pipeline/closet.py fit <outfit> <character>` sews one and takes its pictures.
+- The clothes are your own: they live in `assets/closet/patterns/` and never go to GitHub. A new PC needs a copy of that folder.
+- A base model is never shown without clothes. If nothing can be sewn, a stand-in plays and the log says why.
+- Skirts hang, swing and puff with each step, and lie on the lap when somebody sits.
+
 **Actors** (Assets → Actors) are everybody else:
 - **Generic body**: the studio's own body in colours you pick. Anyone without a fitting actor is a generic man or woman with a random look
   and voice. The same name always looks and sounds the same.

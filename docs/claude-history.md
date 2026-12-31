@@ -5529,3 +5529,26 @@ Words, who says them, place, camera, action and face, then the picture. The rest
 - More opens by itself for a length, sound, light, something shown instead of her or the others. A camera move and who comes on are only named: the studio sets those on many shots, More would always be open.
 - After the review: a finished preview rebuilt the whole editor and dropped what was being typed (now only the video is replaced), a tap on a shot lost a number that saves when you leave its field and made a
   running "Writing" button free again, and a dropdown opened right after typing closed. `tests/test_editor_boxes.py`.
+
+## 2026-12-31: The closet: base models, clothes sewn by code, cloth that hangs
+
+The user makes the main characters as base models without clothes and wants them dressed when a video is made, "like dolls".
+
+- **Sewing** (`closet_sew.py`; the patterns are private, in `assets/closet/patterns/`: the user wants no clothing in the public repo): Blender measures the base (hips, shoulders, knees, width at every height) and
+  builds each piece on it, so one pattern fits three bodies. The result is exported as an ordinary dressed VRoid `.vrm`, because the
+  studio's import and the skits both read that. Socks that came off when walking: pieces cut from the skin kept its old bone numbers.
+- **Nothing overlaps**: a check counted triangles of one piece cutting another while sitting, walking, dancing, spinning. What helped, in
+  order: cutting away whatever no camera can see (`hidden`), arms that hang clear of hips and sleeves (`arm_room`: a hoodie walking went
+  from 341 to 18), knees that touch instead of crossing (`knee_room`), layers under a skirt that fold with it (`under_w`), a skirt that
+  follows the leg at least as much as the skin does. Left: folds at armpits and hips, seams between glued parts.
+- **Gravity** (`blender_springs`): skirt bones only answered to movement. Now a panel hangs to the floor unless a leg or the seat holds it.
+  `out` must be measured from the leg the panel hangs on, not from the hips: else the front was pulled into a lifted thigh. The puff (a skirt
+  opens as she drops into a step) comes from the user's reference Reels. Sitting: the back is pressed to the legs, the front sinks
+  onto the lap, by the gap measured in the T-pose (`lap_room`); before that a wide skirt stayed an open tube.
+- **Dressing** is one call in `resolve_character`. A base is told by its materials: no cloth beyond ears, glasses and an empty "Onepiece" of
+  2 triangles. Old exports with merged materials can't be told and are left alone.
+- A second agent's review (ten findings) added: the .blend that is filmed decides whether it's a base, not the .vrm beside it (an upload
+  swaps the .vrm first); rigged actors are dressed too; a fallback for a failed outfit is never written into the video; locks hold their
+  job's process number; the web server never sews. Imported people skip `VRoidRig.__init__`: new measures need class defaults.
+- Two traps: `settings.read_json(path, None)` calls every healthy file damaged (the default's type is the check); too many Blenders at
+  once crashed the graphics driver, so `closet._run` tries a crash a second time.
