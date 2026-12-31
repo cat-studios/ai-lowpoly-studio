@@ -84,17 +84,34 @@ class Start(unittest.TestCase):
         self.assertEqual(got, [{"look": {"a": 2, "b": 1, "c": 1, "d": 1}}, {"look": {"b": 1}}, {"look_usual": True}, {"look_preset": "X"}, [True, False, False]])
 
     def test_clothes_are_only_proposed(self):
-        got = js("let VT_USUAL = {};" + (ROOT / "web/js/wears.js").read_text(encoding="utf-8").replace('"use strict";', "", 1) + """
+        got = js("let VT_USUAL = {}, VT_CLOSET = null;" + (ROOT / "web/js/wears.js").read_text(encoding="utf-8").replace('"use strict";', "", 1) + """
           globalThis.mainId = (ep) => ep.character; const pic = { front: "/closetimg/x/front.png" }; globalThis.$ = () => null;
           say["/api/closet"] = { ok: true, characters: [{ id: "a", name: "A", base: true, outfit: "t1" }, { id: "b", name: "B", base: false }, { id: "c", name: "C", base: null }], outfits: [{ id: "t1", name: "T1", tried: { a: pic } }, { id: "t2", name: "T2", tried: { a: pic } }] };
           say["/api/closet/propose"] = { outfit: "t2", name: "T2", why: "It rains" };
-          const ep = { character: "a", co_stars: ["b", "c"], shots: [] }, w = wearPanel({ ep, root: { isConnected: true }, clean: () => ep, undoPoint() {}, redraw() {}, loaded() {} });
+          const ep = { character: "a", co_stars: ["b", "c"], shots: [] }, w = wearPanel({ ep, root: { isConnected: true }, clean: () => ep, id: () => "v", undoPoint() {}, redraw() {}, loaded() {} });
           await new Promise((r) => setTimeout(r)); const press = (data) => w.click({ target: { closest: () => ({ dataset: data }) } }), n = () => asked.filter((x) => x[0].endsWith("propose")).length;
           const out = [["a", "b", "c", "nobody"].map((c) => w.html(c) !== ""), VT_USUAL, n()];
           await w.suggest(); await w.suggest(); out.push(n(), ep.outfits ?? null); await press({ wearYes: "a" }); out.push(ep.outfits, w.html("a").includes("in this video"));
-          const mine = { character: "a", outfits: { a: "t1" }, shots: [] }, w2 = wearPanel({ ep: mine, root: { isConnected: true }, clean: () => mine, undoPoint() {}, redraw() {}, loaded() {} });
+          const mine = { character: "a", outfits: { a: "t1" }, shots: [] }, w2 = wearPanel({ ep: mine, root: { isConnected: true }, clean: () => mine, id: () => "w", undoPoint() {}, redraw() {}, loaded() {} });
           await new Promise((r) => setTimeout(r)); await w2.suggest(); out.push(n(), mine.outfits); return out;""".replace("globalThis.$ = () => null;", ""))
         self.assertEqual(got, [[True, False, False, False], {"a": "t1"}, 0, 1, None, {"a": "t2"}, True, 1, {"a": "t1"}])      # (a choice of your own: not even asked)
+
+    def test_no_thanks_and_as_usual_are_answers(self):
+        src = (ROOT / "web/js/wears.js").read_text(encoding="utf-8").replace('"use strict";', "", 1)
+        got = js("let VT_USUAL = {}, VT_CLOSET = null;" + src.replace("$(", "find(") + """
+          globalThis.mainId = (ep) => ep.character; const pic = { front: "/closetimg/x/front.png" }, bar = {}; globalThis.find = (q) => (q === "#ve-wear" ? bar : null);
+          const kept = {}; localStorage.getItem = (k) => kept[k] ?? null; localStorage.setItem = (k, v) => { kept[k] = v; };
+          say["/api/closet"] = { ok: true, characters: ["a", "b"].map((id) => ({ id, name: id, base: true, outfit: "t1" })), outfits: ["t1", "t2"].map((id) => ({ id, name: id, tried: { a: pic, b: pic } })) };
+          say["/api/closet/propose"] = { outfit: "t2", name: "T2", why: "It rains" }; let pick = ""; globalThis.openModal = async () => pick;
+          const n = () => asked.filter((x) => x[0].endsWith("propose")).length, out = [], open = async (id, ep) => { const o = { id, ep, w: null };
+            o.w = wearPanel({ ep, root: { isConnected: true }, clean: () => ep, id: () => o.id, undoPoint() {}, redraw() {}, loaded() {} }); o.press = (data) => o.w.click({ target: { closest: () => ({ dataset: data }) } });
+            await new Promise((r) => setTimeout(r)); return o; };
+          let v = await open("v", { character: "a" }); await v.w.suggest(); out.push(bar.innerHTML.includes("data-wear-yes")); await v.press({ wearNo: "a" }); out.push(bar.innerHTML, n());
+          v = await open("v", { character: "a" }); await v.w.suggest(); out.push(n());                            // after a reload
+          v = await open("x", { character: "a" }); await v.w.suggest(); await v.press({ wear: "a" }); out.push(bar.innerHTML, v.ep.outfits ?? null); await v.w.suggest(); out.push(n());      // As usual, by hand
+          v = await open("", { character: "b" }); await v.w.suggest(); v.ep.character = "a"; v.w.line(); out.push(bar.innerHTML); v.ep.character = "b"; v.w.line(); out.push(bar.innerHTML !== "");      // somebody else stars
+          await v.press({ wearNo: "b" }); out.push(Object.keys(JSON.parse(kept.lp_wear_no))); v.id = "y"; v.w.saved(); out.push(JSON.parse(kept.lp_wear_no)); return out;""")
+        self.assertEqual(got, [True, "", 1, 1, "", None, 2, "", True, ["v", "x"], {"v": ["a"], "x": ["a"], "y": ["b"]}])
 
     def test_a_new_script_and_new_shots_never_cross(self):
         got = js("""const wait = $later(), calls = () => asked.map((a) => a[0]).filter((u) => /script|fix|autodirect/.test(u)), why = [], no = (p) => p.catch((e) => why.push(e.message));

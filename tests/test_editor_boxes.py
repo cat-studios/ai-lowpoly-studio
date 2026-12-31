@@ -70,6 +70,16 @@ class Boxes(unittest.TestCase):
           const field = element({ tagName: "INPUT", value: "7" }); ev("change", field); out.push(field.defaultValue); return out;""")
         self.assertEqual(got, [0, 1, 2, True, 3, None, 4, 5, "7"])
 
+    def test_undoing_clothes_takes_back_nothing_else(self):
+        undo = part("  const push = (withScript) => {", "  const html = () =>")
+        got = js("T.undo = []; T.sel = null; const VT_DIRECTED = [\"set\"], refresh = () => {}, tag = () => {}, toast = () => {}, c = { TL: {} };" + undo + """
+          const ep = { shots: [{ line: "a" }], set: "x", outfits: { a: "t1" } };
+          push("wear"); ep.outfits = { a: "t2" }; ep.set = "y"; ep.shots[0].line = "b"; ep.captions = { size: 1 }; undo(); const out = [JSON.stringify(ep)];
+          delete ep.outfits; push("wear"); ep.outfits = { a: "t3" }; undo(); out.push(ep.outfits ?? null);
+          push("direct"); ep.outfits = { a: "t4" }; ep.set = "z"; undo(); out.push(ep.set, ep.outfits); return out;""")
+        self.assertEqual(json.loads(got[0]), {"shots": [{"line": "b"}], "set": "y", "outfits": {"a": "t1"}, "captions": {"size": 1}})
+        self.assertEqual(got[1:], [None, "y", {"a": "t4"}])
+
     def test_split_cuts_the_picked_shot(self):
         got = js("""const said = [], toast = (t, bad) => said.push(!!bad), push = () => {}, refresh = () => {}, actSplit = () => {}, edited = () => {}, fresh = () => false, groupNext = () => 1, META = { catalog: { anims: {} } };
           let ep; const words = (s) => (s.line || "").split(/\\s+/).filter(Boolean), lenOf = (s) => s.duration, lay = () => { let t = 0; return { st: ep.shots.map((s) => (t += s.duration) - s.duration) }; };

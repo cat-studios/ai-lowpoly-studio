@@ -11,7 +11,7 @@ const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "look_usual"
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
   "staging", "staging_scores", "desk_news", "case_file", "taken_off"];
 const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "fact", "_tl", "_k"];
-const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file", "taken_off", "outfits"];    // what directing sets besides the shots
+const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file", "taken_off"];    // what directing sets besides the shots
 let VT_N = 0;
 const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
 const emptyShot = () => ({ action: "idle", camera: "medium", move: "static", expression: "neutral", line: "" });
@@ -22,13 +22,15 @@ function vtLook(ep) {
   return [...["dof", "glide", "soft_light"].map((k) => !!l[k]), l.hd_res || null, l.samples || (l.hd_res ? 8 : l.sharp_pixels ? 1 : 4)];
 }
 // {character: what they wear when the video doesn't say}, from the closet (wears.js); a render writes it into the video (run_episode.keep_outfits)
-let VT_USUAL = {};
-function vtOutfits(ep) {
+// (drawn: the video as it was rendered: it keeps an outfit that was deleted since, which now counts as usual)
+let VT_USUAL = {}, VT_CLOSET = null;            // VT_CLOSET = the outfits there are, null = not known yet
+function vtOutfits(ep, drawn) {
   const cast = Object.keys(VT_USUAL).length ? [mainId(ep), ...(ep.co_stars || []).map((c) => c?.id || c)] : [];
-  return Object.entries({ ...Object.fromEntries(cast.filter((c) => VT_USUAL[c]).map((c) => [c, VT_USUAL[c]])), ...ep.outfits }).sort(([a], [b]) => (a < b ? -1 : 1));
+  return Object.entries({ ...Object.fromEntries(cast.filter((c) => VT_USUAL[c]).map((c) => [c, VT_USUAL[c]])),
+    ...Object.fromEntries(Object.entries(ep.outfits || {}).filter(([, id]) => drawn || !VT_CLOSET || VT_CLOSET.has(id))) }).sort(([a], [b]) => (a < b ? -1 : 1));
 }
-function vtPicture(ep) {
-  const top = Object.fromEntries(Object.entries({ ...ep, outfits: vtOutfits(ep) }).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
+function vtPicture(ep, drawn) {
+  const top = Object.fromEntries(Object.entries({ ...ep, outfits: vtOutfits(ep, drawn) }).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
     .sort(([a], [b]) => (a < b ? -1 : 1)));                    // (undo puts a removed one back at the end)
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
   top._look = vtLook(ep);
@@ -78,8 +80,9 @@ function veTimeline(c) {
   // undo: snapshots of the shots and cast before each change
   // (withScript: 🪄 Make it better changes the script too, and a script goes with its source; other edits leave it out, so undoing a trim keeps typed text)
   // (directing, withScript "direct" or true: also what directing sets on the video - its staging, place, start...)
+  // ("wear": only the clothes)
   const push = (withScript) => {
-    const now = JSON.stringify({ shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
+    const now = JSON.stringify(withScript === "wear" ? { outfits: ep.outfits || null } : { shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
       ...(withScript ? { top: Object.fromEntries(VT_DIRECTED.map((k) => [k, ep[k]])) } : {}) });
     if (T.undo[T.undo.length - 1] !== now) T.undo.push(now);         // (the inspector's own undo point may be there already)
     if (T.undo.length > 60) T.undo.shift();
@@ -88,8 +91,8 @@ function veTimeline(c) {
     const u = T.undo.pop();
     if (!u) return toast("Nothing to undo");
     const v = JSON.parse(u);
-    ep.shots = v.shots;
-    if (v.cast) ep.cast = v.cast; else delete ep.cast;
+    if ("outfits" in v) { if (v.outfits) ep.outfits = v.outfits; else delete ep.outfits; }
+    else { ep.shots = v.shots; if (v.cast) ep.cast = v.cast; else delete ep.cast; }
     if (v.top) for (const k of VT_DIRECTED) { if (k in v.top) ep[k] = v.top[k]; else delete ep[k]; }
     if ("script" in v) {
       if (ep.script !== v.script) ctaForget(ep);       // (its secret was about the script that goes)

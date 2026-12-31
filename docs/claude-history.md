@@ -5618,3 +5618,6 @@ A shot's lists showed the inner words (waist, idle, static). `web/js/names.js` n
 Cast shows what each character of the closet wears, with a picture and Change. The studio only proposes (words of the outfit against weather, places and lines, no AI).
 - Clothes are filmed, so a change is a full render. "As usual" and the outfit that is usual give the same picture: `vtOutfits` fills in the default as `keep_outfits` does, or the page would promise a long render for nothing.
 - Found on the way: what the first render writes into the file (look, captions, clothes) never reached the open page, and its second save took it out again. `keepCopies` takes it over.
+- `keepCopies` found nothing at first: `episode_edit.apply` answered with what it knew before it had looked into the file. It now returns the look, captions, branding and clothes that are in the file, and one option changed on the page
+  is laid over the video's copy instead of replacing it.
+- A deleted outfit counts as usual on the page, except in the key of the last render, which filmed it.

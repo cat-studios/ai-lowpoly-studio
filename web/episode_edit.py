@@ -65,8 +65,11 @@ def catch_up(base, disk, ep, sets):
         new = {k: disk[k] for k in ("look", "look_preset") if k in disk}
         if disk.get("look_preset") in S.LOOK_PRESETS or set(disk.get("look") or ()) >= set(S.DEFAULTS["look"]):
             base.update(new)
-            if "look" not in ep and "look_preset" not in ep:
-                ep.update(new)
+            if "look_preset" in new:            # picked by chance: it stays unless the page chose a look itself, also the usual one
+                if "look_preset" not in ep and not ep.get("look_usual"):
+                    ep.update(copy.deepcopy(new))
+            elif "look_preset" not in ep:       # one option changed on the page: the rest of the video's copy stays
+                ep["look"] = {**copy.deepcopy(new["look"]), **(ep.get("look") or {})}
     for cid, oid in (disk.get("outfits") or {}).items():     # what they wore (run_episode.keep_outfits); a choice on the page wins
         if cid not in (base.get("outfits") or {}):
             base.setdefault("outfits", {})[cid] = oid
@@ -74,7 +77,7 @@ def catch_up(base, disk, ep, sets):
     for k in ("captions", "branding"):
         if k not in base and set(disk.get(k) or ()) >= set(S.DEFAULTS[k]):
             base[k] = disk[k]
-            ep.setdefault(k, disk[k])
+            ep[k] = S.deep_merge(disk[k], ep.get(k) or {})
     no = (disk.get("case_file") or {}).get("no") if isinstance(disk.get("case_file"), dict) else None
     for x in (base, ep):                        # a Case File's number (server.remember_look); directing again keeps it
         if no is not None and isinstance(x.get("case_file"), dict) and x["case_file"].get("no") is None:
@@ -156,6 +159,9 @@ def apply(path, body):
                 trash = path.parent / ".trash"          # the version that loses is kept
                 trash.mkdir(exist_ok=True)
                 (trash / f"{path.stem}-{time.strftime('%Y%m%d-%H%M%S')}.json").write_bytes(raw)
+        for k in ("look", "look_preset", "captions", "branding", "outfits"):      # what a first render wrote: the page takes it over (videos.js keepCopies)
+            if k in ep:
+                known[k] = copy.deepcopy(ep[k])
         S.write_json(path, ep)
         if kept:
             os.utime(path, ns=(kept.st_atime_ns, kept.st_mtime_ns))

@@ -2,13 +2,22 @@
 /* Low Poly Studio - what the characters wear in a video (Create → Add → Cast): ep.outfits = {character: outfit}, missing = as usual
    (their own default, web/closet_web.py). Only somebody whose model has no clothes of its own has this. Pictures come only from
    the closet's addresses. The studio proposes and never writes a choice by itself.
-   o = {ep, root, clean() = the video as it would be saved, undoPoint(), redraw(), loaded() = what is usual is known now} */
+   o = {ep, root, clean() = the video as it would be saved, id(), undoPoint(), redraw(), loaded() = what is usual is known now} */
 function wearPanel(o) {
   const ep = o.ep, asked = {}, ideas = {};                 // per character: proposed once by itself; the proposal that waits for an answer
+  // "No thanks" and "As usual" by hand last over a reload: in this browser, by video (it's no part of the video)
+  const NO = "lp_wear_no", noes = () => { try { return JSON.parse(localStorage.getItem(NO)) || {}; } catch { return {}; } }, mine = new Set(noes()[o.id()] || []);
+  const saved = () => {
+    if (!o.id() || !mine.size) return;                     // (a new video has no name yet: at its first save)
+    const { [o.id()]: _, ...rest } = noes();
+    localStorage.setItem(NO, JSON.stringify(Object.fromEntries([...Object.entries(rest).slice(-199), [o.id(), [...mine]]])));
+  };
+  const refuse = (cid) => { delete ideas[cid]; mine.add(cid); saved(); line(); };
   let d = { ok: false, characters: [], outfits: [] };
   const load = () => api("GET", "/api/closet").then((r) => {
     d = r;
     VT_USUAL = Object.fromEntries(d.characters.filter((c) => c.base === true && c.outfit).map((c) => [c.id, c.outfit]));
+    VT_CLOSET = d.ok ? new Set(d.outfits.map((x) => x.id)) : null;
     if (o.root.isConnected) o.loaded();
   }, () => {});
   const who = (cid) => (d.ok && d.characters.find((c) => c.id === cid && c.base === true)) || null;
@@ -56,6 +65,7 @@ function wearPanel(o) {
           box.outerHTML = card(r.outfit, "Fits this video", `${r.name}. ${r.why}`, false);
         });
       } });
+    if (got === "") refuse(cid);                           // as usual, by hand: that's a choice too
     if (got !== null) put(cid, got);
   };
 
@@ -63,16 +73,17 @@ function wearPanel(o) {
   const line = () => {
     const box = $("#ve-wear", o.root);
     if (!box) return;
-    box.innerHTML = Object.entries(ideas).map(([cid, r]) => `<div class="wr-line">${picture(cid, r.outfit) ? `<img src="${esc(picture(cid, r.outfit))}" alt="">` : ""}
+    const html = Object.entries(ideas).filter(([cid]) => here().includes(cid) && !own(cid)).map(([cid, r]) => `<div class="wr-line">${picture(cid, r.outfit) ? `<img src="${esc(picture(cid, r.outfit))}" alt="">` : ""}
       <span>${esc(r.why)}. ${esc(who(cid)?.name || "")} could wear <b>${esc(r.name)}</b>.</span>
       <button class="small-btn" data-wear-yes="${esc(cid)}">Wear it</button><button class="ghost small-btn" data-wear-no="${esc(cid)}">No thanks</button></div>`).join("");
+    if (box.wrHtml !== html) box.innerHTML = box.wrHtml = html;
   };
   const suggest = async () => {
     for (const cid of here()) {
-      if (asked[cid] || own(cid)) continue;
+      if (asked[cid] || own(cid) || mine.has(cid)) continue;
       asked[cid] = true;
       const r = await propose(cid);
-      if (r && !own(cid) && r.outfit !== now(cid) && o.root.isConnected) { ideas[cid] = r; line(); }
+      if (r && !own(cid) && !mine.has(cid) && r.outfit !== now(cid) && o.root.isConnected) { ideas[cid] = r; line(); }
     }
   };
   const click = guard(async (e) => {
@@ -81,9 +92,8 @@ function wearPanel(o) {
     const { wear, wearYes, wearNo } = b.dataset;
     if (wear) return change(wear);
     if (wearYes && ideas[wearYes]) return put(wearYes, ideas[wearYes].outfit);
-    delete ideas[wearNo];
-    line();
+    if (wearNo) refuse(wearNo);
   });
   load();
-  return { html, click, suggest };
+  return { html, click, suggest, line, saved };
 }

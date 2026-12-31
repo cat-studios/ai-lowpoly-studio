@@ -68,6 +68,35 @@ class Video(unittest.TestCase):
         self.assertEqual(json.loads(next((self.dir / ".trash").glob("v-*.json")).read_text(encoding="utf-8"))["title"], "Again")
         self.save(pc, r["base"])                                     # asked once
 
+    def test_what_the_first_render_wrote_stays_and_reaches_the_page(self):
+        full = {k: copy.deepcopy(S.DEFAULTS[k]) for k in ("look", "captions", "branding")}
+        full["look"]["grain"] = 11
+        for mine in ({}, {"captions": {"size": 0.09}, "look": {"blur": 3}}, {"outfits": {"a": "mine"}}):
+            with self.subTest(mine):
+                ep, base = self.page({"title": "A", "set": "moon", "shots": [{"line": "Hi"}]})
+                self.disk(**full, outfits={"a": "t1", "b": "t2"})                # the render
+                ep.update(copy.deepcopy(mine))
+                r = self.save(ep, base)
+                want = {**full, "look": {**full["look"], **mine.get("look", {})}, "captions": {**full["captions"], **mine.get("captions", {})},
+                        "outfits": {"a": mine.get("outfits", {}).get("a", "t1"), "b": "t2"}}
+                got = self.disk()
+                for k in want:
+                    self.assertEqual(got[k], want[k])
+                    self.assertEqual(r["base"][k], want[k])
+                page = {**ep, **{k: r["base"][k] for k in want}, "title": "B"}         # (videos.js keepCopies)
+                page["outfits"] = {"b": "t2"}                                          # as usual, by hand
+                self.save(page, r["base"])
+                self.assertEqual(self.disk()["outfits"], {"b": "t2"})
+                self.assertEqual(self.disk()["look"], want["look"])
+
+    def test_a_look_by_chance_gives_way_to_the_usual_one(self):
+        name = next(iter(S.LOOK_PRESETS))
+        for mine, kept in (({}, name), ({"look_usual": True}, None), ({"look": {"grain": 1}}, name)):
+            ep, base = self.page({"title": "A", "set": "moon", "shots": [{"line": "Hi"}]})
+            self.disk(look_preset=name)
+            r = self.save({**ep, **mine}, base)
+            self.assertEqual((self.disk().get("look_preset"), r["base"].get("look_preset"), self.disk().get("look")), (kept, kept, mine.get("look")))
+
     def test_every_other_change_counts(self):
         for change in ({"title": "B"}, {"look": {"blur": 1}}, {"look_preset": "Made up"}, {"captions": {"size": 0.05}}, {"set": "bakery"},
                        {"shots": []}, {"shots": [{"line": "Hi", "set": "moon"}]}, {"shots": [{"line": "Hi", "visual": {"kind": "words", "text": "x"}}]}):
@@ -89,7 +118,9 @@ class Video(unittest.TestCase):
             got = self.disk()
             self.assertEqual((got["title"], got["set"], got["look"], got["remix"]), ("B", "moon", cfg["look"], {"group": "g"}))
             self.assertEqual([got["shots"][1]["set"], got["shots"][0]["visual"]["file"]], ["bakery", "p.png"])
+            ep.update({k: base[k] for k in ("look", "captions", "branding")})      # the page takes these over (videos.js keepCopies)
         ep["look_preset"] = "VHS Tape"                               # its own choice wins, a look would hide it
+        del ep["look"]
         ep["captions"] = {"style": "build"}
         self.save(ep, base)
         got = self.disk()

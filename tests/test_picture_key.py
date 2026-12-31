@@ -65,9 +65,10 @@ class PictureKey(unittest.TestCase):
           const mainId = (ep) => ep.character || "a", key = (x) => vtPicture({ title: "T", shots: [], ...x }), was = () => key({});
           const none = key({ outfits: { a: "plain" } }) === was(); VT_USUAL = { a: "plain", b: "plain", c: "plain" };
           console.log(JSON.stringify([none, key({ outfits: { a: "plain" } }) === was(), key({ outfits: { a: "other" } }) === was(), key({ co_stars: ["b"] }) === key({ co_stars: ["b"], outfits: { b: "plain" } }),
-            key({ co_stars: ["b"] }) === key({ co_stars: ["b"], outfits: { b: "other" } })]));"""
+            key({ co_stars: ["b"] }) === key({ co_stars: ["b"], outfits: { b: "other" } }),
+            (VT_CLOSET = new Set(["plain"]), key({ outfits: { a: "gone" } }) === was()), key({ outfits: { a: "gone" } }) === vtPicture({ title: "T", shots: [], outfits: { a: "gone" } }, true)]));"""
         got = subprocess.run([shutil.which("node"), "-"], input=code, capture_output=True, text=True, encoding="utf-8", check=True).stdout
-        self.assertEqual(json.loads(got), [False, True, False, True, False])
+        self.assertEqual(json.loads(got), [False, True, False, True, False, True, False])      # (a deleted one counts as usual now, but it was filmed)
 
     def test_picture_changes_need_a_new_render(self):
         k = R.picture_key(EP)

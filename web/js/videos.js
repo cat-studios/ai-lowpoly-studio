@@ -1108,7 +1108,7 @@ async function editorPage(id, root, preset) {
     }).then(() => draw(m));
   };
   // what saving costs: a re-encode when only sound / text / look changed, else every 3D frame again
-  let base = JSON.stringify(ep), baseKey = vtPicture(ep);      // the video as the last render drew it (its key again once it's known what they usually wear)
+  let base = JSON.stringify(ep), baseKey = vtPicture(ep, true);      // the video as the last render drew it (its key again once it's known what they usually wear)
   const showCost = (m) => {
     const el = $("#ve-cost", m);
     if (!el) return;
@@ -1127,7 +1127,7 @@ async function editorPage(id, root, preset) {
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
   const WR = wearPanel({ ep, root, clean: () => cleanEp(), undoPoint: () => VT.push("wear"), redraw: () => draw(root),
-    loaded: () => { baseKey = vtPicture(JSON.parse(base)); if (VT) same(() => draw(root)); } });
+    id: () => id, loaded: () => { baseKey = vtPicture(JSON.parse(base), true); if (VT) same(() => draw(root)); } });
   const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), stay: () => VT.panel("script"), canUndo: () => starting && VT.canUndo(), more: () => (starting ? drawMore() : ""), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
@@ -1137,6 +1137,7 @@ async function editorPage(id, root, preset) {
   const DRAW = { script: SP.html, scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
   // one screen: the timeline is always there; a change elsewhere redraws its tracks and the open panel
   const draw = (m) => {
+    WR.line();                               // (somebody else may star now)
     if (VT) VT.refresh();
     else {
       VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, get id() { return id; },
@@ -1167,8 +1168,15 @@ async function editorPage(id, root, preset) {
   };
   // what the first render wrote into the file and this page never had (what they wore, the look): else the next save would take it out again
   const keepCopies = (sent) => same(() => {
-    for (const k of ["look", "look_preset", "captions", "branding"]) if (!(k in sent) && k in known && !(k in ep)) ep[k] = JSON.parse(JSON.stringify(known[k]));
+    const was = JSON.stringify(ep);
+    const copy = (k) => JSON.parse(JSON.stringify(known[k]));
+    for (const k of ["captions", "branding"]) if (known[k]) ep[k] = { ...copy(k), ...ep[k] };
+    if (ep.look_preset === sent.look_preset && ep.look_usual === sent.look_usual) {      // (not when another look was picked during the save)
+      if (known.look) ep.look = { ...copy("look"), ...ep.look };
+      if (known.look_preset) ep.look_preset = known.look_preset;
+    }
     for (const [cid, id] of Object.entries(known.outfits || {})) if (!sent.outfits?.[cid] && !ep.outfits?.[cid]) ep.outfits = { ...ep.outfits, [cid]: id };
+    if (root.isConnected && JSON.stringify(ep) !== was) draw(root);
   });
   const saidOf = (r) => {                   // what to tell after a save, "" = nothing special
     const out = Object.values(r.mended || {}).join(" "), still = actStill(ep);
@@ -1189,6 +1197,7 @@ async function editorPage(id, root, preset) {
         history.replaceState(null, "", "#create/" + encodeURIComponent(id));
         localStorage.setItem("lp_edit", id);
       }
+      WR.saved();
       return made;
     }
     const models = { ...castChoice };
@@ -1282,7 +1291,7 @@ async function editorPage(id, root, preset) {
         const edited = vtPicture(ep) !== sent;      // while it rendered
         await VZ.fromDisk(id);
         base = edited ? sentEp : JSON.stringify(ep);
-        baseKey = vtPicture(JSON.parse(base));
+        baseKey = vtPicture(JSON.parse(base), true);
         MP.load();
         await VT.reload("", order);         // the new render in the player
         showCost(m);

@@ -58,7 +58,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 - **A video's own settings** (Look, Watermark, Text): `ownRows(obj)` draws the rows of `S_TABS` (settings.js) with `settingRow`, so names, order and helps are never copied. `usual(obj)` = Settings, with the picked look on
   top; `isOwn` = the video says something else; `backToUsual` takes it out of the video. [videos.js]
 - **Clothes** (`wears.js:wearPanel`): `ep.outfits` = `{character: outfit}`, missing = as usual. Shown in Cast only for a model without clothes of its own (`base: true` in `GET /api/closet`), with the closet's own pictures. `POST /api/closet/propose` on a tap,
-  and once a character after the shots were made, as a line above the editor; nothing is written without a tap. `vtOutfits` = what the picture key sees: a render writes what they wore into the video.
+  and once a character after the shots were made, as a line above the editor; nothing is written without a tap. "No thanks" and "As usual" by hand are kept in localStorage `lp_wear_no`, by video. `vtOutfits` = what the picture key sees: a render writes what they wore into the video.
 - **Names** (`names.js`): `SHOT_NAMES` and `ACTION_GROUPS` give the catalogue's words everyday names, used by the lists (`wordOptions`, `actionOptions`), the timeline and More. Only shown: the values stay the inner words. A new
   camera, action, face, move or light needs a name there (a test says so). `pickAction` = 🔎.
 - The timeline's `VT_SKIP_TOP` / `VT_SKIP_SHOT` copy run_episode's `PICTURE_SKIP` / `SHOT_SKIP`: they decide "Quick" or "Full re-render". [vtimeline.js:vtPicture]
