@@ -244,7 +244,8 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 
 ### Assets
 
-- **🧱 Stock props**: 1,073 low-poly things built in code, from a kettle to a shy ghost and a goose in a top hat. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
+Long lists come a page at a time; the search looks through all of it. Tap a card for everything about it.
+- **Stock props**: 1,073 low-poly things built in code, from a kettle to a shy ghost and a goose in a top hat. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
   mug") and tiny / small / giant change its size.
 - **🧊 Props (3D)**: things made for a video. Click one to fix its description, size or place, mark it as good, remake it as a
   real 3D model (🧊) or delete it. A change counts for every set and video that uses it, from the next render.
@@ -253,8 +254,8 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
   picked until you sort them: **☑ Select**, tap them, **Move to** a category (Building parts are never picked either). ✏️ gives a model
   your own name, and scripts find it by that name. **🧹 Remove duplicates**, and **Packs** at the bottom removes a whole pack.
 - **🧍 Actors**: the people who join her, see [Characters](#characters).
-- **🕺 Animations**: all actions with a picture and a score. The AI can make a new one here, or during a render when a script
-  asks for one it doesn't know (`[do:juggle]`, half a minute to two minutes).
+- **Animations**: the built-in gestures and the ones made for videos. **Make an animation** makes a new one with the AI; a render does too when a script
+  asks for one it doesn't know (`[do:juggle]`, one to two minutes). A made one can be renamed, marked **It looks right**, or deleted.
 - **✨ Effects**: change the colours, amount, speed and size of rain, sparkles and so on.
 - **🎵 Music**: upload royalty-free tracks, or ✨ Generate one. No music is the default.
 - **🔊 Sounds**: 17 effects, 3 story cues and 8 background loops. Upload your own to any slot, ✨ Generate one, or add slots with trigger words.

@@ -9,20 +9,24 @@ from test_pages_js import NODE, js as page
 
 JS = Path(__file__).resolve().parent.parent / "web" / "js"
 # what the pages could ask the server before they were tidied (2026-12-31)
-CALLS = """DELETE /api/actors/* DELETE /api/anims/* DELETE /api/home/souvenir/* DELETE /api/imported/model/* DELETE /api/imported/pack/* DELETE /api/music/*
-DELETE /api/props/* DELETE /api/sets/* DELETE /api/sfx/* DELETE /api/sfx/*/custom GET /api/sets/*/layout GET /api/sets/missed POST /api/actors/*/clothes POST /api/actors/*/model
-POST /api/actors/say POST /api/anims/builtin_gifs POST /api/anims/gifs POST /api/anims/make POST /api/anims/tidy POST /api/anims/trash_made POST /api/assets/props/*/redraw
-POST /api/home/ready POST /api/imported/category POST /api/imported/convert POST /api/imported/dedupe POST /api/imported/delete POST /api/imported/rebuild POST /api/imported/upload
-POST /api/music POST /api/music/generate POST /api/sets/*/3d POST /api/sets/*/preview POST /api/sets/*/regenerate POST /api/sets/from-image POST /api/sets/from-map
-POST /api/sets/generate POST /api/sets/missed/hide POST /api/sets/pattern POST /api/sets/starter POST /api/sets/trash_made POST /api/sets/unhide POST /api/sfx/*
-POST /api/sfx/*/generate POST /api/sfx/regenerate POST /api/sfx/slots PUT /api/actors/* PUT /api/anims/* PUT /api/assets/props/* PUT /api/imported/model/*
-PUT /api/sets/* PUT /api/sets/*/layout PUT /api/settings"""
+CALLS = """DELETE /api/actors/* DELETE /api/anims/* DELETE /api/assets/fx/* DELETE /api/home/souvenir/* DELETE /api/imported/model/* DELETE /api/imported/pack/*
+DELETE /api/music/* DELETE /api/props/* DELETE /api/sets/* DELETE /api/sfx/* DELETE /api/sfx/*/custom GET /api/actors GET /api/anims GET
+/api/anims/builtin GET /api/assets/fx GET /api/assets/props GET /api/assets/retry GET /api/assets/stock GET /api/comfy/status GET /api/home GET
+/api/imported GET /api/imported/all GET /api/imported/duplicates GET /api/music GET /api/props GET /api/sets GET /api/sets/*/layout GET
+/api/sets/missed GET /api/sfx GET /api/themes POST /api/actors POST /api/actors/*/clothes POST /api/actors/*/model POST /api/actors/say POST
+/api/anims/builtin_gifs POST /api/anims/gifs POST /api/anims/make POST /api/anims/tidy POST /api/anims/trash_made POST /api/assets/fx/preview POST
+/api/assets/props/*/redraw POST /api/home/ready POST /api/imported/category POST /api/imported/convert POST /api/imported/dedupe POST
+/api/imported/delete POST /api/imported/rebuild POST /api/imported/upload POST /api/music POST /api/music/generate POST /api/sets/*/3d POST
+/api/sets/*/preview POST /api/sets/*/regenerate POST /api/sets/from-image POST /api/sets/from-map POST /api/sets/generate POST /api/sets/missed/hide
+POST /api/sets/pattern POST /api/sets/starter POST /api/sets/trash_made POST /api/sets/unhide POST /api/sfx/* POST /api/sfx/*/generate POST
+/api/sfx/regenerate POST /api/sfx/slots PUT /api/actors/* PUT /api/anims/* PUT /api/assets/fx/* PUT /api/assets/props/* PUT /api/imported/model/* PUT
+/api/sets/* PUT /api/sets/*/layout PUT /api/settings"""
 
 
 class Calls(unittest.TestCase):
     def test_nothing_the_pages_could_do_is_gone(self):
         text = "".join((JS / f"{f}.js").read_text(encoding="utf-8") for f in ("sets", "assets", "imported", "actors"))
-        now = {f"{m} {re.sub(r'[$][{][^}]*[}]', '*', u).split('?')[0]}" for m, u in re.findall(r'api\("(\w+)",\s*[`"]([^`"]+)', text)}
+        now = {f"{m} {re.sub(r'[$][{][^}]*[}]?', '*', u).split('?')[0]}" for m, u in re.findall(r'api\("(\w+)",\s*[`"]([^`"]+)', text)}
         was = set(re.findall(r"(?:GET|PUT|POST|DELETE) \S+", CALLS))
         self.assertEqual(sorted(was - now), [])
 
@@ -41,6 +45,20 @@ class Sets(unittest.TestCase):
         self.assertEqual(self.words(ready=True), [*all_[:4], "Hide this place"])
         self.assertEqual(self.words(builtin=True), ["New picture", "Hide this place"])
         self.assertEqual(self.words(map="a.bsp"), ["Name, light and sound", "Look around in 3D", "New picture", "Move to another spot of the map", "Another set from this map", "Delete"])
+
+
+@unittest.skipUnless(NODE, "needs Node")
+class Assets(unittest.TestCase):
+    def test_a_long_list_is_drawn_a_page_at_a_time_and_searched_whole(self):
+        got = page("""META = { settings: {}, catalog: {} }; const things = Array.from({ length: 1000 }, (_, i) => ({ id: "t" + i, name: i === 900 ? "Goose" : "Thing " + i, words: ["thing"], category: "All", variants: [], picture: "" }));
+          assetsStock(el(), things); const list = $("#as-list"), cards = () => (list.innerHTML.match(/data-card=/g) || []).length, first = cards();
+          $("#as-q").oninput({ target: { value: "goo" } }); return [first, cards(), list.innerHTML.includes("Goose"), $("#as-count").textContent];""", "sets.js", "assets.js")
+        self.assertEqual(got, [60, 1, True, "1 of 1000"])
+
+    def test_a_made_animation_keeps_its_buttons(self):
+        self.assertEqual(page("""let got; globalThis.openModal = async (o) => { got = o.buttons.map((b) => b.label); };
+          await showAnim({ name: "salute", description: "", length: 1, checked: false }); const made = got; await showAnim({ name: "wave", description: "", words: [] }); return [made, got];""", "sets.js", "assets.js"),
+                         [["🗑 Delete", "Rename", "It looks right, use it", "Close"], ["Close"]])
 
 
 if __name__ == "__main__":

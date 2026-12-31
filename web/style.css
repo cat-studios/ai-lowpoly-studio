@@ -1183,7 +1183,16 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
 .setcard > .muted { margin: 2px 4px 0; }
 .setcard .btns { margin-top: auto; padding-top: 8px; flex-wrap: nowrap; }
 .setcard .btns button { flex: 1; min-height: 36px; font-size: 14px; }
+#as-do { display: flex; gap: 8px; } #as-pick { display: none; }
+.as-tabs .seg { flex-wrap: wrap; }
+.asset-toolbar { margin-bottom: 8px; } .asset-toolbar > select { width: auto; max-width: 220px; }
+.as-seg { margin: 0; } .as-seg .seg-btn { padding: 6px 10px; }
+.asset-card[data-card] { cursor: pointer; } .asset-card[data-card] .asset-info { gap: 2px; }
+.asset-card[data-card] .asset-name::first-letter { text-transform: uppercase; }
 @media (max-width: 760px) {
+  .as-tabs .seg { display: none; } #as-pick { display: block; }
+  .asset-toolbar > select { max-width: none; flex: 1; } .as-seg { flex: 1 1 100%; } .as-seg .seg-btn { flex: 1; justify-content: center; }
+  .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .lib-bar .seg { flex: 1; } .lib-bar .seg-btn { flex: 1 0 auto; justify-content: center; padding: 8px 6px; } .lib-bar .seg-n { display: none; }
   .setcard .btns button { padding: 8px; }
 }

@@ -166,7 +166,7 @@ async function audioSfx(box) {
 }
 
 /* ------------------------------------------------------------------ ASSETS */
-let AS_TAB = "stock", AS_Q = "", AS_FILTER = "all";
+let AS_TAB = "stock", AS_Q = "", AS_FILTER = "all";      // the open tab, its search, and "not in a set" on Props
 const ON_ICON = { floor: "🧍 floor", table: "🍽 table", wall: "🖼 wall" };
 
 async function pageAssets(tab) {
@@ -177,21 +177,20 @@ async function pageAssets(tab) {
   const nImp = imp.packs.reduce((n, p) => n + p.models.length, 0);
   // a made prop is a 3D model OR a 2D sprite, never both (propgen.shown_as_sprite): two tabs
   const props3d = props.filter((p) => p.form === "3d"), sprites = props.filter((p) => p.form === "sprite");
-  // grouped and wrapping: nine tabs in one scrolling strip ran off the end (the last ones hidden past the edge)
-  const groups = [["Things", [["stock", "🧱", "Stock props", stock.length], ["props", "🧊", "Props (3D)", props3d.length],
-                              ["sprites", "🖼", "Sprites (2D)", sprites.length], ["imported", "📦", "Imported", nImp]]],
-                  ["People & motion", [["actors", "🧍", "Actors", actors.actors.length], ["anims", "🕺", "Animations", anims.filter((a) => !a.builtin).length + ((META.catalog && META.catalog.builtin_anims) || 0)]]],
-                  ["Sound & effects", [["fx", "✨", "Effects", fx.length], ["music", "🎵", "Music", music.length], ["sfx", "🔊", "Sounds", nSfx]]]]
-    .map(([g, ts]) => [g, ts.filter(([k, , , n]) => k !== "sprites" || n || AS_TAB === "sprites")]);   // sprites are phased out
+  const tabs = [["stock", "Stock props", stock.length], ["props", "Props", props3d.length], ["sprites", "Sprites", sprites.length], ["imported", "Imported", nImp],
+    ["actors", "Actors", actors.actors.length], ["anims", "Animations", anims.filter((a) => !a.builtin).length + ((META.catalog && META.catalog.builtin_anims) || 0)],
+    ["fx", "Effects", fx.length], ["music", "Music", music.length], ["sfx", "Sounds", nSfx]]
+    .filter(([k, , n]) => k !== "sprites" || n || AS_TAB === "sprites");      // sprites are phased out
+  const job = $("#as-job");                                 // a job's line stays when the page is drawn again
   app.innerHTML = `
-    <div class="assets-head">
-      <div><h2>Assets</h2><p class="muted small">The things, people, motion and sound your videos are made from - the stock props that come with the studio, what you imported, and what was made on demand.</p></div>
-    </div>
-    <nav class="atabs" role="tablist" aria-label="Asset kinds">${groups.map(([g, ts]) => `<div class="atab-group">
-      <div class="atab-label">${g}</div>
-      <div class="atab-row">${ts.map(([k, ic, label, n]) => `<button role="tab" aria-selected="${k === AS_TAB}" class="atab ${k === AS_TAB ? "on" : ""}" data-astab="${k}"><span class="atab-ic">${ic}</span><span class="atab-txt">${label}</span><span class="seg-n">${n}</span></button>`).join("")}</div></div>`).join("")}</nav>
-    <div id="as-body"></div>`;
-  $$("[data-astab]").forEach((b) => b.onclick = () => { AS_TAB = b.dataset.astab; location.hash = "#assets"; pageAssets(); });
+    <div class="lib-head"><h2 class="page-title">Assets</h2><span id="as-do"></span></div>
+    <div class="lib-bar as-tabs"><div class="seg" role="tablist" aria-label="Kinds of asset">${tabs.map(([k, label, n]) => `<button role="tab" aria-selected="${k === AS_TAB}" class="seg-btn ${k === AS_TAB ? "on" : ""}" data-astab="${k}">${label}<span class="seg-n">${n}</span></button>`).join("")}</div>
+      <select id="as-pick" aria-label="Kind of asset">${tabs.map(([k, label, n]) => `<option value="${k}" ${k === AS_TAB ? "selected" : ""}>${label} (${n})</option>`).join("")}</select></div>
+    <div id="as-job" class="inline-job"></div><div id="as-body"></div>`;
+  if (job) $("#as-job").replaceWith(job);
+  const open = (k) => { if (k !== AS_TAB) AS_Q = ""; AS_TAB = k; if (location.hash !== "#assets") history.replaceState(null, "", "#assets"); pageAssets(); };
+  $$("[data-astab]").forEach((x) => x.onclick = () => open(x.dataset.astab));
+  $("#as-pick").onchange = (e) => open(e.target.value);
   const body = $("#as-body");
   if (AS_TAB === "stock") return assetsStock(body, stock);
   if (AS_TAB === "props") return assetsProps(body, props3d, "3d");
@@ -204,6 +203,28 @@ async function pageAssets(tab) {
   return A_TAB === "music" ? audioMusic(body) : audioSfx(body);
 }
 
+// the page's buttons, top right: More (a list of words, [label, run, {note, danger}]) and the one thing to do on this tab, [label, run]
+function asDo(more, primary) {
+  const at = $("#as-do"), list = (more || []).filter(Boolean);
+  at.innerHTML = (list.length ? '<button class="ghost" id="as-more">More</button>' : "") + (primary ? `<button class="primary" id="as-new">${esc(primary[0])}</button>` : "");
+  if (list.length) $("#as-more", at).onclick = () => wordMenu("More", list);
+  if (primary) $("#as-new", at).onclick = guard(primary[1]);
+}
+// the search field and, beside it, what else narrows the list; `draw` gets called with every change
+const asSearch = (what, extra = "") => `<div class="asset-toolbar"><div class="search"><span>🔍</span><input type="text" id="as-q" aria-label="Search ${what}" placeholder="Search ${what}…" value="${esc(AS_Q)}"></div>${extra}<span class="muted small" id="as-count"></span></div>`;
+const asHas = (text) => AS_Q.toLowerCase().split(/\s+/).every((w) => text.toLowerCase().includes(w));
+// a long list, a page of cards at a time: the search and the count are over all of it
+function asGrid(key, list, total, card, none, bind, size = 60) {
+  const pg = pageSlice(key, list, size), box = $("#as-list");
+  $("#as-count").textContent = list.length === total ? "" : `${list.length} of ${total}`;
+  box.innerHTML = `${pagerHtml(key, pg, list.length)}<div class="asset-grid">${pg.items.map(card).join("") || `<div class="empty"><p>${total ? "Nothing matches." : none}</p></div>`}</div>${pagerHtml(key, pg, list.length, true)}`;
+  bindPager(key, () => asGrid(key, list, total, card, none, bind, size), box);
+  bind(box);
+}
+const asCards = (box, open) => $$("[data-card]", box).forEach((c) => { c.onclick = () => open(c.dataset.card); c.onkeydown = (e) => { if (e.key === "Enter" && e.target === c) open(c.dataset.card); }; });
+const asCard = (id, name, pic, note = "", mark = "") => `<div class="asset-card" data-card="${esc(id)}" tabindex="0" role="button"><div class="asset-thumb checker">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : '<div class="asset-noimg"><small>No picture yet</small></div>'}${mark ? `<span class="badge-corner">${esc(mark)}</span>` : ""}</div>
+    <div class="asset-info"><div class="asset-name">${esc(name)}</div>${note ? `<div class="muted small">${esc(note)}</div>` : ""}</div></div>`;
+
 /* ---- animations (pipeline/animlib.py + animgen.py): made by the AI when a script asks for one, or here */
 JOB_ICON.anim = "🕺";
 let AN_TAB = "builtin";
@@ -211,140 +232,85 @@ async function assetsAnims(box, anims) {
   const own = anims.filter((a) => !a.builtin);
   const built = await api("GET", "/api/anims/builtin");
   if (!box.isConnected) return;
-  box.innerHTML = `<div class="seg" role="tablist" style="margin-bottom:12px">
-      <button class="${AN_TAB === "builtin" ? "on" : ""}" data-antab="builtin">⭐ Built-in <span class="seg-n">${built.length}</span></button>
-      <button class="${AN_TAB === "made" ? "on" : ""}" data-antab="made">🤖 Made on demand <span class="seg-n">${own.length}</span></button></div>
-    <div id="an-body"></div>`;
-  $$("[data-antab]").forEach((b) => b.onclick = () => { AN_TAB = b.dataset.antab; assetsAnims(box, anims); });
-  if (AN_TAB === "builtin") return animsBuiltin($("#an-body"), built);
-  return animsMade($("#an-body"), own);
-}
-
-// the hand-built gestures: always used first - a made one only when none of these fits (the user, 2026-12-10)
-function animsBuiltin(box, built) {
-  const noGif = built.filter((a) => a.needs_gif && !a.gif);
-  box.innerHTML = `
-    <div class="asset-toolbar"><p class="muted small" style="margin:0;flex:1">Gestures built into the studio, each checked so her
-      hands stay out of her body. Scripts use them by name (<code>[shrug]</code>) or by another word for them (<code>[cheering]</code> =
-      celebrate), and the director picks them from what she says. An animation is only made on demand when none of these fits.</p></div>
-    ${noGif.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <span style="flex:1">${noGif.length} gesture${noGif.length > 1 ? "s have" : " has"} no moving preview on this PC yet.</span>
-      <button id="anb-gifs">🎞 Make ${noGif.length > 1 ? `the ${noGif.length} GIFs` : "its GIF"}</button></div>
-      <div class="inline-job" id="anb-job"></div>` : ""}
-    <div class="asset-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
-      ${built.map((a) => `<div class="asset-card" style="cursor:default">
-        <div class="asset-thumb checker" style="aspect-ratio:9/16;max-height:300px">${a.gif ? `<img src="${esc(a.gif)}" alt="${esc(a.name)}" loading="lazy" style="max-width:100%;max-height:100%;image-rendering:pixelated">`
-          : `<div class="asset-noimg"><span>🕺</span><small>${a.needs_gif ? "no preview yet" : "moves her or needs someone beside her"}</small></div>`}</div>
-        <div class="asset-info"><div class="asset-name">${esc(a.name.replace(/_/g, " "))}</div>
-          <div class="muted small">${esc(a.description)}</div>
-          ${a.words.length ? `<div class="muted small">Also: ${a.words.map(esc).join(", ")}</div>` : ""}</div></div>`).join("")}</div>`;
-  if ($("#anb-gifs")) $("#anb-gifs").onclick = guard(async () => {
-    const job = await api("POST", "/api/anims/builtin_gifs", {});
-    toast("Making the previews - one render, a few minutes");
-    watchJob(job, $("#anb-job"), async (j) => {
-      if (j.status === "done") toast("Previews ready ✓"); else jobFailed(j, "The previews couldn't be made");
-      if (assetsOpen("anims")) await pageAssets();
-    });
-  });
-}
-
-function animsMade(box, own) {
-  const card = (a) => {
-    const st = a.verified ? `<span class="chip good" title="You checked it yourself - used whatever the AI's score says">✅ verified by you${a.score ? ` (AI: ${a.score}/10)` : ""}</span>`
-      : a.checked ? `<span class="chip good">✓ ${a.score ? a.score + "/10" : "checked"}</span>`
-      : a.checked === false ? `<span class="chip warn" title="${esc(a.problem || "")}">⚠ ${a.score ? a.score + "/10" : "not confirmed"} - not used</span>`
-      : `<span class="chip dim">unchecked</span>`;
-    // the moving GIF when there is one (the user, 2026-11-28), else the 4-moment check strip
-    const pic = a.gif || a.picture;
-    return `<div class="asset-card" style="cursor:default">
-      <div class="asset-thumb checker" style="aspect-ratio:${a.gif ? "9/16" : "9/4"};max-height:320px">${pic ? `<img src="${esc(pic)}" alt="${esc(a.name)}" loading="lazy" style="max-width:100%;max-height:100%;image-rendering:pixelated" ${a.gif && a.picture ? `title="Hover the 🔍 for the AI's check picture"` : ""}>` : `<div class="asset-noimg"><span>🕺</span><small>no picture</small></div>`}</div>
-      <div class="asset-actions">${a.gif && a.picture ? `<a class="button small" href="${esc(a.picture)}" target="_blank" title="The 4 moments the AI judged">🔍</a>` : ""}
-        ${a.builtin ? "" : `<button data-an-ren="${esc(a.name)}" title="Rename - the word scripts use (the old word keeps working)">✏️</button>`}
-        <button data-an-ver="${esc(a.name)}" data-on="${a.verified ? 1 : 0}" title="${a.verified ? "Undo: let the AI's score decide again" : "It looks right to you: use it whatever the AI scored"}">${a.verified ? "↩" : "✅"}</button>
-        <button data-an-del="${esc(a.name)}" title="Delete">🗑</button></div>
-      <div class="asset-info"><div class="asset-name">${esc(a.name.replace(/_/g, " "))}</div>
-        <div class="asset-meta">${a.made_up ? '<span class="chip warn" title="Made from a word that isn\'t an action - never used">🧹 made up</span>' : ""}${st}<span class="chip">${a.length}s${a.loop ? " · loops" : ""}</span>${a.by === "ai" ? '<span class="chip">AI</span>' : ""}</div>
-        <div class="muted small">${esc(a.description)}</div>
-        ${a.checked === false && a.problem ? `<div class="muted small">Checker: ${esc(a.problem)}</div>` : ""}</div></div>`;
+  const made = AN_TAB === "made", list = made ? own : built;
+  const noGif = made ? own.filter((a) => !a.gif && !a.made_up) : built.filter((a) => a.needs_gif && !a.gif), madeUp = own.filter((a) => a.made_up);
+  box.innerHTML = `${asSearch("animations", `<div class="seg as-seg">${[["builtin", "Built in", built.length], ["made", "Made for videos", own.length]].map(([k, label, n]) => `<button class="seg-btn ${AN_TAB === k ? "on" : ""}" data-antab="${k}" aria-pressed="${AN_TAB === k}">${label}<span class="seg-n">${n}</span></button>`).join("")}</div>`)}
+    ${howHtml(made ? "<p>When a script asks for an action no built-in gesture covers, like <code>[salute]</code>, the AI makes it from poses that look right, and it's looked at before a video uses it. One to two minutes, then every video can use it again.</p><p>What the check didn't like isn't used, unless you say it looks right.</p>"
+      : "<p>Scripts use a gesture by its name, <code>[shrug]</code>, or by another word for it. The studio also picks them from what she says. A new one is only made when none of these fits.</p>")}
+    <div id="as-list"></div>`;
+  $$("[data-antab]", box).forEach((x) => x.onclick = () => { AN_TAB = x.dataset.antab; assetsAnims(box, anims); });
+  const state = (a) => (a.made_up ? "Never used: not an action" : a.verified ? "Looks right to you" : a.checked === false ? "Not used: the check didn't like it" : a.checked ? "" : "Not checked yet");
+  const draw = () => asGrid("anims-" + AN_TAB, list.filter((a) => asHas(`${a.name.replace(/_/g, " ")} ${a.description} ${(a.words || []).join(" ")}`)), list.length,
+    (a) => asCard(a.name, a.name.replace(/_/g, " "), a.gif || a.picture, made ? state(a) : ""), "None yet. They appear here when a script asks for one.",
+    (el) => asCards(el, (name) => showAnim(list.find((a) => a.name === name))), 40);
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; delete PAGER["anims-" + AN_TAB]; draw(); };
+  draw();
+  const back = (done, failed) => async (j) => {
+    if (j.status === "done") toast(done); else jobFailed(j, failed);
+    if (assetsOpen("anims")) await pageAssets();
   };
-  const madeUp = own.filter((a) => a.made_up);
-  const noGif = own.filter((a) => !a.gif && !a.made_up);
-  box.innerHTML = `
-    ${noGif.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <span style="flex:1">${noGif.length} animation${noGif.length > 1 ? "s have" : " has"} no moving preview yet (new ones get one when they're made).</span>
-      <button id="an-gifs">🎞 Make ${noGif.length > 1 ? `the ${noGif.length} GIFs` : "its GIF"}</button></div>
-      <div class="inline-job" id="an-gif-job"></div>` : ""}
-    ${madeUp.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <span style="flex:1">${madeUp.length} animation${madeUp.length > 1 ? "s were" : " was"} made from words that aren't actions (${madeUp.map((a) => esc(a.name)).join(", ")}). They're never used any more.</span>
-      <button id="an-tidy">🧹 Move ${madeUp.length > 1 ? "them" : "it"} to the trash</button></div>` : ""}
-    ${own.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <span style="flex:1">These were made by the AI when no built-in gesture fitted. Built-ins come first now, so you can clear them out -
-        a video that needs one again gets a built-in that fits, or a fresh one made on demand.</span>
-      <button id="an-trash-made">🗑 Move all ${own.length} to the trash</button></div>` : ""}
-    <div class="asset-toolbar"><p class="muted small" style="margin:0;flex:1">Made on demand. When a script asks for an action no built-in gesture covers
-      (<code>[salute]</code> or <code>[do:salute]</code>), the AI makes it from poses that are known to look right, renders a quick check and has the
-      picture model look at it - about half a minute to two minutes, then every video reuses it. Write <code>[salute]</code> in a script to use one.</p></div>
-    <div class="panel"><h3 style="margin-top:0">Make an animation</h3>
-      <div class="row" style="align-items:end">
-        <label style="flex:1">Name<input type="text" id="an-name" placeholder="e.g. salute"></label>
-        <label style="flex:3">What she does (optional)<input type="text" id="an-desc" placeholder="e.g. salutes like a soldier, right hand to the forehead"></label>
-      </div>
-      <div class="btns"><button class="primary" id="an-go">🕺 Make it</button></div>
-      <div class="inline-job" id="an-job"></div></div>
-    <div class="asset-grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
-      ${own.length ? own.map(card).join("") : '<div class="empty"><div class="empty-ic">🕺</div>No animations yet - they appear here when a script asks for one, or make one above.</div>'}</div>`;
-  $("#an-go").onclick = guard(async () => {
-    const name = $("#an-name").value.trim();
-    if (!name) throw new Error("Give it a name first");
-    const job = await api("POST", "/api/anims/make", { name, description: $("#an-desc").value.trim() });
-    toast("Making it - this takes a minute or two");
-    watchJob(job, $("#an-job"), async (j) => {
-      if (j.status !== "done") return jobFailed(j, "The animation couldn't be made");
-      toast("Animation ready ✓");
-      if (assetsOpen("anims")) await pageAssets();
-    });
-  });
-  if ($("#an-gifs")) $("#an-gifs").onclick = guard(async () => {
-    const job = await api("POST", "/api/anims/gifs", {});
-    toast("Making the GIFs - a short render each");
-    watchJob(job, $("#an-gif-job"), async (j) => {
-      if (j.status === "done") toast("GIF previews ready ✓"); else jobFailed(j, "Not every GIF could be made");
-      if (assetsOpen("anims")) await pageAssets();
-    });
-  });
-  $$("[data-an-ren]").forEach((b) => b.onclick = guard(async () => {
-    const old = b.dataset.anRen;
-    const name = await uiPrompt("Rename animation", { label: `A new name for “${old.replace(/_/g, " ")}” - the word scripts use, like [${old}]. Old scripts and videos that say ${old} keep working.`,
-      value: old.replace(/_/g, " "), ok: "✏️ Rename" });
-    if (!name || !name.trim()) return;
-    const r = await api("PUT", `/api/anims/${encodeURIComponent(old)}`, { rename: name.trim() });
-    toast(`Renamed to [${r.name}] ✓`);
-    await pageAssets("anims");
-  }));
-  $$("[data-an-ver]").forEach((b) => b.onclick = guard(async () => {
-    const on = b.dataset.on !== "1";
-    await api("PUT", `/api/anims/${encodeURIComponent(b.dataset.anVer)}`, { verified: on });
-    toast(on ? "Verified ✓ - videos will use it" : "Back to the AI's score");
-    await pageAssets("anims");
-  }));
-  if ($("#an-trash-made")) $("#an-trash-made").onclick = guard(async () => {
-    if (!(await uiConfirm(`Move all ${own.length} animations made on demand to the trash? Built-in gestures are used first; one is made again only when nothing built in fits.`,
-      { title: "Clear made animations", ok: "Move to the trash", danger: true }))) return;
-    const r = await api("POST", "/api/anims/trash_made", {});
-    toast(`${r.moved.length} moved to the trash`);
-    await pageAssets("anims");
-  });
-  if ($("#an-tidy")) $("#an-tidy").onclick = guard(async () => {
-    const r = await api("POST", "/api/anims/tidy", {});
-    toast(`${r.moved.length} moved to the trash`);
-    await pageAssets("anims");
-  });
-  $$("[data-an-del]").forEach((b) => b.onclick = guard(async () => {
-    if (!(await uiConfirm(`Delete the "${b.dataset.anDel}" animation? It goes to the trash.`, { title: "Delete animation", ok: "Delete", danger: true }))) return;
-    await api("DELETE", `/api/anims/${encodeURIComponent(b.dataset.anDel)}`);
-    toast("Deleted");
-    await pageAssets("anims");
-  }));
+  asDo([
+    noGif.length > 0 && [`Make the ${noGif.length} missing moving pictures`, async () => watchJob(await (made ? api("POST", "/api/anims/gifs", {}) : api("POST", "/api/anims/builtin_gifs", {})), $("#as-job"), back("The moving pictures are ready", "Not every moving picture could be made")), { note: "A few minutes" }],
+    made && madeUp.length > 0 && [`Move ${madeUp.length} that aren't actions to the trash`, async () => {
+      const r = await api("POST", "/api/anims/tidy", {});
+      toast(`${r.moved.length} moved to the trash`);
+      await pageAssets("anims");
+    }, { note: madeUp.map((a) => a.name.replace(/_/g, " ")).join(", ") }],
+    made && own.length > 0 && [`Move all ${own.length} made ones to the trash`, async () => {
+      if (!(await uiConfirm("Built-in gestures are used first. One is made again only when nothing built in fits.", { title: `Move all ${own.length} made animations to the trash?`, ok: "🗑 Move them", danger: true }))) return;
+      const r = await api("POST", "/api/anims/trash_made", {});
+      toast(`${r.moved.length} moved to the trash`);
+      await pageAssets("anims");
+    }, { danger: true }],
+  ], ["Make an animation", makeAnim]);
+}
+
+function makeAnim() {
+  return openModal({ title: "Make an animation", body: `
+      <label class="modal-field">What is it called?<input type="text" id="an-name" autofocus placeholder="e.g. salute"></label>
+      <label class="modal-field">What does she do? (optional)<input type="text" id="an-desc" placeholder="e.g. salutes like a soldier, right hand to the forehead"></label>
+      <p class="muted small">One to two minutes. Then a script can say it: <code>[salute]</code></p>`,
+    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
+      const name = $("#an-name", m).value.trim();
+      if (!name) throw new Error("Give it a name first");
+      const job = await api("POST", "/api/anims/make", { name, description: $("#an-desc", m).value.trim() });
+      AN_TAB = "made";
+      watchJob(job, $("#as-job"), async (j) => {
+        if (j.status !== "done") return jobFailed(j, "The animation couldn't be made");
+        toast("The animation is ready");
+        if (assetsOpen("anims")) await pageAssets();
+      });
+    } }] });
+}
+
+// one animation: what it is, how a script says it; a made one can be renamed, judged and deleted
+function showAnim(a) {
+  const name = a.name.replace(/_/g, " "), again = () => pageAssets("anims");
+  const about = a.builtin || !("checked" in a) ? "" : [a.made_up ? "It was made from a word that isn't an action, so it's never used." : a.verified ? "It looks right to you, so videos use it." : a.checked === false ? `Videos don't use it. The check said: ${(a.problem || "not sure").replace(/[.]?$/, ".")}` : a.checked ? "Checked, videos use it." : "Not checked yet.",
+    a.score ? `The check gave it ${a.score} of 10.` : "", `${a.length} seconds${a.loop ? ", goes round and round" : ""}.`].filter(Boolean).join(" ");
+  const own = "checked" in a && !a.builtin;
+  return openModal({ title: name, wide: true, changed: false, body: `<div class="prop-edit"><div class="prop-big checker ${a.gif ? "fx-big" : ""}">${a.gif || a.picture ? `<img src="${esc(a.gif || a.picture)}" alt="">` : `<div class="asset-noimg"><small>${a.needs_gif === false ? "It moves her, or needs somebody beside her" : "No picture yet"}</small></div>`}</div>
+      <div class="prop-form"><p>${esc(a.description || "")}</p><p>In a script: <code>[${esc(a.name)}]</code></p>${(a.words || []).length ? `<p class="muted">Also: ${a.words.map(esc).join(", ")}</p>` : ""}${about ? `<p class="muted">${esc(about)}</p>` : ""}
+        ${a.gif && a.picture ? `<p><a href="${esc(a.picture)}" target="_blank">The picture that was checked</a></p>` : ""}</div></div>`,
+    buttons: [...(own ? [
+      { label: "🗑 Delete", danger: true, left: true, onClick: async () => {
+        if (!(await uiConfirm("It goes to the trash.", { title: `Delete ${name}?`, ok: "🗑 Delete", danger: true }))) return false;
+        await api("DELETE", `/api/anims/${encodeURIComponent(a.name)}`);
+        toast(`${name} is in the trash`);
+        await again();
+      } },
+      { label: "Rename", left: true, onClick: async () => {
+        const next = await uiPrompt("Rename animation", { label: `The word scripts use for “${name}”. The old word keeps working.`, value: name, ok: "Rename" });
+        if (!next || !next.trim()) return false;
+        const r = await api("PUT", `/api/anims/${encodeURIComponent(a.name)}`, { rename: next.trim() });
+        toast(`Scripts can say [${r.name}] now`);
+        await again();
+      } },
+      { label: a.verified ? "Let the check decide again" : "It looks right, use it", left: true, onClick: async () => {
+        await api("PUT", `/api/anims/${encodeURIComponent(a.name)}`, { verified: !a.verified });
+        toast(a.verified ? "The check decides again" : "Videos use it now");
+        await again();
+      } }] : []), { label: "Close", value: null }] });
 }
 
 /* ---- props */
@@ -391,53 +357,28 @@ function propCard(p) {
    changed by the AI or ComfyUI. Used with your imported models, before anything is made on demand. */
 let ST_CAT = "all";
 function assetsStock(box, stock) {
-  const cats = ["all", ...[...new Set(stock.map((s) => s.category))].sort()];
-  if (!cats.includes(ST_CAT)) ST_CAT = "all";
+  const cats = [...new Set(stock.map((s) => s.category))].sort();
+  if (ST_CAT !== "all" && !cats.includes(ST_CAT)) ST_CAT = "all";
   const nVar = stock.reduce((n, s) => n + Math.max(1, s.variants.length), 0);
-  box.innerHTML = `
-    <div class="panel" style="margin-bottom:10px"><b>🧱 Stock props</b> are ${stock.length} low-poly things (${nVar} with their variants) built by hand in the studio's own style - one palette, chunky shapes. They come with the studio, rank with your imported models, and the AI and ComfyUI never touch them. A video's words pick one loosely ("a shiny old red alarm clock" is the alarm clock, in red), and the looks pick a variant ("a sunset painting").</div>
-    <div class="asset-toolbar">
-      <div class="search"><span>🔍</span><input type="text" id="st-q" placeholder="Search stock props…" value="${esc(AS_Q)}"></div>
-      <span class="muted small" id="st-count"></span>
-    </div>
-    <div class="chips-row" style="margin-bottom:10px">${cats.map((c) => `<button class="chip-btn ${c === ST_CAT ? "on" : ""}" data-stc="${esc(c)}">${c === "all" ? "All" : esc(c)}</button>`).join("")}</div>
-    <div class="asset-grid" id="st-grid"></div>`;
-  const keep = (s) => (ST_CAT === "all" || s.category === ST_CAT)
-    && (!AS_Q || `${s.name} ${s.words.join(" ")} ${s.category} ${s.variants.join(" ")}`.toLowerCase().includes(AS_Q.toLowerCase()));
-  const card = (s) => `<div class="asset-card" data-st="${esc(s.id)}" tabindex="0" title="${esc(s.words.join(", "))}">
-    <div class="asset-thumb checker">${s.picture ? `<img src="${esc(s.picture)}" alt="${esc(s.name)}" loading="lazy">` : `<div class="asset-noimg"><span>🧱</span></div>`}</div>
-    <div class="asset-info">
-      <div class="asset-name">${esc(s.name)}</div>
-      <div class="asset-meta">
-        <span class="chip">${esc(s.category)}</span>
-        <span class="chip">↕ ${(+s.height).toFixed(s.height < 1 ? 2 : 1)} m</span>
-        <span class="chip">${ON_ICON[s.on] || s.on}</span>
-        ${s.variants.length > 1 ? `<span class="chip good">${s.variants.length} variants</span>` : ""}
-      </div>
-    </div></div>`;
-  const draw = () => {
-    const list = stock.filter(keep);
-    $("#st-count").textContent = `${list.length} of ${stock.length}`;
-    $("#st-grid").innerHTML = list.map(card).join("") || `<div class="empty"><div class="empty-ic">🧱</div><p>Nothing matches.</p></div>`;
-    $$(".asset-card", $("#st-grid")).forEach((c) => {
-      const s = stock.find((x) => x.id === c.dataset.st);
-      c.onclick = () => showStock(s);
-      c.onkeydown = (e) => { if (e.key === "Enter") showStock(s); };
-    });
-  };
-  $("#st-q").oninput = (e) => { AS_Q = e.target.value; draw(); };
-  $$("[data-stc]").forEach((b) => b.onclick = () => { ST_CAT = b.dataset.stc; $$("[data-stc]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  box.innerHTML = `${asSearch("stock props", `<select id="st-cat" aria-label="Kind of thing">${options(["all", ...cats], ST_CAT, { all: "Every kind" })}</select>`)}
+    ${howHtml(`<p>${stock.length} low-poly things (${nVar} with their variants), built by hand for the studio. They come with it, and no AI changes them.</p><p>A line that names one brings it on: "a shiny old red alarm clock" is the alarm clock, in red. A colour word colours it, tiny, small and giant change its size, and other words pick a variant ("a sunset painting").</p>`)}
+    <div id="as-list"></div>`;
+  const draw = () => asGrid("stock", stock.filter((s) => (ST_CAT === "all" || s.category === ST_CAT) && asHas(`${s.name} ${s.words.join(" ")} ${s.category} ${s.variants.join(" ")}`)), stock.length,
+    (s) => asCard(s.id, s.name, s.picture), "", (el) => asCards(el, (id) => showStock(stock.find((s) => s.id === id))));
+  const again = () => { delete PAGER.stock; draw(); };
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; again(); };
+  $("#st-cat").onchange = (e) => { ST_CAT = e.target.value; again(); };
   draw();
 }
 
 function showStock(s) {
   const vs = s.variant_pictures.length ? s.variant_pictures : [{ name: "", picture: s.picture }];
-  openModal({ title: `🧱 ${s.name}`, wide: vs.length > 3, buttons: [{ label: "Close", primary: true }],
-    body: `<p class="muted small">${esc(s.category)} · ${(+s.height).toFixed(s.height < 1 ? 2 : 1)} m tall · stands on the ${esc(s.on)}.
-      Called: ${s.words.map((w) => `<b>${esc(w)}</b>`).join(", ")}. A colour word in the looks recolours it ("a blue ${esc(s.words[0])}"); tiny / small / giant change its size.</p>
+  return openModal({ title: s.name, wide: vs.length > 3, buttons: [{ label: "Close", value: null }],
+    body: `<p>Say it in a line: ${s.words.map((w) => `<b>${esc(w)}</b>`).join(", ")}.</p>
+      <p class="muted small">${esc(s.category)}, ${(+s.height).toFixed(s.height < 1 ? 2 : 1)} m tall, stands on the ${esc(s.on)}. "A blue ${esc(s.words[0])}" makes it blue; tiny, small or giant changes its size.</p>
+      ${vs.length > 1 ? `<p class="muted small">It has ${vs.length} variants. A word for one picks it ("${esc(vs[1].name.replace(/_/g, " "))} ${esc(s.words[0])}"), else the name decides, always the same way.</p>` : ""}
       <div class="asset-grid" style="margin-top:10px">${vs.map((v) => `<div class="asset-card"><div class="asset-thumb checker">${v.picture ? `<img src="${esc(v.picture)}" alt="${esc(v.name)}" loading="lazy">` : ""}</div>
-        <div class="asset-info"><div class="asset-name">${esc(v.name ? v.name.replace(/_/g, " ") : s.name)}</div></div></div>`).join("")}</div>
-      ${vs.length > 1 ? `<p class="muted small">A variant is picked by the looks ("${esc(vs[1].name.replace(/_/g, " "))} ${esc(s.words[0])}"), else by the thing's name - the same name always gets the same one.</p>` : ""}` });
+        <div class="asset-info"><div class="asset-name">${esc(v.name ? v.name.replace(/_/g, " ") : s.name)}</div></div></div>`).join("")}</div>` });
 }
 
 function assetsProps(box, props, form) {

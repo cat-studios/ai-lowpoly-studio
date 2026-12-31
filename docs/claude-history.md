@@ -5631,3 +5631,7 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 ### Step 5b: Sets, tidied
 A card had six buttons and Use was the quietest. Now a card is a picture, a name, "Inside, day", Use and More; everything else is a list of words in a popup (`wordMenu`).
 Making a set was spread over three tabs: one button now, and one question first. The first place is on the screen at once. A job's line stays under the tabs when the page is drawn again.
+
+### Step 5b: Assets, tidied
+Stock props drew all 1,073 cards at once and Animations 166 (149,000 and 68,000 px on a phone). `asGrid` draws a page; search and count go over all. The tabs are one row, on a phone a dropdown; the 72 kinds
+of stock prop are a dropdown too. A card is a picture and a name, the rest is in the popup it opens. Each tab has at most one lavender button; what is rarely needed is under More.
