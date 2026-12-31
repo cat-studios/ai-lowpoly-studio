@@ -93,8 +93,7 @@ function veTimeline(c) {
     <div class="vt-top">
       <div class="vt-rail">${c.tools.map(([k, ic, l]) => `<button data-tool="${k}" aria-controls="vt-tool">${ic}<span>${esc(l)}</span></button>`).join("")}</div>
       <div class="vt-insp vt-tool" id="vt-tool"></div>
-      <div class="vt-stage"><div class="vt-mon">${c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"></video>`
-        : `<img class="vt-img" alt="" hidden><span class="vt-none muted small"></span>`}</div></div>
+      <div class="vt-stage"><div class="vt-mon"></div></div>
       <div class="vt-insp vt-pick"></div>
     </div>
     <div class="vt-bar">
@@ -238,21 +237,37 @@ function veTimeline(c) {
   const groupOf = (k) => c.tools.find(([, , , tabs]) => tabs.some(([p]) => p === k));
   const nameOf = (k) => groupOf(k)[3].find(([p]) => p === k)[1];
   const sideNow = () => (T.panel && T.side === "tool" ? "tool" : "clip");
-  // a redraw keeps the box's place, what is folded open and the field you are in (found again by its data-... names)
+  // Redrawing a box. It is left alone while its content is the same, and while a field in it is being typed in or picked from (it's
+  // drawn once you leave the field). A redraw keeps its place, what is folded open, the field you are in (found again by its
+  // data-... names) and what a running job said on its button or line (data-busy), also while another tool was open.
+  const held = {};                                                      // what a box showed -> its busy buttons and lines
+  const spotOf = (el) => el.tagName + [...el.attributes].filter((x) => x.name.startsWith("data-") && x.name !== "data-busy").map((x) => `[${x.name}=${JSON.stringify(x.value)}]`).join("");
+  const hold = (box) => { held[box.dataset.what] = $$("[data-busy]", box); };
+  const inUse = (box) => {
+    const el = document.activeElement;
+    return box.contains(el) && (el === T.open || (/^(INPUT|TEXTAREA)$/.test(el.tagName) && !/checkbox|radio/.test(el.type) && el.value !== el.defaultValue));
+  };
   const fill = (box, what, html, bind) => {
     const same = box.dataset.what === what, top = box.scrollTop, folds = $$("details", box).map((d) => d.open);
+    if (same && inUse(box)) { T.wait = true; return; }
     const at = same && box.contains(document.activeElement) ? document.activeElement : null, a = at?.selectionStart, b = at?.selectionEnd;
-    const spot = at && at.tagName + [...at.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `[${x.name}=${JSON.stringify(x.value)}]`).join("");
-    const nth = at ? $$(spot, box).indexOf(at) : -1;
-    box.onchange = box.oninput = box.onclick = null;                    // the last content's own handlers (bindFix, the Script panel)
-    box.innerHTML = html;
-    box.dataset.what = what;
+    const spot = at && spotOf(at), nth = at ? $$(spot, box).indexOf(at) : -1;
+    if (!same || box.vtHtml !== html) {
+      hold(box);
+      box.onchange = box.oninput = box.onclick = null;                  // the last content's own handlers (bindFix, the Script panel)
+      box.innerHTML = box.vtHtml = html;
+      box.dataset.what = what;
+      for (const old of held[what] || []) {
+        const el = "busy" in old.dataset && (old.id ? $("#" + old.id, box) : $(spotOf(old), box));
+        if (el) { old.className = el.className; old.hidden = el.hidden; el.replaceWith(old); }
+      }
+    }
     if (bind) bind();
     const now = $$("details", box);
     if (same && now.length === folds.length) now.forEach((d, k) => { d.open = folds[k]; });
     box.scrollTop = same ? top : 0;
     const el = nth >= 0 && $$(spot, box)[nth];
-    if (!el) return;
+    if (!el || el === document.activeElement) return;
     el.focus({ preventScroll: true });
     if (typeof a === "number") el.setSelectionRange(a, b);
   };
@@ -261,8 +276,6 @@ function veTimeline(c) {
     if (!k) return fill(box, "", "");
     const [, , name, tabs] = groupOf(k), html = `<div class="vt-ihead">${tabs.length > 1 ? tabs.map(([p, l]) => `<button class="chip-btn ${p === k ? "on" : ""}" data-panel="${p}" aria-pressed="${p === k}">${esc(l)}</button>`).join("") : `<b>${esc(name)}</b>`}
       <span class="vt-gap"></span><button class="ghost" data-panel="" title="Close" aria-label="Close">✕</button></div>${c.panelHtml(k)}`;
-    if ($$("audio", box).some((x) => !x.paused) && T.html === html) return;       // (music you listen to plays on)
-    T.html = html;
     fill(box, k, html, () => c.panelBind && c.panelBind(k, box));
   };
   const drawPick = () => {
@@ -278,11 +291,20 @@ function veTimeline(c) {
   };
   // a field that changed is being left: the boxes wait until the click or Tab that left it has landed, else its target is gone
   let down = false, late = false;
-  const press = (e) => {
-    if (!T.m || !document.body.contains(T.m)) return ["pointerdown", "pointerup", "pointercancel"].forEach((n) => document.removeEventListener(n, press, true));
-    down = e.type === "pointerdown";
+  const WATCH = ["pointerdown", "pointermove", "pointerup", "pointercancel", "keydown", "input", "change", "focusout"], phone = matchMedia("(max-width: 760px)");
+  const watch = (e) => {
+    if (!T.m || !document.body.contains(T.m)) { phone.removeEventListener("change", turned); return WATCH.forEach((n) => document.removeEventListener(n, watch, true)); }
+    const el = e.target, box = el.closest?.(".vt-insp"), menu = el.tagName === "SELECT";
+    if (e.type === "pointerdown") down = !menu;                          // (a list that opens may keep the release to itself)
+    else if (e.type.startsWith("pointer")) { if (!e.buttons) down = false; }
+    if (menu && (e.type === "pointerdown" || e.type === "keydown")) T.open = el;      // its list may be open: until a choice, or it's left
+    if (e.type === "change" || e.type === "focusout") { if (T.open === el) T.open = null; if (T.wait) soon(); }
+    if (box && (e.type === "input" || e.type === "change")) box.vtHtml = null;         // it shows something else than was drawn
+    if (e.type === "change" && /^(INPUT|TEXTAREA)$/.test(el.tagName)) el.defaultValue = el.value;      // (taken in: no longer being typed)
   };
-  ["pointerdown", "pointerup", "pointercancel"].forEach((n) => document.addEventListener(n, press, true));
+  const turned = () => { if (T.m && document.body.contains(T.m) && $(".vt", T.m)) refresh(); };      // (a tablet turned: the shot has a box, or none)
+  WATCH.forEach((n) => document.addEventListener(n, watch, true));
+  phone.addEventListener("change", turned);
   const soon = () => {
     if (late) return;
     late = true;
@@ -291,6 +313,7 @@ function veTimeline(c) {
   };
   const inspect = () => {
     if (window.event?.type === "change") return soon();
+    T.wait = false;
     const vt = $(".vt", T.m), on = T.panel && groupOf(T.panel)[0];
     vt.dataset.tool = T.panel;
     vt.dataset.side = sideNow();
@@ -433,7 +456,9 @@ function veTimeline(c) {
     Object.assign(c.TL, nt);
     if (sent) T.sent[src ? "preview" : "render"] = sent;
     tag();
-    mount(T.m, $(".vt", T.m).parentElement);
+    if (T.playing) play(false);
+    screen();                              // (only the video: what you are typing beside it stays)
+    refresh();
   };
 
   // ---- drawing + events ----
@@ -453,21 +478,27 @@ function veTimeline(c) {
     showAt(T.t);
     c.changed?.();
   };
+  const screen = () => {                   // the video, or the pictures of a preview
+    $(".vt-mon", T.m).innerHTML = c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"></video>`
+      : `<img class="vt-img" alt="" hidden><span class="vt-none muted small"></span>`;
+    const v = vid();
+    if (!v) return;
+    v.addEventListener("timeupdate", () => { if (!T.playing) follow(); });
+    v.addEventListener("loadedmetadata", () => seek(T.t), { once: true });
+  };
   const mount = (m, box) => {
     T.m = m;
+    if ($(".vt-tool", box)) hold($(".vt-tool", box));
     box.innerHTML = html();
+    screen();
     if (!T.z) T.z = Math.max(narrow() ? 28 : 36, Math.min(120, (box.clientWidth - 90) / Math.max(lay().total, 1)));
-    const v = vid();
-    if (v) {
-      v.addEventListener("timeupdate", () => { if (!T.playing) follow(); });
-      v.addEventListener("loadedmetadata", () => seek(T.t), { once: true });
-    }
     refresh();
     const tracks = $(".vt-tracks", m);
     const timeOf = (e) => { const r = $(".vt-inner", m).getBoundingClientRect(); return (e.clientX - r.left - 74) / T.z; };
     let drag = null;
     tracks.addEventListener("pointerdown", (e) => {
       T.ptr = e.pointerType;
+      document.activeElement?.blur();        // a field tells its new value as it's left (preventDefault below would keep it there)
       if (e.target.closest("[data-panel]")) return;
       const tr = e.target.closest("[data-trim]"), clip = e.target.closest(".vt-shot"), any = e.target.closest("[data-i]");
       if (tr) {                      // trim: the shot's length (never shorter than its line takes to say)

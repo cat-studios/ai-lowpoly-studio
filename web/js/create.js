@@ -528,7 +528,8 @@ function scriptPanel(o) {
     },
     facts: async (b) => {
       if (!ep.shots.length) return toast("Make the shots first - the check reads them", true);
-      b.disabled = true;
+      const working = (on) => { b.disabled = on; for (const el of [b, $("#sp-job", o.root)]) if (el) { if (on) el.dataset.busy = ""; else delete el.dataset.busy; } };
+      working(true);
       try {
         await o.save();
         stopAuto();
@@ -536,14 +537,14 @@ function scriptPanel(o) {
         S.facts = null; paint("#sp-facts", "");
         const job = await api("POST", "/api/factcheck", { id: o.id(), fix: true });
         watchJob(job, $("#sp-job", o.root), (j) => {
-          b.disabled = false;
+          working(false);
           if (S.check !== run || ep.script !== script) {
             return o.root.isConnected && toast("The script or its source changed during the check, so the result isn't shown.", true);
           }
           S.facts = j.status === "done" ? j.result : { status: "error", error: j.gone ? "a restart of the studio stopped it, check again" : "Details shows why", claims: [] };
           o.redraw();
         });
-      } catch (err) { b.disabled = false; throw err; }
+      } catch (err) { working(false); throw err; }
     },
     usefix: async () => {
       if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Make the shots again, then check the facts.", true);

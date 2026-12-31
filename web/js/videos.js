@@ -1050,7 +1050,7 @@ async function editorPage(id, root, preset) {
         ${shotRow(s, i)}
         ${VZ.html(i)}
         ${shotMore(s, i, extra)}
-        ${ep.template === "method" ? `<details class="cw-more" ${s.act && !actCue(s) ? "open" : ""}><summary>🧭 The method <span class="muted small">- what it decided for this line</span></summary>${MP.html(i)}</details>` : ""}`;
+        ${ep.template === "method" ? `${MP.warn(i)}<details class="cw-more" ${s.act && !actCue(s) ? "open" : ""}><summary>🧭 The method <span class="muted small">- what it decided for this line</span></summary>${MP.html(i)}</details>` : ""}`;
   };
   const bindFix = (root, i, after) => {
     const s = ep.shots[i];

@@ -5527,3 +5527,5 @@ One box was shared by the picked clip and eight panels. Now: tools on the left (
 ### Step 3b: the first things first in a shot
 Words, who says them, place, camera, action and face, then the picture. The rest is folded: More (it names what is set) and, in a method video, The method.
 - More opens by itself for a length, sound, light, something shown instead of her or the others. A camera move and who comes on are only named: the studio sets those on many shots, More would always be open.
+- After the review: a finished preview rebuilt the whole editor and dropped what was being typed (now only the video is replaced), a tap on a shot lost a number that saves when you leave its field and made a
+  running "Writing" button free again, and a dropdown opened right after typing closed. `tests/test_editor_boxes.py`.

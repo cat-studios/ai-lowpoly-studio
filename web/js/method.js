@@ -237,7 +237,7 @@ function methodPanel(o) {
         ? `<select data-mp="act-state">${options(Object.keys(states), a.state, states)}</select>`
         : `<input type="number" data-mp="act-state" min="0" max="100" step="1" value="${Math.round(a.state * 1000) / 10}">`}</label>
         <label>Moves on the word<select data-mp="act-word">${cur ? "" : '<option value="" selected>pick a word</option>'}${options(words, cur)}</select></label></div>
-        ${cur ? "" : `<p class="warn-text small">She doesn't say “${esc(a.word)}” here any more, so it would stand still. Pick another word.</p>`}` : ""}
+` : ""}
       <p class="muted small mp-note">${esc(clips)}. A change here is a full re-render.${a ? " A new job for this line takes the prop off it." : ""} Making the shots again may choose a prop again.</p>`;
   };
   const dressHtml = (i) => {
@@ -273,7 +273,11 @@ function methodPanel(o) {
       <div class="btns mp-good">${good}${rendered ? `<span class="muted small">${info.approved} of ${info.needed} approved${info.ready ? ": auto-make may use the method" : ""}</span>` : ""}</div>
       ${info.why && rendered && !info.ok ? `<p class="muted small">${esc(info.why[0].toUpperCase() + info.why.slice(1))}.</p>` : ""}`;
   };
-  const paint = () => $$("[data-mp-i]").forEach((el) => { el.innerHTML = inner(+el.dataset.mpI); });
+  const warning = (s) => (s?.act && !actCue(s) ? `She doesn't say “${s.act.word}” here any more, so the prop would stand still. Pick another word under The method.` : "");
+  const paint = () => {
+    $$("[data-mp-i]").forEach((el) => { el.innerHTML = inner(+el.dataset.mpI); });
+    $$("[data-mp-warn]").forEach((el) => { el.textContent = warning(ep.shots[+el.dataset.mpWarn]); });
+  };
 
   const setJob = async (i, el) => {
     const s = ep.shots[i], job = el.value, sent = mpShots(ep), { act, show, ...bare } = sent[i];
@@ -380,5 +384,6 @@ function methodPanel(o) {
     else if (b.dataset.mp === "fact" && ep.shots[i]) { o.undoPoint(); delete ep.shots[i].fact; o.redraw(); toast(`Clip ${i + 1}: no fact card`); }
   });
   load();
-  return { html: (i) => `<div class="mp" data-mp-i="${i}"></div>`, paint, pick, click, load };
+  // warn: outside the fold its block is in, so it's seen
+  return { html: (i) => `<div class="mp" data-mp-i="${i}"></div>`, warn: (i) => `<p class="warn-text small mp-warned" data-mp-warn="${i}"></p>`, paint, pick, click, load };
 }

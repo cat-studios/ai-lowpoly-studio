@@ -83,7 +83,8 @@ const isBug = (e) => e instanceof TypeError || e instanceof ReferenceError || e 
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (isBug(e)) reportError(e); toast(e.message, true); } };
 async function busy(btn, label, fn) {
   const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = label;
-  try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = old; }
+  btn.dataset.busy = "";                                // (a redraw of the editor keeps it: vtimeline.js fill)
+  try { return await fn(); } finally { delete btn.dataset.busy; btn.disabled = false; btn.innerHTML = old; }
 }
 
 function options(list, selected, labels = {}) {

@@ -952,6 +952,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .tl-ev { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .tl-ev[hidden] { display: none; }
 .warn-text { color: var(--accent2); }
+.mp-warned { margin: 12px 0 0; } .mp-warned:empty { display: none; }
 .vt-say { margin-bottom: 10px; } .vt-say textarea { min-height: 58px; field-sizing: content; }
 .row > .vt-wide { flex-basis: 100%; }
 /* the clip panel's picture on cue (web/js/visuals.js) */
