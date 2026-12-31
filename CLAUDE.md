@@ -7,10 +7,8 @@ developer map: what is true **today**, by topic.
 
 **How to keep this file**
 - Loaded into every session and sub agent: **under 50,000 characters**.
-- New work = change the topic's bullets here (a few lines, replace what's no longer true), the long story as a dated section at
-  the end of `docs/claude-history.md`, README.md too.
-- `docs/claude-history.md` = all dated notes. Search it before redoing something
-  (`^## ` lists its sections). This file and the code win over it.
+- New work = change the topic's bullets here (a few lines), the long story as a dated section at the end of `docs/claude-history.md`, README.md too.
+- Search `docs/claude-history.md` before redoing something. This file and the code win over it.
 
 ## Rules: working with this user
 
@@ -64,10 +62,12 @@ developer map: what is true **today**, by topic.
   other platforms. Trial reel: ticked by default in the 📸 Instagram box, **unticked** by default in 📤 Post everywhere.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
 - Create page = the editor. No Series, no Random / Batch buttons, no Custom Video popup: don't bring them back. Popups for choices,
-  logs only in the job panel and the 🔎 Logs page. Emoji become line icons. Dark only.
+  logs only in the job panel and on 🔎 Logs. Emoji become line icons. Dark only.
 - Auto-make is a plain on / off switch, no daily limit, pauses on low disk or no AI (`llm.writer_up`).
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
 - PowerShell commands. Sub agents, a second one checks.
+- **Every session and sub agent is a catgirl** with a name and a job (new = a free name, first in the agent's description or the session title; not a
+  character's). She signs her commits: `git commit --author="Name <name@catgirl.email>"` (their domain; git config stays).
 
 Designs: `docs/superpowers/specs/`
 (one-method = built; **gameplay-tab** = parts 1 and 2 built; to do: 3 = the editor).
@@ -433,20 +433,19 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 **Tooling / Windows**
 - Don't patch files through bash heredocs with backslashes (`\n`, `\b` turn into real characters): write a patch script with the
   Write tool or use Edit. Files are CRLF in the checkout; check line endings from Python, not `grep`.
-- PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Prefer temp scripts over long `python -c`.
+- PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Temp scripts, no long `python -c`.
 - Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
   JSON list must never be read as empty.
-- Many probes raise `SystemExit`: use `except (SystemExit, Exception)`.
-- Application Control can block DLLs in voice-venv: report it, never work around it.
+- Probes raise `SystemExit`: `except (SystemExit, Exception)`.
+- Application Control can block voice-venv DLLs: report it, no workaround.
 - Jobs start with `NO_WINDOW` and `stdin=DEVNULL`; a server without a console makes every child open a window.
-- HTTP headers are Latin-1: file names go through `encodeURIComponent`.
-- A MutationObserver only writes when something changes (else the page freezes). `.empty` is a global CSS class.
+- HTTP headers are Latin-1: `encodeURIComponent` file names.
+- A MutationObserver only writes on a change (else a freeze). `.empty` is a global CSS class.
 
 **ffmpeg**
 - `blend` multiply on `gbrp` (YUV turns green); `bandpass` needs `width_type=h`; escape commas in expressions.
 - Never a bare `apad`: `apad=whole_dur=<length>`, on **every** audio input (amix ended with its first input). ffmpeg gets `-nostdin`.
-- `loudnorm` outputs 192 kHz: resample. Stream lengths (ffprobe) show broken videos.
-- Never two ffmpeg on one output.
+- `loudnorm` outputs 192 kHz: resample. ffprobe lengths show broken videos.
 - ASS has no vertical gradient (clipped copies instead); libass wants the legacy font name (`fonts.py`).
 
 **Blender**
@@ -454,12 +453,12 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 - 5.x: `use_nodes` only when there's no node tree; `action.fcurves` is gone; socket names differ by version (try both). Look at
   stderr too for tracebacks. An unknown animation, camera or mark stops the render (`SystemExit`).
 - AI parts are built at least 2 cm thick (half-size floor 0.01; stock 1.5 mm): text or pictures on a face must sit further out.
-- Set a generated image's colour space BEFORE its pixels (after = all black).
+- A generated image: colour space BEFORE pixels (after = black).
 - Transparency: dithered alpha at 1-4 samples = speckles: hard cut-out for hair / clothes, `BLENDED` for glass, ghosts, shadows.
 - Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up.
-- Physics proxies need their origin in the middle of the shape.
+- Physics proxies: origin in the middle of the shape.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.
 
 **Framing / layout**
@@ -476,5 +475,4 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Not 
 ## Status and open items
 - Posting to all four platforms has run live in production; learning (`learn.on`) is off there.
 - **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs TikTok's audit), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot.
-- Lithuanian needs a human check.
+  ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, the weekly plan firing by itself, resuming after a real reboot.
