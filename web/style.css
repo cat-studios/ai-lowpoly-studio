@@ -1167,3 +1167,23 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
   .cl-card > img, .cl-none { height: 176px; }
   .cl-tabs { margin-bottom: 16px; }
 }
+
+/* --- Library pages: Sets and Assets (title and the one thing to do, tabs, cards; the rest behind More) */
+.lib-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 16px; }
+.lib-head .page-title { flex: 1; min-width: 0; margin: 0; }
+.lib-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.lib-bar .seg { margin: 0; min-width: 0; }
+.how { margin: 0 0 16px; } .how > summary { width: fit-content; padding: 4px 0; font-size: 13px; }
+.how > div { max-width: 680px; padding: 4px 0 8px; color: var(--text2); } .how p { margin: 0 0 8px; }
+.modal .how > div { max-width: none; }
+.word-menu { display: grid; gap: 8px; }
+.word-menu > button { min-height: 44px; padding: 8px 16px; text-align: left; }
+.word-menu small { display: block; margin-top: 2px; color: var(--muted); }
+.setcard { display: flex; flex-direction: column; }
+.setcard > .muted { margin: 2px 4px 0; }
+.setcard .btns { margin-top: auto; padding-top: 8px; flex-wrap: nowrap; }
+.setcard .btns button { flex: 1; min-height: 36px; font-size: 14px; }
+@media (max-width: 760px) {
+  .lib-bar .seg { flex: 1; } .lib-bar .seg-btn { flex: 1 0 auto; justify-content: center; padding: 8px 6px; } .lib-bar .seg-n { display: none; }
+  .setcard .btns button { padding: 8px; }
+}

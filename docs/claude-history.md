@@ -5627,3 +5627,7 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 - Undo in the message after deleting: `videos_web.put_back`, `schedule.put_back` (time passed, or posted there since = missed; another post waiting there = refused), `ideas.put_back` (under what is there now). Never over a file that is there. One time stamp for all files of a deleted video, its given name beside them.
 - `jobFailed` instead of "see the log", chevrons for turning pages (▶ was drawn as Play), date / search / typeless fields styled, "Close" never lavender.
 - After the check: a post isn't put back while a job or Post everywhere is sending the same video (`schedule_web.put_back`, one lock with the direct TikTok post); deleting a video moves all its files or none; every Undo has its own message, and an ordinary one waits until it's gone.
+
+### Step 5b: Sets, tidied
+A card had six buttons and Use was the quietest. Now a card is a picture, a name, "Inside, day", Use and More; everything else is a list of words in a popup (`wordMenu`).
+Making a set was spread over three tabs: one button now, and one question first. The first place is on the screen at once. A job's line stays under the tabs when the page is drawn again.

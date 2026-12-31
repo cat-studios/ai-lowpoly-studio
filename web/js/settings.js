@@ -177,7 +177,7 @@ const S_TABS = {
   // drawn on the Characters page (characters.js pageRoom)
   room: ["🐱 Her room and cat", [
     ["Her room", [
-      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room), with a little label saying which video."],
+      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → More → Her room), with a little label saying which video."],
       ["home.seasons", "Her room decorates itself for the time of year", "bool", {}, "A tree and presents in December, pumpkins for Halloween, hearts for Valentine's Day, flowers in spring, a party for Cat Day."],
       ["home.bookend", "Start or end every video in her room", "select", { options: ["", "end", "start", "both"], labels: { "": "No", end: "End - she waves bye from her room", start: "Start - a quick shot of her room first", both: "Both" } }, "A short silent shot of her in “My Room” - the channel's signature. The end card shows over the ending one. A video can choose its own in ✏️ Edit."],
     ]],

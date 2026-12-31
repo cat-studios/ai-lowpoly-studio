@@ -204,40 +204,39 @@ two of your own best scripts as examples, once four of that kind fit. Your own v
 
 ### Sets
 
-Four tabs of places, each with a picture and the spots she can walk to.
-- **🏛 Ready places**: 116 places built by hand, plus the Cafe and the Park: homes, shops, work and town, fun, fantasy and history,
+Four tabs of places, each with a picture. **Use** starts a video there, everything else is under **More**.
+- **Ready places**: 116 places built by hand, plus the Cafe and the Park: homes, shops, work and town, fun, fantasy and history,
   outdoors, suburbs and ten dreamcore places. Rooms are furnished on all four walls. A ready place or game map that fits is always
   used before a new set is made. Each video sees one of four versions (mirrored, other colours).
-- **🗺 Game maps**, **🌀 Pattern worlds** and **🎲 Made sets**: see below.
+- **Made**, **Game maps** and **Patterns**: see below.
 
-On a card: **Use**, **✏️ Edit** (name, description, light, sound), **🗺 Layout** (move, turn, resize, swap, add and remove props),
-**👁 3D view** (needs internet), **↻ Preview**, **🗑**. Editing a ready place saves your own copy. 🗑 only hides it, and **👁 Show hidden places again**
-brings it back. Other sets move to `sets/.trash`.
+**More** on a card: name, light and sound, **Move the things in it** (move, turn, resize, swap, add and remove; closing with unsaved moves asks first),
+**Look around in 3D** (needs internet), **New picture**, and Delete. Changing a ready place saves your own copy. A ready place is only hidden, and **More → Show hidden
+places** at the top brings it back. Other sets go to the trash.
 
-**A new set** (🎲 Made sets):
-- **🎲 Generate new set** from an idea ("haunted bakery"), or fully random; **🖼 Choose a picture…** builds a place like the picture;
-  **Generate 3 Starter Sets** makes three.
-- *How it's made*: 🏛 **Hand-built base** (default: one of 12 rooms built by hand, the AI picks colours and things), 🎨 **Palette**,
+**Make a set** asks one thing first: from an idea, a picture, a game map, or a moving pattern.
+- **From an idea** ("haunted bakery"), or empty for a surprise; **From a picture** builds a place like it. Three starter sets are under More.
+- *How it's built* (under More): 🏛 **Hand-built base** (default: one of 12 rooms built by hand, the AI picks colours and things), 🎨 **Palette**,
   ⚖️ **Judged** (checked against the Cafe and Park) or 🎲 **Classic** (the free AI layout).
-- You can also set the theme, inside / outside, time of day, textures and a name. **🔄 Regenerate** changes an existing set
-  (also its room size, ground and seed); the old one is backed up.
+- You can also set the theme, inside / outside, time of day, textures and a name. **More → Build it again** changes a made set
+  (also its room size, ground and seed); the old one goes to the trash.
 - The picture model checks a new set, and the AI tries once more when it doesn't look like the place. Wall pictures are checked
   too. Switch the checks off in Settings → Making videos → 🏠 Sets & props to save time.
-- **📋 Places your videos wanted** lists what videos asked for that you don't have.
-- **🧹 Move all made sets to the trash** cleans up. Videos made in them can't be rendered again until the files are moved back.
+- **More → Places your videos wanted** lists what videos asked for that you don't have.
+- **More → Move all made sets to the trash** cleans up. Videos made in them can't be rendered again until the files are moved back.
 
-**A set from a game map**: **🗺 Choose a .bsp map…** (Garry's Mod / Source, version 19-21). Click a floor to put her spot and drag its arrow to
+**A set from a game map**: pick a .bsp file (Garry's Mod / Source, version 19-21). Click a floor to put her spot and drag its arrow to
 turn the camera. The cone turns red when a wall is too close. **📐 Fit** sizes the set to the room, **🎥 Camera's view** looks through
 the camera, **➕ Another spot** adds more sets from the same map. Every surface gets one flat colour: the map's textures are never
 copied. **Only use maps you made yourself, or whose licence allows reuse.**
 
-**Pattern worlds**: a dreamy void with a moving op-art floor and sky (swirls, rings, stripes, checkers, zebra), or a tunnel. Words like
+**Patterns**: a dreamy void with a moving op-art floor and sky (swirls, rings, stripes, checkers, zebra), or a tunnel. Words like
 "trippy" or "psychedelic" in an idea make one too.
 
 #### Her room
 
 A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my room" or "at home" goes there.
-- After every video she keeps one thing from it, with a card naming the video (10 at most). **🏠 Her room & souvenirs** lists them.
+- After every video she keeps one thing from it, with a card naming the video (10 at most). **Sets → More → Her room and its souvenirs** lists them.
 - The room dresses up for the time of year.
 - **🐱 Her cat** lives there, and only there. Say its name for a shot of it; "hold" or "cuddle" + its name puts it in her arms; "pet" makes
   it bounce and meow. Change its name, coat, colours and size in Characters → **Her room and cat**.
@@ -802,7 +801,7 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 - In a real finished video: a prop that acts, a dressed place and the two signs of a yes-or-no question. And a little secret really sent on Instagram.
 - Gameplay: a recording of several hours, an upload from a real phone, what is said in a real recording, and leaving out lists of names in a real run (only replayed with the real AI's answers so far).
 - Instagram music and token renewal, the Discord message, YouTube Analytics numbers, the ElevenLabs voice, and MDL models and `.bsp` maps from real games.
-- The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
+- The weekly plan starting by itself, the starter sets and Build it again, and going on after a real reboot.
 
 `python pipeline/feature_tests.py list` shows one short test video per feature. Run without `list`, while the studio is running, it renders them all as `zz_test_<name>`.
 
