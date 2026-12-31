@@ -5627,3 +5627,7 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 - Undo in the message after deleting: `videos_web.put_back`, `schedule.put_back` (time passed, or posted there since = missed; another post waiting there = refused), `ideas.put_back` (under what is there now). Never over a file that is there. One time stamp for all files of a deleted video, its given name beside them.
 - `jobFailed` instead of "see the log", chevrons for turning pages (▶ was drawn as Play), date / search / typeless fields styled, "Close" never lavender.
 - After the check: a post isn't put back while a job or Post everywhere is sending the same video (`schedule_web.put_back`, one lock with the direct TikTok post); deleting a video moves all its files or none; every Undo has its own message, and an ordinary one waits until it's gone.
+
+### Calendar
+- What didn't go out stood only in its month, in the platform's raw words. `schedule.wrong()` gives it for 30 days, also the studio's own posts without a clear answer, but not what was posted there since or waits there again. `look` = look there first: no Try again.
+- One video on three platforms is one line. Cancel and Delete were nearly the same: one "Take it off the calendar", with Undo. Cancelled ones from before are still in the month.

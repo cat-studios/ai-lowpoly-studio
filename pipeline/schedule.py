@@ -11,6 +11,7 @@ web/schedule_web.py runs `tick()` every 30 s from a server thread and starts the
 """
 import datetime
 import json
+import re
 import sys
 import threading
 import time
@@ -311,6 +312,40 @@ def _posted_record(item):
     except (OSError, ValueError):
         return {}
     return recs[-1] if isinstance(recs, list) and recs else {}
+
+
+SHOWN = 30 * 86400           # a post that didn't go out is said first on the Calendar for this long; later it's only in its month
+
+
+def look_first(item):
+    """It may be there already, or was posted there meanwhile: posting it again could make two."""
+    return bool(re.search(r"^maybe posted|restarted while it was posting|was posted there after", item.get("error") or ""))
+
+
+def wrong(now=None):
+    """What didn't go out, the newest first, each with "look" (look_first): failed and missed posts, and the studio's own posts without a
+    clear answer. Not what was posted there since, and not what waits there again."""
+    now = time.time() if now is None else now
+    db, out = load()["items"], []
+    again = {(i["video"], i.get("platform")) for i in db if i.get("status") in ("waiting", "posting")}
+    for plat in PLATFORMS:
+        try:
+            records = posted_records(plat)
+        except (OSError, ValueError):
+            records = {}
+        mine = [i for i in db if i.get("platform") == plat and i.get("status") in ("failed", "missed")]
+        for i in mine:
+            recs = records.get(i["video"])
+            since = [r for r in (recs if isinstance(recs, list) else []) if not r.get("maybe") and (r.get("at") or 0) > (i.get("at") or 0)]
+            if (i["video"], plat) not in again and not since:
+                out.append(i)
+        for key, recs in records.items():
+            r = recs[-1] if isinstance(recs, list) and recs else {}
+            if r.get("maybe") and (key, plat) not in again and not any(i["video"] == key for i in mine):
+                at = r.get("at") or r.get("posted_at") or 0
+                out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at, "status": "failed", "direct": True,
+                            "permalink": r.get("permalink"), "error": maybe(plat), "spec": {}})
+    return [{**i, "look": look_first(i)} for i in sorted(out, key=lambda i: -(i.get("at") or 0)) if now - (i.get("at") or 0) < SHOWN]
 
 
 def month(year, mon):

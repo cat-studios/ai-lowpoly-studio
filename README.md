@@ -355,7 +355,8 @@ a re-render is kept as "Earlier version". A video remembers the look it was made
 
 ### Calendar
 
-What is waiting, posted, failed or missed, per month. Click one to change its time or caption, post it now, cancel it or 🗑 delete it.
+First what didn't go out: **Try again** (asks, then posts at once) or **Pick another time**. When a platform gave no clear answer the post may already be there, so it only says **Look on Instagram first**.
+Then **Coming up**, one line a video with its platforms: click one to change its text or time, post it now, or take it off the calendar (with Undo). Below that the month; on a phone it is folded, with a dot for each video.
 The studio must be running at that time. A post up to 12 hours late still goes out, an older one is marked missed.
 
 ### Stats

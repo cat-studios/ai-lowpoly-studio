@@ -812,9 +812,6 @@ a.tab { text-decoration: none; }
 .cal-item.st-failed, .cal-item.st-missed { background: rgba(229, 72, 77, .14); }
 .cal-item.st-cancelled { opacity: .5; text-decoration: line-through; }
 .cal-item.st-posting { background: rgba(232, 192, 106, .14); }
-.cal-row { margin: 3px 0; display: flex; gap: 4px; align-items: center; }
-.cal-del { padding: 2px 7px; font-size: 13px; flex: none; }
-.cal-row .cal-item { font-size: 13px; white-space: normal; }
 @media (max-width: 760px) {
   .cal-day { min-height: 54px; padding: 2px; }
   .cal-item { font-size: 9px; padding: 1px 3px; }
@@ -1166,4 +1163,26 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
   .cl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .cl-card > img, .cl-none { height: 176px; }
   .cl-tabs { margin-bottom: 16px; }
+}
+
+/* Calendar, All ideas, the job panel and the status (web/js/calendar.js, ideas.js, core.js, boot.js) */
+#cal { max-width: 1040px; margin: 0 auto; }
+#cal > .panel { padding: 16px 20px; } #cal h3 { margin: 0 0 8px; }
+.cal-wrong { border-color: rgba(232, 192, 106, .45); } .cal-wrong h3 { color: var(--accent2); }
+.cal-bad, .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+.cal-wrong h3 + .cal-bad, #cal h3 + .cal-row { border-top: 0; }
+.cal-bad-t { flex: 1 1 280px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; } .cal-bad-t b, .cal-row b { font-weight: 500; }
+.cal-bad .btns { margin: 0; }
+.cal-when { flex: 0 0 150px; color: var(--text2); font-size: 13px; } .cal-row b { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.cal-to { display: flex; flex-wrap: wrap; gap: 6px; } .cal-plat { padding: 6px 10px; font-size: 13px; }
+.cal-month { margin: 24px 0 12px; } .cal-month > summary { padding: 4px 0; font-size: 15px; font-weight: 500; color: var(--text); }
+.cal-dots { display: none; }
+.cal-list { display: grid; gap: 8px; } .cal-list button { display: grid; gap: 2px; text-align: left; } .cal-list b { font-weight: 500; }
+@media (max-width: 760px) {
+  .cal-day { position: relative; min-height: 48px; } .cal-day .cal-item { display: none; }
+  .cal-dots { position: absolute; inset: 0; display: flex; align-items: end; justify-content: center; gap: 3px; padding: 0 0 8px; background: transparent; border: 0; box-shadow: none; }
+  .cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .cal-dots .st-posted { background: var(--good); } .cal-dots .st-failed, .cal-dots .st-missed { background: var(--bad); } .cal-dots .st-cancelled { background: var(--muted); }
+  .cal-when { flex-basis: 100%; }
+  .modal:has([data-calwhen]) .modal-foot { display: flex; flex-direction: column-reverse; align-items: stretch; }      /* Save first, taking it off last */
 }

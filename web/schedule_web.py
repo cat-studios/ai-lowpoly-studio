@@ -1,6 +1,6 @@
 """📅 The post calendar's API and its clock (pipeline/schedule.py).
 
-GET    /api/schedule?year=&month=      the month's posts (scheduled + posted) + platforms + the next free slot
+GET    /api/schedule?year=&month=      the month's posts (scheduled + posted), what didn't go out (wrong), platforms, the next free slot
 GET    /api/schedule/slot?platform=    the next free time slot
 GET    /api/schedule/video/<key>       that video's waiting posts (the Videos card chip)
 POST   /api/schedule                   {video, platform, at (unix s, empty = next slot), spec}
@@ -264,7 +264,7 @@ def handle(h, method, parts):
         now = time.localtime()
         y, m = int(q.get("year") or now.tm_year), int(q.get("month") or now.tm_mon)
         c = schedule.cfg()
-        return h.send_json({"items": schedule.month(y, m), "year": y, "month": m,
+        return h.send_json({"items": [{**i, "look": schedule.look_first(i)} for i in schedule.month(y, m)], "wrong": schedule.wrong(), "year": y, "month": m,
                             "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()},
                             "next": schedule.next_slot(),
                             "times": [f"{a:02d}:{b:02d}" for a, b in c["times"]], "days": c["days"],

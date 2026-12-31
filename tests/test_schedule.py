@@ -2,6 +2,7 @@
 import datetime
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -55,6 +56,19 @@ class Calendar(unittest.TestCase):
         self.assertEqual(schedule.items(active_only=True), [])
         schedule.move(it["id"], it["at"] + 3600)                            # a cancelled one comes back
         self.assertEqual(schedule.items(active_only=True)[0]["at"], it["at"] + 3600)
+
+    def test_what_did_not_go_out(self):
+        now = time.time()
+        item = lambda iid, status, **more: {"id": iid, "video": more.pop("video", iid), "platform": "instagram", "at": now - 1000, "spec": {}, "status": status, **more}      # noqa: E731
+        maybe = schedule.maybe("instagram")
+        schedule.save({"items": [item("a", "failed", error="the posting job failed"), item("b", "missed"), item("c", "failed", error=maybe), item("d", "waiting"), item("e", "cancelled"),
+                                 item("f", "failed"), item("g", "failed"), item("g2", "waiting", video="g"), item("h", "failed", at=now - 40 * 86400),
+                                 item("i", "failed", error="the studio restarted while it was posting - check Instagram before posting it again")]})
+        records = {"f": [{"at": now - 10}], "a": [{"at": now - 5000}], "k": [{"at": now - 50, "maybe": True}], "c": [{"at": now - 900, "maybe": True}], "l": [{"at": now, "maybe": True}, {"at": now}]}
+        with mock.patch.object(schedule, "posted_records", lambda p: records if p == "instagram" else {}):
+            got = {i["video"]: i["look"] for i in schedule.wrong()}
+        # posted since (f), waiting there again (g), long ago (h): not said; an unclear answer is looked at first
+        self.assertEqual(got, {"a": False, "b": False, "c": True, "i": True, "k": True})
 
     def test_delete(self):
         a = schedule.add("v", "instagram", None, {"caption": "a"})
