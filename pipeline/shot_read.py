@@ -65,7 +65,8 @@ def bends(o):
 objs = [o for o in scene.objects if o.type in ("MESH", "FONT", "CURVE", "SURFACE", "META")]
 rigs = list(dict.fromkeys(armature_of(o) for o in objs if bends(o) and armature_of(o)))
 keyed = [o for o in objs if bends(o) and o.data.shape_keys]
-lamps = [o for o in scene.objects if o.type == "LIGHT" and not o.hide_render]
+# (a place's fill and rim light fall on the characters alone, which three.js can't do: left out)
+lamps = [o for o in scene.objects if o.type == "LIGHT" and not o.hide_render and not o.light_linking.receiver_collection]
 aim = next((c.target for c in cam.constraints if c.type in ("TRACK_TO", "DAMPED_TRACK") and c.target), None)
 
 

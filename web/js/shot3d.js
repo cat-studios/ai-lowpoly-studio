@@ -142,15 +142,14 @@ function openShot3d(o) {
   box.tabIndex = -1;
   box.setAttribute("role", "region");
   box.setAttribute("aria-label", `Shot ${o.shot + 1} in 3D`);
-  box.innerHTML = `<div class="s3-top"><b>Shot ${o.shot + 1} in 3D</b><span class="vt-gap"></span>
+  box.innerHTML = `<div class="s3-top"><b>Shot ${o.shot + 1} in 3D</b><details class="s3-notes" hidden><summary>Good to know</summary><ul></ul></details><span class="vt-gap"></span>
       <button data-s3="look" disabled title="Walk round in the shot">👀 Look around</button><button class="ghost" data-s3="close" title="Close (Escape)" aria-label="Close the 3D view">✕</button></div>
     <div class="s3-view"><div class="s3-pic" style="${esc(o.picture)}"></div><i class="s3-side"></i><i class="s3-side"></i>
       <p class="s3-say" role="status"><span>Opening in 3D…</span></p></div>
     <p class="s3-old warn-text" hidden>Changed since. <button data-s3="again">🔄 Open again</button></p>
     <div class="s3-bar"><button data-s3="play" disabled title="Play / pause (Space)" aria-label="Play">▶</button>
       <input type="range" min="0" max="0" value="0" disabled aria-label="Moment of the shot"><span class="s3-time mono"></span></div>
-    <div class="s3-strip" aria-label="Pictures of the shot"></div>
-    <details class="s3-notes" hidden><summary></summary><ul></ul></details>`;
+    <div class="s3-strip" aria-label="Pictures of the shot"></div>`;
   o.host.append(box);
   vt?.classList.add("s3-on");
   const at = (sel) => $(sel, box), view = at(".s3-view"), say = (text, bad) => {
@@ -222,7 +221,7 @@ function openShot3d(o) {
     k = Math.round(i / Math.max(1, all.length - 1) * (S.frames - 1));
     paint();
     const d = R.getPixelRatio(), h = size[2] * 16 / 9;
-    c.getContext("2d").drawImage(R.domElement, (size[0] - size[2]) / 2 * d, (size[1] - h) / 2 * d, size[2] * d, h * d, 0, 0, c.width, c.height);
+    c.getContext("2d").drawImage(R.domElement, (size[0] - size[2]) / 2 * d, ((size[1] - h) / 2 + h * 0.14) * d, size[2] * d, size[2] * d, 0, 0, c.width, c.height);      // (a square: their heads)
     around = was;
     k = keepK;
     paint();
@@ -346,12 +345,11 @@ function openShot3d(o) {
     at(".s3-pic").remove();
     say("");
     for (const x of $$("[disabled]", box)) x.disabled = false;
-    const n = Math.min(S.frames, box.clientWidth < 420 ? 6 : 10);
+    const n = Math.min(S.frames, box.clientWidth < 420 ? 7 : 12);
     at(".s3-strip").innerHTML = Array.from({ length: n }, (_, i) => Math.round(i / Math.max(1, n - 1) * (S.frames - 1)))
-      .map((f) => `<button data-k="${f}" aria-label="At ${(f / S.fps).toFixed(1)} seconds"><canvas width="72" height="128"></canvas></button>`).join("");
+      .map((f) => `<button data-k="${f}" aria-label="At ${(f / S.fps).toFixed(1)} seconds"><canvas width="96" height="96"></canvas></button>`).join("");
     strip = n;
     const notes = ["Everything stands where it stands in the video. Light and colours are simpler here.", ...(meta.notes || [])];
-    at(".s3-notes summary").textContent = notes.length > 1 ? notes[1] : "Light and colours are simpler here";
     at(".s3-notes ul").innerHTML = notes.map((t) => `<li>${esc(t)}</li>`).join("");
     at(".s3-notes").hidden = false;
     check();
