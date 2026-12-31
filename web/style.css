@@ -1182,6 +1182,7 @@ label.ir-head { cursor: pointer; border-top: 1px solid var(--line); } label.ir-h
 .gp-more > summary { width: fit-content; padding: 8px 0; color: var(--text2); cursor: pointer; } .gp-row .btns + p { margin: 8px 0 0; }
 .gf { display: flex; gap: 24px; align-items: flex-start; max-width: 860px; } .gf-main { flex: 1; min-width: 0; } #gf-prev:empty { display: none; }
 #gf-prev video { display: block; width: 220px; aspect-ratio: 9/16; background: #000; border-radius: 8px; } .gf-done { display: flex; gap: 16px; align-items: flex-end; margin-top: 16px; } .gf-done img { width: 120px; border-radius: 8px; background: #000; }
-@media (max-width: 760px) { .gf { flex-direction: column; align-items: stretch; } #gf-prev video { width: 160px; } }
+.gf .btns { align-items: center; }
+@media (max-width: 760px) { .gp-form .row { display: grid; grid-template-columns: 1fr 1fr; } .gp-form .row > label:has(input) { grid-column: 1 / -1; } .gf { flex-direction: column; align-items: stretch; } #gf-prev video { width: 160px; } }
 .lg-bad { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; border-color: rgba(232, 192, 106, .45); } .lg-bad > div:first-child { flex: 1 1 300px; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .lg-bad b { font-weight: 500; } .lg-bad .btns { margin: 0; }
 #lg-q { width: 100%; margin: 0; } .lg-filter { margin: 4px 0 8px; } .lg-filter > summary { width: fit-content; padding: 8px 0; color: var(--text2); cursor: pointer; } .lg-filter .btns { align-items: center; } .lg-filter button, #lg-copy { padding: 6px 10px; font-size: 13px; } #lg-copy { margin-left: auto; }

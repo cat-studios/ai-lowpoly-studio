@@ -334,7 +334,7 @@ async function pageGameplay() {
   const names = GP.names = gpNames(await api("GET", "/api/characters").catch(() => []));
   if (!pageOpen("gameplay")) return;
   app.innerHTML = `<h2>Gameplay</h2>
-    <div class="panel">
+    <div class="panel gp-form">
       <div class="row" style="margin-bottom:12px">
         <label>Character<select id="gp-character">${options([...META.characters, "none"], gpWho(), { ...names, none: "No one" })}</select></label>
         <label data-gphost>What the character does<select id="gp-mode">${options(Object.keys(GP_MODES), GP.mode, GP_MODES)}</select></label>
