@@ -51,6 +51,24 @@ class PictureKey(unittest.TestCase):
         got = subprocess.run([shutil.which("node"), "-"], input=code, capture_output=True, text=True, encoding="utf-8", check=True).stdout
         self.assertEqual(json.loads(got), [True] * 4 + [False] * 6)
 
+    @unittest.skipUnless(shutil.which("node"), "needs Node")
+    def test_clothes_are_in_the_picture(self):
+        """As usual and the outfit that is usual = one picture, on the page (vtOutfits) and at the render (keep_outfits)."""
+        def key(outfits=None, wears="plain"):
+            ep = {**copy.deepcopy(EP), "character": {"id": "a", "outfit": (outfits or {}).get("a", wears), "dressed": True}, "co_stars": [], **({"outfits": outfits} if outfits else {})}
+            R.keep_outfits(ep)
+            return R.picture_key(ep)
+        self.assertEqual(key(), key({"a": "plain"}))
+        self.assertNotEqual(key(), key({"a": "other"}))
+        js = (R.ROOT / "web" / "js" / "vtimeline.js").read_text(encoding="utf-8")
+        code = js + """
+          const mainId = (ep) => ep.character || "a", key = (x) => vtPicture({ title: "T", shots: [], ...x }), was = () => key({});
+          const none = key({ outfits: { a: "plain" } }) === was(); VT_USUAL = { a: "plain", b: "plain", c: "plain" };
+          console.log(JSON.stringify([none, key({ outfits: { a: "plain" } }) === was(), key({ outfits: { a: "other" } }) === was(), key({ co_stars: ["b"] }) === key({ co_stars: ["b"], outfits: { b: "plain" } }),
+            key({ co_stars: ["b"] }) === key({ co_stars: ["b"], outfits: { b: "other" } })]));"""
+        got = subprocess.run([shutil.which("node"), "-"], input=code, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+        self.assertEqual(json.loads(got), [False, True, False, True, False])
+
     def test_picture_changes_need_a_new_render(self):
         k = R.picture_key(EP)
         for change in (lambda e: e["shots"][1].update(camera="wide"),          # a camera

@@ -83,6 +83,19 @@ class Start(unittest.TestCase):
         # a full copy gets today's value; a video without one follows Settings again, and no look by chance is picked for it
         self.assertEqual(got, [{"look": {"a": 2, "b": 1, "c": 1, "d": 1}}, {"look": {"b": 1}}, {"look_usual": True}, {"look_preset": "X"}, [True, False, False]])
 
+    def test_clothes_are_only_proposed(self):
+        got = js("let VT_USUAL = {};" + (ROOT / "web/js/wears.js").read_text(encoding="utf-8").replace('"use strict";', "", 1) + """
+          globalThis.mainId = (ep) => ep.character; const pic = { front: "/closetimg/x/front.png" }; globalThis.$ = () => null;
+          say["/api/closet"] = { ok: true, characters: [{ id: "a", name: "A", base: true, outfit: "t1" }, { id: "b", name: "B", base: false }, { id: "c", name: "C", base: null }], outfits: [{ id: "t1", name: "T1", tried: { a: pic } }, { id: "t2", name: "T2", tried: { a: pic } }] };
+          say["/api/closet/propose"] = { outfit: "t2", name: "T2", why: "It rains" };
+          const ep = { character: "a", co_stars: ["b", "c"], shots: [] }, w = wearPanel({ ep, root: { isConnected: true }, clean: () => ep, undoPoint() {}, redraw() {}, loaded() {} });
+          await new Promise((r) => setTimeout(r)); const press = (data) => w.click({ target: { closest: () => ({ dataset: data }) } }), n = () => asked.filter((x) => x[0].endsWith("propose")).length;
+          const out = [["a", "b", "c", "nobody"].map((c) => w.html(c) !== ""), VT_USUAL, n()];
+          await w.suggest(); await w.suggest(); out.push(n(), ep.outfits ?? null); await press({ wearYes: "a" }); out.push(ep.outfits, w.html("a").includes("in this video"));
+          const mine = { character: "a", outfits: { a: "t1" }, shots: [] }, w2 = wearPanel({ ep: mine, root: { isConnected: true }, clean: () => mine, undoPoint() {}, redraw() {}, loaded() {} });
+          await new Promise((r) => setTimeout(r)); await w2.suggest(); out.push(n(), mine.outfits); return out;""".replace("globalThis.$ = () => null;", ""))
+        self.assertEqual(got, [[True, False, False, False], {"a": "t1"}, 0, 1, None, {"a": "t2"}, True, 1, {"a": "t1"}])      # (a choice of your own: not even asked)
+
     def test_a_new_script_and_new_shots_never_cross(self):
         got = js("""const wait = $later(), calls = () => asked.map((a) => a[0]).filter((u) => /script|fix|autodirect/.test(u)), why = [], no = (p) => p.catch((e) => why.push(e.message));
           say["/api/autodirect"] = async () => { await wait; return { shots: [{ line: "Hi" }] }; }; say["/api/ai/script"] = say["/api/ai/fix"] = { script: "New" };

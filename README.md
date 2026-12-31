@@ -122,7 +122,8 @@ At most about half of the titles the studio makes are questions, the others are 
 
 **The other tools:** **Cast** (who plays whom), **Places** (where each part plays, ✨ Make a new place), **Sound**, **Text** (captions,
 language, on-screen extras, a shot in her room, comment keyword), **Look**, **Watermark** (and the end card).
-Cast lists the main character and the co-stars too. Look, Watermark and Text have the same options as Settings. What you change there is only for this video: it gets a coloured line, and **↩ Back to**
+Cast lists the main character and the co-stars too, with **what they wear**: press **Change** for another outfit from the [Closet](#characters) in this video only (that means a full render). "Fits this video" is there when an
+outfit clearly fits the story, and after **Make the shots** the studio may suggest one. It never changes clothes by itself. Look, Watermark and Text have the same options as Settings. What you change there is only for this video: it gets a coloured line, and **↩ Back to**
 returns that one to your usual setting.
 
 **The timeline** has tracks for shots, voice, text, cast and sound.

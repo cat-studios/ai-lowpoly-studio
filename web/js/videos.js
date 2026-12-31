@@ -987,14 +987,14 @@ async function editorPage(id, root, preset) {
         ${info.type === "person" ? `<button data-act="cast-actor" data-name="${esc(name)}" title="One of your actors plays them">🧍 Actor</button>`
           : `<button data-act="cast-gen" data-name="${esc(name)}" title="The AI makes its own for this video">✨ Make its own</button>`}
         <button data-act="cast-auto" data-name="${esc(name)}" title="Let the studio pick again at render">↩ Auto</button>
-        <button class="danger" data-act="cast-rm" data-name="${esc(name)}" title="Take it out of this video">🗑 Remove</button></div>`;
+        <button class="danger" data-act="cast-rm" data-name="${esc(name)}" title="Take it out of this video">🗑 Remove</button>${(ep.co_stars || []).includes(name) ? WR.html(name) : ""}</div>`;
     }).join("");
     const cutRows = cuts.map(([s, i]) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
         <span style="flex:1"><span class="muted small">shot ${i + 1} · “${esc((s.line || "").slice(0, 40))}”</span> → 📷 ${esc(s.cutaway)}</span>
         <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
     const said = (who) => ep.shots.filter((s) => s.line && (s.speaker || mainId(ep)) === who).length;
     const stars = [mainId(ep), ...(ep.co_stars || []).filter((who) => !ep.cast?.[who])].map((who, k) => `<div class="panel" data-star="${esc(who)}" style="margin-bottom:8px"><b>${esc(titleCase(who))}</b>
-        <span class="muted small">${k ? "also in it" : "main character"} · says ${said(who)} line${said(who) === 1 ? "" : "s"}</span></div>`).join("");      // (what they wear comes in here)
+        <span class="muted small">${k ? "also in it" : "main character"} · says ${said(who)} line${said(who) === 1 ? "" : "s"}</span>${WR.html(who)}</div>`).join("");
     return `<p class="muted small" style="margin-top:0">Everyone and everything in this video. You see a change in the video after the next 🎬 Render.</p>
       ${stars}${rows}
       ${cuts.length ? `<h3 style="margin:14px 0 6px">Cutaways</h3>${cutRows}` : ""}`;
@@ -1108,7 +1108,7 @@ async function editorPage(id, root, preset) {
     }).then(() => draw(m));
   };
   // what saving costs: a re-encode when only sound / text / look changed, else every 3D frame again
-  let baseKey = vtPicture(ep);              // the shots as the last render drew them
+  let base = JSON.stringify(ep), baseKey = vtPicture(ep);      // the video as the last render drew it (its key again once it's known what they usually wear)
   const showCost = (m) => {
     const el = $("#ve-cost", m);
     if (!el) return;
@@ -1126,10 +1126,13 @@ async function editorPage(id, root, preset) {
   };
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
+  const WR = wearPanel({ ep, root, clean: () => cleanEp(), undoPoint: () => VT.push("wear"), redraw: () => draw(root),
+    loaded: () => { baseKey = vtPicture(JSON.parse(base)); if (VT) same(() => draw(root)); } });
   const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), stay: () => VT.panel("script"), canUndo: () => starting && VT.canUndo(), more: () => (starting ? drawMore() : ""), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
+      WR.suggest();
     } });
   const DRAW = { script: SP.html, scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
   // one screen: the timeline is always there; a change elsewhere redraws its tracks and the open panel
@@ -1162,6 +1165,11 @@ async function editorPage(id, root, preset) {
     same(() => { if (mended.act) actOut(ep); if (mended.dress) delete ep.dress; });
     if (root.isConnected) draw(root);
   };
+  // what the first render wrote into the file and this page never had (what they wore, the look): else the next save would take it out again
+  const keepCopies = (sent) => same(() => {
+    for (const k of ["look", "look_preset", "captions", "branding"]) if (!(k in sent) && k in known && !(k in ep)) ep[k] = JSON.parse(JSON.stringify(known[k]));
+    for (const [cid, id] of Object.entries(known.outfits || {})) if (!sent.outfits?.[cid] && !ep.outfits?.[cid]) ep.outfits = { ...ep.outfits, [cid]: id };
+  });
   const saidOf = (r) => {                   // what to tell after a save, "" = nothing special
     const out = Object.values(r.mended || {}).join(" "), still = actStill(ep);
     return out || savedOld() || (r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "")
@@ -1195,6 +1203,7 @@ async function editorPage(id, root, preset) {
       throw new Error("This is the other version now. Yours wasn't saved");
     });
     known = r.base; saved = state;
+    keepCopies(clean);
     takeOut(r.mended);
     return r;
   };
@@ -1233,6 +1242,7 @@ async function editorPage(id, root, preset) {
         <button id="ve-render" class="primary">🎬 Render</button></div></div>
     <div id="ve-sugg" class="chips ve-sugg" hidden></div>
     <div class="inline-job" id="ve-job"></div>
+    <div id="ve-wear" role="status"></div>
     <div id="ve-body" class="ve-body"></div>
     <p class="muted small" id="ve-cost" style="margin-top:10px"></p></div>`;
   state();
@@ -1265,13 +1275,14 @@ async function editorPage(id, root, preset) {
     const r = await save();
     state();
     if (saidOf(r)) toast(saidOf(r), !!Object.keys(r.mended || {}).length);
-    const order = VT.order(), sent = vtPicture(ep), job = await api("POST", "/api/render", { id, fresh_voice: false });
+    const order = VT.order(), sentEp = JSON.stringify(ep), sent = vtPicture(ep), job = await api("POST", "/api/render", { id, fresh_voice: false });
     watchJob(job, $("#ve-job", m), async (j) => {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
       if (j.status === "done" && document.body.contains(m) && location.hash.endsWith(encodeURIComponent(id))) {
         const edited = vtPicture(ep) !== sent;      // while it rendered
         await VZ.fromDisk(id);
-        baseKey = edited ? sent : vtPicture(ep);
+        base = edited ? sentEp : JSON.stringify(ep);
+        baseKey = vtPicture(JSON.parse(base));
         MP.load();
         await VT.reload("", order);         // the new render in the player
         showCost(m);
@@ -1282,7 +1293,9 @@ async function editorPage(id, root, preset) {
   m.addEventListener("change", () => showCost(m));
   m.addEventListener("input", () => showCost(m));
   $("#ve-title", m).oninput = (e) => { ep.title = e.target.value; };
+  $("#ve-wear", m).onclick = WR.click;
   const box = $("#ve-body", m);
+  box.addEventListener("click", WR.click);
   box.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;

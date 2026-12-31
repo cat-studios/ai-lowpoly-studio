@@ -11,7 +11,7 @@ const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "look_usual"
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
   "staging", "staging_scores", "desk_news", "case_file", "taken_off"];
 const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "fact", "_tl", "_k"];
-const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file", "taken_off"];    // what directing sets besides the shots
+const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file", "taken_off", "outfits"];    // what directing sets besides the shots
 let VT_N = 0;
 const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
 const emptyShot = () => ({ action: "idle", camera: "medium", move: "static", expression: "neutral", line: "" });
@@ -21,8 +21,14 @@ function vtLook(ep) {
   const l = { ...META.settings?.look, ...META.presets?.[ep.look_preset], ...ep.look };
   return [...["dof", "glide", "soft_light"].map((k) => !!l[k]), l.hd_res || null, l.samples || (l.hd_res ? 8 : l.sharp_pixels ? 1 : 4)];
 }
+// {character: what they wear when the video doesn't say}, from the closet (wears.js); a render writes it into the video (run_episode.keep_outfits)
+let VT_USUAL = {};
+function vtOutfits(ep) {
+  const cast = Object.keys(VT_USUAL).length ? [mainId(ep), ...(ep.co_stars || []).map((c) => c?.id || c)] : [];
+  return Object.entries({ ...Object.fromEntries(cast.filter((c) => VT_USUAL[c]).map((c) => [c, VT_USUAL[c]])), ...ep.outfits }).sort(([a], [b]) => (a < b ? -1 : 1));
+}
 function vtPicture(ep) {
-  const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
+  const top = Object.fromEntries(Object.entries({ ...ep, outfits: vtOutfits(ep) }).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
     .sort(([a], [b]) => (a < b ? -1 : 1)));                    // (undo puts a removed one back at the end)
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
   top._look = vtLook(ep);

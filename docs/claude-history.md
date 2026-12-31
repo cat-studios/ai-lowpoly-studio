@@ -5613,3 +5613,8 @@ A shot's lists showed the inner words (waist, idle, static). `web/js/names.js` n
 - `captions.cycle` (the Pixel look's four colours) had a colour field that never worked with a list; it is gone. Title outline and Words shown together aren't in Settings and stand under Rarely needed.
 - The review found more: going back to the usual look could let the first render pick a look by chance (`look_usual`), an old video lost its own copy of a setting (now today's value is written into it), and "Rendering is quick"
   ignored the parts of the look that are filmed (`vtLook`: background blur, gliding camera, soft light, an HD look's size). A new script and new shots can't cross any more.
+
+### Clothes in a video (2026-12-31)
+Cast shows what each character of the closet wears, with a picture and Change. The studio only proposes (words of the outfit against weather, places and lines, no AI).
+- Clothes are filmed, so a change is a full render. "As usual" and the outfit that is usual give the same picture: `vtOutfits` fills in the default as `keep_outfits` does, or the page would promise a long render for nothing.
+- Found on the way: what the first render writes into the file (look, captions, clothes) never reached the open page, and its second save took it out again. `keepCopies` takes it over.
