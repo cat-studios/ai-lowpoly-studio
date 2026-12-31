@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import animgen  # noqa: E402
 import crew  # noqa: E402
 import llm  # noqa: E402
@@ -188,6 +189,32 @@ class Crew(unittest.TestCase):
         self.addCleanup(crew.TELL.reset, tok)
         llm_writer.best_draft("u", "w", "t", [A, B], 3, lambda *a: None)
         self.assertEqual(said, ["Olive (the critic) is reading 2 drafts"])
+
+    def test_the_settings_page_reads_and_removes(self):
+        import crew_web
+        h = mock.Mock()
+        h.send_json, h.fail = lambda d: d, lambda msg, code: code
+        with mock.patch.object(crew, "_find", lambda role: ["a note"] if role == "critic" else []):
+            olive = next(c for c in crew_web.handle(h, "GET", ["crew"])["crew"] if c["role"] == "critic")
+            self.assertEqual([n["text"] for n in olive["notes"]], ["a note"])
+            h.body_json = lambda: {"role": "critic", "id": olive["notes"][0]["id"]}
+            self.assertFalse(any(c["notes"] for c in crew_web.handle(h, "DELETE", ["crew"])["crew"]))
+            self.assertRaises(ValueError, crew_web.handle, h, "DELETE", ["crew"])
+        self.assertEqual(crew_web.handle(h, "POST", ["crew"]), 404)
+
+    def test_a_batch_shows_who_is_working_in_its_job(self):
+        import server
+        job, h = mock.Mock(stage=""), mock.Mock(path="/api/x", client_address=("127.0.0.1", 1), headers={"X-Studio-Batch": "job1"}, rfile=io.BytesIO())
+        h.refused.return_value = "no"                      # (the route ends right after who is asking was noted)
+        self.addCleanup(crew.TELL.set, None)
+        with mock.patch.dict(server.JOBS, {"job1": job}):
+            server.Handler.route(h, "GET")
+            crew.working("writer", "writing 4 drafts")
+            self.assertEqual(job.stage, "Biscuit (the writer) is writing 4 drafts")
+            h.headers = {}
+            server.Handler.route(h, "GET")
+            crew.working("critic", "reading 4 drafts")
+        self.assertEqual(job.stage, "Biscuit (the writer) is writing 4 drafts")
 
     def test_people(self):
         self.cfg["ollama"].update(critic_model="judge:8b", design_model="builder:1b")

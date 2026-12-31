@@ -280,6 +280,11 @@ const S_TABS = {
       ["ollama.model", "Default model", "ollamapick", { from: "ollama.url" }, "The models your Ollama has (🔄 after changing the address)."],
       ["ollama.temperature", "Creativity", "range", { min: 0.1, max: 1.5, step: 0.05 }, "Higher = wilder ideas."],
     ]],
+    ["🐾 The crew", [
+      ["ollama.critic_model", "Who picks the best script", "ollamapick", { from: "ollama.url", first: "Same model that writes" }, "Another model on this PC can read the scripts and choose. In our test a second model didn't choose better, and changing models takes 20 to 90 seconds more for each video. Only pick a model you trust."],
+      ["crew.on", "Let the crew remember what you like", "bool", {}, "Each helper gets a little character and short notes on videos and props you marked as good. The notes stay on this PC: they are left out when the cloud or the big server does the work."],
+      ["crew.list", "", "crewlist"],
+    ]],
     ["🖧 Big model server", [
       ["ollama.big_server", "Use the big model server", "bool", {},"Off = everything runs on this PC. The address below is kept, so you can switch it back on."],
       ["ollama.design_url", "Its address", "text", { placeholder: "empty = the server above" },"Another Ollama with bigger models (e.g. a stronger computer on your network). If it can't be reached, the server above is used."],
@@ -756,6 +761,7 @@ function settingRow(st, [key, label, type, o = {}, help]) {
   if (type === "range") { input = `<input type="range" data-key="${key}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}">`; val = `<span class="val mono">${v}</span>`; }
   else if (type === "bool") input = `<label class="switch sm"><input type="checkbox" data-key="${key}" ${v ? "checked" : ""}><span class="sw"></span><b class="sw-word">${v ? "ON" : "OFF"}</b></label>`;
   else if (type === "switch") input = `<label class="switch"><input type="checkbox" data-key="${key}" data-now="1" ${v ? "checked" : ""}><span class="sw"></span><b class="sw-word">${v ? "ON" : "OFF"}</b></label>`;
+  else if (type === "crewlist") return `<div data-async="crewlist"><span class="muted">Loading…</span></div>`;
   else if (type === "aisummary") return `<div id="ai-summary" class="idle-live small">${aiSummary(st)}</div>`;
   else if (type === "orcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="or-check" class="muted">…</span><button type="button" id="or-recheck" class="ghost small" title="Check the key again">🔄</button></div>`;
   else if (type === "ormodel") input = `<div class="or-pick"><input type="search" class="or-q" placeholder="🔎 search, e.g. gemini, claude, free" style="margin-bottom:4px">
@@ -933,6 +939,7 @@ function bindSettings(st, body) {
   if (fl) api("GET", "/api/fonts").then((fs) => { fl.innerHTML = fs.map((f) => `<option value="${esc(f)}">`).join(""); });
   const ms = $("[data-async=music]", body);
   if (ms) api("GET", "/api/music").then((list) => { ms.innerHTML = `<option value="">None</option>` + options(list.map((m) => m.path), getPath(st, ms.dataset.key), Object.fromEntries(list.map((m) => [m.path, m.name]))); });
+  for (const box of body.querySelectorAll("[data-async=crewlist]")) crewList(box);
   const oms = [...body.querySelectorAll("[data-async=ollama]")];
   if (oms.length) api("GET", "/api/ollama/models").then((r) => {
     if (!r.ok) return;

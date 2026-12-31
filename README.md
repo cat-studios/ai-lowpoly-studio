@@ -442,6 +442,10 @@ words** (Settings → 🔊 Sound & voice, off by default) puts a beep over them 
   opens with another move than the last ones when it can (your brackets, and words like "Hi!" = a wave, come first). One line about
   death, illness or an accident keeps the whole video calm.
 
+**The crew** (Settings → AI → 🧠 AI models, off by default): five helpers share the work: Biscuit writes, Olive picks the best script, Pepper builds props, Waffle directs, Clementine
+checks the pictures. Give Olive a model of her own if you like (it takes 20 to 90 seconds more a video and didn't choose better in our test). "Let the crew remember what you like" gives them
+short notes on videos and props you marked as good; you can read and remove each note, and they never leave this PC.
+
 **Story mode off** brings the automatic extras back (some only in kinds of video that use them): she holds up or stands next to what she talks about and points at it, words become
 gestures ("huge" = arms wide), emotes, name and place signs, a framed picture when a line says a year, drinks and cigarettes in her hand, a magnifying glass for germs (your own `[magnify: germs]` always works),
 step headers, a wink or blush close-up, her reaction sounds (gasp, giggle, "hmm"), the story sound cues, a cold open, and her cat's own shots.

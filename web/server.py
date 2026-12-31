@@ -39,6 +39,7 @@ mimetypes.add_type("font/woff2", ".woff2")
 PIPE = ROOT / "pipeline"
 sys.path.insert(0, str(PIPE))
 import catalog  # noqa: E402
+import crew  # noqa: E402
 import gaming  # noqa: E402
 import llm  # noqa: E402
 import logs  # noqa: E402
@@ -735,6 +736,7 @@ AREAS = {
     "method_web": ("method",),
     "gameplay_web": ("gameplay",),
     "skits_web": ("skits",),
+    "crew_web": ("crew",),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 
@@ -949,6 +951,7 @@ class Handler(BaseHTTPRequestHandler):
         logs.set_request(self.client_address[0], method, path)
         batch = self.headers.get("X-Studio-Batch")
         llm.HOLD.set((lambda: gaming.hold(batch)) if batch else None)    # auto-make's scripts wait while you play
+        crew.TELL.set((lambda text: setattr(JOBS[batch], "stage", text)) if batch in JOBS else None)      # who is writing, in its job's line
         no = self.refused(method, path)
         if no:
             self.rfile.read(max(0, min(1 << 16, int(self.headers.get("Content-Length") or 0))))    # (else the answer gets lost)

@@ -5552,3 +5552,15 @@ The user makes the main characters as base models without clothes and wants them
   job's process number; the web server never sews. Imported people skip `VRoidRig.__init__`: new measures need class defaults.
 - Two traps: `settings.read_json(path, None)` calls every healthy file damaged (the default's type is the check); too many Blenders at
   once crashed the graphics driver, so `closet._run` tries a crash a second time.
+
+## 2026-12-31: the local crew (Ginger; checked by Saffron)
+The user asked whether each part of a video could have an agent of its own on the local Ollama. Plan: `docs/superpowers/plans/2026-12-31-local-crew.md`.
+- **The critic test** (8 made-up topics, 4 drafts each by `gemma3:12b`, every pair both ways round): asked in pairs, `gemma3:12b` took the script it read second 83 of 96 times,
+  `qwen3:8b` 96 of 96. So in 7 of 8 videos the last draft won. Both got 15 of 16 right when one script was about something else: they can judge, but not between drafts this alike.
+- Naming each script's weakness first didn't help. Marks for each script on its own can't favour the second one, but over half of the pairs were a tie for one judge.
+- The user read 3 of the 5 pairs where the marks differed, blind: twice "the same", once the writer's pick. `qwen3:8b` won none, so a second critic is not the way.
+  Next is `docs/superpowers/plans/2026-12-31-varied-drafts.md`: drafts that really differ. Only a plan, its first step is a test.
+- The user wanted tasks 2 to 4 built all the same: `crew.py`, off by default. The checker found that the notes could reach an online model that Ollama runs under any name,
+  and that the trace kept them; both closed. Skits share `story_editor.read` / `best_of`, so the crew is asked for there with `by_crew`.
+- The picture checks get no character: they are asked as plainly as possible (not tested with one).
+- Who is working is the job's own line (`crew.TELL`, set for a batch's requests), so the page needed nothing new.

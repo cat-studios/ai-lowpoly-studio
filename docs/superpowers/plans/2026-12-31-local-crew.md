@@ -50,5 +50,7 @@ owns the web pages: agree with it before touching `web/`.
 
 **5. Together.** All tests, docs, push, then one real auto-made video in production by the user, compared with one without the crew.
 
+**State (2026-12-31):** 1 done: the critic did not win, so it stays off. 2 to 4 built because the user asked for them after seeing that. 5: their own video is still to do.
+
 ## Not in it
 Agents that talk to each other or plan by themselves, more than one model at once, training a model, a crew for skits (their files are being worked on) or gameplay.
