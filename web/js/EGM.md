@@ -55,6 +55,8 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   opens a tool by its panel's name (a shot's rare fields sit in a folded More: `moreOf` names what is set and says whether it opens), `""` closes it, `"clip"` goes to the shot. Between 760 and 1100 px one of them shows (`T.side`). `fill` redraws a box only when its content changed, never while a field in it is typed in or its list is open, and keeps
   its scroll, folds, the field you are in and what is marked `data-busy` (`busy` in core.js does); a redraw asked for by a field's `change` waits (`soon`) until the click or Tab that left it has landed. A new render or
   preview replaces only the video (`screen`). [vtimeline.js:fill,inspect,panel; videos.js:VE_TOOLS]
+- **A video's own settings** (Look, Watermark, Text): `ownRows(obj)` draws the rows of `S_TABS` (settings.js) with `settingRow`, so names, order and helps are never copied. `usual(obj)` = Settings, with the picked look on
+  top; `isOwn` = the video says something else; `backToUsual` takes it out of the video. [videos.js]
 - **Names** (`names.js`): `SHOT_NAMES` and `ACTION_GROUPS` give the catalogue's words everyday names, used by the lists (`wordOptions`, `actionOptions`), the timeline and More. Only shown: the values stay the inner words. A new
   camera, action, face, move or light needs a name there (a test says so). `pickAction` = 🔎.
 - The timeline's `VT_SKIP_TOP` / `VT_SKIP_SHOT` copy run_episode's `PICTURE_SKIP` / `SHOT_SKIP`: they decide "Quick" or "Full re-render". [vtimeline.js:vtPicture]

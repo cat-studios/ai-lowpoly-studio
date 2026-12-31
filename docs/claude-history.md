@@ -5608,3 +5608,6 @@ A shot's lists showed the inner words (waist, idle, static). `web/js/names.js` n
 - The actions stand in groups, most used first, and 🔎 searches them all: on a phone a list of so many is too long.
 - A new staging could be started twice from two shots: in the Method box and for making shots there is one change at a time now.
 - "Clip" is "shot" everywhere, and what a render costs is said in plain words.
+- Look, Watermark and Text showed raw keys with a tick box before each, and compared with the built-in defaults instead of the user's Settings. Now they are Settings' own rows (`S_TABS`), always
+  usable; what differs from the usual setting is marked "Only this video" with a way back. A video keeps a copy of all of them from its first render, so "has the key" never meant "changed".
+- `captions.cycle` (the Pixel look's four colours) had a colour field that never worked with a list; it is gone. Title outline and Words shown together aren't in Settings and stand under Rarely needed.

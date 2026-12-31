@@ -741,10 +741,6 @@ document.addEventListener("click", async (e) => {
 // the editor's tools beside the video (web/js/vtimeline.js), each with its panels
 const VE_TOOLS = [["script", "✍", "Script", [["script", "Script"]]], ["add", "➕", "Add", [["cast", "Cast"], ["scenes", "Places"], ["sound", "Sound"], ["text", "Text"]]],
   ["look", "🎨", "Look", [["look", "Look"], ["brand", "Watermark"]]]];
-const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right", "under-captions"];
-const VE_MODES = ["words", "line"];
-const VE_HEX = (c) => "#" + c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
-const VE_RGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const VE_GRID = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px";
 
 function openVideoEditor(id) { location.hash = "#create/" + encodeURIComponent(id); }
@@ -786,28 +782,40 @@ async function editorPage(id, root, preset) {
     return out;
   };
 
-  // settings: a field per default; ticked = changed for this video only
-  const choicesFor = (obj, k) => {
-    if (obj === "look" && k === "tint") return META.tints;
-    if (obj === "captions" && k === "mode") return VE_MODES;
-    if (obj === "captions" && k === "style") return ["phrase", "pixel", "boxed", "highlight", "gradient", "game", "build", ...(ep.staging === "desk" ? ["desk"] : [])];   // desk: a Desk video's own (run_episode CAPTION_STYLES)
-    if (obj === "captions" && k === "effect") return META.effects;
-    if (obj === "captions" && k === "font" && fontNames.length) return fontNames;
-    if (obj === "branding" && k === "watermark_corner") return VE_CORNERS;
-    return null;
+  // Look, Watermark and Text: the rows of the same options in Settings (S_TABS: names, order, helps), for this video.
+  // What a video doesn't say itself follows Settings, or the look picked for it
+  const usual = (obj) => ({ ...D[obj], ...META.settings[obj], ...(obj === "look" ? META.presets[ep.look_preset] : {}) });
+  const isOwn = (obj, k) => k in (ep[obj] || {}) && JSON.stringify(ep[obj][k]) !== JSON.stringify(usual(obj)[k]);
+  const styles = () => ({ ...S_TABS.captions[1][0][1][0][3].labels, build: "Big sentence text", ...(ep.staging === "desk" ? { desk: "The desk's own" } : {}) });      // desk: a Desk video's own (run_episode CAPTION_STYLES)
+  const RARE = ["Rarely needed", [["captions.title_outline", "Title outline", "range", { min: 0, max: 3, step: 1 }], ["captions.group", "Words shown together", "range", { min: 1, max: 6, step: 1 }, "Only in the Pixel look."]]];      // (not in Settings)
+  const ownGroups = (obj) => (obj === "captions" ? [...S_TABS.captions[1], ["Texts over the picture", S_TABS.overlays[1].flatMap(([, rows]) => rows).filter(([key]) => key === "captions.hud")], RARE] : S_TABS[obj][1])
+    .map(([g, rows]) => [g, rows.filter(([key]) => key.startsWith(obj + "."))]).filter(([, rows]) => rows.length);
+  const shownAs = ([key, , type, o = {}]) => {      // the usual setting in words, for the way back
+    const [obj, k] = key.split("."), v = usual(obj)[k], label = (k === "style" ? styles() : o.labels || {})[v];
+    return type === "bool" ? (v ? "on" : "off") : label ? label.split(" - ")[0] : [].concat(v).join(", ") || "empty";
   };
-  const fieldRows = (obj, defs, cur) => Object.keys(defs).filter((k) => !(defs[k] && typeof defs[k] === "object"
-      && !Array.isArray(defs[k]))).map((k) => {     // nested groups (captions.hud_kinds) have their own controls
-    const has = k in cur, base = defs[k], val = has ? cur[k] : base, dis = has ? "" : "disabled";
-    const choices = choicesFor(obj, k);
-    let ctl;
-    if (choices) ctl = `<select data-act="val" data-obj="${obj}" data-k="${k}" ${dis}>${pairOpts(choices.map((c) => [c, c]), val)}</select>`;
-    else if (typeof base === "boolean") ctl = `<input type="checkbox" style="align-self:flex-start;width:auto" data-act="val" data-type="bool" data-obj="${obj}" data-k="${k}" ${val ? "checked" : ""} ${dis}>`;
-    else if (Array.isArray(base)) ctl = `<input type="color" data-act="val" data-type="color" data-obj="${obj}" data-k="${k}" value="${VE_HEX(val)}" ${dis}>`;
-    else if (typeof base === "number") ctl = `<input type="number" step="any" data-act="val" data-type="num" data-obj="${obj}" data-k="${k}" value="${esc(val)}" ${dis}>`;
-    else ctl = `<input type="text" data-act="val" data-obj="${obj}" data-k="${k}" value="${esc(val)}" ${dis}>`;
-    return `<label style="display:flex;flex-direction:column;gap:4px"><span><input type="checkbox" data-act="ovr" data-obj="${obj}" data-k="${k}" ${has ? "checked" : ""}> ${esc(titleCase(k))}</span>${ctl}</label>`;
-  }).join("");
+  const ownRow = (st) => (row) => {
+    const [key, label, type, o = {}, help = ""] = row, [obj, k] = key.split(".");
+    const mine = key === "captions.style" ? { options: Object.keys(styles()), labels: styles() } : type === "font" && fontNames.length ? { options: fontNames } : null;
+    const said = help.split(/(?<=\.) /).filter((x) => !/per video|Create page/.test(x)).join(" ");                  // (that's here)
+    return `<div class="ve-own ${isOwn(obj, k) ? "on" : ""}">${settingRow(st, [key, label, mine ? "select" : type, mine || o, said])}
+      ${isOwn(obj, k) ? `<p class="ve-only"><b>Only this video</b><button class="small-btn" data-act="usual" data-obj="${obj}" data-k="${k}">↩ Back to ${esc(shownAs(row))}</button></p>` : ""}</div>`;
+  };
+  const ownRows = (obj) => {
+    const st = { [obj]: { ...usual(obj), ...ep[obj] } }, groups = ownGroups(obj), n = (rows) => rows.filter(([key]) => isOwn(obj, key.split(".")[1])).length;
+    const all = groups.reduce((a, [, rows]) => a + n(rows), 0), row = ownRow(st);
+    return `<p class="muted small">What you change here is only for this video. The rest is as in Settings${obj === "look" && ep.look_preset ? ", with the look you picked" : ""}.</p>
+      ${all > 1 ? `<div class="btns"><button data-act="usual-all" data-obj="${obj}">↩ Everything back to usual</button></div>` : ""}
+      ${groups.length === 1 ? groups[0][1].map(row).join("") : groups.map(([g, rows]) => `<details class="cw-more"><summary>${esc(g)}${n(rows) ? ` <span class="ve-n">- ${n(rows)} only in this video</span>` : ""}</summary>${rows.map(row).join("")}</details>`).join("")}`;
+  };
+  const setOwn = (el) => {
+    const [obj, k] = el.dataset.key.split("."), t = el.type;
+    let v = t === "checkbox" ? el.checked : t === "range" || t === "number" ? Number(el.value) : el.value;
+    if (el.dataset.idx) { const rgb = [...(ep[obj]?.[k] || usual(obj)[k])]; rgb[+el.dataset.idx] = v; v = rgb; }
+    setObj(obj, k, v);
+    const word = el.closest(".srow")?.querySelector(".val, .sw-word");
+    if (word) word.textContent = t === "checkbox" ? (v ? "ON" : "OFF") : el.value;
+  };
   const setObj = (obj, k, v) => { ep[obj] = ep[obj] || {}; ep[obj][k] = v; };
   // a walk goes to a mark of its place: another one when the new place doesn't have it ([x, y] is a spot, it stays)
   const walkFix = (s) => {
@@ -815,17 +823,7 @@ async function editorPage(id, root, preset) {
     for (const a of [s, ...(Array.isArray(s.actions) ? s.actions : [])]) if (typeof a.to === "string" && marks?.length && !marks.includes(a.to)) a.to = marks[0];
     for (const e of s.events || []) if (ep.cast?.[e.who]?.act) delete e.to;      // the render finds it a place beside her there
   };
-  const toggleOvr = (obj, k, on) => {
-    if (on) return setObj(obj, k, JSON.parse(JSON.stringify(D[obj][k])));
-    if (ep[obj]) { delete ep[obj][k]; if (!Object.keys(ep[obj]).length) delete ep[obj]; }
-  };
-  const readVal = (el) => {
-    const t = el.dataset.type;
-    if (t === "bool") return el.checked;
-    if (t === "num") return el.value === "" ? 0 : Number(el.value);
-    if (t === "color") return VE_RGB(el.value);
-    return el.value;
-  };
+  const backToUsual = (obj, k) => { if (ep[obj]) { delete ep[obj][k]; if (!Object.keys(ep[obj]).length) delete ep[obj]; } };
 
   // what is set in a shot's More: [what it says, is it set, does that open it]. The studio itself sets the last two on many shots
   const moreOf = (s) => [[`${s.duration} seconds`, s.duration !== undefined && s.duration !== null, true], [[].concat(s.sfx || []).length ? `sound: ${[].concat(s.sfx).map(soundName).join(" + ")}` : "no sound", "sfx" in s && !s.sfx_auto, true],
@@ -878,22 +876,21 @@ async function editorPage(id, root, preset) {
   // look presets as picture cards (web/looks/<slug>.jpg, made by pipeline/look_previews.py)
   const lookSlug = (p) => p.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   const drawLook = () => `<div class="look-cards ve-looks">
-      <button class="look-card ${ep.look_preset ? "" : "on"}" data-act="look-card" data-v=""><span class="ve-look-none">Your settings</span><b>Global look</b></button>
+      <button class="look-card ${ep.look_preset ? "" : "on"}" data-act="look-card" data-v=""><span class="ve-look-none">As in Settings</span><b>Your usual look</b></button>
       ${Object.keys(META.presets).map((p) => `<button class="look-card ${ep.look_preset === p ? "on" : ""}" data-act="look-card" data-v="${esc(p)}">
         <img src="/static/looks/${lookSlug(p)}.jpg" alt="" loading="lazy"><b>${esc(p)}</b></button>`).join("")}</div>
-    <p class="muted small">Tick a setting to change it for this video only. Everything else comes from the preset.</p>
-    <div style="${VE_GRID}">${fieldRows("look", D.look, ep.look || {})}</div>`;
-  const drawText = (few) => `<label>Video language<select data-act="lang">${pairOpts([["", `Settings default (${langName(META.settings.language)})`],
+    ${ownRows("look")}`;
+  const drawText = (few) => `<label>Video language<select data-act="lang">${pairOpts([["", `As in Settings (${langName(META.settings.language)})`],
       ...Object.entries(cat().languages || {})], ep.language || "")}</select></label>
     ${(ep.language || META.settings.language || "en") !== "en" ? `<div class="btns"><button data-act="trans">🌐 Check translation</button></div>` : ""}
-    ${few ? `<label style="margin-top:10px">Caption style<select data-act="cap-style">${pairOpts([["", `Settings default (${META.settings.captions?.style || D.captions.style})`],
-      ...choicesFor("captions", "style").map((s) => [s, s])], (ep.captions || {}).style || "")}</select></label>${drawCta()}` : `<label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `Settings default (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
+    ${few ? `<label style="margin-top:10px">Caption style<select data-act="cap-style">${pairOpts([["", `As in Settings (${(styles()[usual("captions").style] || usual("captions").style).split(" - ")[0]})`],
+      ...Object.entries(styles())], (ep.captions || {}).style || "")}</select></label>${drawCta()}` : `<label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `As in Settings (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
       ["", "No"], ["end", "At the end - she waves bye"], ["start", "At the start"], ["both", "Start and end"]], ep.home_bookend === undefined ? "__default" : ep.home_bookend)}</select></label>
     ${drawBuild()}
     ${drawExtras()}
     ${drawCta()}
-    <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
-    <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`}`;
+    <h4 style="margin:16px 0 4px">Captions and title</h4>
+    ${ownRows("captions")}`}`;
   // Big sentence text = captions.style "build"; the style it replaces comes back when it's unticked (this session)
   let oldStyle;                                                // (a new video has no id to keep it under yet)
   const oldStyleKey = () => "lp_oldstyle_" + id;
@@ -910,10 +907,10 @@ async function editorPage(id, root, preset) {
   const drawExtras = () => {
     const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
     if (Object.values(ep.cast || {}).some((c) => c && c.demo && !c.act)) used.add("pickup");
-    const kinds = { ...(D.captions.hud_kinds || {}), ...((ep.captions || {}).hud_kinds || {}) };
+    const set = usual("captions"), kinds = { ...set.hud_kinds, ...((ep.captions || {}).hud_kinds || {}) };
     // pickup rings: the video's own choice (ep.rings), else only Cosy explainer videos with the Settings switch on
-    kinds.pickup = ep.rings !== undefined ? ep.rings : (ep.template === "cosy_explainer" && (D.captions.hud_kinds || {}).pickup !== false);
-    const stick = (ep.captions || {}).stickers ?? D.captions.stickers;
+    kinds.pickup = ep.rings !== undefined ? ep.rings : (ep.template === "cosy_explainer" && set.hud_kinds.pickup !== false);
+    const stick = (ep.captions || {}).stickers ?? set.stickers;
     const rows = EXTRAS.filter(([k]) => used.has(k)).map(([k, l]) =>
       `<label class="check"><input type="checkbox" data-act="extra" data-k="${k}" ${kinds[k] !== false ? "checked" : ""}> ${l}</label>`);
     rows.push(`<label class="check"><input type="checkbox" data-act="extra" data-k="stickers" ${stick ? "checked" : ""}> 💥 Sound words (BOOM!, POP!)</label>`);
@@ -934,8 +931,7 @@ async function editorPage(id, root, preset) {
         <label style="grid-column:1/-1">The DM's message<textarea data-act="cta" data-k="message" rows="3" maxlength="900" placeholder="${(c.gift || "text") === "text" ? "Empty = a little secret about this video, written at the first comment" : "Empty = only what they asked for"}">${esc(c.message || "")}</textarea></label></div>
         ${(c.gift || "text") === "text" ? `<button data-act="cta-secret" style="margin-top:8px" title="The AI writes a little secret about this video. You can change it">✨ Write ${c.message ? "another" : "a"} secret</button>` : ""}` : ""}</div>`;
   };
-  const drawBrand = () => `<p class="muted small" style="margin-top:0">Watermark in a corner of every frame, and the end card (leave the text empty for none).</p>
-    <div style="${VE_GRID}">${fieldRows("branding", D.branding, ep.branding || {})}</div>`;
+  const drawBrand = () => ownRows("branding");
   const drawSound = () => {
     const musicCur = ep.music === undefined ? "__default" : ep.music;
     const track = music.find((t) => t.path === ep.music);
@@ -961,7 +957,7 @@ async function editorPage(id, root, preset) {
     return info.type === "person" ? "🧍 picked at render (an actor of yours, or a generic person)" : "picked at render (your models first)";
   };
   const drawThings = () => {
-    const cast = Object.entries(ep.cast || {}).filter(([, info]) => info);
+    const cast = Object.entries(ep.cast || {}).filter(([name, info]) => info && !(ep.co_stars || []).includes(name));
     const cuts = ep.shots.map((s, i) => [s, i]).filter(([s]) => s.cutaway);
     const rows = cast.map(([name, info]) => {
       if (info.act) return `<div class="panel" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -983,8 +979,11 @@ async function editorPage(id, root, preset) {
     const cutRows = cuts.map(([s, i]) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
         <span style="flex:1"><span class="muted small">shot ${i + 1} · “${esc((s.line || "").slice(0, 40))}”</span> → 📷 ${esc(s.cutaway)}</span>
         <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
-    return `<p class="muted small" style="margin-top:0">Everyone and everything that comes on in this video. You see a change in the video after the next 🎬 Render.</p>
-      ${rows || '<p class="muted">Nobody else is in this video.</p>'}
+    const said = (who) => ep.shots.filter((s) => s.line && (s.speaker || mainId(ep)) === who).length;
+    const stars = [mainId(ep), ...(ep.co_stars || [])].map((who, k) => `<div class="panel" data-star="${esc(who)}" style="margin-bottom:8px"><b>${esc(titleCase(who))}</b>
+        <span class="muted small">${k ? "also in it" : "main character"} · says ${said(who)} line${said(who) === 1 ? "" : "s"}</span></div>`).join("");      // (what they wear comes in here)
+    return `<p class="muted small" style="margin-top:0">Everyone and everything in this video. You see a change in the video after the next 🎬 Render.</p>
+      ${stars}${rows}
       ${cuts.length ? `<h3 style="margin:14px 0 6px">Cutaways</h3>${cutRows}` : ""}`;
   };
   const castAct = async (act, name, m) => {
@@ -1211,7 +1210,7 @@ async function editorPage(id, root, preset) {
     <h3 class="sp-step">1. What is your video about?</h3>
     <div class="ve-pagehead">
       <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="A title, e.g. Why do cats love boxes?" value="${esc(ep.title || "")}">
-      <button id="ve-dice" title="A random topic from your ideas, with a title for it">🎲</button>
+      <button id="ve-dice" title="A random idea from your list, with a title for it">🎲 Surprise me</button>
       <button id="ve-ideas" title="Title ideas - about the idea you started from, or what's in the box">✨ Titles</button>
       <span class="muted small" id="ve-state"></span>
       <div class="btns ve-filebtns">
@@ -1287,6 +1286,12 @@ async function editorPage(id, root, preset) {
       if (b.dataset.v) ep.look_preset = b.dataset.v; else delete ep.look_preset;
       delete ep.look; return draw(m);
     }
+    if (b.dataset.act === "usual") { backToUsual(b.dataset.obj, b.dataset.k); return draw(m); }
+    if (b.dataset.act === "usual-all") {
+      const obj = b.dataset.obj;
+      for (const [, rows] of ownGroups(obj)) for (const [key] of rows) if (isOwn(obj, key.split(".")[1])) backToUsual(obj, key.split(".")[1]);
+      return draw(m);
+    }
     if (b.dataset.act === "run-gen") {
       const r = runs()[+b.dataset.run];
       const idea = await uiPrompt("✨ A new place for these shots", { label: "Describe the place - it's made now (it can take a few minutes)",
@@ -1303,11 +1308,7 @@ async function editorPage(id, root, preset) {
       for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; walkFix(ep.shots[i]); }
       return draw(m);
     }
-    if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
-    if (act === "val") {
-      if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el));
-      return el.dataset.obj === "captions" && el.dataset.k === "style" ? draw(m) : undefined;      // the tick above follows it
-    }
+    if (el.dataset.key) { setOwn(el); return draw(m); }
     if (act === "build") {
       if (el.checked) {
         oldStyle = (ep.captions || {}).style || "";
@@ -1315,11 +1316,11 @@ async function editorPage(id, root, preset) {
         setObj("captions", "style", "build");
       } else {
         const old = oldStyle ?? sessionStorage.getItem(oldStyleKey());
-        if (old) setObj("captions", "style", old); else toggleOvr("captions", "style", false);     // "" = as in Settings
+        if (old) setObj("captions", "style", old); else backToUsual("captions", "style");     // "" = as in Settings
       }
       return draw(m);
     }
-    if (act === "cap-style") { if (el.value) setObj("captions", "style", el.value); else toggleOvr("captions", "style", false); return; }
+    if (act === "cap-style") { if (el.value) setObj("captions", "style", el.value); else backToUsual("captions", "style"); return; }
     if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; ctaForget(ep); return draw(m); }      // (a secret in the old language)
     if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
     if (act === "cta-on") {
@@ -1341,7 +1342,7 @@ async function editorPage(id, root, preset) {
       ep.captions = ep.captions || {};
       if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;
       else if (el.dataset.k === "pickup") ep.rings = el.checked;
-      else ep.captions.hud_kinds = { ...(D.captions.hud_kinds || {}), ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
+      else ep.captions.hud_kinds = { ...usual("captions").hud_kinds, ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
       return;
     }
     if (act === "music") { if (el.value === "__default") delete ep.music; else ep.music = el.value; return draw(m); }
@@ -1353,7 +1354,7 @@ async function editorPage(id, root, preset) {
       const s = ep.shots[+el.closest(".shot").dataset.i];
       if (el.value) s.line = el.value; else delete s.line;
     }
-    if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
+    if (el.dataset.key && (el.type === "text" || el.type === "range")) setOwn(el);
   });
   if (starting && !ep.title && matchMedia("(hover: hover)").matches) $("#ve-title", m).focus({ preventScroll: true });      // the first thing to do (a phone would open its keyboard)
   same(() => draw(m));                       // (the timeline tidies the prop: opening a video is no change of yours)

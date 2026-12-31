@@ -203,6 +203,7 @@ function scriptPanel(o) {
   // autoKind = the method (the default, Q1 of the method plan): the script decides the style; Options can force one of the old kinds
   const S = { autoKind: !ep.template || ep.template === "method", topic: o.topic || "", where: o.where || "", length: "medium", tone: "", places: "auto",
     place: o.place || "", off: "",      // the set you picked, kept by ✨ Write and 🎬 Direct; the one you took off, which ↩ Undo may put back in the file
+    fresh: false,                    // an idea was just picked: "Write a new one" stands open
     note: "", regulars: [], regs: null, facts: null, fix: "",
     check: null,                     // the fact check whose answer is still wanted
     checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
@@ -327,8 +328,7 @@ function scriptPanel(o) {
     const kinds = [["", "✨ The method - the script decides"], ...tpls().filter((t) => t.id !== "method").map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
     const script = (ep.script || "").trim(), was = $("[data-sp-opts]", o.root);
     const open = was ? was.open : !S.autoKind || S.length !== "medium" || S.places !== "auto" || S.tone || brainrotOn() || ep.character || ep.co_stars?.length || S.regulars.length;
-    return `<div class="sp">
-      ${S.topic ? `<p class="sp-idea small">💡 From the idea: <b>${esc(S.topic)}</b> <span class="muted">- the script follows it</span>
+    const fresh = `${S.topic ? `<p class="sp-idea small">💡 From the idea: <b>${esc(S.topic)}</b> <span class="muted">- the script follows it</span>
         <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea" aria-label="Don't use this idea">✕</button></p>` : ""}
       ${S.place ? `<p class="sp-idea small">🗺 Place: <b>${esc(cat.sets?.[S.place]?.name || S.place)}</b>
         <button class="ghost small-btn" data-sp="noplace" title="Let the studio pick the place" aria-label="Let the studio pick the place">✕</button></p>` : ""}
@@ -350,13 +350,13 @@ function scriptPanel(o) {
       <label class="check"><input type="checkbox" data-sp="brainrot" ${brainrotOn() ? "checked" : ""}> 🧠 Brain rot mode - slang, faster cuts, one word per caption</label>
       <label class="sp-l">Force a kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label></div></details>
       ${o.more?.() || ""}
-      <div class="btns"><button data-sp="write" class="${script ? "" : "primary"}">✨ Write the script</button></div>
-      <label class="sp-l"><span>Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span></span>
-        <textarea data-sp="script" rows="10" placeholder="The script comes here. Or type your own">${esc(ep.script || "")}</textarea></label>
-      <div data-sp-fix ${script ? "" : "hidden"}><label class="sp-l">What's wrong with it?
+      <div class="btns"><button data-sp="write" class="${script ? "" : "primary"}">✨ Write the script</button></div>`;
+    const text = `<label class="sp-l"><span>Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span></span>
+        <textarea data-sp="script" rows="10" placeholder="The script comes here. Or type your own">${esc(ep.script || "")}</textarea></label>`;
+    const fix = `<div data-sp-fix ${script ? "" : "hidden"}><label class="sp-l">What's wrong with it?
         <input type="text" data-sp="fixnote" placeholder="e.g. the ending doesn't land, less dragon - or empty: fix what doesn't follow" value="${esc(S.fix)}"></label>
-        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button></div></div>
-      <details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
+        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button></div></div>`;
+    const words = `<details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
         <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => word("camera", c)).join(" ")}<br>
         <b>Move:</b> ${Object.keys(cat.moves).map((c) => word("move", c)).join(" ")}<br>
         <b>Action:</b> ${Object.keys(cat.anims).map((c) => word("action", c)).join(" ")} - or any verb as <code>do:salute</code><br>
@@ -366,12 +366,19 @@ function scriptPanel(o) {
         <b>New place:</b> <code>[@ on the moon]</code> - lasts until the next <code>@</code>.<br>
         <b>Cutaway:</b> <code>[cutaway: a plane flying past]</code> · <b>Model:</b> <code>[show: volcano]</code> <code>[show: volcano open]</code><br>
         <b>Effects:</b> ${Object.keys(cat.particles || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
-        <b>Others:</b> <code>[+mom enter]</code> <code>[+car crash_in from_left]</code> - ${Object.keys(cat.cast_verbs || {}).map((c) => `<code>${c}</code>`).join(" ")}</div></details>
-      <h3 class="sp-step">3. The shots <span class="muted small">- then you can change everything</span></h3>
-      <div class="btns"><button data-sp="direct" class="${script && !ep.shots.length ? "primary" : ""}" ${script ? "" : "disabled"}>🎬 Make the shots</button>
+        <b>Others:</b> <code>[+mom enter]</code> <code>[+car crash_in from_left]</code> - ${Object.keys(cat.cast_verbs || {}).map((c) => `<code>${c}</code>`).join(" ")}</div></details>`;
+    const make = `<div class="btns"><button data-sp="direct" class="${script && !ep.shots.length ? "primary" : ""}" ${script ? "" : "disabled"}>🎬 Make the shots${ep.shots.length ? " again" : ""}</button>
         <button data-sp="facts" ${checkable() ? "" : "hidden"}>🔎 Check facts</button>${o.canUndo?.() ? '<button data-sp="undo">↩ Undo</button>' : ""}</div>
       ${ep.shots.length ? `<p class="muted small">Making them again replaces the ${ep.shots.length} shots - ↩ Undo brings them back.</p>` : ""}
-      <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div></div>`;
+      <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div>`;
+    // once there are shots the script is the first thing here, and a new one is folded away
+    if (ep.shots.length) return `<div class="sp">${text}${words}
+      <h4 class="sp-part">Change it</h4>${fix}${make}
+      <details class="cw-more" data-sp-new ${$("[data-sp-new]", o.root)?.open || S.fresh ? "open" : ""}><summary>Write a new one <span class="muted small">- another idea, source or length</span></summary><div class="sp">${fresh}</div></details></div>`;
+    return `<div class="sp">${fresh}
+      ${text}${fix}${words}
+      <h3 class="sp-step">3. The shots <span class="muted small">- then you can change everything</span></h3>
+      ${make}</div>`;
   };
 
   const kindFromTitle = async () => {        // the method unless a kind is forced (it picks its own shape from the title)
@@ -409,6 +416,7 @@ function scriptPanel(o) {
       if (s.visual && s.act) { s.act.visual = s.visual; delete s.visual; }     // its prop shows it now (act.py): one big thing a line
     }
     if (r.set) ep.set = r.set;
+    S.fresh = false;
     if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
     const cast = r.cast || {};
     for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
@@ -505,7 +513,7 @@ function scriptPanel(o) {
           S.kept = { ...mine, idea };
         }
         o.redraw();
-        if (!ep.shots.length) $('[data-sp="direct"]', o.root)?.scrollIntoView({ block: "nearest", behavior: "smooth" });      // the script and the next step
+        $('[data-sp="direct"]', o.root)?.scrollIntoView({ block: "nearest", behavior: "smooth" });      // the script and the next step
       });
     },
     direct: async (b) => {
@@ -611,8 +619,12 @@ function scriptPanel(o) {
     S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
     S.where = it.where || "";                // its subreddit: a horror one may make it a Case File mystery (case_file.kind_of)
     ep.idea = it.id;
+    S.fresh = true;
     useIdeaPage(ideaPage(it));
-    o.redraw();
+    if (!ep.shots.length) return o.redraw();
+    const fold = $("[data-sp-new]", o.root);
+    if (fold) fold.open = true;
+    o.stay?.();                               // the idea is for a new script: its place, open
   };
   // ✨ Titles (beside the title box): ideas about the idea it came from, else what's in the box, else anything
   const suggest = async (btn) => busy(btn, "✨ Thinking…", async () => {

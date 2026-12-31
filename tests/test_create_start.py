@@ -39,7 +39,7 @@ class Start(unittest.TestCase):
 
     def test_every_panel_has_a_tool(self):
         page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
-        tools = page[page.index("const VE_TOOLS = "):page.index("const VE_CORNERS")]
+        tools = page[page.index("const VE_TOOLS = "):page.index("const VE_GRID")]
         got = js(tools + "return VE_TOOLS.flatMap(([, , , tabs]) => tabs.map(([k]) => k));")
         drawn = re.findall(r"(\w+):", re.search(r"const DRAW = \{(.+?)\};", page)[1])
         self.assertEqual(sorted(got), sorted(drawn))
@@ -51,6 +51,32 @@ class Start(unittest.TestCase):
           return [{}, { move: "static", events: [], duration: null }, { move: "push_in", events: [{}] }, { sfx: "pop", sfx_auto: true }, { sfx: "" }, { light: "night", duration: 3, both: true }]
             .map((s) => [moreOf(s).map(([n]) => n), moreOf(s).some(([, , opens]) => opens)]);""")
         self.assertEqual(got, [[[], False], [[], False], [["camera: moves closer", "who comes on"], False], [[], False], [["no sound"], True], [["3 seconds", "light: Night", "the others"], True]])
+
+    def test_a_videos_own_settings_are_the_rows_of_settings(self):
+        import settings
+        page, st = [(ROOT / "web/js" / f).read_text(encoding="utf-8") for f in ("videos.js", "settings.js")]
+        rows = st[st.index("const S_TABS = "):st.index("// the six sections:")] + st[st.index("function settingRow("):st.index("const settingGroups")]
+        own = page[page.index("  const usual = "):page.index("  // what is set in a shot's More:")]
+        got = js(f"const DEF = {json.dumps({k: settings.DEFAULTS[k] for k in ('look', 'captions', 'branding')})};" + """
+          const D = DEF, ep = { look_preset: "Haze", look: { grain: 9, blur: 1 } }, fontNames = ["Arial"], getPath = (o, k) => k.split(".").reduce((a, x) => a?.[x], o);
+          META.settings = { look: { ...D.look, grain: 9, blur: 2 }, captions: { ...D.captions, size: 0.07 }, branding: D.branding }; META.presets = { Haze: { grain: 3 } }; META.tints = ["none"]; META.effects = ["pop"];
+          const options = () => "", CAL_CHOICES = [];
+          """ + rows + own + """
+          const keys = (obj) => ownGroups(obj).flatMap(([, r]) => r.map(([k]) => k.split(".")[1])), out = [["look", "captions", "branding"].map((o) => Object.keys(D[o]).filter((k) => !keys(o).includes(k)))];
+          const back = (obj) => [...ownRows(obj).matchAll(/data-act="usual" data-obj="\\w+" data-k="(\\w+)">([^<]+)/g)].map((m) => [m[1], m[2]]);
+          out.push(back("look"), back("captions")); backToUsual("look", "grain"); out.push(back("look"), { ...ep.look });      // (the picked look's grain is 3, Settings' blur 2)
+          setOwn({ dataset: { key: "look.black", idx: "1" }, type: "number", value: "0.4", closest: () => null }); out.push(ep.look.black);
+          setOwn({ dataset: { key: "captions.uppercase" }, type: "checkbox", checked: false, closest: () => null }); out.push(back("captions")); backToUsual("captions", "uppercase"); out.push("captions" in ep);
+          return out;""")
+        self.assertEqual(got[0], [[], ["cycle", "stickers", "hud_kinds"], []])      # (the last two have ticks of their own above the rows)
+        self.assertEqual(got[1:], [[["blur", "↩ Back to 2"], ["grain", "↩ Back to 3"]], [], [["blur", "↩ Back to 2"]], {"blur": 1}, [0.18, 0.4, 0.21],
+                                   [["uppercase", "↩ Back to on"]], False])
+
+    def test_the_script_comes_first_once_there_are_shots(self):
+        got = js("""const seen = (shots) => { const h = panel({ script: "Hi", shots }).html(); return ['data-sp="script"', 'data-sp="fix"', 'data-sp="direct"', "data-sp-new", 'data-sp="source"', 'data-sp="write"'].map((x) => h.indexOf(x)); };
+          return [seen([{ line: "Hi" }]), seen([])];""")
+        self.assertEqual(got[0], sorted(got[0]))
+        self.assertTrue(got[1][4] < got[1][5] < got[1][0] < got[1][1] < got[1][2] and got[1][3] == -1, got[1])
 
     def test_every_word_of_a_shot_has_a_name(self):
         import catalog

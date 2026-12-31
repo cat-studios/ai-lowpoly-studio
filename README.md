@@ -102,7 +102,7 @@ Below the cards: **Go on with** your last video, and **📂 Open** for all the o
 - **More**: language, caption style, comment keyword.
 - A set you picked shows as **Place**. It stays when you write and direct again, until you press its ✕ or close the video.
 
-**The editor** has at the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New** (back to the four choices),
+**The editor** has at the top: the title (🎲 Surprise me = a random fresh idea, ✨ Titles = suggestions), **＋ New** (back to the four choices),
 **📂 Open**, **💾 Save** (Ctrl+S) and **🎬 Render**. Below it:
 - **left** the tools: ✍ **Script**, ➕ **Add** (Cast, Places, Sound, Text) and 🎨 **Look** (Look, Watermark). Press one to open it, again to close it,
 - **middle** the video, **right** the shot you tapped, **below** the toolbar and the timeline.
@@ -110,7 +110,7 @@ Below the cards: **Go on with** your last video, and **📂 Open** for all the o
 On a smaller screen the tool and the shot take turns beside the video. On a phone the tools are a row under the timeline, and a tapped shot opens in a popup.
 At most about half of the titles the studio makes are questions, the others are statements like "I never knew why cats purr". A title you typed or picked never changes.
 
-**✍ Script**
+**✍ Script** has the script first, then **Change it**, and everything for a new one folded away under **Write a new one**.
 - **Options → Force a kind of video** picks one of the 21 old kinds. Left alone, **the method** decides the style from the script.
 - Who stars, **Also in it** (co-stars, they talk too), **⭐ Regulars**, length (about 20 seconds to a minute), places (one place, a little journey, or
   let the AI decide), vibe, a note, and **🧠 Brain rot mode** (very fast, one word at a time, with your own word bank).
@@ -122,6 +122,8 @@ At most about half of the titles the studio makes are questions, the others are 
 
 **The other tools:** **Cast** (who plays whom), **Places** (where each part plays, ✨ Make a new place), **Sound**, **Text** (captions,
 language, on-screen extras, a shot in her room, comment keyword), **Look**, **Watermark** (and the end card).
+Cast lists the main character and the co-stars too. Look, Watermark and Text have the same options as Settings. What you change there is only for this video: it gets a coloured line, and **↩ Back to**
+returns that one to your usual setting.
 
 **The timeline** has tracks for shots, voice, text, cast and sound.
 - Tap a shot to change its words, who says them, place, camera, action, face and [picture](#pictures-on-cue). The rest is under **More** (length, sound, light, camera move, something shown
