@@ -96,6 +96,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - A new video is saved under a new id the first time; a save of a file changed elsewhere is refused (409). [videos.js:editorPage]
 - **Settings:**
   - A part keeps the name its section had before 2026-12-31, so every old name works. Every jump goes through `openSettings` or `data-goset` / `data-gokey` on a link. [settings.js:openSettings]
+  - `schedule.days` is seven buttons; none pressed is stored as `[]` = every day, as `schedule.py` reads it. [settings.js:weekDays]
   - A part is drawn when it's opened: a folded one asks no platform and measures no disk. [settings.js:drawSettingsTab]
   - Example scripts not saved yet are kept in `S_EX` while another section is open. [settings.js:examplesEditor]
   - 💾 Save never changes `idle.on`: it writes back the server's current value. [settings.js:saveSettings]

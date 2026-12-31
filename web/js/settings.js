@@ -317,8 +317,8 @@ const S_TABS = {
   ]],
   when: ["📅 Times & hashtags", [
     ["Post calendar", [
-      ["schedule.times", "Time slots", "list", { placeholder: "12:00\n18:00" }, "One time a line (24-hour, this PC's time). 📅 Schedule offers the next free one; you can still pick any time. Scheduled posts are on the 📅 Calendar page - the studio has to be running when one is due."],
-      ["schedule.days", "Days", "list", { placeholder: "Mon\nTue\nWed\nThu\nFri\nSat\nSun" }, "One a line (Mon ... Sun). Empty = every day."],
+      ["schedule.times", "Time slots", "list", { rows: 3, placeholder: "12:00\n18:00" }, "One time a line (24-hour, this PC's time). 📅 Schedule offers the next free one; you can still pick any time. Scheduled posts are on the 📅 Calendar page - the studio has to be running when one is due."],
+      ["schedule.days", "Days", "days"],
     ]],
     ["Hashtags", [
       ["postiz.extra_hashtags", "Always add these hashtags", "text", { placeholder: "#catgirl #animation" }, "For Instagram, Facebook, YouTube, TikTok and Postiz drafts, next to the AI's topic hashtags and each platform's trending ones like #fyp / #shorts. Discord gets none."],
@@ -435,7 +435,7 @@ const S_TABS = {
   examples: ["✍ Example scripts", null],
   maintenance: ["🛠 Maintenance", null],
 };
-// the six sections: [label, its parts in order]. The first part starts open. A part keeps the name its section had before.
+// the six sections: [label, its parts in order]. All parts start folded. A part keeps the name its section had before.
 const S_NAV = {
   look: ["🎨 Look & text", ["look", "captions", "overlays", "branding"]],
   sound: ["🔊 Sound & voice", ["sound", "voice"]],
@@ -459,7 +459,7 @@ const S_INFO = {
   room: "The same for all characters.",
   ideas: "Where the Ideas page finds trending topics, and the fact check for fact videos.",
   auto: "Let the studio make videos by itself: whenever the switch is on and nothing else is running, or once a week.",
-  gameplay: "Where Gameplay page finds the games you recorded with Steam.",
+  gameplay: "Where the Gameplay page finds the games you recorded with Steam.",
   gaming: "Pause the whole studio while you play, so games get the full PC.",
   story: "Simple, calm videos, and how many versions of a script the AI writes.",
   ai: "Which AI writes and checks things, and the Ollama servers it uses.",
@@ -505,7 +505,10 @@ function openSettings(name, key) {
 }
 document.addEventListener("click", (e) => {
   const a = e.target.closest?.("[data-goset]");
-  if (a) { e.preventDefault(); openSettings(a.dataset.goset, a.dataset.gokey); }
+  if (!a) return;
+  e.preventDefault();
+  a.closest(".modal-wrap")?.querySelector(".modal-x")?.click();      // else Settings opens behind the popup
+  openSettings(a.dataset.goset, a.dataset.gokey);
 });
 { // the browser remembers the section; before 2026-12-31 it was one of the 23 names
   const was = localStorage.getItem("lp_stab");
@@ -569,12 +572,12 @@ function settingsSearch() {
   const words = S_Q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
   const fits = (text) => words.every((w) => text.toLowerCase().includes(w));
   for (const [k, [tl, groups]] of Object.entries(S_TABS)) {
-    const where = `${tl} ${partOf(k)}`, n = out.length;
+    const n = out.length;
     for (const [g, rows] of groups || []) {
-      const hit = rows.filter(([, label, type, , help]) => label && type !== "note" && fits(`${label} ${help || ""} ${g} ${where}`));
+      const hit = rows.filter(([, label, type, , help]) => label && type !== "note" && fits(`${label} ${help || ""} ${g} ${tl}`));
       if (hit.length) out.push([g, hit, k]);
     }
-    if (out.length === n && fits(`${where} ${S_INFO[k]}`)) out.push(["", [], k]);
+    if (out.length === n && fits(`${tl} ${S_INFO[k]}`)) out.push(["", [], k]);
   }
   return out;
 }
@@ -682,6 +685,7 @@ function bindMaintenance(st) {
     await reloadWhenBack(msg);
   });
   $("#s-reset").onclick = guard(async () => {
+    if (S_EX) throw new Error("Save your example scripts first");
     if (!(await uiConfirm("Every setting goes back to its default. Auto-make and the Instagram auto-reply are switched off.\n\nThis stays: your active character, the phone PIN, the logins, keys and accounts of Instagram, Facebook, YouTube, TikTok, OpenRouter, Postiz, Zipline and the idea sources, the AI server addresses, and everything you made.\n\nA copy of your settings as they are now is kept first.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;
     const r = await api("POST", "/api/settings/reset");
     META.settings = r.settings;
@@ -738,6 +742,12 @@ function phoneHelp() {
       If the phone can't connect, allow Python through the Windows firewall for this network (see the README).</p></div>`;
 }
 
+// the post days as the server reads them (schedule.cfg): names or 0-6; none = every day
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+function weekDays(v) {
+  const said = (typeof v === "string" ? v.split(/[\s,]+/) : v || []).map((d) => String(d).trim().toLowerCase().slice(0, 3));
+  return WEEK.filter((d, i) => said.includes(d.toLowerCase()) || said.includes(String(i)));
+}
 function settingRow(st, [key, label, type, o = {}, help]) {
   if (type === "note") return `<p class="muted small">${esc(help)}</p>`;
   const v = getPath(st, key);
@@ -783,10 +793,14 @@ function settingRow(st, [key, label, type, o = {}, help]) {
       <select data-key="${key}" data-async="ollamapick" data-from="${esc(o.from)}" ${o.big ? 'data-big="1"' : ""} data-first="${esc(o.first || "")}" style="flex:1"><option value="${esc(v)}">${esc(v || o.first || "")}</option></select>
       <button type="button" class="om-refresh" title="Look again at the server's models">🔄</button></div><div class="om-status small" style="margin-top:4px"></div></div>`;
   else if (type === "comfyckpt") input = `<select data-key="${key}" data-async="ckpt"><option value="${esc(v)}">${esc(v || "First available")}</option></select>`;
-  else if (type === "list") input = `<textarea data-key="${key}" data-list="1" rows="6">${esc((v || []).join("\n"))}</textarea>`;
+  else if (type === "list") input = `<textarea data-key="${key}" data-list="1" rows="${o.rows || 6}">${esc((v || []).join("\n"))}</textarea>`;
+  else if (type === "days") {
+    const on = weekDays(v);
+    input = `<div class="s-days" data-days="${key}">${WEEK.map((d) => `<button type="button" class="seg-btn ${on.includes(d) ? "on" : ""}" data-day="${d}" aria-pressed="${on.includes(d)}">${d}</button>`).join("")}<span class="muted small">${on.length ? "" : "Every day"}</span></div>`;
+  }
   else if (type === "triple") input = `<div class="triple">${[0, 1, 2].map((i) => `<input type="number" data-key="${key}" data-idx="${i}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v[i]}">`).join("")}</div>`;
   const sub = label.startsWith("  ↳ "), name = sub ? label.slice(4) : label;
-  const wide = ["list", "ormodel", "ollamapick"].includes(type);
+  const wide = ["list", "days", "ormodel", "ollamapick"].includes(type);
   return `<div class="srow${sub ? " sub" : ""}${wide ? " wide" : ""}"><div class="s-lab"><label>${esc(name)}</label>${help ? `<div class="help">${esc(help)}</div>` : ""}</div>
     <div class="s-ctl">${input}${val}</div></div>`;
 }
@@ -809,7 +823,7 @@ function drawSettingsTab(st) {
   const [label, parts] = S_NAV[S_TAB], go = S_GO;
   S_GO = null;
   if (go) S_OPEN[go[0]] = true;
-  const main = parts.map((k, i) => `<details class="panel s-part" data-part="${k}" ${S_OPEN[k] ?? !i ? "open" : ""}><summary><h3>${esc(S_TABS[k][0])}</h3></summary><div data-in></div></details>`).join("");
+  const main = parts.map((k) => `<details class="panel s-part" data-part="${k}" ${S_OPEN[k] ? "open" : ""}><summary><h3>${esc(S_TABS[k][0])}</h3></summary><div data-in></div></details>`).join("");
   body.innerHTML = `<div class="s-head"><h2>${esc(label)}</h2></div>`
     + (S_TAB === "look" ? `<div class="s-cols"><div>${main}</div><aside>${previewPanel()}</aside></div>` : main);
   if (S_TAB === "look") bindPreview(st);
@@ -861,6 +875,14 @@ function bindSettings(st, body) {
   $$("[data-lrand]", body).forEach((c) => c.onchange = () => {
     const keep = (st.looks_random || []).filter((x) => x !== c.dataset.lrand);
     st.looks_random = c.checked ? [...keep, c.dataset.lrand] : keep;
+    settingsDirty();
+  });
+  $$("[data-day]", body).forEach((b) => b.onclick = () => {
+    const box = b.closest("[data-days]"), key = box.dataset.days, on = weekDays(getPath(st, key)), d = b.dataset.day, now = !on.includes(d);
+    const days = WEEK.filter((x) => (x === d ? now : on.includes(x)));
+    setPath(st, key, days);
+    b.classList.toggle("on", now); b.setAttribute("aria-pressed", now);
+    $("span", box).textContent = days.length ? "" : "Every day";
     settingsDirty();
   });
   const gsw = $("#game-switch", body);
@@ -943,7 +965,7 @@ function bindSettings(st, body) {
   // ☁️ cloud AI: the key's state, and a searchable model list per job (web/cloud_web.py)
   const orCheck = async () => {
     const box = $("#or-check", body);
-    if (!box) return;
+    if (!box?.isConnected) return;
     box.innerHTML = '<span class="muted">Checking the key…</span>';
     const r = await api("GET", "/api/cloud/check").catch((e) => ({ ok: false, error: e.message }));
     const money = (x) => typeof x === "number" ? "$" + x.toFixed(2) : "";
@@ -956,7 +978,7 @@ function bindSettings(st, body) {
   // 🔗 Zipline: does the saved address + token work?
   const zipCheck = async () => {
     const box = $("#zip-check", body);
-    if (!box) return;
+    if (!box?.isConnected) return;
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/zipline/check").catch((e) => ({ ok: false, error: e.message }));
     box.innerHTML = r.ok ? `<span class="ok">✓ Connected as ${esc(r.user)}</span>` : r.off ? '<span class="muted">Not set up - add the address and token, then 💾 Save</span>' : `<span class="err">✗ ${esc(r.error)}</span>`;
@@ -965,7 +987,7 @@ function bindSettings(st, body) {
   // ▶ YouTube: connected? and 🔑 Connect (Google's consent page in a new tab, back to /api/youtube/callback)
   const ytCheck = async () => {
     const box = $("#yt-check", body);
-    if (!box) return;
+    if (!box?.isConnected) return;
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/youtube/check").catch((e) => ({ ok: false, error: e.message }));
     box.innerHTML = r.ok ? `<span class="ok">✓ Connected to ${esc(r.title)}</span><span class="muted"> · ${r.quota ? `${r.quota.uploads} upload(s) today, room for about ${r.quota.left_uploads} more` : ""}</span>`
@@ -993,7 +1015,7 @@ function bindSettings(st, body) {
   // 🎵 TikTok: connected? and 🔑 Connect (TikTok's consent page in a new tab, back to /api/tiktok/callback/)
   const ttCheck = async () => {
     const box = $("#tt-check", body);
-    if (!box) return;
+    if (!box?.isConnected) return;
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/tiktok/check").catch((e) => ({ ok: false, error: e.message }));
     if (r.redirect && $("#tt-redirect", body)) $("#tt-redirect", body).textContent = r.redirect;
@@ -1021,7 +1043,7 @@ function bindSettings(st, body) {
   // 📘 Facebook: which Pages the token reaches, and the one it posts to
   const fbCheck = async () => {
     const box = $("#fb-check", body), sel = $("#fb-page", body);
-    if (!box) return;
+    if (!box?.isConnected) return;
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/facebook/check").catch((e) => ({ ok: false, error: e.message }));
     const pages = r.pages || [];
@@ -1045,7 +1067,7 @@ function bindSettings(st, body) {
   // 📸 Instagram: does the token work, and what has the auto-reply done?
   const igCheck = async () => {
     const box = $("#ig-check", body);
-    if (!box) return;
+    if (!box?.isConnected) return;
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/autoreply/check").catch((e) => ({ ok: false, error: e.message }));
     const day = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });

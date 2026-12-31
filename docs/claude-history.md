@@ -5484,4 +5484,5 @@ an old `lp_stab` still opens the right place. New parts: `branding`, `story`, `w
 - The user: "the whole studio should be Intuitive". Everyday words in headings and options (the old word stays in the help, for the search), and a line under a
   part only when its rows don't say it (`S_SHOWN`). The rows' order and keys didn't change by this.
 - Settings, Characters and Stats stop after loading when another page was opened meanwhile: a slow one was drawn over it.
+- Every part starts folded: the look presets pushed the other parts out of sight. The post days are seven buttons.
 - `tests/test_settings_page.py` holds the list of the 253 old keys and the 23 names.

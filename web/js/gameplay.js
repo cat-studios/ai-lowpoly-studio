@@ -110,7 +110,6 @@ function gpSteam() {
       box.innerHTML = gpSteamHtml(d);
       bindPager("gpsteam", () => draw(d), box);
       $$("img", box).forEach((i) => { i.onerror = () => i.remove(); });
-      $$("[data-goset]", box).forEach((a) => { a.onclick = () => close(null); });
       $$("[data-gpsteam]", box).forEach((c) => { c.onclick = guard(async () => {
         box.inert = true;
         $$("img", box).forEach((i) => { if (!i.complete) i.remove(); });      // (pictures still on their way would hold the answer up)

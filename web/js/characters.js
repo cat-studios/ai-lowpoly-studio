@@ -34,7 +34,7 @@ async function pageCharacters() {
     if (chars.some((c) => c.profile.id === id)) throw new Error("That character already exists");
     await api("PUT", `/api/characters/${id}`, { name, about: "", voice: {}, tail: false, camera_scale: 0.72 });
     await refreshMeta();
-    CHAR_SEL = id; pageCharacters();
+    CHAR_SEL = id; redrawChars();
   });
   if (CHAR_SEL) drawCharacter(chars.find((c) => c.profile.id === CHAR_SEL));
 }
@@ -94,7 +94,7 @@ function drawCharacter(info) {
     tail_color: $("#c-tailcol").value, tail_tip: $("#c-tailtip").checked, camera_scale: Number($("#c-cam").value) || 0.72,
   });
   const save = async () => { await api("PUT", `/api/characters/${p.id}`, collect()); };
-  $("#c-save").onclick = guard(async () => { await save(); toast("Character saved"); pageCharacters(); });
+  $("#c-save").onclick = guard(async () => { await save(); toast("Character saved"); redrawChars(); });
   $("#c-delete").onclick = guard(async () => {
     if (!(await uiConfirm(`Delete ${p.name}? The profile, 3D model, preview, backups and reference voice move to assets/characters/.trash (nothing is destroyed). Videos already made keep their mp4; re-rendering one that used ${p.name} would use the active character instead.`,
       { title: "Delete character", ok: "🗑 Delete", danger: true }))) return;
@@ -102,9 +102,9 @@ function drawCharacter(info) {
     await refreshMeta();
     CHAR_SEL = null;
     toast(`${p.name} moved to the trash (${r.moved.length} files)`);
-    pageCharacters();
+    redrawChars();
   });
-  if ($("#activate")) $("#activate").onclick = guard(async () => { await save(); await api("POST", `/api/characters/${p.id}/activate`); await refreshMeta(); toast(`${p.name} is now the active character`); pageCharacters(); });
+  if ($("#activate")) $("#activate").onclick = guard(async () => { await save(); await api("POST", `/api/characters/${p.id}/activate`); await refreshMeta(); toast(`${p.name} is now the active character`); redrawChars(); });
   $("#c-test").onclick = guard(async () => {
     await save();
     const job = await api("POST", `/api/characters/${p.id}/say`, { text: $("#c-say").value });

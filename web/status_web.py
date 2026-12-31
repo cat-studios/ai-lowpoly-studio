@@ -68,7 +68,7 @@ def checks(root, jobs):
         names = [m["name"] for m in llm.list_models(url)]
         want = (o.get("design_model") or "").strip()
         if want and want not in names:
-            return "warn", f"reachable, but it has no model {want}", "Pick one of its models in Settings → AI → ☁️ Cloud AI."
+            return "warn", f"reachable, but it has no model {want}", "Pick one of its models in Settings → AI → 🧠 AI models."
         scope = "all the AI's writing" if o.get("design_scope") == "text" else "3D design"
         return "ok", f"reachable - {want or 'default model'} for {scope}", ""
 

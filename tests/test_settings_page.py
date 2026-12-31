@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import schedule  # noqa: E402
 import settings  # noqa: E402
 import test_pages_js as pages  # noqa: E402
 
@@ -112,6 +113,17 @@ class Settings(unittest.TestCase):
                             "default voice": "voice", "disk space": "maintenance", "example scripts": "examples", "home screen": "phone",
                             "postiz channels": "posting", "presets": "look"}.items():
             self.assertIn(part, js(f"S_Q = {words!r}; return settingsSearch().map(([, , k]) => k);"), words)
+
+    def test_a_common_word_finds_its_rows_not_whole_sections(self):
+        got = js("const n = (q) => { S_Q = q; return settingsSearch().reduce((a, [, r]) => a + r.length, 0); }; return [n('voice'), n('text')];")
+        self.assertTrue(got[0] < 25 and got[1] < 40, got)
+
+    def test_days_mean_what_the_server_reads(self):
+        for saved in ([], ["Mon", "sunday"], [0, 6], "tue, fri", ["x"], None):
+            with mock.patch.object(settings, "load_settings", return_value={"schedule": {"days": saved}}):
+                want = schedule.cfg()["days"]
+            shown = js(f"return weekDays({json.dumps(saved)}).map((d) => WEEK.indexOf(d));")
+            self.assertEqual(shown or list(range(7)), want, saved)
 
 
 if __name__ == "__main__":

@@ -740,6 +740,9 @@ a.check-chip { text-decoration: none; }
 .s-part > div > p:first-child { margin-top: 0; }
 .s-part h4, .room-page h4 { margin: 24px 0 4px; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
 .s-part .panel { padding: 12px 0; margin: 0; border: 0; border-radius: 0; background: none; }
+.s-days { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.s-days .seg-btn { border: 1px solid var(--line); padding: 6px 12px; }
+.s-days .seg-btn.on { border-color: var(--accent); background: var(--accent-soft); }
 .room-page { max-width: 860px; }
 .room-page .s-group:first-child h4, .s-part > div > h4:first-child, .s-part > div > .s-group:first-child h4 { margin-top: 0; }
 a.tab { text-decoration: none; }

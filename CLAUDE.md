@@ -401,26 +401,26 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
 ## Web app, jobs, logs
-- `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one job at a time each, `PROGRESS` lines
+- `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one at a time each, `PROGRESS` lines
   from jobs (named after the video, never its file).
   API areas in `*_web.py` (`AREAS` / `ROUTES`; `import server as SV`). PIN cookie (`config/cookie.key`), localhost exempt, foreign Origin / Host refused.
 - Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`; never `prompt()` / `confirm()`. Long lists: `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText`.
-- Settings: 6 sections (`S_NAV`) of parts (`S_TABS`, the 23 old names); jumps: `openSettings`, `data-goset`.
+  `uiPrompt`; never `prompt()` / `confirm()`. Long lists: `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy: `copyText` (no clipboard on plain http).
+- Settings: 6 sections (`S_NAV`) of parts (`S_TABS`: 23 old names + `story`, `branding`, `when`, `zipline`; `room` = Characters). Jumps: `openSettings`, `data-goset`.
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),
   `videos_web.warm_up`, small covers in `build/thumbs`, gzip + ETag except video and sound.
-- The server writes episode files under `igreply.EP_LOCK` (the auto-reply saves secrets there).
+- The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
   (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels. A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: rerun `look_previews.py` after changing a preset, and
   keep its chain in step with run_episode's final encode (a hand-made copy).
 - 🔎 Logs: `studiotrace.event` -> `logs/trace/`, daily `logs/server-*.log`, `logs/jobs/`.
-- Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout.
+- Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never a reset, stash, clean or checkout.
 
 ## File map
 Each file's promise: the `EGM.md` files. Not named above:

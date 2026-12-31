@@ -370,7 +370,7 @@ The server's own log files are in `logs/` (90 days).
 
 ### Settings
 
-Six sections, with *Find a setting* on top. A section's parts fold: the first one starts open, and the page remembers which ones you left open. Press **💾 Save settings**; only what you changed is saved.
+Six sections, with *Find a setting* on top. A section's parts start folded; the page remembers which ones you left open. Press **💾 Save settings**; only what you changed is saved.
 - **🎨 Look & text:** Look · Captions & title · On-screen extras · Watermark & end card
 - **🔊 Sound & voice:** Sound & timing · Default voice
 - **🎬 Making videos:** Story mode · Auto-make · Example scripts (the AI writer copies its voice from them) · Ideas & fact check · Sets & props · Brain rot mode
