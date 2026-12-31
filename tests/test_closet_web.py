@@ -668,6 +668,28 @@ class Voice(unittest.TestCase):
             self.assertLess(got.index("Kind of voice"), tag.start())
             self.assertGreater(got.index('data-k="shift"'), tag.start())
 
+    def box(self, voice, settings, opts="{}"):
+        return P.js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [] }}); META = {{ settings: {{ voice: {json.dumps(settings)} }} }}; const box = el(); box.querySelector = () => null;
+          const v = {json.dumps(voice)}; voiceEditor(box, v, () => {{}}, {opts}); return [box.innerHTML, v];""")
+
+    def test_an_empty_field_shows_what_is_used(self):
+        """As S.layered_voice does it: Settings' value while it's the same kind of voice. It stays empty in the file."""
+        shown = lambda html: dict(re.findall(r'data-k="(\w+)"[^>]* placeholder="([^"]*)"', html))  # noqa: E731
+        got, v = self.box({"engine": "local", "ref": "a.wav"}, {"engine": "local", "shift": 1.2, "exaggeration": 0.7, "rate": "+8%"})
+        self.assertEqual(shown(got), {"exaggeration": "0.7 (from Settings)", "shift": "1.2 (from Settings)"})
+        self.assertIn("emotion 0.7, pitch shift 1.2 from Settings", got)               # said while it's folded, too
+        self.assertEqual(v, {"engine": "local", "ref": "a.wav"})
+        got, _ = self.box({"engine": "edge", "name": "x"}, {"engine": "local", "shift": 1.2})
+        self.assertEqual(shown(got), {"rate": "+0%", "pitch": "+0Hz", "shift": "1"})       # another kind: nothing of it is used
+        self.assertNotIn("from Settings", got)
+        got, _ = self.box({"engine": "local", "shift": 1.1}, {"engine": "local", "shift": 1.2})
+        self.assertIn('value="1.1"', got)
+        self.assertNotIn("pitch shift 1.2 from", got)
+        _, v = self.box({}, {"engine": "kokoro", "name": "bf_emma"})                       # none of their own: the one in Settings
+        self.assertEqual(v, {"engine": "kokoro", "name": "bf_emma"})
+        got, _ = self.box({"engine": "edge", "name": "x"}, {"engine": "edge", "rate": "+30%"}, '{ usual: { engine: "edge", rate: "+8%" } }')
+        self.assertEqual(shown(got)["rate"], "+8%")                                        # Settings' own box: what the studio comes with
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -849,7 +849,7 @@ function drawSettingsTab(st) {
 function drawPart(st, k, box) {
   box.innerHTML = (S_SHOWN.includes(k) ? `<p class="muted small">${esc(S_INFO[k])}</p>` : "") + (S_PARTS[k] ? S_PARTS[k](st) : "") + settingGroups(st, S_TABS[k][1] || []) + (S_AFTER[k] ? S_AFTER[k]() : "");
   if (k === "examples") examplesEditor($("#s-examples", box));
-  if (k === "voice") voiceEditor($("#s-voice", box), st.voice, () => settingsDirty());
+  if (k === "voice") voiceEditor($("#s-voice", box), st.voice, () => settingsDirty(), { usual: META.defaults?.voice || {} });
   bindSettings(st, box);
 }
 // what a part has besides its rows: above them, below them

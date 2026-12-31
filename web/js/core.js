@@ -385,28 +385,34 @@ const ENGINES = {
   windows: "Windows built-in (offline, robotic)",
 };
 // uploadUrl: where a reference voice goes (an actor's); charId = a character's (/api/characters/<id>/voice-ref)
-async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload } = {}) {
+// usual = what an empty field follows, as in settings.layered_voice: the voice in Settings, while it's the same kind of voice. The
+// field shows that value and stays empty in the file (Settings' own box follows what the studio comes with)
+const VOICE_PLAIN = { exaggeration: 0.5, rate: "+0%", pitch: "+0Hz", speed: 1, shift: 1 };
+async function voiceEditor(box, voice, onChange, opts = {}) {
+  const { charId, uploadUrl, noUpload } = opts;
   const upUrl = uploadUrl || (charId ? `/api/characters/${charId}/voice-ref` : "");
-  const v = voice;
-  v.engine = v.engine || "edge";
+  const v = voice, all = opts.usual || META?.settings?.voice || {};
+  v.engine = v.engine || all.engine || "edge";
+  const usual = all.engine === v.engine ? all : {}, set = (k) => usual[k] != null && usual[k] !== "";
   const field = (k, label, type = "text", extra = "") =>
-    `<label>${label}<input type="${type}" data-k="${k}" value="${esc(v[k] ?? "")}" ${extra}></label>`;
+    `<label>${label}<input type="${type}" data-k="${k}" value="${esc(v[k] ?? "")}" ${extra}${k in VOICE_PLAIN
+      ? ` placeholder="${esc(set(k) ? `${usual[k]}${opts.usual ? "" : " (from Settings)"}` : VOICE_PLAIN[k])}"` : ""}></label>`;
   let html = `<div class="row"><label>Kind of voice<select data-k="engine">${options(Object.keys(ENGINES), v.engine, ENGINES)}</select></label>`;
   let fine = "";                       // what few people touch: folded, unless something in it was changed
   if (v.engine === "local") {
-    fine = field("exaggeration", "Emotion (0.25–1)", "number", 'step="0.05" min="0.25" max="1" placeholder="0.5"');
-    html += `</div><div class="help-box" style="margin-top:8px">Reference voice: <code>${esc(v.ref || "none (built-in voice)")}</code>
+    fine = field("exaggeration", "Emotion (0.25–1)", "number", 'step="0.05" min="0.25" max="1"');
+    html += `</div><div class="help-box" style="margin-top:8px">Reference voice: <code>${esc(v.ref || (usual.ref ? `${usual.ref} (from Settings)` : "none (built-in voice)"))}</code>
       ${upUrl ? `<br><label style="margin-top:6px">Upload a new reference (10–30 s of clean speech you have rights to; wav/mp3/m4a)
       <input type="file" accept="audio/*" data-upload="voice"></label>` : noUpload ? `<br><span class="muted small">${esc(noUpload)}</span>` : ""}</div>`;
   } else if (v.engine === "edge") {
-    v.name = v.name || "en-US-AnaNeural";
+    v.name = v.name || usual.name || "en-US-AnaNeural";
     html += `<label>Voice<select data-k="name" data-edge><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
-    fine = field("rate", "Rate", "text", 'placeholder="+8%"') + field("pitch", "Pitch", "text", 'placeholder="+15Hz"');
+    fine = field("rate", "Rate") + field("pitch", "Pitch");
     html += "</div>";
   } else if (v.engine === "kokoro") {
-    v.name = v.name || "af_heart";
+    v.name = v.name || usual.name || "af_heart";
     html += `<label>Voice<select data-k="name" data-kokoro><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
-    fine = field("speed", "Speed (1 = normal)", "number", 'step="0.05" min="0.5" max="2" placeholder="1.0"');
+    fine = field("speed", "Speed (1 = normal)", "number", 'step="0.05" min="0.5" max="2"');
     html += "</div>";
     html += `<div class="help-box" data-kokoro-state style="margin-top:8px">Checking Kokoro…</div>`;
   } else if (v.engine === "elevenlabs") {
@@ -414,15 +420,17 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
     html += `<p class="help-box">Needs the <code>ELEVENLABS_API_KEY</code> environment variable set before starting the server.</p>`;
   } else html += "</div>";
   const tuned = ["exaggeration", "rate", "pitch", "speed", "shift"].some((k) => v[k] != null && v[k] !== "" && !(+v[k] === 1 && ["speed", "shift"].includes(k)));
-  html += `<details class="fine-tune" ${tuned || $(".fine-tune", box)?.open ? "open" : ""}><summary>Fine tuning</summary>
-    <div class="row">${fine}${field("shift", "Extra pitch shift (1 = none)", "number", 'step="0.01" min="0.7" max="1.6" placeholder="1.0"')}</div></details>`;
+  const from = opts.usual ? [] : Object.entries({ exaggeration: "emotion", rate: "rate", pitch: "pitch", speed: "speed", shift: "pitch shift" })
+    .filter(([k]) => set(k) && (v[k] ?? "") === "" && String(usual[k]) !== String(VOICE_PLAIN[k]) && (k === "shift" || fine.includes(`data-k="${k}"`))).map(([k, l]) => `${l} ${usual[k]}`);
+  html += `<details class="fine-tune" ${tuned || $(".fine-tune", box)?.open ? "open" : ""}><summary>Fine tuning${from.length ? ` <span class="muted small">- ${esc(from.join(", "))} from Settings</span>` : ""}</summary>
+    <div class="row">${fine}${field("shift", "Extra pitch shift (1 = none)", "number", 'step="0.01" min="0.7" max="1.6"')}</div></details>`;
   box.innerHTML = html;
   $$("[data-k]", box).forEach((el) => el.addEventListener("change", () => {
     const k = el.dataset.k;
     let val = el.value;
     if (el.type === "number") val = val === "" ? undefined : Number(val);
     if (val === undefined || val === "") delete v[k]; else v[k] = val;
-    if (k === "engine") { for (const key of Object.keys(v)) if (key !== "engine" && key !== "shift" && !(val === "local" && key === "ref")) delete v[key]; voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload }); }
+    if (k === "engine") { for (const key of Object.keys(v)) if (key !== "engine" && key !== "shift" && !(val === "local" && key === "ref")) delete v[key]; voiceEditor(box, v, onChange, opts); }
     onChange(v);
   }));
   const up = $("[data-upload=voice]", box);
@@ -432,7 +440,7 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
     const info = await api("POST", upUrl, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
     Object.assign(v, (info.profile || info).voice);
     toast("Reference voice saved");
-    voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload });
+    voiceEditor(box, v, onChange, opts);
     onChange(v);
   }));
   if (v.engine === "kokoro") {
@@ -452,7 +460,7 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
       $("[data-kokoro-install]", st).onclick = guard(async () => {
         if (!await uiConfirm("Download and install Kokoro? It makes its own folder (tools/kokoro-venv) with PyTorch for the processor and the Kokoro voice model - about 1 GB from PyPI and Hugging Face. Your Local clone voices aren't touched.", { ok: "⬇ Install" })) return;
         const job = await api("POST", "/api/voices/kokoro/install");
-        watchJob(job, $("[data-kokoro-job]", st), (j) => { if (j.status === "done") { toast("Kokoro installed"); voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload }); } });
+        watchJob(job, $("[data-kokoro-job]", st), (j) => { if (j.status === "done") { toast("Kokoro installed"); voiceEditor(box, v, onChange, opts); } });
       });
     }).catch(() => {});
   }
