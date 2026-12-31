@@ -10,7 +10,7 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 
 **From idea to video**
 
-1. **Idea**: type a title on the **Create** page, or take one from the **Ideas** page.
+1. **Idea**: press **She talks** on the **Create** page and type a title, or take one from the **Ideas** page.
 2. **Script**: write it yourself, or press ✨ Write the script.
 3. **Direct**: the lines become shots with cameras, actions, faces and places. `[closeup, angry, boom]` in front of a
    line decides it yourself.
@@ -88,12 +88,25 @@ The menu has three dropdowns: **Library** (Characters, Sets, Assets), **Info** (
 
 ### Create
 
-The Create page is the video editor. At the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New**,
+Every video starts here. Pick what to make:
+- **Skit**: two characters, a joke story. See [Skits](#skits).
+- **Gameplay**: drop in a recording. See [Gameplay](#gameplay).
+- **She talks**: she tells it, you can edit everything.
+- **Empty**: the editor with one empty shot, to build it shot by shot. Nothing is saved until you press Save.
+
+Below the cards: **Go on with** your last video, and **📂 Open** for all the others. An idea or a set you pick on its page goes straight to She talks.
+
+**She talks** first shows only the title and the script. Write it, press **🎬 Direct it**, and the page becomes the video editor.
+- **Options** (closed until you change something in it): who stars, co-stars, regulars, length, places, vibe, brain rot, the kind of video.
+- **More**: language, caption style, comment keyword.
+- A set you picked shows as **Place**. It stays when you write and direct again, until you press its ✕ or close the video.
+
+**The editor** has at the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New** (back to the four choices),
 **📂 Open**, **💾 Save** (Ctrl+S) and **🎬 Render**. Below it: the player, a column of panels and the timeline.
 At most about half of the titles the studio makes are questions, the others are statements like "I never knew why cats purr". A title you typed or picked never changes.
 
 **✍ Script**
-- **Advanced: force a kind** picks one of the 21 old kinds. Left alone, **the method** decides the style from the script.
+- **Options → Force a kind of video** picks one of the 21 old kinds. Left alone, **the method** decides the style from the script.
 - Who stars, **Also in it** (co-stars, they talk too), **⭐ Regulars**, length (about 20 seconds to a minute), places (one place, a little journey, or
   let the AI decide), vibe, a note, and **🧠 Brain rot mode** (very fast, one word at a time, with your own word bank).
 - **What is this based on?**: a link or text for the facts, see [Facts and sources](#facts-and-sources).
@@ -244,7 +257,7 @@ Names that aren't one solid object ("rain", "an idea") show nothing: better noth
 A recording of a game you played goes in, a vertical video (1080×1920) of its best parts comes out, with your character in the corner talking about it.
 The game stays sharp: no VHS look on it.
 
-1. **Drop a recording** on the page, or press **📂 Choose a recording**. That's all: the video is made by itself. Any size works. If the connection
+1. Press **Gameplay** on the [Create](#create) page. **Drop a recording** on it, or press **📂 Choose a recording**. That's all: the video is made by itself. Any size works. If the connection
    breaks, it goes on by itself. If you closed the page, choose the same file again and it goes on where it stopped. Keep the studio open until the
    file is sent (on a phone the screen too), after that you can leave.
 2. Or press **🎮 Pick a Steam recording** and tap one of the recordings and clips Steam saved on this PC. The studio works on its own copy, nothing in
@@ -296,7 +309,7 @@ them there; empty the trash to really free the space. Finished videos and your m
 
 A skit is a short joke story told in pictures: your character and a second one, many quick scenes, short lines, music on the beat.
 
-1. Open **Skits**. Type an idea ("our toaster wants a holiday") or leave it empty for a surprise.
+1. Press **Skit** on the [Create](#create) page. Type an idea ("our toaster wants a holiday") or leave it empty for a surprise.
 2. Pick the second character.
 3. Press **Make a skit**. The video lands on the Videos page.
 

@@ -874,19 +874,22 @@ async function editorPage(id, root, preset) {
         <img src="/static/looks/${lookSlug(p)}.jpg" alt="" loading="lazy"><b>${esc(p)}</b></button>`).join("")}</div>
     <p class="muted small">Tick a setting to change it for this video only. Everything else comes from the preset.</p>
     <div style="${VE_GRID}">${fieldRows("look", D.look, ep.look || {})}</div>`;
-  const drawText = () => `<label>Video language<select data-act="lang">${pairOpts([["", `Settings default (${langName(META.settings.language)})`],
+  const drawText = (few) => `<label>Video language<select data-act="lang">${pairOpts([["", `Settings default (${langName(META.settings.language)})`],
       ...Object.entries(cat().languages || {})], ep.language || "")}</select></label>
     ${(ep.language || META.settings.language || "en") !== "en" ? `<div class="btns"><button data-act="trans">🌐 Check translation</button></div>` : ""}
-    <label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `Settings default (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
+    ${few ? `<label style="margin-top:10px">Caption style<select data-act="cap-style">${pairOpts([["", `Settings default (${META.settings.captions?.style || D.captions.style})`],
+      ...choicesFor("captions", "style").map((s) => [s, s])], (ep.captions || {}).style || "")}</select></label>${drawCta()}` : `<label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `Settings default (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
       ["", "No"], ["end", "At the end - she waves bye"], ["start", "At the start"], ["both", "Start and end"]], ep.home_bookend === undefined ? "__default" : ep.home_bookend)}</select></label>
     ${drawBuild()}
     ${drawExtras()}
     ${drawCta()}
     <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
-    <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
+    <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`}`;
   // Big sentence text = captions.style "build"; the style it replaces comes back when it's unticked (this session)
   let oldStyle;                                                // (a new video has no id to keep it under yet)
   const oldStyleKey = () => "lp_oldstyle_" + id;
+  // before there are shots: only what ✨ Write and 🎬 Direct use; the rest of the Text panel comes with the editor
+  const drawMore = () => `<details class="cw-more" data-more ${$("[data-more]", root)?.open ? "open" : ""}><summary>More</summary>${drawText(true)}</details>`;
   const drawBuild = () => `<div class="panel" style="margin:10px 0">
       <label class="check"><input type="checkbox" data-act="build" ${(ep.captions || {}).style === "build" ? "checked" : ""}> <b>Big sentence text</b></label>
       <p class="muted small" style="margin:4px 0 0">Whole sentences that build up word by word, a big last word, a transition after every sentence.
@@ -1097,21 +1100,28 @@ async function editorPage(id, root, preset) {
       : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
   };
   let VT = null;
+  // before there are shots only the title and the Script panel show. Once the editor is open it stays: ↩ Undo of the first 🎬 Direct is in it
+  let starting = !ep.shots.length;
+  const stage = () => {
+    starting &&= !ep.shots.length;
+    $(".ve-page", root).classList.toggle("ve-start", starting);
+    if (root.isConnected && pageOpen("create")) makingRow(starting ? "talk" : "");      // (another page may be open by now)
+  };
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
-  const SP = scriptPanel({ ep, root, isNew, topic, link, where, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
+  const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
     } });
-  const DRAW = { script: SP.html, scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
+  const DRAW = { script: () => SP.html() + (starting ? drawMore() : ""), scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
   // one screen: the timeline is always there; a change elsewhere redraws its tracks and the open panel
   const draw = (m) => {
     if (VT) VT.refresh();
     else {
       VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, get id() { return id; },
         panels: VE_PANELS, panel: ep.shots.length ? "clip" : "script", panelHtml: (k) => DRAW[k](),
-        panelBind: (k, box) => { if (k === "script") SP.bind(box); }, save: () => save(), changed: () => showCost(m),
+        panelBind: (k, box) => { if (k === "script") SP.bind(box); }, save: () => save(), changed: () => { showCost(m); stage(); },
         pictures: VZ.choose });
       VT.mount(m, $("#ve-body", m));
     }
@@ -1208,7 +1218,7 @@ async function editorPage(id, root, preset) {
     <p class="muted small" id="ve-cost" style="margin-top:10px"></p></div>`;
   state();
   if (id) localStorage.setItem("lp_edit", id);
-  $("#ve-new", m).onclick = () => { location.hash = "#create/new"; };
+  $("#ve-new", m).onclick = () => { location.hash = "#create"; };
   $("#ve-open", m).onclick = guard(() => openEpisodePicker());
   $("#ve-ideas", m).onclick = guard((e) => SP.suggest(e.currentTarget));
   $("#ve-dice", m).onclick = guard(async (e) => busy(e.currentTarget, "🎲", async () => {   // a random idea -> a title
@@ -1302,6 +1312,7 @@ async function editorPage(id, root, preset) {
       }
       return draw(m);
     }
+    if (act === "cap-style") { if (el.value) setObj("captions", "style", el.value); else toggleOvr("captions", "style", false); return; }
     if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; ctaForget(ep); return draw(m); }      // (a secret in the old language)
     if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
     if (act === "cta-on") {

@@ -5471,3 +5471,15 @@ The user: too much on the Create page, boring videos, too much in the menu. Desi
 ### Step 1: the menu
 14 links became 8 items and three dropdowns (`<details>`): Library, Info, Other. On a phone the menu row scrolls and would cut a dropdown off, so there
 the dropdown belongs to the whole bar (`position: static` on the `<details>`). Skits and Gameplay keep their links until Create starts with a choice.
+
+### Step 2: Create starts with a choice
+`#create` shows four cards (Skit, Gameplay, She talks, Empty) and no longer opens the last video by itself. Skits and Gameplay left the menu.
+- The row with the four choices is `#making`, outside `#app`, because both pages overwrite `#app`. The router draws it before the page, and the editor
+  only while Create is still the open page.
+- She talks = `#create/~talk` (`#create/new` still works), Empty = `#create/~empty`: a video's id can't have a `~`.
+- Before there are shots the timeline is mounted as always and hidden with one class (`ve-start`), so directing, saving and undo needed no second way.
+  The toolbar with Undo is hidden then, so 🪄 Make it better has an Undo of its own there.
+- The lavender button is the next thing to do: Write, then Direct, then Render.
+- A set picked on the Sets page was overwritten by ✨ Write, which always sent "auto". Now it is sent and shown. Not known any more after a video with shots is
+  closed: its file doesn't say who picked the place.
+- Going to Create or ＋ New with unsaved changes asks. The router used to ignore that click.

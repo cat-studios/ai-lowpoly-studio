@@ -61,7 +61,7 @@ developer map: what is true **today**, by topic.
 - Instagram keyword ("comment WORD") in ~30 % of auto-made videos (when `instagram.cta_auto` is on; only Instagram answers it), and a copy without it for the
   other platforms. Trial reel: ticked by default in the 📸 Instagram box, **unticked** by default in 📤 Post everywhere.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
-- Create page = the editor. No Series, no Random / Batch buttons, no Custom Video popup: don't bring them back. Popups for choices,
+- Create = a choice first, then the editor. Never back: Series, Random / Batch buttons, Custom Video popup. Popups for choices,
   logs only in the job panel and on 🔎 Logs. Emoji become line icons. Dark only.
 - Auto-make is a plain on / off switch, no daily limit, pauses on low disk or no AI (`llm.writer_up`).
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
@@ -406,9 +406,8 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   API areas in `*_web.py` (`AREAS` / `ROUTES`; they `import server as SV`). PIN cookie (`config/cookie.key`), localhost exempt, foreign Origin / Host refused.
 - Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other (`index.html`, `boot.js`). `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
-- Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
-  `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
+  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
+- Create: `#create` = 4 cards; `~talk`, `~empty`, `<id>` = `editorPage` + `veTimeline` + `scriptPanel` + `visualPanel`; no shots yet = `ve-start`. What cuts, moves or joins shots goes through `vzKeep`.
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),

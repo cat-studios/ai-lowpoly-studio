@@ -1,6 +1,6 @@
 "use strict";
-/* Low Poly Studio - Create page = the video editor (web/js/videos.js editorPage, web/js/vtimeline.js) on a new or saved
-   video, and its ✍ Script panel: the idea, the kind, who's in it, the AI writer, directing the shots, the fact check.
+/* Low Poly Studio - Create page: first what to make (four cards), then the video editor (web/js/videos.js editorPage,
+   web/js/vtimeline.js) on a new or saved video, and its ✍ Script panel: the idea, the kind, who's in it, the AI writer, directing the shots, the fact check.
    Random videos and batches are made by 🌙 Auto-make (Settings) and the Ideas page; series were removed 2026-12-13. */
 
 // `model` = the AI model asked for (empty = Settings'), `preset` = fields for the next new video (Ideas / Sets pages)
@@ -56,21 +56,38 @@ async function ctaSecret(ep, again) {
 }
 
 /* ------------------------------------------------------------------ CREATE
-   #create/<id> = that video, #create/new = a new one (CS.preset fills it in), #create = the last one you had open. */
+   #create = the cards, #create/~talk = She talks (CS.preset fills it in; #create/new is its old address), #create/~empty = Empty,
+   #create/<id> = that video. A video's id never has a "~" (server.ID_RE). */
+const MAKE = [["skits", "#skits", "🎭", "Skit", "Two characters, a joke story"], ["gameplay", "#gameplay", "🎮", "Gameplay", "Drop in a recording"],
+  ["talk", "#create/~talk", "💬", "She talks", "She tells it, you can edit everything"], ["empty", "#create/~empty", "➕", "Empty", "Build it shot by shot"]];
+const createArg = () => decodeURIComponent(location.hash.split("/")[1] || "");
+const createKind = (arg) => (!arg ? "cards" : arg === "~talk" || arg === "new" ? "talk" : arg === "~empty" ? "empty" : "video");
+// which of the four the address is, "" = no row above the page (a saved video without shots asks for it itself: editorPage)
+const makingNow = () => (pageOpen("skits") ? "skits" : pageOpen("gameplay") ? "gameplay" : pageOpen("create") && createKind(createArg()) === "talk" ? "talk" : "");
+// the slim row with the four choices, outside #app: the pages under it draw themselves over everything in there
+function makingRow(on) {
+  const row = $("#making");
+  row.hidden = !on;
+  row.innerHTML = on ? MAKE.map(([k, to, icon, name]) => `<a href="${to}" ${k === on ? 'aria-current="page"' : ""}>${icon} ${name}</a>`).join("") : "";
+}
 async function pageCreate() {
-  const arg = decodeURIComponent(location.hash.split("/")[1] || "");
-  let id = arg === "new" ? "" : arg;
-  if (!arg) {
-    const last = localStorage.getItem("lp_edit");
-    if (last && await api("GET", `/api/episodes/${last}`).then(() => true, () => false)) {
-      id = last;
-      history.replaceState(null, "", "#create/" + encodeURIComponent(id));
-    }
-  }
-  const preset = arg === "new" && CS.preset ? CS.preset : null;
+  const arg = createArg(), kind = createKind(arg), preset = kind === "talk" ? CS.preset : kind === "empty" ? { shots: [emptyShot()] } : null;
   CS.preset = null;
+  if (kind === "cards") return drawCards();
   app.innerHTML = '<div id="create-ed"></div>';
-  await editorPage(id, $("#create-ed"), preset);
+  await editorPage(kind === "video" ? arg : "", $("#create-ed"), preset);
+}
+async function drawCards() {
+  app.innerHTML = `<h2>What do you want to make?</h2>
+    <div class="mk-cards">${MAKE.map(([, to, icon, name, about]) => `<a class="mk-card" href="${to}"><span class="mk-icon">${icon}</span><b>${name}</b><span class="mk-about">${about}</span></a>`).join("")}</div>
+    <div class="btns"><a class="btn" id="mk-last" hidden></a><button id="mk-open">📂 Open</button></div>`;
+  $("#mk-open").onclick = guard(() => openEpisodePicker());
+  const last = localStorage.getItem("lp_edit"), link = $("#mk-last");
+  const ep = last && await api("GET", `/api/episodes/${last}`).catch(() => null);      // (it may be deleted by now)
+  if (!ep) return;
+  link.href = "#create/" + encodeURIComponent(last);
+  link.textContent = `Go on with ${ep.title || "your last video"}`;
+  link.hidden = false;
 }
 
 // 📂 Open: your videos and drafts, newest first
@@ -100,13 +117,15 @@ async function openEpisodePicker() {
   });
 }
 
-/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, directed, topic, link} */
+/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, undo, directed, topic, link, place} */
 const SP_LEN = { short: ["Short", "about 20 s", 4, 5], medium: ["Medium", "the kind's usual length"], long: ["Long", "about a minute", 10, 13] };
 const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A little journey (1-3 places)" };
 function scriptPanel(o) {
   const ep = o.ep;
   // autoKind = the method (the default, Q1 of the method plan): the script decides the style; Advanced forces one of the old kinds
   const S = { autoKind: !ep.template || ep.template === "method", topic: o.topic || "", where: o.where || "", length: "medium", tone: "", places: "auto",
+    place: o.place || "", anyPlace: false,      // the set you picked, kept by ✨ Write and 🎬 Direct; taken off a video that has shots already
+    undo: false,                     // 🪄 changed the script before there were shots: its ↩ Undo sits here, the toolbar isn't there yet
     note: "", regulars: [], regs: null, facts: null, fix: "",
     check: null,                     // the fact check whose answer is still wanted
     checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
@@ -227,11 +246,18 @@ function scriptPanel(o) {
     if (ep.source !== known) { fillBox(); S.turn++; S.reading = S.facts = S.check = null; S.readError = S.readNote = ""; }      // ↩ Undo
     const cat = META.catalog, others = META.characters.filter((c) => c !== star());
     const kinds = [["", "✨ The method - the script decides"], ...tpls().filter((t) => t.id !== "method").map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
+    const script = (ep.script || "").trim(), was = $("[data-sp-opts]", o.root);
+    const open = was ? was.open : !S.autoKind || S.length !== "medium" || S.places !== "auto" || S.tone || brainrotOn() || ep.character || ep.co_stars?.length || S.regulars.length;
     return `<div class="sp">
-      <details class="sp-adv" ${S.autoKind ? "" : "open"}><summary class="muted small">Advanced: force a kind</summary>
-        <label class="sp-l">Kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label></details>
       ${S.topic ? `<p class="sp-idea small">💡 From the idea: <b>${esc(S.topic)}</b> <span class="muted">- the script follows it</span>
-        <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea">✕</button></p>` : ""}
+        <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea" aria-label="Don't use this idea">✕</button></p>` : ""}
+      ${S.place ? `<p class="sp-idea small">🗺 Place: <b>${esc(cat.sets?.[S.place]?.name || S.place)}</b>
+        <button class="ghost small-btn" data-sp="noplace" title="Let the studio pick the place" aria-label="Let the studio pick the place">✕</button></p>` : ""}
+      <label class="sp-l"><span>What is this based on? <span class="muted small">- a link or text, or leave it empty</span></span>
+        <textarea data-sp="source" rows="2" placeholder="https://...">${esc(S.given)}</textarea></label>
+      <div class="sp-source" data-sp-source aria-live="polite">${sourceHtml()}</div>
+      <label class="sp-l">Anything the AI should know? <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
+      <details class="sp-opts" data-sp-opts ${open ? "open" : ""}><summary>Options</summary><div class="sp">
       ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
       ${others.length ? `<p class="sp-h">Also in it <span class="muted small">- they talk too</span></p><div class="chips">${others.map((c) =>
         `<button class="chip-btn ${(ep.co_stars || []).includes(c) ? "on" : ""}" data-sp-co="${esc(c)}">${esc(titleCase(c))}</button>`).join("")}</div>` : ""}
@@ -241,17 +267,14 @@ function scriptPanel(o) {
         <label class="sp-l">Length <select data-sp="length">${opts(Object.entries(SP_LEN).map(([k, v]) => [k, `${v[0]} - ${v[1]}`]), S.length)}</select></label>
         <label class="sp-l">Places <select data-sp="places">${opts(Object.entries(SP_PLACES), S.places)}</select></label>
         <label class="sp-l">Vibe <select data-sp="tone">${opts([["", `The kind's own (${tpl().tone || "funny"})`], ...TONES.map((t) => [t, t])], S.tone)}</select></label></div>
-      <label class="sp-l"><span>What is this based on? <span class="muted small">- a link or text, or leave it empty</span></span>
-        <textarea data-sp="source" rows="2" placeholder="https://...">${esc(S.given)}</textarea></label>
-      <div class="sp-source" data-sp-source aria-live="polite">${sourceHtml()}</div>
-      <label class="sp-l">Anything the AI should know? <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
       <label class="check"><input type="checkbox" data-sp="brainrot" ${brainrotOn() ? "checked" : ""}> 🧠 Brain rot mode - slang, faster cuts, one word per caption</label>
-      <div class="btns"><button data-sp="write" class="primary">✨ Write the script</button></div>
-      <label class="sp-l">Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span>
+      <label class="sp-l">Force a kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label></div></details>
+      <div class="btns"><button data-sp="write" class="${script ? "" : "primary"}">✨ Write the script</button></div>
+      <label class="sp-l"><span>Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span></span>
         <textarea data-sp="script" rows="10" placeholder="Write it yourself, or ✨ Write the script">${esc(ep.script || "")}</textarea></label>
-      <div data-sp-fix ${(ep.script || "").trim() ? "" : "hidden"}><label class="sp-l">What's wrong with it?
+      <div data-sp-fix ${script ? "" : "hidden"}><label class="sp-l">What's wrong with it?
         <input type="text" data-sp="fixnote" placeholder="e.g. the ending doesn't land, less dragon - or empty: fix what doesn't follow" value="${esc(S.fix)}"></label>
-        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button></div></div>
+        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button>${S.undo && !ep.shots.length ? '<button data-sp="undo">↩ Undo</button>' : ""}</div></div>
       <details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
         <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => `<code>${c}</code>`).join(" ")}<br>
         <b>Move:</b> ${Object.keys(cat.moves).map((c) => `<code>${c}</code>`).join(" ")}<br>
@@ -263,7 +286,7 @@ function scriptPanel(o) {
         <b>Cutaway:</b> <code>[cutaway: a plane flying past]</code> · <b>Model:</b> <code>[show: volcano]</code> <code>[show: volcano open]</code><br>
         <b>Effects:</b> ${Object.keys(cat.particles || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
         <b>Others:</b> <code>[+mom enter]</code> <code>[+car crash_in from_left]</code> - ${Object.keys(cat.cast_verbs || {}).map((c) => `<code>${c}</code>`).join(" ")}</div></details>
-      <div class="btns"><button data-sp="direct" class="primary">🎬 Direct it - make the shots</button>
+      <div class="btns"><button data-sp="direct" class="${script && !ep.shots.length ? "primary" : ""}">🎬 Direct it - make the shots</button>
         <button data-sp="facts" ${checkable() ? "" : "hidden"}>🔎 Check facts</button></div>
       ${ep.shots.length ? `<p class="muted small">Directing again replaces the ${ep.shots.length} shots - ↩ Undo brings them back.</p>` : ""}
       <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div></div>`;
@@ -280,7 +303,7 @@ function scriptPanel(o) {
     return false;
   };
   const makeShots = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
-    const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
+    const r = await api("POST", "/api/autodirect", { script: ep.script, set: S.anyPlace ? "auto" : ep.set || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
       language: ep.language || "", source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
@@ -298,6 +321,7 @@ function scriptPanel(o) {
       if (s.visual && s.act) { s.act.visual = s.visual; delete s.visual; }     // its prop shows it now (act.py): one big thing a line
     }
     if (r.set) ep.set = r.set;
+    S.anyPlace = S.undo = false;
     if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
     const cast = r.cast || {};
     for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
@@ -347,6 +371,8 @@ function scriptPanel(o) {
   };
   const act = {
     noidea: async () => { S.topic = S.where = ""; delete ep.idea; useIdeaPage(""); o.redraw(); },
+    noplace: async () => { S.place = ""; if (ep.shots.length) S.anyPlace = true; else ep.set = "auto"; o.redraw(); },      // (shots stand in it till it's directed again)
+    undo: async () => { S.undo = false; o.undo(); },
     nosource: async (b) => {
       const keys = b.matches(":focus-visible");             // pressed by keyboard: its focus goes to the box (a tap would open the phone's keyboard)
       readSource("");
@@ -366,7 +392,7 @@ function scriptPanel(o) {
         const { how, idea, ...mine } = given || {};
         const t = tpl(), unused = idea && t.made_up, sent = mine.text && !unused ? mine : null;      // = batch.page_of
         const L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
-        const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
+        const r = await api("POST", "/api/ai/script", { title: ep.title, set: S.place || "auto", scene_policy: "reuse", character: ep.character || "",
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
           co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, source_idea: !!idea, caption_style: (ep.captions || {}).style || "",
@@ -379,7 +405,8 @@ function scriptPanel(o) {
         else if (r.source) setSource({ url: "", title: "", text: "", ...now, how: "old" });
         else setSource(now?.text ? { ...now, how: "new" } : undefined);
         S.wrote = used;
-        if (r.set) ep.set = r.set;
+        if (r.set) { ep.set = r.set; if (S.place) S.place = r.set; }
+        S.undo = false;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
         delete ep.staging;                                            // a new script: its staging is picked again
@@ -415,7 +442,7 @@ function scriptPanel(o) {
           b.innerHTML = "🎬 Directing…";
           try { await makeShots(false); } catch (e) { o.redraw(); throw e; }
           $('.vt-rail [data-panel="script"]', o.root)?.click();      // stay with the new script (directing opens ✏ Clip)
-        } else { o.redraw(); toast("Rewritten - ↩ Undo brings the old script back"); }
+        } else { S.undo = true; o.redraw(); toast("Rewritten - ↩ Undo brings the old script back"); }
       });
     },
     facts: async (b) => {
@@ -440,17 +467,23 @@ function scriptPanel(o) {
     usefix: async () => {
       if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Direct it again, then check the facts.", true);
       o.undoPoint(true);
-      ep.script = S.facts.fixed_script; ctaForget(ep); S.facts = null;
+      ep.script = S.facts.fixed_script; ctaForget(ep); S.facts = null; S.undo = true;
       toast("Fixed lines in - check them, then 🎬 Direct it again");
       o.redraw();
     },
   };
 
+  const hasScript = (box) => {               // the accent goes to the next thing to do, without a redraw while you type
+    const on = !!ep.script.trim();
+    $("[data-sp-fix]", box).hidden = !on;
+    $('[data-sp="write"]', box).classList.toggle("primary", !on);
+    $('[data-sp="direct"]', box).classList.toggle("primary", on && !ep.shots.length);
+  };
   const bind = (box) => {
     if (S.regs === null) api("GET", "/api/actors").then((r) => { S.regs = r.actors.filter((a) => a.regular); }, () => { S.regs = []; }).then(o.redraw);
     box.oninput = (e) => {
       const k = e.target.dataset.sp;
-      if (k === "script") { ep.script = e.target.value; ctaForget(ep); $("[data-sp-fix]", box).hidden = !ep.script.trim(); }
+      if (k === "script") { ep.script = e.target.value; ctaForget(ep); hasScript(box); }
       else if (k === "fixnote") S.fix = e.target.value;
       else if (k === "source") S.given = e.target.value;
       else if (k === "note") S.note = e.target.value;

@@ -5,9 +5,10 @@
 Object.assign(PAGES, { create: pageCreate, ideas: pageIdeas, sets: pageSets, assets: () => pageAssets(), audio: pageAudio, videos: pageVideos, stats: pageStats, characters: pageCharacters, settings: pageSettings });
 async function route() {
   const page = (location.hash || "#create").slice(1).split("/")[0];     // "#logs/job/<id>" -> logs
-  $$(".top nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === (page === "audio" ? "assets" : page)));
+  const item = page === "audio" ? "assets" : ["skits", "gameplay"].includes(page) ? "create" : page;      // the menu item it belongs to
+  $$(".top nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === item));
   $$(".top nav details").forEach((d) => { d.open = false; d.classList.toggle("on", !!$("a.on", d)); });
-  try { await (PAGES[page] || pageCreate)(); } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  try { makingRow(makingNow()); await (PAGES[page] || pageCreate)(); } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 // the menu's dropdowns: one open at a time; a choice, a tap outside or Escape closes it
 // (pointerdown, caught first: the job bar keeps its clicks to itself, and an iPhone sends none for an empty spot)
@@ -24,7 +25,7 @@ window.addEventListener("hashchange", async (e) => {
   const to = location.hash;
   // shortcut: the address is put back by overwriting the step just taken, so after Cancel on the browser's back button that step is gone from its history
   history.replaceState(null, "", e.oldURL);
-  if (ASKING || (to === "#create" && pageOpen("create"))) return;         // (Create in the menu: it's open already)
+  if (ASKING) return;
   ASKING = true;
   const go = await uiConfirm("You have changes that aren't saved. If you leave now, they're gone.", { title: "Leave without saving?", ok: "Leave anyway", danger: true });
   ASKING = false;
