@@ -4,6 +4,8 @@ import copy
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -33,6 +35,21 @@ class PictureKey(unittest.TestCase):
         js = (R.ROOT / "web" / "js" / "vtimeline.js").read_text(encoding="utf-8")
         for name, skip in (("VT_SKIP_TOP", R.PICTURE_SKIP), ("VT_SKIP_SHOT", R.SHOT_SKIP | {"_tl", "_k"})):
             self.assertEqual(set(json.loads(re.search(rf"const {name} = (\[.*?\]);", js, re.S).group(1))), skip)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node")
+    def test_the_look_in_the_frames_counts_in_the_editor(self):
+        """dof, glide, soft light and an HD look's size are filmed: run_episode puts them into the episode, the editor compares them."""
+        js = (R.ROOT / "web" / "js" / "vtimeline.js").read_text(encoding="utf-8")
+        run = (R.ROOT / "pipeline" / "run_episode.py").read_text(encoding="utf-8")
+        filmed = re.search(r'for k in \(("dof".*?)\):', run)[1]
+        self.assertIn(f"[{filmed}]", js)
+        code = js + """
+          globalThis.META = { settings: { look: { dof: false, soft_light: true, grain: 7 } }, presets: { HD: { hd_res: [540, 960] }, Soft: { grain: 2 }, Flat: { soft_light: false } } };
+          const key = (x) => vtPicture({ shots: [], ...x }), was = key({});
+          console.log(JSON.stringify([{ look: { grain: 9 } }, { look_preset: "Soft" }, { look: { dof: false } }, { look_usual: true }, { look: { dof: true } }, { look: { glide: true } }, { look_preset: "Flat" },
+            { look_preset: "HD" }, { look: { sharp_pixels: true } }, { outfits: { a: "b" } }].map((x) => key(x) === was)));"""
+        got = subprocess.run([shutil.which("node"), "-"], input=code, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+        self.assertEqual(json.loads(got), [True] * 4 + [False] * 6)
 
     def test_picture_changes_need_a_new_render(self):
         k = R.picture_key(EP)

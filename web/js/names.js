@@ -73,7 +73,7 @@ function pickAction(list, cur) {
           || '<p class="muted">Nothing like that. The script can ask for any action: <code>[do:juggle]</code>.</p>';
       };
       $("#pa-q", m).oninput = draw;
-      $("#pa-list", m).onclick = (e) => { const b = e.target.closest("[data-pa]"); if (b) close(b.dataset.pa); };
+      $("#pa-list", m).onclick = (e) => { const b = e.target.closest("[data-pa]"); if (b) close(b.dataset.pa === cur ? null : b.dataset.pa); };      // (the same one: nothing to change)
       draw();
       if (matchMedia("(hover: hover)").matches) $("#pa-q", m).focus();
     } });

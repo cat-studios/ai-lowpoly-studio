@@ -7,7 +7,7 @@
 // Between 760 and 1100 px there is room for one of them (T.side), on a phone the shot opens in a popup.
 
 // what the 3D frames depend on = run_episode.picture_key minus PICTURE_SKIP / SHOT_SKIP (keep these in step)
-const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
+const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "look_usual", "music", "ambience", "translations", "hook_style",
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
   "staging", "staging_scores", "desk_news", "case_file", "taken_off"];
 const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "fact", "_tl", "_k"];
@@ -15,10 +15,17 @@ const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "stagin
 let VT_N = 0;
 const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
 const emptyShot = () => ({ action: "idle", camera: "medium", move: "static", expression: "neutral", line: "" });
+// what of the look is in the frames themselves, not only in the last pass (run_episode: render_res, samples, dof, glide, soft_light)
+function vtLook(ep) {
+  if (typeof META === "undefined") return null;
+  const l = { ...META.settings?.look, ...META.presets?.[ep.look_preset], ...ep.look };
+  return [...["dof", "glide", "soft_light"].map((k) => !!l[k]), l.hd_res || null, l.samples || (l.hd_res ? 8 : l.sharp_pixels ? 1 : 4)];
+}
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
     .sort(([a], [b]) => (a < b ? -1 : 1)));                    // (undo puts a removed one back at the end)
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
+  top._look = vtLook(ep);
   if (top.cta) top.cta = { ...top.cta, message: "", ai: undefined };          // (the DM's message is never in the picture)
   return JSON.stringify(top, (k, v) => (k === "_job" || k === "_prev" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
 }

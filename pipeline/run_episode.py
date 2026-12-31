@@ -767,7 +767,7 @@ def size_of(word, is_key):
 # Reusing the last render's frames when the PICTURE wouldn't change (only sound or text did: music, captions, look,
 # branding, sound effects...): a fingerprint of everything Blender is given. Anything unsure stays in it, so the
 # worst case is a full render, never a stale picture.
-PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
+PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "look_usual", "music", "ambience", "translations", "hook_style",
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
                 "staging", "staging_scores", "desk_news", "case_file", "taken_off"}      # top-level, never in Blender
 SHOT_SKIP = {"sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "fact"}               # per shot, sound / overlays only

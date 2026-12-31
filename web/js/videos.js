@@ -797,15 +797,17 @@ async function editorPage(id, root, preset) {
   const ownRow = (st) => (row) => {
     const [key, label, type, o = {}, help = ""] = row, [obj, k] = key.split(".");
     const mine = key === "captions.style" ? { options: Object.keys(styles()), labels: styles() } : type === "font" && fontNames.length ? { options: fontNames } : null;
+    const list = mine ? mine.options : typeof o.options === "function" ? o.options() : o.options, v = st[obj][k];      // (what is stored is always in the list, e.g. a font that isn't installed)
+    const has = type === "select" || mine ? { ...o, ...mine, options: list.map(String).includes(String(v)) ? list : [...list, v] } : o;
     const said = help.split(/(?<=\.) /).filter((x) => !/per video|Create page/.test(x)).join(" ");                  // (that's here)
-    return `<div class="ve-own ${isOwn(obj, k) ? "on" : ""}">${settingRow(st, [key, label, mine ? "select" : type, mine || o, said])}
+    return `<div class="ve-own ${isOwn(obj, k) ? "on" : ""}">${settingRow(st, [key, label, mine ? "select" : type, has, said])}
       ${isOwn(obj, k) ? `<p class="ve-only"><b>Only this video</b><button class="small-btn" data-act="usual" data-obj="${obj}" data-k="${k}">↩ Back to ${esc(shownAs(row))}</button></p>` : ""}</div>`;
   };
   const ownRows = (obj) => {
     const st = { [obj]: { ...usual(obj), ...ep[obj] } }, groups = ownGroups(obj), n = (rows) => rows.filter(([key]) => isOwn(obj, key.split(".")[1])).length;
     const all = groups.reduce((a, [, rows]) => a + n(rows), 0), row = ownRow(st);
     return `<p class="muted small">What you change here is only for this video. The rest is as in Settings${obj === "look" && ep.look_preset ? ", with the look you picked" : ""}.</p>
-      ${all > 1 ? `<div class="btns"><button data-act="usual-all" data-obj="${obj}">↩ Everything back to usual</button></div>` : ""}
+      ${all > 1 || (obj === "captions" && badCycle()) ? `<div class="btns"><button data-act="usual-all" data-obj="${obj}">↩ Everything back to usual</button></div>` : ""}
       ${groups.length === 1 ? groups[0][1].map(row).join("") : groups.map(([g, rows]) => `<details class="cw-more"><summary>${esc(g)}${n(rows) ? ` <span class="ve-n">- ${n(rows)} only in this video</span>` : ""}</summary>${rows.map(row).join("")}</details>`).join("")}`;
   };
   const setOwn = (el) => {
@@ -823,7 +825,18 @@ async function editorPage(id, root, preset) {
     for (const a of [s, ...(Array.isArray(s.actions) ? s.actions : [])]) if (typeof a.to === "string" && marks?.length && !marks.includes(a.to)) a.to = marks[0];
     for (const e of s.events || []) if (ep.cast?.[e.who]?.act) delete e.to;      // the render finds it a place beside her there
   };
-  const backToUsual = (obj, k) => { if (ep[obj]) { delete ep[obj][k]; if (!Object.keys(ep[obj]).length) delete ep[obj]; } };
+  // a video that was rendered has a copy of (nearly) all of them, so that Settings never change it: there today's usual value is written in
+  const hasCopy = (obj) => { const keys = Object.keys(D[obj]); return keys.filter((k) => !(k in (ep[obj] || {}))).length <= keys.length / 4; };
+  const backToUsual = (obj, k) => {
+    if (!ep[obj]) return;
+    if (hasCopy(obj)) return setObj(obj, k, JSON.parse(JSON.stringify(usual(obj)[k])));
+    delete ep[obj][k];
+    if (Object.keys(ep[obj]).length) return;
+    delete ep[obj];
+    if (obj === "look" && !ep.look_preset) ep.look_usual = true;      // else its first render may pick one of the looks ticked in Settings (server.remember_look)
+  };
+  // the colour field this page once had saved three numbers there, and the render stops at them
+  const badCycle = () => { const c = ep.captions?.cycle; return c !== undefined && !(Array.isArray(c) && c.every((x) => /^#/.test(x))); };
 
   // what is set in a shot's More: [what it says, is it set, does that open it]. The studio itself sets the last two on many shots
   const moreOf = (s) => [[`${s.duration} seconds`, s.duration !== undefined && s.duration !== null, true], [[].concat(s.sfx || []).length ? `sound: ${[].concat(s.sfx).map(soundName).join(" + ")}` : "no sound", "sfx" in s && !s.sfx_auto, true],
@@ -957,7 +970,7 @@ async function editorPage(id, root, preset) {
     return info.type === "person" ? "🧍 picked at render (an actor of yours, or a generic person)" : "picked at render (your models first)";
   };
   const drawThings = () => {
-    const cast = Object.entries(ep.cast || {}).filter(([name, info]) => info && !(ep.co_stars || []).includes(name));
+    const cast = Object.entries(ep.cast || {}).filter(([, info]) => info);
     const cuts = ep.shots.map((s, i) => [s, i]).filter(([s]) => s.cutaway);
     const rows = cast.map(([name, info]) => {
       if (info.act) return `<div class="panel" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -980,7 +993,7 @@ async function editorPage(id, root, preset) {
         <span style="flex:1"><span class="muted small">shot ${i + 1} · “${esc((s.line || "").slice(0, 40))}”</span> → 📷 ${esc(s.cutaway)}</span>
         <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
     const said = (who) => ep.shots.filter((s) => s.line && (s.speaker || mainId(ep)) === who).length;
-    const stars = [mainId(ep), ...(ep.co_stars || [])].map((who, k) => `<div class="panel" data-star="${esc(who)}" style="margin-bottom:8px"><b>${esc(titleCase(who))}</b>
+    const stars = [mainId(ep), ...(ep.co_stars || []).filter((who) => !ep.cast?.[who])].map((who, k) => `<div class="panel" data-star="${esc(who)}" style="margin-bottom:8px"><b>${esc(titleCase(who))}</b>
         <span class="muted small">${k ? "also in it" : "main character"} · says ${said(who)} line${said(who) === 1 ? "" : "s"}</span></div>`).join("");      // (what they wear comes in here)
     return `<p class="muted small" style="margin-top:0">Everyone and everything in this video. You see a change in the video after the next 🎬 Render.</p>
       ${stars}${rows}
@@ -1283,12 +1296,13 @@ async function editorPage(id, root, preset) {
     }
     if (b.dataset.act === "cut-rm") { delete ep.shots[+b.dataset.i].cutaway; toast("Cutaway removed"); draw(m); return; }
     if (b.dataset.act === "look-card") {    // the saved copy of the look would hide the preset completely
-      if (b.dataset.v) ep.look_preset = b.dataset.v; else delete ep.look_preset;
+      if (b.dataset.v) { ep.look_preset = b.dataset.v; delete ep.look_usual; } else { delete ep.look_preset; ep.look_usual = true; }
       delete ep.look; return draw(m);
     }
     if (b.dataset.act === "usual") { backToUsual(b.dataset.obj, b.dataset.k); return draw(m); }
     if (b.dataset.act === "usual-all") {
       const obj = b.dataset.obj;
+      if (obj === "captions" && badCycle()) backToUsual(obj, "cycle");
       for (const [, rows] of ownGroups(obj)) for (const [key] of rows) if (isOwn(obj, key.split(".")[1])) backToUsual(obj, key.split(".")[1]);
       return draw(m);
     }

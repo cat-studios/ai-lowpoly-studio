@@ -391,9 +391,15 @@ function scriptPanel(o) {
     titleBox()?.focus();
     return false;
   };
-  let making = false;
+  let making = false, writing = false;
+  const free = () => {                                // a new script and new shots never cross: the shots would be the old script's
+    if (making) throw new Error("The shots are being made, one moment");
+    if (writing) throw new Error("The script is being written, one moment");
+  };
+  const alone = async (fn) => { writing = true; try { return await fn(); } finally { writing = false; } };
   const makeShots = async (point) => {                // one at a time: Make the shots, Make it better and a new staging all come here
     if (making) throw new Error("The shots are being made already");
+    free();
     making = true;
     try { return await shotsFrom(point); } finally { making = false; }
   };
@@ -477,11 +483,13 @@ function scriptPanel(o) {
     seesource: async () => openModal({ title: source().title || "Your text", wide: true,
       body: `<div class="lg-block"><pre data-noicon>${esc(source().text)}</pre></div>`, buttons: [{ label: "Close", value: null, primary: true }] }),
     write: async (b) => {
+      free();
       if (!needTitle()) return;
       await busy(b, "Reading…", () => settled(true));
       if (S.readError) return toast(S.readError, true);
       if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
-      await busy(b, "✨ Writing… (about half a minute)", async () => {
+      free();                                // (asked again: the questions took a while)
+      await busy(b, "✨ Writing… (about half a minute)", () => alone(async () => {
         let turn = S.turn, given = yours();
         await kindFromTitle();
         if (S.kept && S.turn === turn) { pageBack(); turn = S.turn; given = yours(); }
@@ -514,9 +522,10 @@ function scriptPanel(o) {
         }
         o.redraw();
         $('[data-sp="direct"]', o.root)?.scrollIntoView({ block: "nearest", behavior: "smooth" });      // the script and the next step
-      });
+      }));
     },
     direct: async (b) => {
+      free();
       if (!needTitle()) return;
       if (!(ep.script || "").trim()) return toast("Write the script first - ✨ Write the script does it for you", true);
       await busy(b, "🎬 Making the shots…", async () => {
@@ -525,12 +534,13 @@ function scriptPanel(o) {
       });
     },
     fix: async (b) => {                       // 🪄 the script rewritten with your note, then the shots again
+      free();
       if (!needTitle()) return;
       const w = S.wrote, used = w && !(tpl().made_up && (w.idea || w.how === "found")) ? w : null;       // (not one that only stands in the box)
       await busy(b, "🪄 Rewriting…", async () => {
-        const r = await api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
+        const r = await alone(() => api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
           co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "", source: used,
-          shape: ep.shape || "", source_idea: !!(used && (used.idea || used.how === "found")), case: ep.case_file?.kind || "" });   // (a mystery: method.CASE_RULES)
+          shape: ep.shape || "", source_idea: !!(used && (used.idea || used.how === "found")), case: ep.case_file?.kind || "" }));   // (a mystery: method.CASE_RULES)
         o.undoPoint(true);
         ep.script = r.script; ctaForget(ep); S.facts = S.check = null; S.fix = "";
         if (ep.shots.length) {
@@ -563,6 +573,7 @@ function scriptPanel(o) {
       } catch (err) { working(false); throw err; }
     },
     usefix: async () => {
+      free();
       if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Make the shots again, then check the facts.", true);
       o.undoPoint(true);
       ep.script = S.facts.fixed_script; ctaForget(ep); S.facts = null;

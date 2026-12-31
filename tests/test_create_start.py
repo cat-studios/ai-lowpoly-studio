@@ -72,6 +72,28 @@ class Start(unittest.TestCase):
         self.assertEqual(got[1:], [[["blur", "↩ Back to 2"], ["grain", "↩ Back to 3"]], [], [["blur", "↩ Back to 2"]], {"blur": 1}, [0.18, 0.4, 0.21],
                                    [["uppercase", "↩ Back to on"]], False])
 
+    def test_an_old_video_keeps_its_own_copy(self):
+        page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
+        got = js("""const D = { look: { a: 1, b: 1, c: 1, d: 1 }, captions: { cycle: ["#fff"] } }, isOwn = () => false; META.settings = { look: { a: 2, b: 2, c: 2, d: 2 }, captions: D.captions }; META.presets = {}; let ep;
+          const setObj = (obj, k, v) => { ep[obj] = ep[obj] || {}; ep[obj][k] = v; };
+          """ + page[page.index("  const usual = "):page.index("  const isOwn = ")] + page[page.index("  const hasCopy = "):page.index("  // what is set in a shot's More:")] + """
+          const run = (x, k = "a", obj = "look") => { ep = x; backToUsual(obj, k); return ep; };
+          return [run({ look: { a: 9, b: 1, c: 1, d: 1 } }), run({ look: { a: 9, b: 1 } }), run({ look: { a: 9 } }), run({ look: { a: 9 }, look_preset: "X" }),
+            [[0.1, 0.2, 0.3], ["#fff", "#000"], undefined].map((cycle) => { ep = { captions: { cycle } }; return badCycle(); })];""")
+        # a full copy gets today's value; a video without one follows Settings again, and no look by chance is picked for it
+        self.assertEqual(got, [{"look": {"a": 2, "b": 1, "c": 1, "d": 1}}, {"look": {"b": 1}}, {"look_usual": True}, {"look_preset": "X"}, [True, False, False]])
+
+    def test_a_new_script_and_new_shots_never_cross(self):
+        got = js("""const wait = $later(), calls = () => asked.map((a) => a[0]).filter((u) => /script|fix|autodirect/.test(u)), why = [], no = (p) => p.catch((e) => why.push(e.message));
+          say["/api/autodirect"] = async () => { await wait; return { shots: [{ line: "Hi" }] }; }; say["/api/ai/script"] = say["/api/ai/fix"] = { script: "New" };
+          const { ep, press } = panel({ script: "Hi", shots: [{ line: "Hi" }] }), first = press("direct"); await new Promise((r) => setTimeout(r));
+          await no(press("write")); await no(press("fix")); const n = calls().length; wait.go(); await first;
+          const slow = $later(); say["/api/ai/script"] = async () => { await slow; return { script: "New" }; }; const second = press("write"); await new Promise((r) => setTimeout(r));
+          await no(press("direct")); await no(press("fix")); slow.go(); await second; await press("fix");
+          return [n, why, calls(), ep.script];""")
+        self.assertEqual(got, [1, ["The shots are being made, one moment"] * 2 + ["The script is being written, one moment"] * 2,
+                               ["/api/autodirect", "/api/ai/script", "/api/ai/fix", "/api/autodirect"], "New"])
+
     def test_the_script_comes_first_once_there_are_shots(self):
         got = js("""const seen = (shots) => { const h = panel({ script: "Hi", shots }).html(); return ['data-sp="script"', 'data-sp="fix"', 'data-sp="direct"', "data-sp-new", 'data-sp="source"', 'data-sp="write"'].map((x) => h.indexOf(x)); };
           return [seen([{ line: "Hi" }]), seen([])];""")
