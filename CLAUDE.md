@@ -401,9 +401,9 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one, else the idea is its own story.
 - `skit_story.mend` makes any story filmable; lines the user typed (`typed`) are never cut.
 - **The idea and lines stay in the files**, never in commands, logs, trace; the title may be seen.
-- **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only for a `couple`, none if the idea says no.
+- **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only for a `couple`, none if the idea says no. `texts` = bubbles.
 - `skit_beats`: every moment seen AND heard, once; cuts on a 120 bpm beat. No file named `blender_*`.
-- Any VRoid plays (`skit_people.measured`). Skirts: no crouched walk, a blanket on the lap, no open kneeling.
+- Any VRoid plays. Skirts: no crouched walk, a blanket on the lap, no open kneeling.
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
 ## Web app, jobs, logs

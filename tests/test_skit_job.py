@@ -433,10 +433,10 @@ class Story(unittest.TestCase):
         self.asked, self.up, self.long = [], True, 1.2
         K.S.write_json(self.file, {"title": "", "idea": "a secret idea", "characters": ["catgirl", "puppygirl"], "seed": -77, "read": True})
 
-        def write(idea, people, avoid, find, log, couple):
+        def write(idea, people, avoid, find, log, couple, texts):
             log(f"premise: {idea}")
             self.asked.append((idea, [p["name"] for p in people], [x["title"] for x in avoid]))
-            self.couple = couple
+            self.couple, self.texts = couple, texts
             return {k: v for k, v in self.told.items() if k not in ("characters", "seed")}
 
         def tts(text, wav, voice, *_, **__):
@@ -466,10 +466,17 @@ class Story(unittest.TestCase):
         got = self.story()
         self.assertEqual((got["idea"], got["read"], got["title"]), ("a secret idea", True, self.told["title"]))
         self.assertIs(self.couple, False)
+        self.assertIs(self.texts, False)
         self.assertEqual(len(got["shots"]), sum(len(s["lines"]) for s in got["scenes"]))
         self.assertNotIn("{", json.dumps([x["line"] for x in got["shots"]]))
         self.assertEqual(json.loads((self.root / "output" / "labels.json").read_text(encoding="utf-8")), {self.KEY: got["title"]})
         self.assertNotIn("secret", self.out.getvalue())
+
+    def test_the_boxes_of_the_page_reach_the_writer(self):
+        self.file.write_text(json.dumps({**self.story(), "couple": True, "texts": True}), encoding="utf-8")
+        with contextlib.redirect_stdout(self.out):
+            K.write_story(self.KEY, self.root)
+        self.assertEqual((self.couple, self.texts), (True, True))
 
     def test_a_story_is_written_once(self):
         self.whole_way()

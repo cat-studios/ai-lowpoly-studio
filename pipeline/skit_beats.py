@@ -13,12 +13,17 @@ moment that is seen and heard is written once, here.
 import copy
 import math
 import textwrap
+import unicodedata
 
 BEAT = .5                   # seconds: 120 beats a minute
 FPS = 30
 PIECE = 20                  # letters a caption piece may have
 STAY = .2                   # seconds a caption stays after the voice
 NEAR = .3                   # seconds: a caption piece moves at most so far to the pause it begins after
+CHAT = 230, 322             # the picture's rows between which messages stand: who texts has face and phone above them (skit_scene)
+BUBBLE_EARLY = .12          # seconds a message is there before it is read aloud
+BUBBLE, SMALL = 16, 12      # the size of a message's letters, and of "Seen"
+BUBBLE_WIDE, PAD = 180, 4   # pixels a row of it may have, and round the rows
 
 
 def _gag(id, *lines, tail, least):
@@ -291,13 +296,113 @@ def _plain(text):
     return " ".join(text.translate(str.maketrans("", "", "{}\\")).split())
 
 
+def _wide(text, size):
+    """Pixels, by the font's own widths; letters as wide as they are high (Japanese) come from another font."""
+    from fonts import text_width
+    full = [c for c in text if unicodedata.east_asian_width(c) in "WF"]
+    return text_width("".join(c for c in text if c not in full), "Arial Black", size) + size * len(full)
+
+
+def _rows(text, size):
+    """The text in rows of a message; a word that is too long goes on in the next one."""
+    rows = [""]
+    for word in text.split():
+        if rows[-1] and _wide(f"{rows[-1]} {word}", size) <= BUBBLE_WIDE:
+            rows[-1] += f" {word}"
+            continue
+        rows += [""] if rows[-1] else []
+        for c in word:
+            if rows[-1] and _wide(rows[-1] + c, size) > BUBBLE_WIDE:
+                rows.append("")
+            rows[-1] += c
+    return rows
+
+
+def _fitted(text, room):
+    """(size, rows) of a message in so many rows of pixels: three rows of the usual size at most, else as large as all of it fits."""
+    rows = _rows(text, BUBBLE)
+    if len(rows) <= 3 and len(rows) * BUBBLE + 2 * PAD <= room:
+        return BUBBLE, rows
+    return next((size, rows) for size in reversed(range(1, BUBBLE)) for rows in [_rows(text, size)] if len(rows) * size + 2 * PAD <= room)
+
+
+def _bubble(who, y, w, h, colour, new, letters, ink="&H101018&"):
+    """A message with its lower edge at y: [the shape, `letters` (their tags, and themselves)], as the texts of subtitle events. a = left, b = right."""
+    x = 10 if who == "a" else 200 - w
+    corners = [(0, 3), (3, 0), (w - 3, 0), (w, 3), (w, h - 3), (w - 3, h), (3, h), (0, h - 3)]
+    corners[6:] = [(8, h), (-4, h + 2), (0, h - 6)] if who == "a" else corners[6:]            # the tip, down at who wrote it
+    corners[4:6] = [(w, h - 6), (w + 4, h + 2), (w - 8, h)] if who == "b" else corners[4:6]
+    tags, text = letters
+
+    def put(left, top):
+        return f"{{\\an7\\q2\\fsp0\\shad0" + (f"\\move({left},{top + 5},{left},{top},0,90)" if new else f"\\pos({left},{top})")
+    shape = "m " + " l ".join(f"{a} {b}" for a, b in corners)
+    return [put(x, y - h) + f"\\bord1\\1c{colour}\\p1}}{shape}",
+            put(x + PAD + 2, y - h + PAD) + f"\\bord0\\1c{ink}\\clip({x},{y - h},{x + w},{y}){tags}}}{text}"]
+
+
+def _chat(shots, lines, colours):
+    """The messages of the scenes in which they text (skit_story: a "chat" in the scene), as subtitle events: the newest at the bottom, the one before it
+    above it and dimmer when there is room, a left and b right. An empty list for any other story."""
+    marks, texts, out = [], [], []                          # marks: [(second, what is there from then on, the newest first)]
+    for shot in shots:
+        shows = shot.get("scene", {}).get("chat")
+        if shows is None:
+            marks += [(shot["start"], [])] if texts else []
+            texts = []
+            continue
+        if shows:
+            marks.append((shot["start"] + .4, [shows, *texts[:1]]))
+        for key, (start, _) in zip(shot["keys"], shot["v"]):
+            texts = [(key[0], _plain(lines[key]["say"])), *texts[:1]]
+            marks.append((shot["start"] + start - BUBBLE_EARLY, texts))
+    marks.append((shots[-1]["start"] + shots[-1]["dur"], []))
+
+    def event(layer, a, z, text):
+        out.append(f"Dialogue: {layer},{_time(a)},{_time(z)},C,,0,0,0,,{text}\n")
+
+    def tint(who, k=1):
+        return "&H%02X%02X%02X&" % tuple(round(k * int(colours[who][i:i + 2], 16)) for i in (5, 3, 1))
+    for (a, there), (z, _) in zip(marks, marks[1:]):
+        y, shows = CHAT[1], there[0] if there and isinstance(there[0], str) else ""
+        messages = there[1:] if shows else there
+        if shows == "seen":
+            left = messages[0][0] == "a"
+            event(1, a, z, f"{{\\an{1 if left else 3}\\pos({12 if left else 198},{y})\\fs{SMALL}\\fsp0\\shad0}}Seen")
+            y -= SMALL + 2
+        elif shows:
+            who, h = "ba"["ab".index(messages[0][0])], 19
+            for n in range(int((z - a) / .3) + 1):          # one dot, two, three, and again
+                dots = " ".join(f"m {x} 3 l {x + 5} 3 l {x + 5} 8 l {x} 8" for x in range(0, 9 * (n % 3 + 1), 9))
+                if _time(begin := a + .3 * n) < _time(z):
+                    for layer, text in enumerate(_bubble(who, y, 36, h, tint(who), not n, ("\\p1", dots))):
+                        event(layer, begin, min(begin + .3, z), text)
+            y -= h + 5
+        for i, (who, say) in enumerate(messages):
+            size, rows = _fitted(say, y - CHAT[0]) if not i else (BUBBLE, _rows(say, BUBBLE))
+            h = len(rows) * size + 2 * PAD
+            if y - h < CHAT[0]:
+                break
+            w = math.ceil(max(_wide(row, size) for row in rows)) + 2 * PAD + 4
+            for layer, text in enumerate(_bubble(who, y, w, h, tint(who, .45 if i else 1), not i and not shows, (f"\\fs{size}", "\\N".join(rows)),
+                                                  "&HFFFFFF&" if i else "&H101018&")):
+                event(layer, a, z, text)
+            y -= h + 5
+            if size < BUBBLE:                               # a long one is alone
+                break
+    return out
+
+
 def ass(shots, shape, at, seconds, watermark, colours):
     """The subtitle file. Captions pop in, white, from the second piece on in the speaker's colour ("#rrggbb" a role).
-    An empty watermark = none."""
+    An empty watermark = none. Where they text, the lines are messages."""
     out = HEAD
     if watermark:
         out += f"Dialogue: 2,{_time(0)},{_time(shots[-1]['start'] + shots[-1]['dur'])},Mark,,0,0,0,,{_plain(watermark)}\n"
+    out += "".join(_chat(shots, shape["lines"], colours))
     for shot in shots:
+        if shot.get("scene", {}).get("chat") is not None:
+            continue
         for key, (start, _) in zip(shot["keys"], shot["v"]):
             r, g, b = (colours[key[0]][i:i + 2].upper() for i in (1, 3, 5))
             begins = [start + t for t in at[key]]

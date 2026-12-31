@@ -1,5 +1,6 @@
 """Skits: the clock on the beat, the first shape, its captions and its sound cues (pipeline/skit_beats.py)."""
 import copy
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -180,6 +181,71 @@ class Ass(unittest.TestCase):
         text = B.ass(SHOTS, shape, {k: B.pieces_at(p["show"], None, SECONDS[k]) for k, p in shape["lines"].items()}, SECONDS, "", COLOURS)
         self.assertNotIn("\\fs90}", text)
         self.assertNotIn("\nDialogue: 9", text)
+
+
+class Chat(unittest.TestCase):
+    """Messages stand where the captions do, whatever is typed."""
+
+    def drawn(self, *scenes):
+        """scenes: ("a", what it says) or "dots" or "seen" or None = they talk. [(start, end, tags, text)] of everything but captions"""
+        shape, shots = {"lines": {}}, []
+        for i, x in enumerate(scenes):
+            key = f"{x[0]}{i}" if isinstance(x, tuple) else ""
+            if key:
+                shape["lines"][key] = {"say": x[1], "show": ["CAPTION"]}
+            shots.append({"id": f"s{i}", "start": 3 * i, "dur": 3, "v": [[.5, 2]] if key else [], "keys": [key] if key else [],
+                          "scene": {"chat": x if isinstance(x, str) else None if x is None or len(x) > 2 else ""}})
+        text = B.ass(shots, shape, {k: [0] for k in shape["lines"]}, dict.fromkeys(shape["lines"], 1.5), "", COLOURS)
+        out = []
+        for row in text.splitlines():
+            if row.startswith("Dialogue"):
+                _, a, z, *_, say = row.split(",", 9)
+                tags, _, words = say.partition("}")
+                out.append((float(a[5:]) + 60 * int(a[2:4]), float(z[5:]) + 60 * int(z[2:4]), tags, words))
+        return out
+
+    def boxes(self, rows):
+        """(left, top, right, bottom, size, rows of text) of every message with words, by the clip of its text"""
+        out = []
+        for *_, tags, words in rows:
+            if "clip" in tags and "p1" not in tags:
+                x, y, x2, y2 = map(int, re.search(r"clip\((\d+),(\d+),(\d+),(\d+)\)", tags).groups())
+                out.append((x, y, x2, y2, int(re.search(r"fs(\d+)", tags)[1]), words.split("\\N")))
+        return out
+
+    def test_a_message_stays_in_the_picture_and_off_the_face(self):
+        from fonts import text_width
+        for say in ("Hi", "W" * 200, "word " * 40, "i" * 200, "\u65e5\u672c" * 100, "\u0105\u017e" * 100, "Who took it? " * 15, "a " * 100):
+            for scenes in ([("a", say)], [("b", say), "dots"], [("a", say), "seen"], [("a", say), ("b", say)]):
+                boxes = self.boxes(self.drawn(*scenes))
+                self.assertTrue(boxes)
+                for x, y, x2, y2, size, rows in boxes:
+                    self.assertTrue(0 < x < x2 < 216 and B.CHAT[0] <= y < y2 <= B.CHAT[1], (say[:9], x, y, x2, y2))
+                    self.assertLessEqual(len(rows) * size, y2 - y)
+                    if say.isascii():
+                        self.assertLessEqual(max(text_width(r, "Arial Black", size) for r in rows), x2 - x)
+                    self.assertEqual("".join("".join(rows).split()), "".join(say.split()))          # nothing is lost
+        self.assertGreaterEqual(self.boxes(self.drawn(("a", "word " * 40)))[0][4], 11)              # and it can be read
+
+    def test_the_one_before_it_stands_above_when_there_is_room(self):
+        new, old = self.boxes([r for r in self.drawn(("a", "Are you there?"), ("b", "No.")) if r[0] > 3])
+        self.assertLess(old[3], new[1])
+        self.assertLess(old[0], new[0])                                     # a left, b right
+        rows = self.drawn(("a", "Are you there?"), ("b", "word " * 40))
+        self.assertEqual([r[3] for r in rows if r[0] > 3 and "Are you" in r[3]], [])
+
+    def test_dots_seen_and_the_end_of_it(self):
+        rows = self.drawn(("a", "One."), "dots", ("b", "Two."), "seen", ("a", "Aloud.", "talks"))
+        self.assertEqual([r[3] for r in rows if r[1] > 12.01], ["CAPTION"])       # they talk: captions again, and no message is left
+        self.assertEqual([r[:2] for r in rows if r[3] == "Seen"], [(9.4, 12)])
+        dots = [r for r in rows if r[3].count("m ") > 0 and "8" in r[3] and "bord0" in r[2]]
+        self.assertEqual({r[3].count("m ") for r in dots}, {1, 2, 3})
+        self.assertAlmostEqual(dots[0][0], 3.4)
+        self.assertTrue(all(r[0] < r[1] for r in rows))
+        self.assertLessEqual(max(r[1] for r in dots), 6.39)                  # until the answer is there
+
+    def test_what_is_typed_is_no_command(self):
+        self.assertIn("fs90 Hi", self.drawn(("a", "{\\fs90} Hi"))[1][3])
 
 
 if __name__ == "__main__":

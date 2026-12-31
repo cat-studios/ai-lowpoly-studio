@@ -794,6 +794,69 @@ a: Don't say that so loud.
 """
 
 
+# The jokes in which they text each other. Written like the ones above, but it begins with the rooms, [a: place, light] [b: place, light]; every line
+# is a message until the first [place, light] of both: there they talk, and it comes out that they were close all along. (look) = a picture of who wrote
+# last, waiting: with the three dots when the other one answers, else with "Seen"; right after that place, both of them with their phones.
+TEXTS = """
+offers, they: text each other because nobody wants to get up
+[a: living room, evening] [b: living room, evening] b: Could you bring me some water? / a: I'm busy.
+b: I'll give you {my dessert|something of b's that a would want}! / a: I already ate that. (look)
+b: Everything I own! Eleven forty! / a: It's too far.
+b: It's two meters! I measured! / a: Uphill. (look)
+[living room, evening] (look) b: You're sitting right next to me!
+a: Then it's just as far for you.
+belief, they: text each other about a burglar in the kitchen
+[a: kitchen, night] [b: bedroom, night] b: Wake up! There's a burglar in the kitchen! / a: What is he doing?
+b: He's eating {the cereal|a food that one hears somebody eat}! I can hear it! / a: Does he sound dangerous? (look)
+b: He's humming! / a: Is it nice? / b: Very! I'm coming down with the lamp!
+a: Bring a spoon. (look)
+[kitchen, night] (look) b: It was you! Why did you ask all that?
+a: One never gets honest reviews.
+possibility, they: text each other how much they miss each other
+[a: living room, night] [b: living room, night] b: I miss you so much! / a: It's been four minutes.
+b: What are you wearing? / a: {A blanket|something cosy and not at all exciting that one has on at home}. (look)
+b: Me too! What else? / a: Crumbs. / b: You drive me crazy!
+a: Your feet are cold.
+[living room, night] (look) b: Now I miss texting you! / a: Give it four minutes. (lean)
+person, they: text because they aren't talking to each other
+[a: kitchen, evening] [b: kitchen, evening] b: I'm not talking to you any more! / a: For how long?
+b: Until you say sorry! / a: For what? (look)
+b: You threw away my {soup|a food that b makes, and not well}! / a: It was moving.
+b: I'll never say another word to you! / a: Is that a promise? (look)
+[kitchen, evening] (look) b: Pass me the salt. / a: So we're talking again?
+b: Only about salt.
+unseen, they: text each other, and b takes a for a secret admirer
+[a: living room, night] [b: living room, night] b: Who is this? / a: Somebody who sees you every day.
+b: How exciting! What do you like about me? / a: {Your hair|what a would like about b}. Not in the sink. (look)
+b: I have to tell you, I live with somebody! / a: And? Any good?
+b: Very grumpy! But so warm! / a: Go on.
+[living room, night] b: My admirer! It was you! / a: You didn't save my number? / b: I was hoping for more!
+a: Let's go back to grumpy. (hug)
+belief, they: text each other about who is in the bathroom for so long
+[a: hallway, day] [b: hallway, day] b: How long will you be in the bathroom? / a: Two minutes.
+b: You said that an hour ago! / a: It's still true. (look)
+b: I brought {a chair|what b would bring for a long wait, 'a ...'}! And a book! / a: Is it good?
+b: Please! It's urgent! (look)
+[hallway, day] b: You're behind me! Since when? / a: Since chapter two. / b: Then who is in there?
+a: Nobody. You were first.
+offers, they: haggle by text over a used {lamp; chair; mirror; teapot; guitar}
+[a: living room, day] [b: living room, day] b: Hello! Is the $ still for sale? / a: Yes. Twenty.
+b: It's beautiful! We have the same one! / a: Then why do you want it? (look)
+b: Ours is {lonely|how a thing at home feels in b's eyes, one word}! / a: Thirty.
+b: Deal! Where do I pick it up? / a: In the living room.
+b: What a funny name for a street! (look)
+[living room, day] (with: small $) b: Wait! That's our $!
+a: Not until you've paid.
+unseen, they: text a loud neighbor, without knowing who that is
+[a: bedroom, night] [b: living room, night] a: Dear neighbor. Your music is very loud. / b: Thank you!
+a: It's three in the morning. / b: It's my favorite song! Do you like it?
+a: {The end|the only part of loud music that a calm person would like, 'the ...'}. (look)
+b: Come over! There's cake! / a: What kind? / b: Chocolate! (look)
+[living room, night] b: You're the neighbor! Which door is yours? / a: The bedroom. / b: Mine too! What a coincidence!
+a: We should introduce ourselves some time.
+"""
+
+
 def _situations(text):
     """{engine: [(who: "", "they" or the things, what they do, [lines and marks, the last line too])]}"""
     out = {}
@@ -805,7 +868,7 @@ def _situations(text):
     return out
 
 
-SITUATIONS = _situations(SITUATIONS)
+SITUATIONS, TEXTS = _situations(SITUATIONS), _situations(TEXTS)
 BLANK = re.compile(r"\{([^|{}]*)\|([^{}]*)\}")
 CHOICE = re.compile(r"\{([^|{}]*)\}")
 
@@ -946,7 +1009,8 @@ def parse(text):
             if say := S.clean(m["say"].replace("*", "")):
                 rows.append((m["who"].lower(), say))
         elif m["place"]:
-            rows.append(("place", _known(m["place"], S.PLACES), _known(m["place"], S.LIGHTS, "day")))
+            alone = re.match(r"([ab]): ", m["place"])
+            rows.append(("place", _known(m["place"], S.PLACES), _known(m["place"], S.LIGHTS, "day"), *(alone.groups() if alone else ())))
         else:
             what, _, name = m["see"].partition(": ")
             if what in S.TOUCHES:
@@ -1075,15 +1139,19 @@ def _new(items, past):
     return random.sample(fresh, len(fresh))
 
 
-def _situation_of(avoid, find):
-    """[(engine, thing or "", premise, rows as text)]: one for each of the engines used least lately. None of the last AGAIN skits comes back."""
+def _situation_of(avoid, find, texts=False):
+    """[(engine, thing or "", premise, rows as text)]: one for each of the engines used least lately. None of the last AGAIN skits comes back.
+    texts: one in which they text, and none of the last half of TEXTS."""
+    jokes = TEXTS if texts else SITUATIONS
     stories = [x if isinstance(x, dict) else {"title": x} for x in avoid or []][-AGAIN:]
+    if texts:
+        stories = [x for x in stories if x.get("texts")][-sum(map(len, jokes.values())) // 2:]
     engines = [s.get("engine") for s in stories]
     past = " | ".join(["", *(" ".join(_words(s.get(k) or "")) for s in stories for k in ("title", "premise")), ""])
-    fresh = {e: [x for x in items if f" {_id(x)} " not in past] for e, items in SITUATIONS.items()}
+    fresh = {e: [x for x in items if f" {_id(x)} " not in past] for e, items in jokes.items()}
     out, things = [], []
     for engine in sorted(random.sample(list(fresh), len(fresh)), key=lambda e: (not fresh[e], engines.count(e)))[:ENGINES]:
-        for who, what, rows in _new(fresh[engine] or SITUATIONS[engine], ""):
+        for who, what, rows in _new(fresh[engine] or jokes[engine], ""):
             fits = [""] if who == "they" else [t for t in _new(who.split("; ") if who else THINGS, past) if t not in things and find(t, "")]
             if fits:
                 things += filter(None, fits[:1])
@@ -1335,26 +1403,50 @@ def _frame(steps, plan, matter):
     return rows, jobs
 
 
-def _told(idea, english, people, about, steps, thing, names, sounds, find, log):
-    """[(engine, thing, premise, rows)]: the idea scene by scene, in its own order"""
+CHAT = "baba-bbab-|-aba"                                    # who writes, - = a look at who waits, | = from here on they talk
+TEXTED = """
+
+In this story {a} and {b} are apart and text each other. The lines 1 to {n} are text messages: short, about the matter, each an answer to the one before, and \
+nobody says where they are. From line {m} on they talk aloud: it has come out that they were in the same room all along."""
+
+
+def _chat_frame(steps, plan, matter):
+    """As `_frame`, for a story in which they text. Each has the first room where the idea has them alone, else the one where it ends."""
+    end = steps[-1][:2]
+    rows = [("place", *next((x[:2] for x in steps[:-1] if x[2] == p), end), p) for p in "ab"]
+    jobs = [f"says what the matter is, with one of these words: {matter}", f"answers: {plan['first']}", "answers, and it leads on", "answers, and asks for more", plan["further"],
+            "one message more, before there is an answer", "answers, and it leads on", plan["turn"],
+            "aloud, dry: what one of them sees now that they are in the same room", "aloud, answers", f"the last line, the surprise, short and dry: {plan['end']}"]
+    for x in CHAT:
+        rows.append(("place", *end) if x == "|" else ("see", "none") if x == "-" else (x, ""))
+    return rows, jobs
+
+
+def _told(idea, english, people, about, steps, thing, names, sounds, find, log, texts=False):
+    """[(engine, thing, premise, rows)]: the idea scene by scene, in its own order; texts: as messages"""
     if len(steps) < 3:
         return []
     scenes = "\n".join(f"{i}. {x[3]}" for i, x in enumerate(steps, 1))
     plan = _ask(llm.chat_json, PLAN.format(a=people[0].get("name") or "a", b=people[1].get("name") or "b"), f"The idea: {idea}\nIts scenes:\n{scenes}", .7, max_tokens=300)
     words = idea if english else " ".join([idea, S.clean(plan.get("matter")), *(x[3] for x in steps)])      # the AI's own words count only when the idea isn't English
     plan = {k: S.clean(plan.get(k))[:200] for k in ("matter", "first", "further", "turn", "end")}
-    frame, jobs = _frame(steps, plan, ", ".join(w for w in dict.fromkeys(_words(_nameless(words, names))) if _marks(w, ORDINARY)))
+    frame, jobs = (_chat_frame if texts else _frame)(steps, plan, ", ".join(w for w in dict.fromkeys(_words(_nameless(words, names))) if _marks(w, ORDINARY)))
     who = "\n".join(f"{k}: {p}" for k, p in zip("ab", about))
     text, n, scene = [], 0, iter(steps)
     for r in frame:
-        if r[0] == "place":
+        if r[0] == "place" and texts:
+            text.append(f"[{r[1].replace('_', ' ')}, {r[2]}; " + (f"only {r[3]} is there, with a phone]" if r[3:] else f"a and b are there] {steps[-1][3]}"))
+        elif r[0] == "place":
             x = next(scene)
             text.append(f"[{x[0].replace('_', ' ')}, {x[1]}; {'a and b are' if x[2] == 'ab' else f'only {x[2]} is'} there] {x[3]}")
         elif r[0] != "see":
             n += 1
             text.append(f"{n}. {r[0]}: ({jobs[n - 1]})")
-    like = random.choice([_taken(what, rows)[1] for items in SITUATIONS.values() for who, what, rows in items if who == "they"])
+    like = random.choice([_taken(what, rows)[1] for items in (TEXTS if texts else SITUATIONS).values() for who, what, rows in items if who == "they"])
     like = parse("\n".join(BLANK.sub(lambda m: m[1], x) for x in like))
+    if texts:
+        n = CHAT.split("|")[0].replace("-", "")
+        text.append(TEXTED.format(a=people[0].get("name") or "a", b=people[1].get("name") or "b", n=len(n), m=len(n) + 1))
     out, own = [], {k: p.get("name") or "" for k, p in zip("ab", people)}
     for _ in range(OWN):
         new = _get(_ask(llm.chat_json, TELL.format(who=who, like=talk(said(like))), f"The idea: {idea}\nThe story:\n" + "\n".join(plan.values()) + "\n\n" + "\n".join(text), .7, max_tokens=700), "lines", dict)
@@ -1429,7 +1521,7 @@ def _follows(sketches, best, english, names, log):
 # ---- the pictures
 SEATS = {("bedroom", "night"): "bed", ("living_room", "evening"): "sit", ("living_room", "night"): "sit", "office": "counter", "kitchen": "counter"}
 AT = {"hand": "table", "small": "table", "normal": "between", "big": "beside", "giant": "behind"}
-FACE_ACTS = [x for x in S.ACTS if x not in ("hold", "walk_in", "walk_off")]        # these need more than a face
+FACE_ACTS = [x for x in S.ACTS if x not in ("hold", "walk_in", "walk_off", "text")]        # these need more than a face
 ROOM = {"door", "window", "floor", "wall", "table", "bed", "couch", "house", "street", "light", "sun"}      # the places have their own
 COMES, GOES = ("appear", "pop_up", "roll_in", "drop"), ("vanish", "fly_off")
 
@@ -1440,10 +1532,10 @@ def _sized(name):
     return (thing, size) if size in S.SIZES and thing else (name, "small")
 
 
-def pictures(rows, thing, alive, size, faces, props, find):
+def pictures(rows, thing, alive, size, faces, props, find, before=0):
     """The rows as raw scenes for `mend`. A line and its answer are one picture, or two faces when the one before showed both; what happens
     comes with the line after it, or without words when a place or another mark follows. faces {number of the line: "mood act"},
-    props {number of the line: another thing}."""
+    props {number of the line: another thing}; before = so many scenes come before these."""
     events = [r[1] for r in rows if r[0] == "see" and len(r) == 2]
     there = next((e not in COMES or e == "drop" for e in events if e in COMES + GOES), True)       # what appears later isn't there yet
     count, last, calm = 0, len(said(rows)), 3
@@ -1507,7 +1599,7 @@ def pictures(rows, thing, alive, size, faces, props, find):
         if event in ("grow", "shrink"):                         # and it stays like that
             size = sizes[min(max(sizes.index(size) + (1 if event == "grow" else -1), 0), len(sizes) - 1)]
             hero = (thing, size, alive) if thing == hero[0] else hero
-    room = S.SCENES[1] - 1 - max(0, S.QUIET - sum(not s["lines"] for s in scenes))                  # `mend` needs some for itself
+    room = S.SCENES[1] - 1 - before - max(0, S.QUIET - sum(not s["lines"] for s in scenes))                  # `mend` needs some for itself
     out, met, wide = [], set(), []                              # wide: the scenes in which the thing has to be seen
     for i, s in enumerate(scenes):
         main = s["things"][0] if s["things"] else {"name": "", "size": ""}
@@ -1535,6 +1627,38 @@ def pictures(rows, thing, alive, size, faces, props, find):
                     off["view"] = f"close_{off['lines'][0]['who']}"
                     break
     return out
+
+
+def texted(rows, thing, alive, size, faces, props, find):
+    """`pictures` for a story in which they text: one scene for every message, of who writes it, in the own room (two in a row stay together)."""
+    turn = next(i for i, r in enumerate(rows) if r[0] == "place" and len(r) == 3)
+    rooms, scenes, event, count = {}, [], "none", 0
+    for r in rows[:turn]:
+        if r[0] == "place":
+            rooms[r[3]] = r[1] or "living_room", r[2]
+            continue
+        if r[0] == "see" and r[1] != "none":
+            event = r[1]
+            continue
+        last = scenes[-1] if scenes else None
+        writes = "a" if last and last["a"] else "b"
+        who = writes if r[0] == "see" else r[0]
+        if r[0] == "see" or not last or not last["lines"] or who != writes or event != "none":
+            place, light = rooms[who]
+            pose = "sit" if SEATS.get((place, light)) == "sit" else "stand"
+            scenes.append({"place": place, "light": light, "view": f"one_{who}", "event": event, "things": [], "lines": [], "a": None, "b": None,
+                           who: {"pose": pose, "mood": "flat" if who == "a" else "soft", "act": "text"}})
+            event = "none"
+        if r[0] != "see":
+            count += 1
+            scenes[-1]["lines"].append({"who": who, "say": r[1]})
+            if who == "b":                                  # who is calm is so in every message
+                scenes[-1]["b"]["mood"] = _known(str(faces.get(str(count))), S.MOODS, "happy" if r[1].endswith("!") else "soft")
+    later = [{str(int(k) - count): v for k, v in x.items() if str(k).isdigit() and int(k) > count and "phone" not in _words(v)} for x in (faces, props)]
+    both = pictures(rows[turn:], "" if "phone" in _words(thing) else thing, alive, size, *later, find, len(scenes))
+    if not both[0]["lines"]:
+        both[0]["a"]["act"] = both[0]["b"]["act"] = "text"
+    return scenes + both
 
 
 # ---- the touch after the last line
@@ -1600,10 +1724,16 @@ def _touch(idea, people, find):
 
 
 # ---- the whole way
-def write(idea, people, avoid, find, log=print, couple=False):
+TEXTING = re.compile(r"(?<!no more )(?<!stop )(?<!stops )(?<!without )(?<!instead of )\b(?:(?:they|we|both|who|to|only|always|and) text|text(?:ed|ing)|texts(?! (?:of|on|in)\b)"
+                     r"|text (?:messages?|each other|chat)|messag(?:e|ed|ing|es) (?:each other|one another)|(?:wrong|voice) messages?"
+                     r"|chat(?:s|ted|ting)? (?:online|by phone|on (?:the|their) phones?)|group chat)\b", re.I)          # an idea in which they text
+
+
+def write(idea, people, avoid, find, log=print, couple=False, texts=False):
     """A story (see skit_story), mended, without characters and seed, plus "engine" and "premise": keep them, a later `avoid` reads them.
     people: [{"name", "about"}] of a and b; avoid: the last stories, the newest last (or just their titles); find: skit_things.find.
     couple: they may kiss. An idea in which they do says so too; relatives never.
+    texts: they text each other; an idea may say so too.
     NoStory with a sentence for the user when the AI can't be asked or writes nothing that can be used."""
     idea, alive, models = S.clean(idea)[:300], True, find
     names = {w for p in people for w in _words(p.get("name") or "") if len(w) > 1 and w not in SMALL}
@@ -1612,16 +1742,17 @@ def write(idea, people, avoid, find, log=print, couple=False):
         return None if name and not _nameless(str(name), names) else models(name, looks)
     touch = _touch(idea, people, find) if idea else ("", "")
     couple = (couple or bool(touch) and touch[0] in S.KISSES) and not any(RELATED.search(str(x or "")) for x in (idea, *(p.get("about") for p in people)))
+    texts = texts or bool(TEXTING.search(idea))
     if idea:
         about = [f"{p.get('name')}, {S.clean(p.get('about')) or 'an ordinary grown-up'}" for p in people]
         sounds = [_sounds(p.get("about")) for p in people]
         course, middle, steps = _steps(idea, people, names, log)
         english = _english(idea, names, steps)
-        sketches, alive = ([], True) if course and len(steps) > 2 else _retold(idea, english, about, names, sounds, find, log)
+        sketches, alive = ([], True) if texts or course and len(steps) > 2 else _retold(idea, english, about, names, sounds, find, log)
         if not sketches:
-            sketches, alive = _told(idea, english, people, about, steps, middle, names, sounds, find, log), _about_a_thing(_nameless(idea, names), find)
+            sketches, alive = _told(idea, english, people, about, steps, middle, names, sounds, find, log, texts), _about_a_thing(_nameless(idea, names), find)
     else:
-        sketches = [(*x[:3], _filled(x, log)) for x in _situation_of(avoid, find)]
+        sketches = [(*x[:3], _filled(x, log)) for x in _situation_of(avoid, find, texts)]
     if not sketches:
         raise NoStory("The AI wrote nothing that makes a skit. Try again, or say your idea in other words.")
     best = _ask(story_editor.best_of, [(x[2], talk(x[3])) for x in sketches], log=log, ties=True)
@@ -1643,13 +1774,13 @@ def write(idea, people, avoid, find, log=print, couple=False):
         thing = "" if pile & set(_words(thing)) else thing
         props = {k: v for k, v in props.items() if not pile & set(_words(str(v)))}
     faces = _get(r, "faces", dict)
-    scenes = pictures(rows, thing, alive, size, faces, props, find)
+    scenes = (texted if texts else pictures)(rows, thing, alive, size, faces, props, find)
     if may and _known(faces.get(str(len(said(rows)))), S.MOODS) not in COLD:
         touch = _known(r.get("touch"), S.TOUCHES, ""), ""
     last = scenes[-1]
     if touch and touch[0] and last["a"] and last["b"]:      # who didn't say the last line answers it
         scenes.append({**S._after(last), "touch": {"do": touch[0], "by": touch[1] or "ba"["ab".index(rows[-1][0])]}})
-    story, notes = S.mend({"couple": couple, "title": r.get("title") or ("" if idea else premise), "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
+    story, notes = S.mend({"couple": couple, "texts": texts, "title": r.get("title") or ("" if idea else premise), "song": r.get("song"), "idea": idea, "weak": bool(why), "why": why, "scenes": scenes}, [], find)
     for note in notes:
         log(f"  [skit] {note}")
     for key, p in zip("ab", people):

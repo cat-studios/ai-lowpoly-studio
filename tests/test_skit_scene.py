@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "tests")]
+import skit_beats as B  # noqa: E402
 import skit_story as T  # noqa: E402
 import test_skit as K  # noqa: E402
 
@@ -316,6 +317,32 @@ for do in T.TOUCHES:
             for o in list(mine.objects):
                 bpy.data.objects.remove(o)
 '''
+K.CHECKS["texting"] = K.CHECKS["scenes"] + r'''
+out = []
+for i, mood in enumerate(skit_scene.MOODS):
+    for who, pose in (("a", "sit"), ("b", "stand")) if i % 2 else (("b", "sit"), ("a", "stand")):
+        scene = one("one_" + who, **{who: part(pose, mood, "text")}, place="living_room", silent=i % 3 == 0)
+        shot, = T._shots([scene])
+        skit_scene.doors([shot]); skit_scene.rests([shot], stage.seed)
+        stage.at = [B.pieces_at(T._show(line["say"]), None, b - a) for line, (a, b) in zip(scene["lines"], shot["v"])]
+        mine = bpy.data.collections.new("things"); stage.scene.collection.children.link(mine); K.into(mine)
+        step, p = skit_scene.scene(stage, shot), getattr(stage, who)
+        r = {"what": [who, pose, mood], "chin": 1, "phone": [], "hands": 0, "near": 9}
+        for f in range(0, round(shot["dur"] * 30), 6):
+            step(f / 30, shot["dur"], shot["v"])
+            bpy.context.view_layer.update()
+            case = next(o for o in mine.objects if o.name.startswith("('box', 0.082"))
+            corners = [case.matrix_world @ v.co for v in case.data.vertices]
+            middle = sum(corners, V((0, 0, 0))) / 8
+            head = where(p, "J_Bip_C_Head")
+            r["chin"] = min(r["chin"], picture(head + V((0, -.08, -.03)))[1])
+            r["phone"].append(picture(middle)[1])
+            r["hands"] = max([r["hands"]] + [(where(p, f"J_Bip_{e}_Middle3", "tail") - middle).length for e in "LR"])
+            r["near"] = min(r["near"], (head - middle).length)
+        out.append(r)
+        for o in list(mine.objects):
+            bpy.data.objects.remove(o)
+'''
 K.CHECKS["all events"] = K.CHECKS["scenes"] + '''
 two = {"a": part("stand", "shocked"), "b": part("stand", "happy")}
 seats = {"a": part("sit", "shocked"), "b": part("sit", "happy")}
@@ -454,6 +481,15 @@ class Scenes(unittest.TestCase):
                 self.assertLess(max(abs(x) for x, y in r["faces"]), .95)
                 self.assertLess(max(abs(y) for x, y in r["faces"]), .95)
                 self.assertGreater(r["heart"], .15)                       # over the faces
+
+    def test_who_texts_has_the_phone_and_no_message_on_the_face(self):
+        top = 1 - B.CHAT[0] / 192                                         # messages begin here
+        for r in K.blender("texting"):
+            with self.subTest(r["what"]):
+                self.assertGreater(r["chin"], top + .05)
+                self.assertGreater(min(r["phone"]), top)                  # the phone is to be seen too
+                self.assertLess(r["hands"], .10)                          # in both hands
+                self.assertGreater(r["near"], .2)
 
     def test_every_movement_has_its_moment(self):
         *moods, points = self.moves

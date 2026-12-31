@@ -25,6 +25,7 @@ import bmesh
 from mathutils import Matrix
 
 import skit_rooms
+from skit_beats import CHAT
 from skit_kit import S, V, box, cam, empty, mat, mesh, obj
 from skit_people import DEAD, FUN, IN_BED, JOY, OH, SEAT, SOFT, blink
 from skit_story import DOOR_EVENTS, HOP, SIZES, THING_EVENTS, TO_THE_END, TOUCH, TOUCHING, WALK, WEATHER, moments, seen
@@ -98,6 +99,9 @@ ANGLES = (0, .08, -.07, .13, -.12, .04)                                   # radi
 FAR = {"close": (1.35, 1.55, 1.45), "one": (1.95, 2.25, 1.8), "both": (2.1, 2.35, 1.95, 2.2)}      # metres, at least
 DEEP = 4.9                                                                # and at most
 UNDER_FACES, UNDER_THINGS = -.52, -.56                                    # captions end here; -1 = lower edge of the picture, 1 = upper
+OVER_CHAT = 1 - (CHAT[0] - 5) / 192                                       # messages end here (5 rows: the camera comes a little nearer)
+PHONE = .035, -.29, 1.10                                                  # the left hand at a phone
+PHONES = "#f1ead9", "#3a3550"                                             # its case and its camera: no maker's sign
 
 
 def doors(shots):
@@ -233,6 +237,15 @@ def carton(x, y, colour, w=.62, d=.56, h=.50):
     box(.10, d + .004, .016, (0, 0, .001), mat("#e4c79a"), e)
 
 
+def phone():
+    """A plain one; from the front one sees its back."""
+    e = empty()
+    box(.082, .014, .165, (0, 0, -.0825), mat(PHONES[0]), e)
+    box(.07, .003, .145, (0, .008, -.0725), mat("#cfe6ff", emit=.6), e)
+    box(.026, .006, .026, (.02, -.009, .04), mat(PHONES[1]), e)
+    return e
+
+
 # ---- the camera
 
 class Shot:
@@ -303,10 +316,11 @@ class Actor:
         self.rest = [self._rest(e, rest, way[0]) for e, way in zip((1, -1), ways)]
         if rest == "clasped":                                             # the fingers to each other, not down
             self.curl = .12
-        low = self._low(rest) or self.act == "hold"
+        low = self._low(rest) or self.act in ("hold", "text")
         self.elbows = [V((e * elbow[0], *elbow[1:])) if elbow and not low else V((e * .35, .3, -1)) for e, (_, elbow) in zip((1, -1), ways)]
         self.around = .13 if rest in ("behind", "hip", "hips") and not low else .03      # hands go round the body, not through it
         self.eyes = V((self.x, self.y - .06, self.z + who.rest["J_Bip_C_Head"].translation.z + .06))
+        self.phone = phone() if self.act == "text" else None
         self.focus = []                                                   # [(second, where to: a function of t)]
 
     def rehearse(self, lines, heard, silent, dur, rng):
@@ -407,7 +421,7 @@ class Actor:
 
         turn = nod = body = 0.0                                           # where it looks, softly from one place to the next: first the eyes,
         eyes = [0.0, 0.0]                                                 # then the head, and the body comes after
-        most = 0 if self.act == "hold" or not awake else .24 if self.pose == "stand" else .10
+        most = 0 if self.act in ("hold", "text") or not awake else .24 if self.pose == "stand" else .10
         for i, (when, to) in enumerate(self.focus):
             if i and t > when + .06 or not i:
                 l, _ = self.look(t, to(t))
@@ -555,6 +569,10 @@ class Actor:
             for i in (0, 1):
                 hands[i] = self.held[i] + V((0, 0, .008 * math.sin(2 * t + self.phase)))
                 curl[i] = .35
+        elif self.act == "text":                                          # the thumbs write while it says so
+            for i, e in enumerate((1, -1)):
+                hands[i] = self.hand(e, PHONE) + V((0, 0, .006 * speaks * math.sin(19 * t + 2 * i)))
+                curl[i] = .5
 
         face = self.face
         if self.mood == "happy":                                          # beams when it doesn't speak
@@ -571,6 +589,10 @@ class Actor:
             put, how = who.sit, dict(how, x=self.x, y=self.y, yaw=self.legs, turn=yaw + body - self.legs)
         else:
             put, how = who.put, dict(how, x=x, y=y, yaw=yaw, turn=body, sway=sway, ph=ph, m=m, z=self.z, bend=min(bend, .045), up=up)
+        if self.phone:                                                    # where the hands are, its top away from the face
+            turned = Matrix.Rotation(yaw + body, 3, "Z")
+            self.phone.location = V((how["x"], how["y"], self.z)) + turned @ V((how.get("sway", 0), 0, 0)) + turned @ ((hands[0] + hands[1]) / 2 + V((0, -.012, .03)))
+            self.phone.rotation_euler = .45, 0, yaw + body
         put(t=t, **(touch(t, how) if touch else how))
 
     @property
@@ -761,9 +783,11 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
     near = FAR[kind][(number + stage.seed) % len(FAR[kind])]
     whole = any(a.act in ("walk_in", "walk_off") for a in actors.values()) or any(
         it.at not in ("hands", "window") and it.root.location.z < .3 for it in things)
-    people = []
+    people, chat = [], len(actors) == 1 and any(a.act == "text" for a in actors.values())
     for a in actors.values():
-        people += [(p, UNDER_FACES + (.2 if kind == "close" else 0)) for p in a.head_points()]
+        people += [(p, OVER_CHAT if chat else UNDER_FACES + (.2 if kind == "close" else 0)) for p in a.head_points()]
+        if chat:
+            people.append((V((a.x, a.y, a.z)) + a.hand(1, PHONE), OVER_CHAT))
         if a.act in ("wave", "hands_up", "point", "shrug"):
             out = [a.side] if a.act == "wave" else [-1, 1]
             people += [(V((a.x + s * .34, a.y - .1, a.z + (1.52 if a.act != "shrug" else 1.1))), -.9) for s in out]
@@ -837,6 +861,11 @@ def _focus(stage, story, actors, things, places, poses, lines, start, end, dur):
             friend = lens
         if story.get("touch"):                                            # they only have eyes for each other
             a.focus = [(0, friend)]
+            continue
+        if a.act == "text":                                               # on the phone, and once up: at the other one, or into the camera
+            up_ = min(lines[-1][2] + .1, dur - .5) if lines else .55 * dur
+            screen = lambda t, at=V((a.x, a.y + PHONE[1], a.z + a.hand(1, PHONE).z)): at
+            a.focus = [(0, screen), (up_, friend), *([] if other else [(up_ + .9, screen)])]
             continue
         a.target = thing or (lambda t, a=a: V((a.x + 2 * a.side, -1.5, 1.4)))
         there = thing and event not in ("appear", "drop", "roll_in", "pop_up")

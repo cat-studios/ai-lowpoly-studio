@@ -5593,3 +5593,12 @@ The user asked whether each part of a video could have an agent of its own on th
   and that the trace kept them; both closed. Skits share `story_editor.read` / `best_of`, so the crew is asked for there with `by_crew`.
 - The picture checks get no character: they are asked as plainly as possible (not tested with one).
 - Who is working is the job's own line (`crew.TELL`, set for a batch's requests), so the page needed nothing new.
+
+### Skits: they text each other (2026-12-31)
+The user liked the idea. `texts` in the story: every scene has one of them, alone, with a phone (act `text`), until the last ones with both: that is the turn (`skit_story.texting`, `_two_rooms`, `_chats`).
+- A message is a line, so it has a voice, a length and a place in the clock like any other. `skit_beats._chat` draws it as a bubble where the captions stand, in rows 230 to 322, and the cameras
+  keep chin and phone above that. The newest is at the bottom, the one before it dimmer. A long typed one (200 letters) stands alone in 13 px letters.
+- A silent scene shows dots when the other one answers next (twice at most), else "Seen" (once). Nobody has to write that down.
+- `TEXTS` = eight hand-built jokes. For an idea the AI writes eight messages and three spoken lines; no joke of the others is retold for it.
+- The check found: "a chat with the neighbours" and "a message on the fridge" became texting skits. `TEXTING` now wants people who write to each other; the box is there for the rest.
+- Not tried: real AI answers, voices, a moving video.

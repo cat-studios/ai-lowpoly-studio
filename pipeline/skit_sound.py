@@ -196,7 +196,7 @@ SOUNDS = {                  # name: maker and its numbers
     "s_wave": (together, (0, slide, 500, 700, .12), (.12, slide, 700, 500, .12)), "s_point": (slide, 500, 900, .12),
     "s_hop": (slide, 420, 820, .18), "s_land": (thud, 120, .2), "s_step": (wood, 230),
     "s_shock": (together, (0, vibe, 63, .7), (0, vibe, 57, .7)), "s_turn": (slide, 600, 420, .1),
-    "s_hug": (cloth, .35), "s_kiss": (boop, 1500), "s_boop": (boop, 1000), "s_clap": (clap,),
+    "s_hug": (cloth, .35), "s_kiss": (boop, 1500), "s_boop": (boop, 1000), "s_clap": (clap,), "s_text": (boop, 820),
     "s_end": (chime, 0, .09, 1.4, 72, 76, 79, 84),
 }
 LASTS = ("hum", "s_grow", "s_shrink", "s_shake", "s_roll", "s_fly", "s_rain", "s_wind")     # they get the cue's `long` as their last number

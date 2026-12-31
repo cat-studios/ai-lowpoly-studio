@@ -89,12 +89,19 @@ class Promises(unittest.TestCase):
     def filmable(self, story):
         """What holds for every story, also for one with the user's own words."""
         scenes = story["scenes"]
-        self.assertEqual(set(story) - {"typed", "couple"}, {"title", "idea", "song", "seed", "characters", "cover", "scenes", "weak", "why"})
+        self.assertEqual(set(story) - {"typed", "couple", "texts"}, {"title", "idea", "song", "seed", "characters", "cover", "scenes", "weak", "why"})
         self.assertTrue(S.SCENES[0] <= len(scenes) <= S.SCENES[1])
         self.assertTrue(1 <= story["cover"] <= len(scenes))
         self.assertTrue(story["title"])
         self.assertLessEqual(len({s["place"] for s in scenes}), S.MANY_PLACES)
-        self.assertGreaterEqual(sum(s["event"] != "none" or "touch" in s for s in scenes), 1 if any("touch" in s for s in scenes) else 2)
+        if not story.get("texts"):
+            self.assertGreaterEqual(sum(s["event"] != "none" or "touch" in s for s in scenes), 1 if any("touch" in s for s in scenes) else 2)
+            self.assertNotIn("text", [s[p]["act"] for s in scenes for p in "ab" if s[p]])
+        alone = [bool(s["a"]) != bool(s["b"]) for s in scenes] if story.get("texts") else []
+        self.assertEqual(alone, sorted(alone, reverse=True))            # once they are together they stay it
+        for s in scenes[:sum(alone)]:
+            who = "a" if s["a"] else "b"
+            self.assertEqual((s["view"], s[who]["act"], "touch" in s), (f"one_{who}", "text", False))
         touched = [s for s in scenes if "touch" in s]
         self.assertLessEqual(len(touched), 1)
         for s in touched:
@@ -159,7 +166,7 @@ class Promises(unittest.TestCase):
         """What only holds when nobody has typed into it."""
         scenes = story["scenes"]
         views = [s["view"] for s in scenes]
-        free = [None if "touch" in s else v for s, v in zip(scenes, views)]
+        free = [i if "touch" in s or S.texting(s) else v for i, (s, v) in enumerate(zip(scenes, views))]
         self.assertFalse([v for v in zip(free, free[1:], free[2:]) if len(set(v)) == 1])
         said = texts(story)
         self.assertTrue(S.LINES[0] <= len(said) <= S.LINES[1], len(said))
@@ -190,6 +197,17 @@ class Promises(unittest.TestCase):
                 story, _ = S.mend(raw, [], find_most)
                 self.filmable(story)
                 self.assertFalse(set(texts(story)) & {x for xs in S.FILLERS.values() for x in xs} - set(SAID[:1]) - {"Really?"})
+                self.assertEqual(S.mend(story, [], find_most), (story, []))
+
+    def test_any_broken_story_in_which_they_text(self):
+        rnd = random.Random(9)
+        for n in range(300):
+            with self.subTest(n):
+                raw = {**broken(rnd), "texts": True, "typed": n % 3 == 0}
+                story, _ = S.mend(raw, [], find_most)
+                self.filmable(story)
+                if n % 3:
+                    self.counted(story)
                 self.assertEqual(S.mend(story, [], find_most), (story, []))
 
     def test_no_story_at_all(self):
@@ -278,6 +296,47 @@ class Touching(unittest.TestCase):
         early["scenes"].insert(6, early["scenes"].pop())
         shot, = [x for x in shots_of(mended(early)) if "touch" in x["scene"]]
         self.assertEqual(shot["dur"], 3)
+
+
+class Texting(unittest.TestCase):
+    """They text each other from two rooms, until it comes out that they were close all along."""
+
+    def told(self, *who, **more):
+        """who: "a" or "b" writes, "a-" or "b-" waits; then both of them talk."""
+        person = {"pose": "sit", "mood": "flat", "act": "text"}
+        scene = {"place": "living_room", "light": "evening", "a": None, "b": None, "things": [], "event": "none", "beyond": None}
+        scenes = [{**scene, "view": f"one_{w[0]}", w[0]: person, "lines": [] if w[1:] else [{"who": w, "say": f"This is message number {i}."}]} for i, w in enumerate(who)]
+        end = {**scene, "view": "both", "a": {**person, "act": "talk"}, "b": {**person, "act": "talk"}}
+        return {"texts": True, "typed": True, "scenes": [*scenes, {**end, "lines": [{"who": "a", "say": "Hello."}, {"who": "b", "say": "Oh, you."}]}], **more}
+
+    def chats(self, story):
+        return [g["scene"].get("chat") for g in S.shape_of(story)["gags"]]
+
+    def test_the_other_one_is_never_put_into_the_room(self):
+        story, notes = S.mend(self.told("b", "a", "b", "a", "a-", "b", "a", "a", "a", "a-"), [], anything)
+        self.assertEqual([s["view"][-1] for s in story["scenes"][:-1]], list("babaabaaaa"))
+        self.assertEqual((notes, story["cover"]), ([], 1))              # the end isn't given away
+        self.assertEqual(S.mend(self.told("b", "a", texts=False), [], anything)[0].get("texts"), None)
+
+        for scene in mended(self.told("b", "a", "b"))["scenes"][:-1]:       # too short: the scenes that were added are of one too
+            self.assertEqual([bool(scene[p]) for p in "ab"].count(True), 1)
+
+    def test_two_who_write_in_one_scene_get_one_each(self):
+        told = self.told("b", "a", "b", "a", "a-", "b", "a", "b-")
+        told["scenes"][0]["lines"].append({"who": "a", "say": "And this is the answer."})
+        story = mended(told)
+        self.assertEqual([[x["who"] for x in s["lines"]] for s in story["scenes"][:3]], [["b"], ["a"], ["a"]])
+        self.assertIn("And this is the answer.", texts(story))
+
+    def test_dots_before_an_answer_and_seen_when_there_is_none(self):
+        self.assertEqual(self.chats(mended(self.told("b", "b-", "a", "b", "a", "a-", "b", "b-", "a", "a-"))),
+                         ["", "dots", "", "", "", "dots", "", "", "", "seen", None])       # twice at most
+
+    def test_a_sound_for_each_message_and_none_when_they_talk(self):
+        shots = shots_of(mended(self.told("b", "a", "b", "a", "a-", "b", "a", "b", "b-")))
+        self.assertEqual([[c["sound"] for c in S.scene_cues(x, {})].count("s_text") for x in shots], [1, 1, 1, 1, 0, 1, 1, 1, 0, 0])
+        self.assertAlmostEqual(S.scene_cues(shots[0], {})[0]["t"], shots[0]["v"][0][0] - B.BUBBLE_EARLY)
+        self.assertEqual(S.scene_cuts(shots[0], {}), [])
 
 
 class Mending(unittest.TestCase):

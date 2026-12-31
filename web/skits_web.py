@@ -2,13 +2,13 @@
 
     GET    /api/skits             {main, characters: [{id, name, picture, why ("" = can play), played}], note ("" = everything is
                                   installed), skits: [CARD], newest first}
-    POST   /api/skits             {idea, with: character id, read, couple: they may kiss} -> {key, job}: a new skit; read = only the story, to look at it first
+    POST   /api/skits             {idea, with: character id, read, couple: they may kiss, texts: they text each other} -> {key, job}: a new skit; read = only the story, to look at it first
     GET    /api/skits/<key>       {title, scenes: [{where, things, touch: "They hug" or "", lines: [{name, say}]}]}: the story to read
     PUT    /api/skits/<key>       {title, lines: [[text, ...] a scene]}: the user's own words; an empty line goes
     POST   /api/skits/<key>/make  {pictures: true = other ones, same story and voices} -> {key, job}; goes on where it stopped
     DELETE /api/skits/<key>       the story to skits/.trash, with a video as the Videos page deletes it
 
-    CARD = {key, title, idea, read, couple, written, second, weak, why, video, cover, job}
+    CARD = {key, title, idea, read, couple, texts, written, second, weak, why, video, cover, job}
 
 A skit is skits/<key>.json: the idea and who plays from the first moment on, later the story and the lines (skit.py). The idea is
 only there: never in a job's command or title, nor in the log. Nothing changes a story while a job works on it.
@@ -61,7 +61,7 @@ def _about(story):
     """What the list shows of a story (settings.glance)."""
     who = story.get("characters") or []
     return {"title": story.get("title") or "", "idea": story.get("idea") or "", "read": bool(story.get("read")),
-            "couple": bool(story.get("couple")), "written": bool(story.get("scenes")), "second": who[1] if len(who) > 1 else "", "weak": bool(story.get("weak")),
+            "couple": bool(story.get("couple")), "texts": bool(story.get("texts")), "written": bool(story.get("scenes")), "second": who[1] if len(who) > 1 else "", "weak": bool(story.get("weak")),
             "why": story.get("why") or "", "who": who, "filmed": bool(story.get("shots"))}
 
 
@@ -114,7 +114,7 @@ def start(b):
         while _file(key := f"skit_{time.strftime('%y%m%d_%H%M%S')}").exists():
             time.sleep(.2)
         story = {"title": "", "idea": " ".join(idea.split())[:300], "characters": ids, "seed": random.randrange(1, 10 ** 6),
-                 "read": bool(b.get("read")), "couple": bool(b.get("couple"))}
+                 "read": bool(b.get("read")), "couple": bool(b.get("couple")), "texts": bool(b.get("texts"))}
         S.write_json(_file(key), story)
         return _submit(key, story)
 

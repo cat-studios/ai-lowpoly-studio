@@ -84,6 +84,13 @@ class Api(unittest.TestCase):
         d = self.ask("GET", f"/{KEY}")[1]
         self.assertEqual([s["touch"] for s in d["scenes"]], [*[""] * len(STORY["scenes"]), "Two kisses One on the cheek"])
 
+    def test_that_they_text_goes_from_the_box_to_the_list(self):
+        for box in (True, False):
+            key = self.ask("POST", "", {"idea": "", "with": "two", "texts": box})[1]["key"]
+            self.assertIs(self.story(key)["texts"], box)
+            self.assertIs(self.ask("GET")[1]["skits"][0]["texts"], box)
+            server.JOBS.clear()
+
     def test_reading_first_only_writes(self):
         got = self.ask("POST", "", {"idea": "", "with": "two", "read": True})[1]
         job = server.JOBS[got["job"]["id"]]
@@ -163,6 +170,11 @@ class Page(unittest.TestCase):
         html = self.js(f"return skStoryHtml({json.dumps({'title': 'T', 'scenes': [{**scene, 'touch': 'They <hug>'}, {**scene, 'touch': ''}]})});")
         self.assertIn(">They &lt;hug&gt;.<", html)
         self.assertEqual(html.count("Nobody says anything."), 1)
+
+    def test_the_box_for_texting(self):
+        got = self.js("""const html = [skFormHtml()]; SK.texts = true; html.push(skFormHtml());
+          return html;""")
+        self.assertEqual([re.search(r'id="sk-texts" ?(checked)?', x)[1] for x in got], [None, "checked"])
 
     def test_the_row_offers_what_can_be_done(self):
         def row(**s):

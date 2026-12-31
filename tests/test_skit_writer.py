@@ -268,6 +268,72 @@ class Touches(unittest.TestCase):
         self.assertFalse([r for x in W._offer("we fly", find) for r in x[3] if r[0] == "touch"])          # the user's idea gets its own
 
 
+class Texting(unittest.TestCase):
+    def test_every_joke_can_be_filmed_as_it_stands(self):
+        import skit_things
+        jokes = [x for items in W.TEXTS.values() for x in items]
+        self.assertEqual(len(jokes), 8)
+        self.assertGreaterEqual(len(W.TEXTS), W.ENGINES)
+        ids = {W._id(x) for x in jokes}
+        self.assertEqual(len(ids | {W._id((who, what)) for _, who, what, _ in hand_built()}), 8 + len(hand_built()))
+        for who, what, rows in jokes:
+            sketch = plain(W._taken(what, rows)[1])
+            touch = sketch.pop() if sketch[-1][0] == "touch" else None
+            with self.subTest(what):
+                scenes = W.texted(sketch, "", True, "small", {}, {}, skit_things.find)
+                if touch:
+                    scenes.append({**S._after(scenes[-1]), "touch": dict(zip(("do", "by"), touch[1:]))})
+                story, notes = S.mend({"texts": True, "scenes": scenes}, [], skit_things.find)
+                self.assertEqual((len(story["scenes"]), notes, story["weak"]), (len(scenes), [], False))       # nothing added, nothing out
+                self.assertEqual(lines_of(story), [r[1] for r in W.said(sketch)])
+                self.assertEqual("touch" in story["scenes"][-1], bool(touch))
+                chats = [g["scene"].get("chat") for g in S.shape_of(story)["gags"]]
+                self.assertIn("dots", chats)
+                self.assertTrue(S.texting(story["scenes"][0]) and all(story["scenes"][-1][p] for p in "ab"))
+                self.assertEqual(story["scenes"][chats.index(None)]["view"], "both")                          # one sees at once that they are together
+                self.assertEqual(sum(map(bool, map(W.BLANK.search, rows))) + bool(W.CHOICE.search(what)) > 0, True)
+                self.assertFalse(W.BLANK.search([x for x in rows if x[0] != "("][-1]))
+
+    def story(self, idea="", texts=False, avoid=(), ai=None):
+        ai = ai or AI()
+        with mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+            return W.write(idea, PEOPLE, list(avoid), find, lambda text: None, texts=texts)
+
+    def test_only_with_the_box_or_an_idea_that_says_so(self):
+        for seed in range(8):
+            random.seed(seed)
+            self.assertNotIn("texts", self.story())
+            story = self.story(texts=True)
+            self.assertTrue(story["texts"] and S.texting(story["scenes"][0]))
+            self.assertIn(re.sub("^They ", "", story["premise"]).split(" over a ")[0].rstrip("."), " | ".join(what for items in W.TEXTS.values() for _, what, _ in items))
+        self.assertEqual([bool(W.TEXTING.search(x)) for x in ("they text all night", "a wrong message", "they are texting in bed", "a textbook", "a message in a bottle", "we rob a bank",
+                                                               "a chat with the neighbours", "a message on the fridge", "text on a sign", "no more texting")],
+                         [True] * 3 + [False] * 7)
+
+    def test_the_last_ones_dont_come_back_at_once(self):
+        random.seed(2)
+        told = []
+        for _ in range(20):
+            chosen = W._situation_of(told, find, True)
+            self.assertFalse({x[2] for x in chosen[:1]} & {x["premise"] for x in told[-3:]})
+            told.append({"texts": True, "engine": chosen[0][0], "premise": chosen[0][2]})
+
+    def test_an_idea_is_told_in_messages(self):
+        steps = {"scenes": [{"what": f"They text about the bank {i}.", "from": ("they", "each other", "")[i], "here": here, "place": place, "light": "night", "happens": "none"}
+                            for i, (here, place) in enumerate((("Mika", "office"), ("Pip", "street"), ("both", "kitchen")))]}
+        asked = []
+
+        def tell(user):
+            asked.append(user)
+            return {"lines": {str(i): f"The bank has {word} doors." for i, word in enumerate("no one two three four five six seven eight nine ten".split(), 1)}}
+        for idea, texts in (("they text each other about a bank", False), ("they rob each other and a bank", True)):
+            story = self.story(idea, texts, ai=AI(steps=steps, tell=tell, read={"about": "bank", "problem": "x", "ending": "bank", "lines": [1] * 14}))
+            self.assertEqual((story["engine"], story["texts"], len(lines_of(story))), ("own", True, 11))
+            self.assertEqual([(s["place"], s["view"]) for s in story["scenes"][:2]], [("street", "one_b"), ("office", "one_a")])
+            self.assertEqual((story["scenes"][-1]["place"], sum(map(S.texting, story["scenes"]))), ("kitchen", 9))
+        self.assertIn("The lines 1 to 8 are text messages", asked[-1])
+
+
 class Pictures(unittest.TestCase):
     def test_what_a_mark_brings_grows_and_the_dark_stay(self):
         rows = W.parse("[garden, day]\n(drop: big piano)\nb: Oh!\na: No.\n[hallway, day]\n(open: office)\na: My boss.\n[kitchen, day]\n(lights_off)\nb: Hm.\na: Hm.\n"
