@@ -132,19 +132,19 @@ def _not_ready(platform):
             import zipline
             token, uid = igreply.creds()
             if not token or not uid:
-                return "not set up (Settings -> 📸 Instagram)"
+                return "not set up (Settings -> Posting -> 📸 Instagram)"
             if token.startswith("IG") and not zipline.configured():
-                return "needs Zipline (Settings -> Postiz & Zipline)"
+                return "needs Zipline (Settings -> Posting -> 🔗 Zipline)"
             return ""
         if platform == "facebook":
             import fbpost
-            return "" if fbpost.ready() else "not set up (Settings -> 📘 Facebook)"
+            return "" if fbpost.ready() else "not set up (Settings -> Posting -> 📘 Facebook)"
         if platform == "youtube":
             import ytpost
-            return "" if ytpost.configured() else "not connected (Settings -> ▶ YouTube)"
+            return "" if ytpost.configured() else "not connected (Settings -> Posting -> ▶ YouTube)"
         if platform == "tiktok":
             import ttpost
-            return "" if ttpost.configured() else "not connected (Settings -> 🎵 TikTok)"
+            return "" if ttpost.configured() else "not connected (Settings -> Posting -> 🎵 TikTok)"
     except Exception as exc:
         return f"can't check ({exc.__class__.__name__})"
     return "the studio can't post there"

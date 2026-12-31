@@ -62,7 +62,7 @@ DEFAULTS = {
         "effect": "pop",                 # none, pop (scale in), bounce, fade
         "hud": True,                     # [meter:] [count:] [tag:] [label:] [bubble:] game overlays (overlays.py)
         "stickers": True,                # every sound effect shows its word as a comic sticker ("BOOM!")
-        # each kind on its own (Settings -> Text & branding, and per video in the editor's Text tab); the corner tag
+        # each kind on its own (Settings -> Look & text, and per video in the editor's Text tab); the corner tag
         # ("BOSS: ME") is off: the user, 2026-11-28 - "it really doesn't fit"
         "hud_kinds": {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
                       "arrow": True, "pov": True, "dialog": True, "card": True, "hp": True, "gauge": True,
@@ -81,7 +81,7 @@ DEFAULTS = {
     "audio": {"lead": 0.15, "tail_pad": 0.25, "pause_v": 2, "music_volume": 0.05, "default_music": "",
               "intro": 0.7,               # seconds of calm before the first line (character idles, title shows)
               "reactions": True,          # her own gasps / giggles / "hmm" before fitting lines (autodirect.reactions)
-              # each reaction on its own (Settings -> Render & audio): off = that sound is never said
+              # each reaction on its own (Settings -> Sound & voice): off = that sound is never said
               "reaction_sounds": {"gasp": True, "giggle": True, "hmm": True, "yay": True, "aww": True, "nya": True},
               "bleep": False,             # swear words: True = a beep + "f***" in the captions, False = said as written
               "outro": 1.3,               # seconds held after the last line
@@ -145,7 +145,7 @@ DEFAULTS = {
     "facts": {"check": True,             # Quick facts / Myth or fact: claims checked on Wikipedia before the render
               "contact": ""},            # optional contact in the Wikipedia User-Agent (higher limits); empty = none
     # the weekly plan (pipeline/weekly.py): on that day + hour, fresh ideas -> a batch of videos -> Postiz drafts
-    # 🧠 brain rot mode (the Create page's checkmark): the word bank and how it's made (Settings -> Brain rot mode)
+    # 🧠 brain rot mode (the Create page's checkmark): the word bank and how it's made (Settings -> Making videos -> Brain rot mode)
     # Story mode (the user, 2026-12-12: "too many checks and issues now that has degraded the output"): one short
     # story, one writing call, the director's automatic extras off. Off = the full pipeline (plan, drafts, review,
     # visual plan, gestures, emotes, demo props, cold open...).
@@ -466,7 +466,7 @@ def patch_settings(patch):
         save_settings(new)
 
 
-# Settings -> Maintenance -> Reset keeps these: every login, key and account, and who the star is
+# Settings -> This PC -> Maintenance -> Reset keeps these: every login, key and account, and who the star is
 RESET_KEEPS = {"postiz": None, "zipline": None, "server": None,                               # None = the whole group
                "tiktok": ("client_key", "client_secret", "refresh_token", "connected_as", "open_id", "scopes"),
                "instagram": ("token", "user_id", "app_id", "app_secret"), "facebook": ("page_id", "page_name"),

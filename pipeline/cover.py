@@ -5,7 +5,7 @@ low-res colour chain, the title is drawn at render resolution so it's pixelated 
 
 Made at the end of every render (run_episode). Again from the Videos page (🖼 Cover → 🔄 Pick again):
     python pipeline/cover.py episodes/<id>.json [--shot N]
-It needs the render's frames (build/<name>/frames) - Settings → Free up disk space deletes them.
+It needs the render's frames (build/<name>/frames) - Settings → This PC → Maintenance deletes them.
 """
 import argparse
 import base64
@@ -180,7 +180,7 @@ def main():
     build = ROOT / "build" / name
     if not (build / "resolved.json").exists() or not (build / "timing.json").exists() \
             or not any((build / "frames").glob("f_*.png")):
-        sys.exit("This video's render frames are gone (Settings → Free up disk space deletes them) - render it "
+        sys.exit("This video's render frames are gone (Settings → This PC → Maintenance deletes them) - render it "
                  "again to get a new cover.")
     cfg = S.load_settings()
     ep = json.loads((build / "resolved.json").read_text(encoding="utf-8-sig"))

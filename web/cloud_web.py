@@ -1,4 +1,4 @@
-"""Cloud AI (OpenRouter) for Settings -> AI tools: the model list for the pickers and a key check with the credit
+"""Cloud AI (OpenRouter) for Settings -> AI: the model list for the pickers and a key check with the credit
 used. The calls themselves are in pipeline/llm.py (_chat -> openrouter_chat). Nothing about the user is sent:
 the model list is public, the key check only sends the key."""
 import json

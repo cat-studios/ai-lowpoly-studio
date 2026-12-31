@@ -16,7 +16,7 @@ developer map: what is true **today**, by topic.
 - This repo (`%USERPROFILE%\git\ai-lowpoly-studio-dev`, GitHub) is the development copy: ALL code changes, straight on `main`.
 - Production = `%USERPROFILE%\ai-lowpoly-studio`, a clean clone, port **8765** with `--lan`, holding all
   their data. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> ask the user to update
-  (Settings -> Maintenance -> Update the app, or `git pull` + restart) -> test there on :8765.
+  (Settings -> Maintenance, or `git pull` + restart) -> test there on :8765.
 - Only the user presses Update / Restart. Never start anything on :8765 from dev.
 - All personal data is gitignored so a pull never touches it: a new data folder goes into `.gitignore`. The repo and its wiki are
   public (code MIT, `LICENSE`; the characters, pictures and videos are not): no private addresses, names or paths in tracked files.
@@ -57,7 +57,7 @@ developer map: what is true **today**, by topic.
 - Cameras calm: one camera a line, at most one re-framing in it (method videos: none, one slow drift).
 - Imported models first; prebuilt places, props and animations before generated ones. Categories are sorted by hand, no AI.
 - Your own "models" (actors) only for their role; everyone else is a generic man / woman with random looks and an own voice.
-- Her cat only in her room. Her name comes from the Characters page's Name box.
+- Her cat only in her room. Her name: the Characters page.
 - Instagram keyword ("comment WORD") in ~30 % of auto-made videos (when `instagram.cta_auto` is on; only Instagram answers it), and a copy without it for the
   other platforms. Trial reel: ticked by default in the 📸 Instagram box, **unticked** by default in 📤 Post everywhere.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
@@ -98,7 +98,7 @@ python -m unittest discover tests  # before every push
 - **ffmpeg** 9 gyan full (libass). GPU RTX 4070 12 GB, shared by Blender, Chatterbox and ComfyUI.
 - **Ollama** :11434 (send `"think": false`). Writer = `ollama.model` (`gemma3:12b`, the user's
   and the default), vision `qwen3.5:4b`.
-- **Big server** = another Ollama on their network, the address in Settings (`ollama.design_url`, switch `ollama.big_server`). Its
+- **Big server** = another Ollama on their network (`ollama.design_url`, switch `ollama.big_server`). Its
   owner swaps models: `llm.big_server_model` takes what's there. Down = this PC.
 - **ComfyUI Desktop** :**8666** (else `comfy.find_server`). Pictures = Z-Image Turbo
   (8 steps, CFG 1, no negative prompt). Music = ACE-Step 1.5. 3D = TRELLIS 2 (`model3d.FILES`).
@@ -156,7 +156,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **Video** `output/<id>.mp4` + `_shots.png`, `_cover.jpg`, `_cover_b.jpg`, `_check.json`, `_nokw.mp4`; `output/labels.json` = display names.
   Characters, actors, sounds, music: `assets/characters|actors|sfx|music/`.
 - Settings: `config/settings.json` over `settings.DEFAULTS`; secrets in `SECRETS` are masked, `SERVER_OWNED` logins are never taken
-  from the page. Write shared JSON with `settings.write_json` (atomic), read it with `settings.read_json` (broken = copy kept).
+  from the page. Shared JSON: `settings.write_json` (atomic), `settings.read_json` (broken = copy kept).
 
 ## What wins (priority orders)
 - **Thing on screen** (`propgen.design`, `resolve_cast`): an imported model that really IS it > stock prop (`stock_props.match`; not
@@ -337,7 +337,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   stream lengths. The rest is info. Every picture finding is asked twice (grid, then alone). Shots with another speaker's camera aren't "she's missing". The redo
   runs once and only for single-place videos.
 
-## Posting, calendar, stats, auto-reply (keys from Settings; nothing is sent by tests)
+## Posting, calendar, stats, auto-reply (tests send nothing)
 - `schedule.PLATFORMS` -> posting script: Instagram `igpost.py` (song: `igaudio.py`), Facebook Page
   `fbpost.py` (video or Reel), YouTube `ytpost.py`, TikTok `ttpost.py`. Records in
   `output/<platform>.json`. `schedule_web.loop` is the clock; late > 12 h = missed. 📤 Post = `post_all` (popup `POST_TO`, default `POST_ALL`: without TikTok).
@@ -403,23 +403,24 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 ## Web app, jobs, logs
 - `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one job at a time each, `PROGRESS` lines
   from jobs (named after the video, never its file).
-  API areas in `*_web.py` (`AREAS` / `ROUTES`; they `import server as SV`). PIN cookie (`config/cookie.key`), localhost exempt, foreign Origin / Host refused.
+  API areas in `*_web.py` (`AREAS` / `ROUTES`; `import server as SV`). PIN cookie (`config/cookie.key`), localhost exempt, foreign Origin / Host refused.
 - Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other (`index.html`, `boot.js`). `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
+  `uiPrompt`; never `prompt()` / `confirm()`. Long lists: `pageSlice`. No page scrolls sideways at 375 px. Menu: dropdowns Library, Info, Other. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText`.
+- Settings: 6 sections (`S_NAV`) of parts (`S_TABS`, the 23 old names); jumps: `openSettings`, `data-goset`.
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),
-  `videos_web.warm_up`, small covers in `build/thumbs`, gzip + ETag except for video and sound.
-- Episode files written by the server: under `igreply.EP_LOCK` (the auto-reply saves secrets there).
+  `videos_web.warm_up`, small covers in `build/thumbs`, gzip + ETag except video and sound.
+- The server writes episode files under `igreply.EP_LOCK` (the auto-reply saves secrets there).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
   (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels. A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: rerun `look_previews.py` after changing a preset, and
   keep its chain in step with run_episode's final encode (a hand-made copy).
 - 🔎 Logs: `studiotrace.event` -> `logs/trace/`, daily `logs/server-*.log`, `logs/jobs/`.
-- Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout there.
+- Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout.
 
 ## File map
 Each file's promise: the `EGM.md` files. Not named above:

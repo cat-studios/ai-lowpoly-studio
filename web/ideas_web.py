@@ -41,7 +41,7 @@ def _sources_state(ideas):
     for k, (switch, _label) in ideas.SOURCES.items():
         if switch:
             out[k] = {"on": bool(cfg.get(switch, True)),
-                      "needs": "a YouTube API key in Settings → 💡 Ideas" if k == "youtube" and not cfg.get("youtube_key")
+                      "needs": "a YouTube API key in Settings → Making videos → 💡 Ideas & fact check" if k == "youtube" and not cfg.get("youtube_key")
                       else ""}
     return out
 

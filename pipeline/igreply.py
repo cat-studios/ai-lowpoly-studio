@@ -4,9 +4,9 @@ comments that word gets ONE private reply (a DM - Instagram allows one per comme
 reply under their comment.
 
 How it runs: the server's `reply_loop` calls `run_once()` every `instagram.reply_every` minutes while
-`instagram.autoreply` is on (Settings -> 📸 Instagram). No webhook (that needs a public web address): it reads the
+`instagram.autoreply` is on (Settings -> Posting -> 📸 Instagram). No webhook (that needs a public web address): it reads the
 comments of your recent posts. Answered comments are remembered in assets/stats/replies.json, so nobody is answered
-twice. The token is the same one Stats uses (Settings -> 📸 Instagram): a Meta app of your own in development mode is
+twice. The token is the same one Stats uses (Settings -> Posting -> 📸 Instagram): a Meta app of your own in development mode is
 enough for your own account. An Instagram-login token (starts with "IG") talks to graph.instagram.com, a Facebook
 page token to graph.facebook.com.
 
@@ -470,7 +470,7 @@ def facts_text(key, ep):
 def _link(path, log):
     import zipline
     if not zipline.configured():
-        raise IgError("Zipline isn't set up (Settings -> 📮 Posting)")
+        raise IgError("Zipline isn't set up (Settings -> Posting -> 🔗 Zipline)")
     return zipline.upload(path, log=log)
 
 
@@ -537,7 +537,7 @@ def run_once(log=print, dry=False, now=None, ai=True):
     token, uid = creds(c)
     summary = {"at": time.time(), "posts": 0, "comments": 0, "replied": 0, "errors": [], "unseen": 0}
     if not token or not uid:
-        summary["errors"].append("no Instagram token / account id (Settings -> 📸 Instagram)")
+        summary["errors"].append("no Instagram token / account id (Settings -> Posting -> 📸 Instagram)")
         return summary
     now = now or time.time()
     vids = videos_with_cta()
@@ -693,7 +693,7 @@ def _store_token(token):
 
 
 # Facebook-login tokens ("EAA...", the user's production token, 2026-12-05): Meta tells their real expiry only to the
-# app (debug_token with the app id + app secret, Settings -> 📸 Instagram), and a long-lived one is swapped for a fresh
+# app (debug_token with the app id + app secret, Settings -> Posting -> 📸 Instagram), and a long-lived one is swapped for a fresh
 # long-lived one with fb_exchange_token. Facebook Login for Business tokens can be "never expires" (expires_at 0).
 FB_INFO_HOURS = 24                   # ask Meta for the real expiry this often
 FB_RENEW_LEFT = 45                   # swap the token once it has fewer days left than this (it lasts ~60)
@@ -725,7 +725,7 @@ def fb_token_info(token, app=None):
     """Meta's own word on a Facebook-login token: {valid, expires (unix, 0 = never), data_expires, scopes}."""
     aid, sec = app or fb_app()
     if not (aid and sec):
-        raise IgError("add your Meta app id and app secret (Settings -> 📸 Instagram) so the studio can see when the "
+        raise IgError("add your Meta app id and app secret (Settings -> Posting -> 📸 Instagram) so the studio can see when the "
                       "token runs out and renew it")
     d = _fb_get("debug_token", {"input_token": token, "access_token": f"{aid}|{sec}"}, hide=(token, sec)).get("data") or {}
     return {"valid": bool(d.get("is_valid")), "expires": float(d.get("expires_at") or 0),
@@ -763,7 +763,7 @@ def renew_due(st, token, now=None):
 def _renew_fb(token, st, now, log):
     aid, sec = fb_app()
     if not (aid and sec):
-        raise IgError("add your Meta app id and app secret (Settings -> 📸 Instagram) to renew a Facebook-login token")
+        raise IgError("add your Meta app id and app secret (Settings -> Posting -> 📸 Instagram) to renew a Facebook-login token")
     d = _fb_get("oauth/access_token", {"grant_type": "fb_exchange_token", "client_id": aid, "client_secret": sec,
                                         "fb_exchange_token": token}, hide=(token, sec))
     new = str(d.get("access_token") or "")
@@ -842,7 +842,7 @@ def token_warning(st=None, now=None):
         return ""
     left = (float(st.get("expires") or 0) - now) / 86400
     if st.get("valid") is False or left <= 0:
-        return "The Instagram token has run out - make a new one in Meta and paste it in Settings -> 📸 Instagram."
+        return "The Instagram token has run out - make a new one in Meta and paste it in Settings -> Posting -> 📸 Instagram."
     if left < WARN_DAYS:
         return (f"The Instagram token runs out in {max(1, int(left))} day(s)" +
                 ("" if token.startswith("IG") or all(fb_app()) else " - add your Meta app id + secret so the studio "

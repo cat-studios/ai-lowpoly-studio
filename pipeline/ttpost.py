@@ -5,7 +5,7 @@ route): the studio uploads the video, TikTok sends the user a notification in th
 pick a sound and post it there. The studio never posts publicly on its own. Videos page 🎵 TikTok button (and the
 📅 calendar) runs this as a job (`python pipeline/ttpost.py <video key> --spec <json>`).
 
-Access: the user's own TikTok developer app (Settings -> 🎵 TikTok: client key + secret; products Login Kit (Desktop)
+Access: the user's own TikTok developer app (Settings -> Posting -> 🎵 TikTok: client key + secret; products Login Kit (Desktop)
 + Content Posting API, scopes user.info.basic + video.upload; the redirect URI `http://127.0.0.1:<port>/api/tiktok/
 callback/` registered). 🔑 Connect TikTok: `auth_url` -> TikTok's consent page -> `/api/tiktok/callback` ->
 `finish_connect` (PKCE; TikTok's desktop flow wants the code_challenge as the HEX sha256 of the verifier, not base64).
@@ -97,12 +97,12 @@ def direct_off(c=None):
     """Why nothing can be posted directly ("" = it can)."""
     c = cfg() if c is None else c
     if not c.get("direct"):
-        return "posting straight to TikTok is switched off (Settings -> 🎵 TikTok -> Post straight to TikTok)"
+        return "posting straight to TikTok is switched off (Settings -> Posting -> 🎵 TikTok -> Post straight to TikTok)"
     if not configured(c):
-        return "connect TikTok first (Settings -> 🎵 TikTok -> 🔑 Connect TikTok)"
+        return "connect TikTok first (Settings -> Posting -> 🎵 TikTok -> 🔑 Connect TikTok)"
     if DIRECT_SCOPE not in str(c.get("scopes") or "").split(","):
         return (f"TikTok hasn't allowed posting directly ({DIRECT_SCOPE}). Add Direct Post to your TikTok app, then press "
-                "🔑 Connect TikTok again (Settings -> 🎵 TikTok) and leave everything ticked. Drafts still work")
+                "🔑 Connect TikTok again (Settings -> Posting -> 🎵 TikTok) and leave everything ticked. Drafts still work")
     return ""
 
 
@@ -120,7 +120,7 @@ def auth_url(redirect, c=None):
     """-> (the consent page URL, state, PKCE verifier)."""
     c = cfg() if c is None else c
     if not has_client(c):
-        raise TtError("Add your TikTok app's client key and secret first (Settings -> 🎵 TikTok)")
+        raise TtError("Add your TikTok app's client key and secret first (Settings -> Posting -> 🎵 TikTok)")
     state = secrets.token_urlsafe(16)
     verifier = secrets.token_urlsafe(48)[:64]
     scopes = SCOPES + ([DIRECT_SCOPE] if c.get("direct") else [])
@@ -224,7 +224,7 @@ def access_token(c=None):
     """A fresh access token (cached for every job process); a refresh that hands back a new refresh token keeps it."""
     c = cfg() if c is None else c
     if not configured(c):
-        raise TtError("Connect TikTok first (Settings -> 🎵 TikTok -> 🔑 Connect TikTok)")
+        raise TtError("Connect TikTok first (Settings -> Posting -> 🎵 TikTok -> 🔑 Connect TikTok)")
     try:
         cache = json.loads(TOKEN_CACHE.read_text(encoding="utf-8"))
     except Exception:
@@ -284,9 +284,9 @@ HINTS = {
     "duration_check_failed": "the video is too short or too long for this account",
     "file_format_check_failed": "TikTok can't read this kind of video file",
     "frame_rate_check_failed": "TikTok doesn't take this frame rate",
-    "auth_removed": "the studio's access was removed - connect TikTok again (Settings -> 🎵 TikTok)",
+    "auth_removed": "the studio's access was removed - connect TikTok again (Settings -> Posting -> 🎵 TikTok)",
     "internal": "a problem at TikTok - try again later",
-    "access_token_invalid": "connect TikTok again (Settings -> 🎵 TikTok)",
+    "access_token_invalid": "connect TikTok again (Settings -> Posting -> 🎵 TikTok)",
     "scope_not_authorized": "the app may not upload - add the Content Posting API and connect TikTok again",
     "scope_permission_missed": "the app may not upload - add the Content Posting API and connect TikTok again",
     "url_ownership_unverified": "",
@@ -589,7 +589,7 @@ def post(key, spec, log=print):
     c = cfg()
     direct = bool(spec.get("direct"))
     if not configured(c):
-        raise TtError("Connect TikTok first (Settings -> 🎵 TikTok -> 🔑 Connect TikTok)")
+        raise TtError("Connect TikTok first (Settings -> Posting -> 🎵 TikTok -> 🔑 Connect TikTok)")
     mp4 = igreply.file_for(key, "tiktok", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise TtError(f"no video {key}")

@@ -32,7 +32,7 @@ DB = DIR / "ideas.json"
 UA = "LowPolyStudio/1.0 (trending topics for video ideas)"
 REGIONS = {"US": "United States", "GB": "United Kingdom", "LT": "Lithuania", "WW": "Worldwide"}
 TREND_REGIONS = ("US", "GB", "LT")          # the countries asked for by name (WW = sources without a country)
-# every source: settings switch (Settings -> AI tools -> Ideas), label + icon for the Ideas page's Source filter
+# every source: settings switch (Settings -> Making videos -> Ideas & fact check), label + icon for the Ideas page's Source filter
 SOURCES = {
     "google": ("google_trends", "🔥 Google Trends"),
     "news": ("google_news", "📰 Google News: science, tech, health"),
@@ -490,7 +490,7 @@ def gather(log=print, cfg=None, only=None):
     if on("youtube") and cfg.get("youtube_key"):
         jobs += [("YouTube popular", lambda: youtube_popular(cfg["youtube_key"]))]
     elif on("youtube"):
-        log("[ideas] YouTube popular: skipped (add a YouTube API key in Settings -> 💡 Ideas & fact check)")
+        log("[ideas] YouTube popular: skipped (add a YouTube API key in Settings -> Making videos -> 💡 Ideas & fact check)")
     if on("reddit"):
         base = str(cfg.get("redlib_url") or "").strip()
         jobs += [(f"Reddit r/{s}", lambda s=s: reddit_sub(s, base, log)) for s in reddit_subs(cfg)]

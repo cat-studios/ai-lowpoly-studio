@@ -33,7 +33,7 @@ async function pageCalendar() {
   const monthName = first.toLocaleDateString([], { month: "long", year: "numeric" });
   const up = d.upcoming || [];
   app.innerHTML = `<h2>Calendar</h2>
-    <p class="muted small">Posts the studio publishes by itself at their time (it has to be running then). Schedule one on the Videos page: 📸 Instagram or 📘 Facebook → 📅 Schedule. Time slots: ${esc((d.times || []).join(", "))} (Settings → 📸 Instagram → Post calendar). Postiz drafts keep their own calendar in Postiz.</p>
+    <p class="muted small">Posts the studio publishes by itself at their time (it has to be running then). Schedule one on the Videos page: 📸 Instagram or 📘 Facebook → 📅 Schedule. Time slots: ${esc((d.times || []).join(", "))} (Settings → Posting → 📅 Times & hashtags). Postiz drafts keep their own calendar in Postiz.</p>
     <div class="cal-bar"><button data-calm="-1">◀</button><b>${esc(monthName)}</b><button data-calm="1">▶</button><button data-calm="0">Today</button></div>
     <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div>
     <div class="panel" style="margin-top:12px"><h4 style="margin:0 0 6px">Coming up</h4>${up.length ? up.map((it) =>

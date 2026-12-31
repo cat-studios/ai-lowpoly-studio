@@ -39,7 +39,7 @@ def load():
 
 
 def save(items):
-    """Your list (Settings -> Example scripts): cleaned, ids made unique, written to examples.json."""
+    """Your list (Settings -> Making videos -> Example scripts): cleaned, ids made unique, written to examples.json."""
     import settings
     out, seen = [], set()
     for e in items if isinstance(items, list) else []:

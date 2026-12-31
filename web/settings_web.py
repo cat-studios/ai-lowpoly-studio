@@ -23,7 +23,7 @@ def handle(h, method, parts):
 
     # ---- AI helpers (Ollama) - optional, synchronous
     if head == "ollama" and arg == "models":
-        # Settings -> AI tools lists the models of the address typed in the box (?url=), before it's saved;
+        # Settings -> AI lists the models of the address typed in the box (?url=), before it's saved;
         # /models/big = the big model server's (default: its saved address)
         from urllib.parse import parse_qs
         o = S.load_settings()["ollama"]
@@ -39,7 +39,7 @@ def handle(h, method, parts):
         except Exception as exc:
             return h.send_json({"ok": False, "error": f"Ollama not reachable at {url} ({exc})", "models": []})
 
-    if head == "examples":               # ✍ Settings -> Example scripts: what the writer imitates (examples.py)
+    if head == "examples":               # ✍ Settings -> Making videos -> Example scripts: what the writer imitates (examples.py)
         import examples
         if method == "GET":
             return h.send_json({"examples": examples.load(), "mine": examples.MINE.exists()})

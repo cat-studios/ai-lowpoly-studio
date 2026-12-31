@@ -3791,7 +3791,7 @@ def main():
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))
     ep.setdefault("simple", bool((cfg.get("story") or {}).get("simple", True)))   # Story mode: fewer extras
     import pet
-    pet.add_to_episode(ep, cfg)               # her cat, only in her room (Settings -> Sets, props & her room)
+    pet.add_to_episode(ep, cfg)               # her cat, only in her room (Characters -> Her room and cat)
     embed_set(ep)
     stuck_walks(ep)                           # a method fake-out's walk off that can't leave the frame here
     if any(h.get("kind") in overlays.HEAD_KINDS for s in ep["shots"] for h in s.get("hud") or []):
@@ -3874,7 +3874,7 @@ def main():
             if r not in REACT_TEXT or shot.get("speaker") not in (None, "", "main"):
                 continue
             if ((cfg.get("audio") or {}).get("reaction_sounds") or {}).get(r, True) is False:
-                continue                      # this one is switched off (Settings -> Render & audio)
+                continue                      # this one is switched off (Settings -> Sound & voice)
             wav = audio_dir / f"react_{i:02d}.wav"
             try:
                 secs = tts(REACT_TEXT[r], wav, voice_for(ep, cfg, shot), ffmpeg, ROOT / "build" / "tts_cache")

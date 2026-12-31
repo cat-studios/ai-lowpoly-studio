@@ -1,4 +1,4 @@
-"""⬇ Update (Settings -> Maintenance): what `git pull` would bring, and the pull itself. Only ever fetch and
+"""⬇ Update (Settings -> This PC -> Maintenance): what `git pull` would bring, and the pull itself. Only ever fetch and
 pull --ff-only, with fixed arguments: nothing here resets, stashes, cleans, switches branch or deletes (but its own
 note that a pull stopped halfway)."""
 import os

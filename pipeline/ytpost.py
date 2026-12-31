@@ -3,7 +3,7 @@
 The user's choice (2026-12-06): YouTube was a Postiz draft; now the Videos page's ▶ YouTube button (and the 📅
 calendar) runs this as a job (`python pipeline/ytpost.py <video key> --spec <json>`).
 
-Access: the user's own Google OAuth client (Settings -> ▶ YouTube: client id + secret - the same one the Stats
+Access: the user's own Google OAuth client (Settings -> Posting -> ▶ YouTube: client id + secret - the same one the Stats
 retention numbers use) and a refresh token made by 🔑 Connect YouTube (`auth_url` -> Google's consent page -> the
 studio's `/api/youtube/callback` on this PC -> `finish_connect` swaps the code for tokens, PKCE). The scopes cover
 uploading, comments and the read-only stats (`SCOPES`). An API key alone can never upload.
@@ -89,7 +89,7 @@ def auth_url(redirect, c=None):
     """-> (the consent page URL, state, PKCE verifier). The verifier stays in the server's memory until the callback."""
     c = cfg() if c is None else c
     if not has_client(c):
-        raise YtError("Add your Google OAuth client id and secret first (Settings -> ▶ YouTube)")
+        raise YtError("Add your Google OAuth client id and secret first (Settings -> Posting -> ▶ YouTube)")
     state, verifier = secrets.token_urlsafe(16), secrets.token_urlsafe(48)
     q = {"client_id": c["client_id"].strip(), "redirect_uri": redirect, "response_type": "code",
          "scope": " ".join(SCOPES), "access_type": "offline", "prompt": "consent", "state": state,
@@ -150,7 +150,7 @@ _TOKEN = {}
 def access_token(c=None):
     c = cfg() if c is None else c
     if not configured(c):
-        raise YtError("Connect YouTube first (Settings -> ▶ YouTube -> 🔑 Connect YouTube)")
+        raise YtError("Connect YouTube first (Settings -> Posting -> ▶ YouTube -> 🔑 Connect YouTube)")
     if _TOKEN.get("rt") == c["refresh_token"] and _TOKEN.get("until", 0) > time.time() + 60:
         return _TOKEN["at"]
     tok = _post_form(TOKEN, {"client_id": c["client_id"].strip(), "client_secret": c["client_secret"].strip(),
@@ -190,7 +190,7 @@ def _why(exc):
     elif reason in ("uploadLimitExceeded",):
         msg += " - YouTube's own upload limit for your channel today"
     elif exc.code == 403 and "scope" in msg.lower():
-        msg += " - connect YouTube again (Settings -> ▶ YouTube) so the studio may upload"
+        msg += " - connect YouTube again (Settings -> Posting -> ▶ YouTube) so the studio may upload"
     return f"YouTube said no ({exc.code}{', ' + reason if reason else ''}): {msg}"
 
 
@@ -321,7 +321,7 @@ def tell_discord(text, url, title="", c=None, log=print):
     c = cfg() if c is None else c
     hook = str(c.get("discord_webhook") or "").strip()
     if not webhook_ok(hook):
-        raise YtError("no Discord webhook (Settings -> ▶ YouTube -> Discord webhook URL)")
+        raise YtError("no Discord webhook (Settings -> Posting -> ▶ YouTube -> Discord webhook URL)")
     body = {"content": discord_message(text, url, title), "allowed_mentions": {"parse": []}}
     req = urllib.request.Request(hook + ("&" if "?" in hook else "?") + "wait=true", data=json.dumps(body).encode(),
                                  method="POST", headers={**UA, "Content-Type": "application/json"})
@@ -386,7 +386,7 @@ def post(key, spec, log=print):
     """Upload output/<key>.mp4. spec = {title, caption, tags, privacy, made_for_kids, comment, cover, category}."""
     c = cfg()
     if not configured(c):
-        raise YtError("Connect YouTube first (Settings -> ▶ YouTube -> 🔑 Connect YouTube)")
+        raise YtError("Connect YouTube first (Settings -> Posting -> ▶ YouTube -> 🔑 Connect YouTube)")
     mp4 = igreply.file_for(key, "youtube", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise YtError(f"no video {key}")
@@ -445,7 +445,7 @@ def post(key, spec, log=print):
         if rec["privacy"] == "private":
             log("[youtube] not announced on Discord: the video is private")
         elif not discord_on(c):
-            log("[youtube] not announced on Discord: no webhook set up (Settings -> ▶ YouTube) or it's switched off")
+            log("[youtube] not announced on Discord: no webhook set up (Settings -> Posting -> ▶ YouTube) or it's switched off")
         else:
             report(0.95, "Telling Discord")
             try:

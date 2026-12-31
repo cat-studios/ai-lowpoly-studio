@@ -85,7 +85,7 @@ async function gpMake(id, steam) {
 
 /* ------------------------------------------------------------------ Steam's own recordings */
 function gpSteamHtml(d) {
-  const settings = `<a href="#settings" data-gpset>Settings</a>`;
+  const settings = `<a href="#settings" data-goset="gameplay">Settings</a>`;
   const note = d.note ? `<p class="small warn" style="margin-top:0">${esc(d.note)}</p>` : "";
   if (!d.items.length) return `${note}<p class="modal-msg">${d.found ? `No Steam recordings yet. Switch on Game Recording in Steam, or set another folder in ${settings}.`
     : `Steam's recordings weren't found on the studio's PC. You can set their folder in ${settings}.`}</p>`;
@@ -110,7 +110,7 @@ function gpSteam() {
       box.innerHTML = gpSteamHtml(d);
       bindPager("gpsteam", () => draw(d), box);
       $$("img", box).forEach((i) => { i.onerror = () => i.remove(); });
-      $$("[data-gpset]", box).forEach((a) => { a.onclick = () => { S_TAB = "gameplay"; S_Q = ""; close(null); }; });
+      $$("[data-goset]", box).forEach((a) => { a.onclick = () => close(null); });
       $$("[data-gpsteam]", box).forEach((c) => { c.onclick = guard(async () => {
         box.inert = true;
         $$("img", box).forEach((i) => { if (!i.complete) i.remove(); });      // (pictures still on their way would hold the answer up)

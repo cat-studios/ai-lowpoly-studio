@@ -45,7 +45,7 @@ def configured(c=None):
 def base(c):
     u = str(c.get("url") or "").strip().rstrip("/")
     if not u:
-        raise ZiplineError("Set your Zipline address in Settings -> 📤 Postiz first")
+        raise ZiplineError("Set your Zipline address in Settings -> Posting -> 🔗 Zipline first")
     if not u.startswith(("http://", "https://")):
         u = "https://" + u
     return u
@@ -63,7 +63,7 @@ def _req(c, method, path, data=None, headers=None, timeout=60):
             return r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         msg = exc.read().decode("utf-8", "replace")[:200].replace(token, "***")
-        hint = {401: " - the token was refused: copy it again in Zipline (your avatar, top right -> Copy token), paste it in Settings -> Postiz -> Zipline token and Save", 403: " - not allowed", 413: " - the file is too big for the server",
+        hint = {401: " - the token was refused: copy it again in Zipline (your avatar, top right -> Copy token), paste it in Settings -> Posting -> 🔗 Zipline and Save", 403: " - not allowed", 413: " - the file is too big for the server",
                 429: " - too many uploads, try again later"}.get(exc.code, "")
         raise ZiplineError(f"Zipline said {exc.code}{hint}: {msg}") from None
     except urllib.error.URLError as exc:
@@ -125,7 +125,7 @@ def folder_id(c):
     if not hit:
         names = ", ".join(f'"{f["name"]}"' for f in have) or "none yet"
         raise ZiplineError(f'There\'s no Zipline folder "{want}" (your folders: {names}). Fix "Zipline folder" in '
-                           "Settings -> Postiz, or leave it empty")
+                           "Settings -> Posting -> 🔗 Zipline, or leave it empty")
     _FOLDER[want] = hit
     return hit
 

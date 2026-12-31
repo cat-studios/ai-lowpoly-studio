@@ -374,7 +374,7 @@ def next_slot(c=None, ids=None, log=print):
 
 
 def discord_link(mp4, log=print):
-    """The video's link on the user's Zipline (Settings -> Zipline) for a Discord post, or None (not set up / failed:
+    """The video's link on the user's Zipline (Settings -> Posting -> Zipline) for a Discord post, or None (not set up / failed:
     then the video is attached as before)."""
     try:
         import zipline
@@ -401,7 +401,7 @@ def draft(video, texts=None, log=print, mp4=None, when=None):
     if not mp4.exists():
         raise PostizError(f"No video output/{video}.mp4")
     if not enabled:
-        raise PostizError("No channels ticked - choose them in Settings > Postiz")
+        raise PostizError("No channels ticked - choose them in Settings > Posting > Postiz")
     from progress import report
     report(0.1, "Writing captions")
     texts = texts or captions(video, [chans[k] for k in enabled], log)
@@ -428,7 +428,7 @@ def draft(video, texts=None, log=print, mp4=None, when=None):
         t = dict(texts.get(cid) or {})
         t["discord_channel"] = conf.get("discord_channel", "")
         if p == "discord" and not t["discord_channel"]:
-            log(f"[postiz] skipping {ch['name']}: set its Discord channel ID in Settings > Postiz")
+            log(f"[postiz] skipping {ch['name']}: set its Discord channel ID in Settings > Posting > Postiz")
             continue
         value = {"content": t.get("content", ""), "image": []}
         link = discord_link(mp4, log) if p == "discord" else None

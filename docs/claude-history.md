@@ -5471,3 +5471,17 @@ The user: too much on the Create page, boring videos, too much in the menu. Desi
 ### Step 1: the menu
 14 links became 8 items and three dropdowns (`<details>`): Library, Info, Other. On a phone the menu row scrolls and would cut a dropdown off, so there
 the dropdown belongs to the whole bar (`position: static` on the `<details>`). Skits and Gameplay keep their links until Create starts with a choice.
+
+### Step 4: Settings
+23 sections became 6 (`S_NAV`), each made of folding parts (`S_TABS`). The parts kept the 23 old names, so one `openSettings(name)` needs no second list, and
+an old `lp_stab` still opens the right place. New parts: `branding`, `story`, `when` (times and hashtags), `zipline`, `room`.
+- Four links in the post boxes only wrote `lp_stab`, which was read once at the start, so they opened the wrong section. Links now carry `data-goset`, and
+  `data-gokey` for the setting to scroll to, because accounts and keys moved to the bottom of each part.
+- A part is drawn when it's opened. Else Posting would ask every platform at once and This PC would count the disk each time.
+- Her room and her cat are a tab on Characters (`#characters/room`). It is an address, so the question about unsaved changes came for free.
+- Example scripts typed but not saved were lost when another section was opened. They are kept now (`S_EX`).
+- On a phone the search and the section picker were at the bottom of the page: the top menu's `nav { order: 3 }` caught them too.
+- The user: "the whole studio should be Intuitive". Everyday words in headings and options (the old word stays in the help, for the search), and a line under a
+  part only when its rows don't say it (`S_SHOWN`). The rows' order and keys didn't change by this.
+- Settings, Characters and Stats stop after loading when another page was opened meanwhile: a slow one was drawn over it.
+- `tests/test_settings_page.py` holds the list of the 253 old keys and the 23 names.

@@ -3,10 +3,23 @@
 
 /* ------------------------------------------------------------------ CHARACTERS */
 let CHAR_SEL = null;
+const charTabs = (room) => `<div class="tabs"><a class="tab ${room ? "" : "on"}" href="#characters">Characters</a><a class="tab ${room ? "on" : ""}" href="#characters/room">Her room and cat</a></div>`;
+
+// Her room and her cat: settings, the same for all characters (their rows live in settings.js: S_TABS.room)
+async function pageRoom() {
+  const st = await api("GET", "/api/settings");
+  if (location.hash !== "#characters/room") return;
+  app.innerHTML = `${charTabs(true)}<div class="room-page"><p class="muted">${esc(S_INFO.room)}</p><div class="panel" id="room-rows">${settingGroups(st, S_TABS.room[1])}</div>${SAVE_BAR}</div>`;
+  bindSaveBar(st);
+  bindSettings(st, $("#room-rows"));
+}
+
 async function pageCharacters() {
+  if (location.hash === "#characters/room") return pageRoom();
   const chars = await api("GET", "/api/characters");
+  if (location.hash !== "#characters") return;
   CHAR_SEL = CHAR_SEL && chars.some((c) => c.profile.id === CHAR_SEL) ? CHAR_SEL : (chars.find((c) => c.active) || chars[0])?.profile.id;
-  app.innerHTML = `<div class="grid2" style="grid-template-columns:260px 1fr">
+  app.innerHTML = `${charTabs()}<div class="grid2" style="grid-template-columns:260px 1fr">
     <div><div class="panel"><h3>Characters</h3><div class="chars">${chars.map((c) => `
       <button class="charbtn ${c.profile.id === CHAR_SEL ? "on" : ""}" data-id="${esc(c.profile.id)}">${esc(c.profile.name)}
         ${c.active ? '<span class="badge">ACTIVE</span>' : ""}<br><span class="muted small">${esc(c.profile.id)} · ${c.has_model ? "model ✓" : "placeholder"}</span></button>`).join("")}
@@ -25,6 +38,9 @@ async function pageCharacters() {
   });
   if (CHAR_SEL) drawCharacter(chars.find((c) => c.profile.id === CHAR_SEL));
 }
+
+// a finished job never redraws Her room and cat: it may hold changes not saved yet
+const redrawChars = () => (location.hash === "#characters" ? pageCharacters() : undefined);
 
 function drawCharacter(info) {
   const p = JSON.parse(JSON.stringify(info.profile));
@@ -102,7 +118,7 @@ function drawCharacter(info) {
     toast(`Uploading ${f.name}…`);
     const job = await api("POST", `/api/characters/${p.id}/model`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
     watchJob(job, $("#c-import"), (j) => {
-      if (j.status === "done") { toast("Model imported"); redrawOpen("characters"); } else toast("Import failed - see the log", true);
+      if (j.status === "done") { toast("Model imported"); redrawChars(); } else toast("Import failed - see the log", true);
     });
   });
 }
@@ -113,7 +129,7 @@ document.addEventListener("click", guard(async (e) => {
   if (!b) return;
   const job = await api("POST", `/api/characters/${b.dataset.charPreview}/preview`);
   watchJob(job, $("#char-prev-job"), (j) => {
-    if (j.status === "done") { toast("Preview ready ✓"); redrawOpen("characters"); }
+    if (j.status === "done") { toast("Preview ready ✓"); redrawChars(); }
     else toast("Preview failed - see the log", true);
   });
 }));

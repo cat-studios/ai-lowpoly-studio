@@ -1,7 +1,7 @@
 # Meta App Review: what to record
 
 Meta wants a **screen recording of the real app doing each thing** with a real Instagram account. You can't
-submit until you've made at least one successful API call, so set up the token first (Settings → 📸 Instagram).
+submit until you've made at least one successful API call, so set up the token first (Settings → Posting → 📸 Instagram).
 
 Before you record:
 - Use a **second Instagram account** for the comments and add it to the app as an **Instagram Tester** (App Dashboard →
@@ -15,7 +15,7 @@ Before you record:
 **1. Logging in / connecting (all permissions)**
 - In the Meta App Dashboard: Instagram → API setup → Generate token → the Instagram login screen with the
   permissions listed → allow.
-- Paste the token into Low Poly Studio → Settings → 📸 Instagram → 💾 Save → "✓ Connected as @yourname".
+- Paste the token into Low Poly Studio → Settings → Posting → 📸 Instagram → 💾 Save → "✓ Connected as @yourname".
 - Caption: "The account owner connects their own Instagram professional account to their own tool."
 
 **2. `instagram_business_content_publish` - posting a Reel**
@@ -25,7 +25,7 @@ Before you record:
 
 **3. `instagram_business_manage_comments` - reading comments, replying**
 - On the tester account (phone or another browser), comment the keyword under that Reel, e.g. "VOLCANO".
-- Studio: Settings → 📸 Instagram → ▶ Check comments now → the status line counts it.
+- Studio: Settings → Posting → 📸 Instagram → ▶ Check comments now → the status line counts it.
 - Show the public reply "Sent! Check your DMs 📩" under the comment in Instagram.
 - Caption: "The tool reads comments on the owner's own posts to find people who asked for the keyword gift."
 

@@ -131,7 +131,7 @@ TESTS = {
     # round 2 (2026-12-09): features from 12-05 on that only ran as dev storyboards
     "pet": {
         "title": "Meet my cat", "template": "what_if", "set": "home",
-        "look": "her cat (Settings -> her cat) sits beside her in her room, gets its own shot with a meow when named, "
+        "look": "her cat (Characters -> Her room and cat) sits beside her in her room, gets its own shot with a meow when named, "
                 "sits in her arms when she picks it up, bounces when patted",
         "script": "Okay, I have to introduce someone very important.\n"
                   "This is my cat, the real boss of this room.\n"

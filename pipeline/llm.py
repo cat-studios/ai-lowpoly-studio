@@ -74,7 +74,7 @@ def _mark_down(big, when):
 
 
 def _remote_for(url, has_images):
-    """(url, model) of the big text server when Settings -> AI tools sends ALL the AI's writing there
+    """(url, model) of the big text server when Settings -> AI sends ALL the AI's writing there
     (ollama.design_scope "text"), else None. Pictures (vision checks) always stay on the main Ollama."""
     if has_images or _stays_here():
         return None
@@ -154,7 +154,7 @@ import contextvars
 _JOB = contextvars.ContextVar("ai_job", default="text")
 HOLD = contextvars.ContextVar("ai_hold", default=None)       # called before this PC's Ollama is asked: gaming mode waits here (web/gaming.py)
 _LIMIT = contextvars.ContextVar("ai_limit", default=300)      # seconds this PC's Ollama may take (llm.limit)
-JOBS = ("text", "vision", "design")      # writing / picture checks / 3D prop design (Settings -> AI tools)
+JOBS = ("text", "vision", "design")      # writing / picture checks / 3D prop design (Settings -> AI)
 
 
 @contextlib.contextmanager
@@ -236,7 +236,7 @@ def cloud_model(kind, o):
 
 
 def _openrouter_for(kind):
-    """(key, model) when cloud AI is on (Settings -> AI tools), it does this job, has a key and a model, and that
+    """(key, model) when cloud AI is on (Settings -> AI), it does this job, has a key and a model, and that
     model hasn't just failed; else None (local AI does it, as before)."""
     if _stays_here():
         return None
@@ -253,7 +253,7 @@ def _openrouter_for(kind):
     return key, model
 
 
-# ---- today's cloud spending (Settings -> AI tools -> "Most to spend a day"): every job is its own process, so the
+# ---- today's cloud spending (Settings -> AI -> "Most to spend a day"): every job is its own process, so the
 # running total lives in a file; the cap switches the cloud off until midnight and local AI does the work
 SPEND_FILE = Path(__file__).resolve().parent.parent / "build" / "cloud_spend.json"
 _CAPPED_SAID = []
@@ -469,7 +469,7 @@ def _note_route(where, model, fell_back=None):
 
 
 def _chat_routed(url, payload, has_images=False):
-    """POST /api/chat - on OpenRouter when Settings -> AI tools sends this kind of call there, else on the big text
+    """POST /api/chat - on OpenRouter when Settings -> AI sends this kind of call there, else on the big text
     server when it's set up for all writing; whatever fails falls back to `url` (this PC's Ollama, or the big server
     for 3D design) with the caller's own model, so a video never stops because an online service didn't answer."""
     if _stays_here() and (not _this_pc(url) or re.search(r"[:-]cloud$", str(payload.get("model")).strip().lower())):
@@ -488,9 +488,9 @@ def _chat_routed(url, payload, has_images=False):
                   + (f"using local AI for the next {OR_RETRY // 60} min" if local_on() else "local AI is off"))
     if not local_on():
         capped = ai_cfg()[0].get("cloud") and over_limit(ai_cfg()[1])
-        raise LocalOff(f"cloud AI failed ({why}) and local AI is switched off (Settings -> 🧠 AI models)" if why else
-                       "today's cloud AI limit is reached and local AI is switched off (Settings -> 🧠 AI models)" if capped
-                       else "local AI is switched off and cloud AI isn't set up for this job (Settings -> ☁️ Cloud AI)")
+        raise LocalOff(f"cloud AI failed ({why}) and local AI is switched off (Settings -> AI -> 🧠 AI models)" if why else
+                       "today's cloud AI limit is reached and local AI is switched off (Settings -> AI -> 🧠 AI models)" if capped
+                       else "local AI is switched off and cloud AI isn't set up for this job (Settings -> AI -> ☁️ Cloud AI)")
     fell = f"cloud AI ({orr[1]}) failed: {why}" if why else None
     rem = _remote_for(url, has_images)
     if rem:

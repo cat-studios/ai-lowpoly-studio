@@ -48,7 +48,7 @@ GUIDE = (
 
 
 def design_model(ollama):
-    """The model that plans 3D objects (Settings -> AI tools; a bigger one places parts better)."""
+    """The model that plans 3D objects (Settings -> AI; a bigger one places parts better)."""
     return (ollama or {}).get("design_model") or (ollama or {}).get("model")
 
 
@@ -56,12 +56,12 @@ _DESIGN_DOWN = []          # the separate design server didn't answer once: use 
 
 
 def design_call(fn, ollama, *args, **kw):
-    """llm.chat / llm.chat_json for 3D design: on Settings -> AI tools' design server ("design_url", e.g. a bigger
+    """llm.chat / llm.chat_json for 3D design: on the design server of Settings -> AI ("design_url", e.g. a bigger
     machine on the network) with its design model, else the main Ollama. If the design server can't be reached,
     the main Ollama + main model take over (a render never stops because that machine is off). Only 3D object
     design goes to the design server - scripts, titles, sets and pictures stay on the main one."""
     import llm
-    with llm.job("design"):                                  # cloud AI may do 3D design (Settings -> AI tools)
+    with llm.job("design"):                                  # cloud AI may do 3D design (Settings -> AI)
         return _design_call(fn, ollama, *args, **kw)
 
 
@@ -912,7 +912,7 @@ def _make_3d_on(comfy_cfg):
 
 
 def made_3d(kind, looks, comfy_cfg, log=print, asked=False):
-    """Settings -> AI tools -> "Make real 3D models on this PC" (model3d.py: Z-Image draws it, TRELLIS 2 makes it 3D):
+    """Settings -> Making videos -> "Make real 3D models on this PC" (model3d.py: Z-Image draws it, TRELLIS 2 makes it 3D):
     a new prop becomes a low-poly GLB in the "Made 3D" pack and is used like an imported model - this time and every
     later time (imported models come first). None = off, ComfyUI / TRELLIS 2 missing, it failed, or the picture model
     didn't recognise it: shapes instead."""

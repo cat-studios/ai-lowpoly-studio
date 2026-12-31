@@ -206,7 +206,7 @@ async function openHome() {
     : '<p class="muted">No souvenirs yet - they arrive with your next videos.</p>';
   openModal({
     title: "🏠 Her room",
-    body: `<p class="muted small">“My Room” is her home set, built by hand (on the Ready places tab) - a script saying “my room” or “at home” goes there. After every video she keeps one thing from it (a cutaway, something she held): the newest on her shelf, then along the walls, ${10} at most.${h.on ? "" : " <b>Collecting is off</b> (Settings → Sets)."}${h.hidden ? " <b>It's hidden</b> - show it again on the Ready places tab." : ""}</p>
+    body: `<p class="muted small">“My Room” is her home set, built by hand (on the Ready places tab) - a script saying “my room” or “at home” goes there. After every video she keeps one thing from it (a cutaway, something she held): the newest on her shelf, then along the walls, ${10} at most.${h.on ? "" : " <b>Collecting is off</b> (Characters → Her room and cat)."}${h.hidden ? " <b>It's hidden</b> - show it again on the Ready places tab." : ""}</p>
       ${h.old ? `<p><b>You still have the room the AI made earlier.</b> Switch to the hand-built one? The old room goes to sets/.trash and its souvenirs move over.</p>` : ""}
       ${souv}`,
     buttons: [...(h.old ? [{ label: "🏠 Use the hand-built room", primary: true, onClick: guard(async () => {

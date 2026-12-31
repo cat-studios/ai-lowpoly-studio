@@ -59,7 +59,7 @@ async function pageIdeas() {
           <textarea id="id-state" rows="3" maxlength="500" placeholder="e.g. Mr. Fusion from Back to the Future is possible in real life because of deuterium-deuterium fusion"></textarea></label>
         <button id="id-state-go" title="5 ideas, each with a title, an opening line, the steps and an ending">✨ Make video ideas</button>
         <p class="small" id="id-truth" style="margin:8px 0 0">${IDEA_TRUTH ? `<b>Is it true?</b> ${esc(IDEA_TRUTH)} <span class="muted">(the AI's view - check it)</span>` : ""}</p>
-        <p class="muted small" style="margin:8px 0 0">Sources are switched on or off in Settings → 💡 Ideas & fact check.</p></div>
+        <p class="muted small" style="margin:8px 0 0">Sources are switched on or off in Settings → Making videos → 💡 Ideas & fact check.</p></div>
     </div>
     <div class="asset-toolbar">
       <div class="chips-row">${Object.entries(IDEA_FILTERS).map(([k, v]) => `<button class="chip-btn ${k === IDEA_FILTER ? "on" : ""}" data-if="${k}">${v}</button>`).join("")}</div>
@@ -177,7 +177,7 @@ async function openPlan() {
   openModal({
     title: "📅 Weekly plan",
     body: `<p>${p.on ? `<b>On</b>: every <b>${days[p.day] || p.day}</b> from <b>${p.hour}:00</b>, ${p.count} ${p.length} videos from fresh ideas${p.drafts ? ", each left as a Postiz draft" : ""}.`
-        : "<b>Off.</b> Turn it on in Settings → 🌙 Auto-make."}</p>
+        : "<b>Off.</b> Turn it on in Settings → Making videos → 🌙 Auto-make."}</p>
       <p class="muted small">${st.last_run ? `Last ran ${ago(st.last_run)} (${esc(st.last_week || "")}).` : "Hasn't run yet."} It picks never-used ideas, starred first, a mix of kinds - and drafts are only drafts: you post them yourself.</p>`,
     buttons: [{ label: "▶ Run it now", primary: true, onClick: async () => {
       const r = await api("POST", "/api/plan/run");

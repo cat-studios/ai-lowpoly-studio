@@ -294,7 +294,7 @@ def main(spec_path):
             "idea": case_file.idea_text(idea), "idea_where": idea.get("where") or "",     # (a mystery: case_file.kind_of)
             "brainrot": br_on,                       # the server picks the words from the bank
             **({"learn": True} if best else {}),     # your best scripts among its examples (examples.best)
-            "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
+            "cta": "auto"})                          # a comment keyword when Settings -> Posting -> 📸 Instagram says so
         if r.get("examples"):
             print("[learn] examples: " + ", ".join(r["examples"]))
         src = r.get("source")                        # what it was really written from; another one than given = found by the writer

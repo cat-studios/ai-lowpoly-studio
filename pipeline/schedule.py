@@ -83,7 +83,7 @@ def items(platform=None, video=None, active_only=False):
 
 
 def next_slot(platform="instagram", now=None, db=None):
-    """The next free time slot (Settings -> 📅 Post calendar: times of day + weekdays, local time), like Postiz's."""
+    """The next free time slot (Settings -> Posting -> 📅 Times & hashtags: times of day + weekdays, local time), like Postiz's."""
     now = time.time() if now is None else now
     c = cfg()
     taken = [i["at"] for i in (db or load())["items"]

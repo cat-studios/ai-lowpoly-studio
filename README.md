@@ -67,11 +67,11 @@ python web/server.py --lan
 Open http://127.0.0.1:8765 on this PC. `--lan` also opens it to phones and tablets on the same Wi-Fi: the window prints the
 address (like `http://192.168.1.20:8765`). Without `--lan` only this PC can open it.
 
-**On your phone:** open that address, then Share → *Add to Home Screen* (Android: ⋮ → *Install app*). Set a PIN in Settings →
+**On your phone:** open that address, then Share → *Add to Home Screen* (Android: ⋮ → *Install app*). Set a PIN in Settings → This PC →
 📱 Phone & PIN so nobody else on the network can use it. This PC never needs the PIN. After 10 wrong PINs a device waits 10
 minutes. If the phone can't connect: Windows Security → Firewall → *Allow an app through firewall* → Python.
 
-**Updating:** Settings → 🛠 Maintenance → **⬇ Update and restart**. By hand: close the studio, run `git pull` in its folder and
+**Updating:** Settings → This PC → 🛠 Maintenance → **⬇ Update and restart**. By hand: close the studio, run `git pull` in its folder and
 start it again. Your characters, voices, sets, videos and settings are never touched. Don't change code files in that folder, and
 never run `git clean` there: that WOULD delete your personal files.
 
@@ -138,7 +138,7 @@ office, cinema, Theatre Stage...) they go on it and she points. Anywhere else th
 What's trending, turned into video ideas by your AI, plus your own ideas.
 - **Sources:** Google Trends and News (US, UK, Lithuania), Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube (needs a free
   API key) and Reddit. Reddit is read through your own Redlib, or the free Arctic Shift archive. Adult posts are included. Switch
-  sources and edit the subreddits in Settings → 💡 Ideas & fact check.
+  sources and edit the subreddits in Settings → Making videos → 💡 Ideas & fact check.
 - The list refreshes every 12 hours, or press **🔄 Get everything trending**, or pull just one place.
 - Ideas about brands, films, games or real people are left out.
 - **Per idea:** tap a title to start a video, ✨ Titles, 🪄 make a video, ☆ star, 🙈 hide. Used ideas are marked.
@@ -149,14 +149,14 @@ What's trending, turned into video ideas by your AI, plus your own ideas.
 
 ### Gaming mode
 
-Settings → **🎮 Gaming mode** gives your games the whole PC. It turns on by itself when a game starts, and off a minute after you close it.
+Settings → This PC → **🎮 Gaming mode** gives your games the whole PC. It turns on by itself when a game starts, and off a minute after you close it.
 - Everything being made freezes where it is and carries on later. Waiting jobs don't start.
 - Ollama and ComfyUI on this PC give back the graphics card's memory. Posts from the calendar still go out.
 - The switch works by hand too. A program taken for a game by mistake goes into *These are not games*.
 
 ### Auto-make
 
-Settings → **🌙 Auto-make** makes videos by itself while the PC has nothing else to do. It is a plain on / off switch. It waits
+Settings → Making videos → **🌙 Auto-make** makes videos by itself while the PC has nothing else to do. It is a plain on / off switch. It waits
 while less than 15 GB of disk is free or no AI can write, and goes on by itself.
 - For every video it writes three scripts and renders only the best. A script that doesn't hold together is skipped; its idea
   moves to Ideas → Hidden (a starred one stays).
@@ -174,7 +174,7 @@ each left as a Postiz draft. The PC and the studio must be on. **▶ Run it now*
 
 **🧠 Learning:** once 6 videos have numbers, videos made without you lean towards the kinds, hook styles, lengths and guests that did better on
 your account. 30 % of the picks still try anything. The planned length
-(Settings → Weekly plan → Length) gives way only when your numbers clearly show it does worse or another does better. The writer may also see up to
+(🌙 Auto-make → Weekly plan → Length) gives way only when your numbers clearly show it does worse or another does better. The writer may also see up to
 two of your own best scripts as examples, once four of that kind fit. Your own videos are never changed. Stats → **What works best** shows it.
 
 ### Sets
@@ -197,7 +197,7 @@ brings it back. Other sets move to `sets/.trash`.
 - You can also set the theme, inside / outside, time of day, textures and a name. **🔄 Regenerate** changes an existing set
   (also its room size, ground and seed); the old one is backed up.
 - The picture model checks a new set, and the AI tries once more when it doesn't look like the place. Wall pictures are checked
-  too. Switch the checks off in Settings → 🏠 Sets, props & her room to save time.
+  too. Switch the checks off in Settings → Making videos → 🏠 Sets & props to save time.
 - **📋 Places your videos wanted** lists what videos asked for that you don't have.
 - **🧹 Move all made sets to the trash** cleans up. Videos made in them can't be rendered again until the files are moved back.
 
@@ -215,8 +215,8 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 - After every video she keeps one thing from it, with a card naming the video (10 at most). **🏠 Her room & souvenirs** lists them.
 - The room dresses up for the time of year.
 - **🐱 Her cat** lives there, and only there. Say its name for a shot of it; "hold" or "cuddle" + its name puts it in her arms; "pet" makes
-  it bounce and meow. Change its name, coat, colours and size in Settings → 🏠 Sets, props & her room.
-- **Start or end every video in her room**: a short silent shot, for all videos (Settings) or one (🔤 Text panel).
+  it bounce and meow. Change its name, coat, colours and size in Characters → **Her room and cat**.
+- **Start or end every video in her room**: a short silent shot, for all videos (Characters → Her room and cat) or one (🔤 Text panel).
 
 ### Assets
 
@@ -290,7 +290,7 @@ and, as sound, in the voice cache (`build/tts_cache`). Nothing is posted by itse
 **Disk space:** recordings are big, and the studio never deletes one by itself. 🗑 moves one to the trash (`recordings/.trash`). **Free up disk space** moves all of
 them there; empty the trash to really free the space. Finished videos and your marked places stay. When there isn't enough room, the page says how much is needed.
 
-**Steam recordings not found?** Settings → 🎮 Gameplay → *Steam recordings folder*. Empty = Steam's own setting. It has to be a folder on this PC, not on the network.
+**Steam recordings not found?** Settings → This PC → 🎮 Steam recordings → *Steam recordings folder*. Empty = Steam's own setting. It has to be a folder on this PC, not on the network.
 
 ### Skits
 
@@ -341,6 +341,8 @@ The studio must be running at that time. A post up to 12 hours late still goes o
 
 ### Characters
 
+The tab **Her room and cat** holds her room's options and how her cat looks. They are the same for all characters and have their own Save.
+
 **Main characters** star in videos: a name, an *about* text (the AI reads it), a VRoid model, a voice, a camera distance and an optional
 simple tail. Import a `.vrm`, **🔊 Test voice**, **Make active**. A replaced model is kept as a backup. **🗑 Delete** moves a
 character to the trash; the active one can't be deleted.
@@ -368,11 +370,15 @@ The server's own log files are in `logs/` (90 days).
 
 ### Settings
 
-One tab at a time, with *Find a setting* on top. Press **💾 Save settings**; only what you changed is saved.
-- **Your videos:** 🎨 Look · 💬 Captions & title · 🎮 On-screen extras · 🔊 Sound & timing · 🗣 Default voice · 📼 Video file & branding · 🧠 Brain rot mode
-- **Making videos:** ✍ Example scripts (scripts the AI writer copies its voice from) · 🏠 Sets, props & her room · 💡 Ideas & fact check · 🌙 Auto-make · 🎮 Gameplay (the Steam folder) · 🎮 Gaming mode
-- **AI & services:** 🧠 AI models · ☁️ Cloud AI · 🖼 ComfyUI · 📤 Postiz & Zipline · 📸 Instagram · 📘 Facebook · ▶ YouTube · 🎵 TikTok
-- **This app:** 📱 Phone & PIN · 🛠 Maintenance
+Six sections, with *Find a setting* on top. A section's parts fold: the first one starts open, and the page remembers which ones you left open. Press **💾 Save settings**; only what you changed is saved.
+- **🎨 Look & text:** Look · Captions & title · On-screen extras · Watermark & end card
+- **🔊 Sound & voice:** Sound & timing · Default voice
+- **🎬 Making videos:** Story mode · Auto-make · Example scripts (the AI writer copies its voice from them) · Ideas & fact check · Sets & props · Brain rot mode
+- **🧠 AI:** AI models · Cloud AI · ComfyUI
+- **📤 Posting:** Times & hashtags (for every platform) · Instagram · Facebook · YouTube · TikTok · Postiz · Zipline. Accounts and keys are at the bottom of each part
+- **🖥 This PC:** Gaming mode · Maintenance · Phone & PIN · Video language & file · Steam recordings
+
+Her room and her cat are on the [Characters](#characters) page; the search finds them too.
 
 *Try it on a video* re-applies your look, captions and branding to a finished video without a 3D render.
 
@@ -393,11 +399,11 @@ What you write in brackets wins. Everything else the studio picks: the first lin
 most twice, and people turn to whoever they talk to.
 
 The writer writes for adults: swearing, drinks, smoking, dark humour, flirting and crude jokes are fine, nothing explicit. **Bleep swear
-words** (Settings → 🔊 Sound & timing, off by default) puts a beep over them and f*** in the captions.
+words** (Settings → 🔊 Sound & voice, off by default) puts a beep over them and f*** in the captions.
 
 ### Story mode
 
-**Story mode** (Settings → 🧠 AI models, on by default) makes simple, calm videos.
+**Story mode** (Settings → Making videos, on by default) makes simple, calm videos.
 - **The writer** plans one small story with one problem, writes 4 drafts (you choose how many), picks the best in pairs, reads it like a
   viewer who knows nothing, and fixes lines that don't follow. Your own ✍ Example scripts teach it your voice.
 - **The director** adds only what the script asks for in brackets. Her moves and faces follow the mood of each line and vary, and a video
@@ -428,7 +434,7 @@ A video about real facts can be written from a page you choose. Then its numbers
 - **Made-up kinds** (Mini story, POV, Talk show, Fake lore, Couch date...) only use a source you gave. Ideas from NASA, Hacker News and English
   Wikipedia bring their own page.
 - **The fact check** starts by itself after 🎬 Direct it (fact kinds, and every video with a source) and again before a render: your
-  source first, then Wikipedia. **✏ Use the fixed lines** takes the corrections. Switch it off in Settings → 💡 Ideas & fact check.
+  source first, then Wikipedia. **✏ Use the fixed lines** takes the corrections. Switch it off in Settings → Making videos → 💡 Ideas & fact check.
 - **Honest limits:** the check makes mistakes (15 of 164 verdicts were wrong in the last test), and a false number on the page itself gets through.
   **Read important facts yourself and use pages you trust.**
 - **Privacy:** your source goes to the AI that writes: Ollama on this PC, and the cloud or big server only if you switched those on for
@@ -528,7 +534,7 @@ the app: **📖 Words you can use in [brackets]** in the Script panel. The main 
 
 **Game overlays**: `[meter: stress 99]`, `[battery: you 12]`, `[count: cookies 500]`, `[label: SNACK-O-MATIC 3000]`, `[bubble: in...]`, `[sticker: NOM NOM]`,
 `[header: Step 2 / The big question]`, `[arrow: Mika's house]`, `[pov: you are a puppy / in a storm]`, `[hp: ratboy 40]`, `[risk: high]`. Written again later, a meter or
-counter slides to its new number. A bar the AI wrote that hardly changes is left out; yours always stay. Each has a switch in Settings → 🎮 On-screen extras and per video in 🔤 Text, and most kinds only use the one or two that suit them.
+counter slides to its new number. A bar the AI wrote that hardly changes is left out; yours always stay. Each has a switch in Settings → Look & text → 🎮 On-screen extras and per video in 🔤 Text, and most kinds only use the one or two that suit them.
 
 **Phone mode**: `[phone: lock]`, `[phone: home]`, `[phone: call]` turn the picture into the viewer's phone until `[phone: off]`. `[texts: hello?? / are u mad at me?]`
 drops in her messages while she speaks (write it last in the brackets).
@@ -547,14 +553,14 @@ drops in her messages while she speaks (write it last in the brackets).
 The picture is drawn very small (216×384) and blown up: that is where the pixels come from. Then come colour fringing, muted colours, scanlines and grain.
 
 **11 presets:** N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Dreamy Pastel, Spooky Night, Toy Box, HD Anime (sharper, slower), Dreamy Pink, Cosy Game and
-Classic (the old flat light). Settings → 🎨 Look shows a picture of each. Tick **🎲 Random** on the ones you like, and every new video gets one of them. The
+Classic (the old flat light). Settings → 🎨 Look & text shows a picture of each. Tick **🎲 Random** on the ones you like, and every new video gets one of them. The
 editor's 🎨 Look panel changes one video. Every value can be changed.
 
 **Camera and light:** Soft light and real shadows (on), Background blur, Gliding camera, Dark flash between lines (all three off).
 
 ## Captions
 
-**Caption look** (Settings → 💬 Captions & title, or 🔤 Text for one video):
+**Caption look** (Settings → Look & text → 💬 Captions & title, or 🔤 Text for one video):
 - *Phrase* (default): short white phrases, shown when she says them.
 - *Pixel*: two capital words at a time, changing colours. *Boxed*: sentences on a dark box. *Highlight*: one key word in yellow.
 - *Gradient*: small, cyan to pink to yellow. *Game*: one yellow-orange word at a time.
@@ -568,7 +574,7 @@ transition after every sentence and a soft sparkle. It never covers a face. The 
 pictures are reused. Its **status tags** fill in while she talks: `[status: night 1 ok / night 2 ok]` or `[status: kiss 77 / 168]`
 (up to 3 rows, 24 letters each, no commas).
 
-**Video language:** write in English and pick English or Lithuanian in 🔤 Text, or for all videos in Settings → 📼 Video file & branding. Lines, captions, title and end
+**Video language:** write in English and pick English or Lithuanian in 🔤 Text, or for all videos in Settings → This PC → 📼 Video language & file. Lines, captions, title and end
 card are translated by Ollama and spoken by a Microsoft voice. **🌐 Check translation** shows every line so you can fix it: have a Lithuanian speaker read it. The watermark isn't translated. The voice is a woman's or a
 man's, like the English one; `"gender": "male"` in the character's file decides it yourself.
 
@@ -578,7 +584,7 @@ man's, like the English one; `"gender": "male"` in the character's file decides 
   so a new render doesn't change them.
 - **Effects** play on trigger words ("BOOM") and actions, or with `[boom]`. Each can show its word as a comic sticker.
 - **Background sound** fits the place. **Music** is off by default; when you add some it plays very quietly (5 %).
-- **🎧 Real recorded sounds from Openverse** (Settings → 🔊 Sound & timing): a sound you ask for is a free CC0 recording when there is a good one, else the studio makes it.
+- **🎧 Real recorded sounds from Openverse** (Settings → 🔊 Sound & voice): a sound you ask for is a free CC0 recording when there is a good one, else the studio makes it.
 - **Story sound cues** (Story mode off): a hit before her first word, a whoosh into a new place, a riser into the turn, a low boom after the punchline. Each has a
   switch.
 - Pauses, intro, outro and fades are in the same tab.
@@ -605,11 +611,11 @@ Everything is on the Videos page behind **📤 Post**. Tick where it goes, then 
 - The AI writes the captions, hashtags and first comment. They don't tell the ending. You can change everything first.
 - A video can't be posted twice by accident. When a platform doesn't answer clearly, the post is marked **maybe posted** and never sent again by itself: look on the platform first.
   The Videos page has a filter for them.
-- The time slots and days are in Settings → 📸 Instagram → Post calendar.
+- The time slots, the days and your own hashtags are in Settings → Posting → 📅 Times & hashtags.
 
 ### Instagram
 
-Settings → 📸 Instagram: your account id and a token from your own Meta app, with these permissions (names for an "EAA…" Facebook-login token / an "IG…" Instagram-login one):
+Settings → Posting → 📸 Instagram: your account id and a token from your own Meta app, with these permissions (names for an "EAA…" Facebook-login token / an "IG…" Instagram-login one):
 - posting: `instagram_content_publish` / `instagram_business_content_publish`
 - the auto-reply: `instagram_manage_comments` and `instagram_manage_messages` / `instagram_business_manage_comments` and `instagram_business_manage_messages`
 - views in Stats: `instagram_manage_insights` / `instagram_business_manage_insights`
@@ -631,44 +637,44 @@ A token keeps the permissions it was made with: add one = make a new token. It l
    for another with **✨ Write a secret** in 🔤 Text. When the AI is off, or the video is about a real person, a ready-made one is used.
 4. The other platforms get a **copy without the keyword**, made by itself.
 
-Nobody gets two messages for one comment. Instagram hides some comments from apps; the status line says so in red. Records are deleted after 90 days. **🗑 Delete someone's data** (Settings → 📸 Instagram)
+Nobody gets two messages for one comment. Instagram hides some comments from apps; the status line says so in red. Records are deleted after 90 days. **🗑 Delete someone's data** (Settings → Posting → 📸 Instagram)
 removes one person at once. For Meta's app review see `docs/meta-app-review.md`.
 
 ### Facebook
 
-It uses the "EAA…" token from the Instagram tab. Add the permissions **pages_show_list**, **pages_manage_posts**, **pages_read_engagement** and, for the views in Stats, **read_insights** and **pages_manage_engagement** in your Meta app, make a new
-token and paste it in. Then pick your Page in Settings → 📘 Facebook. Post it as a video or as a Reel (3-90 seconds).
+It uses the "EAA…" token from the Instagram part. Add the permissions **pages_show_list**, **pages_manage_posts**, **pages_read_engagement** and, for the views in Stats, **read_insights** and **pages_manage_engagement** in your Meta app, make a new
+token and paste it in. Then pick your Page in Settings → Posting → 📘 Facebook. Post it as a video or as a Reel (3-90 seconds).
 
 ### YouTube
 
 1. Google Cloud → APIs & Services → Library: enable **YouTube Data API v3** (and **YouTube Analytics API** for Stats).
 2. OAuth consent screen: add the scopes youtube.upload, youtube.force-ssl, youtube.readonly and yt-analytics.readonly, then **Publish app** (in "Testing" the connection stops after 7 days).
 3. Credentials: an OAuth client of type **Desktop app**. (A *Web* client needs the redirect URI `http://127.0.0.1:8765/api/youtube/callback`.)
-4. Settings → ▶ YouTube: paste the client id and secret, save, then **🔑 Connect YouTube** on the PC the studio runs on.
+4. Settings → Posting → ▶ YouTube: paste the client id and secret, save, then **🔑 Connect YouTube** on the PC the studio runs on.
 5. Optional: verify your channel (youtube.com/verify), so the cover can be the thumbnail.
 
 You choose the title, text, tags, who can see it, made for kids and the category. Vertical videos up to 3 minutes become Shorts. About **6 uploads a day** are free. **💬 Post the link on
-Discord**: paste a channel's webhook URL in the same tab (Discord: Server settings → Integrations → Webhooks). It never pings everyone, and private videos aren't announced.
+Discord**: paste a channel's webhook URL in the same part (Discord: Server settings → Integrations → Webhooks). It never pings everyone, and private videos aren't announced.
 
 ### TikTok
 
 The video lands in your **TikTok inbox as a draft**. You paste the caption (📋 copies it), pick a sound and post it there.
 1. developers.tiktok.com → create an app with **Login Kit** (Desktop) and **Content Posting API**, scopes **user.info.basic** and **video.upload**.
-2. Use the redirect URI that Settings → 🎵 TikTok shows.
+2. Use the redirect URI that Settings → Posting → 🎵 TikTok shows.
 3. Until TikTok approves the app it runs in **Sandbox**: add your account as a target user.
-4. Settings → 🎵 TikTok: paste the client key and secret, save, then **🔑 Connect TikTok** on this PC. **🔌 Disconnect** forgets the login.
+4. Settings → Posting → 🎵 TikTok: paste the client key and secret, save, then **🔑 Connect TikTok** on this PC. **🔌 Disconnect** forgets the login.
 
 At most 5 drafts can wait a day.
 
 **Other → TikTok drafts** lists the drafts you sent. **Copy caption**, paste it in TikTok, post, then tap **I posted it**. You can change a caption there, or let the AI write a missing one.
 
-**Post directly** (off by default): when your TikTok app has **Direct Post** and the scope **video.publish** (Sandbox or approved), switch on Settings → 🎵 TikTok → **Post straight to TikTok**,
+**Post directly** (off by default): when your TikTok app has **Direct Post** and the scope **video.publish** (Sandbox or approved), switch on Settings → Posting → 🎵 TikTok → **Post straight to TikTok**,
 save and connect again. A video's TikTok box then has **Post directly** beside the draft: you see the account and the video, choose who can see it and what's allowed, and post it now or
 schedule it. Only a video you approve there is posted; auto-made videos and 📤 Post still make drafts. Until TikTok has audited your app, your account must be private and posts are "Only me".
 
 ### Postiz and Zipline
 
-**Postiz** makes drafts for other networks. Settings → 📤 Postiz & Zipline: your address and API key, **🔄 Load channels**, tick the channels (Discord also needs the channel ID). A draft gets a
+**Postiz** makes drafts for other networks. Settings → Posting → 📤 Postiz: your address and API key, **🔄 Load channels**, tick the channels (Discord also needs the channel ID). A draft gets a
 caption per platform, at most 5 hashtags, a thumbnail, a first comment and your channel's next free time slot. Postiz posts are always drafts: you publish them there. A platform that the studio posts to
 itself leaves this box.
 
@@ -677,13 +683,13 @@ itself leaves this box.
 ## Optional AI tools
 
 - **Ollama** (http://127.0.0.1:11434) writes titles, scripts, sets, props, translations and captions, and a vision model checks pictures. A new install
-  expects `ollama pull gemma3:12b` (writes; about 8 GB) and `ollama pull qwen3.5:4b` (looks at pictures). Pick others in Settings → 🧠 AI models.
+  expects `ollama pull gemma3:12b` (writes; about 8 GB) and `ollama pull qwen3.5:4b` (looks at pictures). Pick others in Settings → AI → 🧠 AI models.
   A **big model server** (another PC with Ollama) can do the 3D design, and the writing too if you want. When it's off, this PC takes over.
 - **☁️ Cloud AI** (OpenRouter, off by default, paid): one key for Gemini, Claude, GPT and many more. Tick what it does: writing, picture checks, 3D design. It stops at a daily limit ($2
   unless you change it, 0 = no limit), and local AI takes over when it fails. What it works on is sent to OpenRouter and the model's company. Drawings and voices always stay on this PC.
-- **ComfyUI** (http://127.0.0.1:8666, other usual ports are tried too) draws textures and pictures (Z-Image Turbo) and makes music (ACE-Step 1.5). Settings → 🖼 ComfyUI: **Required**
+- **ComfyUI** (http://127.0.0.1:8666, other usual ports are tried too) draws textures and pictures (Z-Image Turbo) and makes music (ACE-Step 1.5). Settings → AI → 🖼 ComfyUI: **Required**
   (sets always get textures, fails when it's off), **Only when needed** (only pictures) or **Off**.
-- **🧊 Real 3D models** (Settings → 🏠 Sets, props & her room): a missing thing is drawn and turned into a low-poly model with **TRELLIS 2**, a few minutes each, and kept in Assets → Imported
+- **🧊 Real 3D models** (Settings → Making videos → 🏠 Sets & props): a missing thing is drawn and turned into a low-poly model with **TRELLIS 2**, a few minutes each, and kept in Assets → Imported
   → Made 3D. ComfyUI needs trellis_2_int8_convrot, dino_v3_L_naf_fp32, trellis_2_shape_vae_bf16, trellis_2_texture_vae_bf16 and birefnet (its "Pixal3D & TRELLIS.2: Image to Model" template
   lists them). A model nobody would recognise is drawn once more, then left out.
   *3D model detail* sets how blocky they are. Assets → Props can remake older props too (one or all), and **↩ Use the shapes again** switches one back. Birds and dragons get beating wings when they fly.

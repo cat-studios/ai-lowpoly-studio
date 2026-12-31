@@ -417,7 +417,7 @@ def pace_issues(ep, timing, cfg, out, res):
         miss.append(f"{p['words_per_s']:.1f} words a second inside lines (slow)")
     if miss:
         _issue(out, "info", "Pace: " + "; ".join(miss),
-               fix="Settings -> Sound & timing: 'Intro before first line', 'Pause before / after each line'. Aims "
+               fix="Settings -> Sound & voice: 'Intro before first line', 'Pause before / after each line'. Aims "
                    "from a reel-making guide - trust your ear.", kind="pace")
     if p["quiet"]:
         _issue(out, "info", f"{len(p['quiet'])} stretch(es) over {QUIET:.0f} s with nothing new (no real cut, sound "

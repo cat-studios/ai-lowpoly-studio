@@ -708,7 +708,7 @@ a.check-chip { text-decoration: none; }
 .card.picked { outline: 3px solid var(--accent); outline-offset: -1px; }
 .card .vid-pick { position: absolute; top: 16px; left: 16px; width: 26px; height: 26px; z-index: 2; accent-color: var(--accent); }
 
-/* --- Settings page (2026-12-05 redesign): a grouped menu on the left, one section at a time, a sticky Save bar */
+/* --- Settings page: six sections on the left, a section's parts fold, a sticky Save bar */
 .s-wrap { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 24px; align-items: start; }
 .s-nav { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 12px;
   max-height: calc(100vh - 86px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
@@ -717,19 +717,32 @@ a.check-chip { text-decoration: none; }
 .s-search:focus-within { border-color: var(--accent); }
 .s-search input { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 0; outline: none; color: var(--text); }
 .s-pick { display: none; }
-.s-navlist { display: flex; flex-direction: column; gap: 16px; }
-.s-navgroup { display: flex; flex-direction: column; gap: 2px; }
-.s-navlabel { font-size: 12px; color: var(--muted); padding: 0 12px 4px; }
+.s-navlist { display: flex; flex-direction: column; gap: 2px; }
 .s-navbtn { text-align: left; border: 0; background: none; color: var(--text2); padding: 0 12px; min-height: 32px; border-radius: 8px;
   font-weight: 400; cursor: pointer; box-shadow: none; }
 .s-navbtn:hover { color: var(--text); background: var(--panel2); border: 0; }
 .s-navbtn.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
 .s-main { min-width: 0; }
 .s-head h2 { margin: 0 0 4px; }
+.s-head h2:last-child { margin-bottom: 16px; }
 .s-head p { margin: 0 0 16px; color: var(--text2); }
 .s-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 .s-cols > aside { position: sticky; top: 70px; }
 .s-group h3 { margin-bottom: 4px; }
+/* a part folds; what used to be panels inside it is flat */
+.s-part { padding: 0 20px; }
+.s-part > summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; list-style: none; }
+.s-part > summary::-webkit-details-marker { display: none; }
+.s-part > summary::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 4px 0 12px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.s-part[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.s-part > summary h3 { margin: 0; }
+.s-part > div { padding-bottom: 16px; }
+.s-part > div > p:first-child { margin-top: 0; }
+.s-part h4, .room-page h4 { margin: 24px 0 4px; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
+.s-part .panel { padding: 12px 0; margin: 0; border: 0; border-radius: 0; background: none; }
+.room-page { max-width: 860px; }
+.room-page .s-group:first-child h4, .s-part > div > h4:first-child, .s-part > div > .s-group:first-child h4 { margin-top: 0; }
+a.tab { text-decoration: none; }
 .s-jump { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; cursor: pointer; }
 .s-jump:hover { color: var(--text); text-decoration: underline; border: 0; }
 .srow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 300px); gap: 6px 20px; align-items: center;
@@ -755,16 +768,14 @@ a.check-chip { text-decoration: none; }
 .s-savebar { position: sticky; bottom: 10px; z-index: 4; display: flex; align-items: center; gap: 12px; margin-top: 16px;
   padding: 8px 8px 8px 16px; background: var(--raised);
   border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
-.s-savebar[hidden] { display: none; }
 .s-savebar .s-state { flex: 1; color: var(--muted); font-size: 13px; }
 .s-savebar.dirty { border-color: rgba(232, 192, 106, .45); }
 .s-savebar.dirty .s-state { color: var(--accent2); font-weight: 500; }
 .s-maint { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
-.s-danger { border-color: rgba(229, 72, 77, .3); }
 @media (max-width: 1200px) { .s-cols { grid-template-columns: 1fr; } .s-cols > aside { position: static; } }
 @media (max-width: 760px) {
   .s-wrap { grid-template-columns: 1fr; gap: 10px; }
-  .s-nav { position: static; max-height: none; overflow: visible; padding: 0; gap: 8px; }
+  .s-nav { order: 0; position: static; max-height: none; overflow: visible; margin: 0; padding: 0; gap: 8px; }      /* (the top menu's `nav` rule put it last) */
   .s-navlist { display: none; }
   .s-pick { display: block; width: 100%; font-weight: 500; }
   .srow { grid-template-columns: 1fr; gap: 6px; }

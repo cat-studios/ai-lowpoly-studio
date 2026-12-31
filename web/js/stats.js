@@ -68,7 +68,7 @@ function stLearning(L) {                                   // do auto-made video
   const text = !L.on ? "Auto-made videos don't use this: learning is off."
     : L.active ? `Auto-made videos lean towards what works. ${L.explore} % of the picks still try anything.`
     : `Auto-made videos will use this once ${L.min_videos} videos have numbers (now ${L.videos}).`;
-  return `<p class="muted small">${esc(text)} <a href="#settings" id="st-learn">Settings</a></p>`;
+  return `<p class="muted small">${esc(text)} <a href="#settings" data-goset="auto" data-gokey="learn.on">Settings</a></p>`;
 }
 const stMore = (id, title, body) => body ? `<details id="${id}" ${ST.more.has(id) ? "open" : ""}><summary>${title}</summary>${body}</details>` : "";
 function stWatched(s) {                                    // YouTube: how much of a video people watch, by kind or first line
@@ -107,6 +107,7 @@ function stDetails(v, s) {
 
 async function pageStats() {
   const s = await api("GET", "/api/stats");
+  if (!pageOpen("stats")) return;
   app.innerHTML = `<div class="st-page"><div class="assets-head st-head"><h2>Stats</h2>
       <span class="muted small">${s.connected ? (s.fetched ? `Updated ${ago(s.fetched)}` : "Not updated yet") : "Not connected - set up Instagram, Facebook or YouTube in Settings."}</span>
       <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button></div>
@@ -162,7 +163,6 @@ function drawStats(s, keep = false) {
   on("#st-blank", () => ST.blank = !ST.blank);
   $$("[data-by]", box).forEach((b) => b.onclick = () => { ST.dim = b.dataset.by; ST.picked = true; ST.all = false; again(); });
   $$("details", box).forEach((d) => d.ontoggle = () => ST.more[d.open ? "add" : "delete"](d.id));
-  if ($("#st-learn", box)) $("#st-learn", box).onclick = () => { S_TAB = "auto"; S_Q = ""; };
   $("#st-order", box).onchange = (e) => { ST.order = e.target.value; PAGER.stats = PAGER["stats-blank"] = 1; drawStats(s); };
   $$(".st-vid > button", box).forEach((b) => b.onclick = () => { const k = b.parentNode.dataset.key; ST.open[ST.open.has(k) ? "delete" : "add"](k); again(); });
   $$("[data-f]", box).forEach((inp) => inp.onchange = guard(async () => {

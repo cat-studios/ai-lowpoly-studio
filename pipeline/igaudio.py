@@ -26,7 +26,7 @@ def songs():
 def _creds():
     token, uid = igreply.creds()
     if not token or not uid:
-        raise igreply.IgError("Add your Instagram token and account id first (Settings -> 📸 Instagram)")
+        raise igreply.IgError("Add your Instagram token and account id first (Settings -> Posting -> 📸 Instagram)")
     if token.startswith("IG"):
         raise igreply.IgError("Instagram only gives its music to tokens made with Facebook login (they start with EAA)")
     return token, uid

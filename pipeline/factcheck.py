@@ -213,7 +213,7 @@ _LAST_CALL = [0.0]
 
 
 def _user_agent():
-    """Wikimedia asks API users for a contact; Settings -> AI tools -> fact check contact adds one if you choose
+    """Wikimedia asks API users for a contact; Settings -> Making videos -> fact check contact adds one if you choose
     (empty by default: nothing about you is sent)."""
     try:
         contact = str((S.load_settings().get("facts") or {}).get("contact") or "").strip()

@@ -1,4 +1,4 @@
-"""Settings -> 📸 Instagram: the comment-keyword auto-reply (pipeline/igreply.py).
+"""Settings -> Posting -> 📸 Instagram: the comment-keyword auto-reply (pipeline/igreply.py).
 
 `loop()` runs in a thread of the server: every `instagram.reply_every` minutes, while `instagram.autoreply` is on and
 a token is set, it reads the comments of recent posts and DMs everyone who commented their video's keyword.

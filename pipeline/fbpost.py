@@ -4,7 +4,7 @@ The user's choice (2026-12-06): the Page was posted through Postiz drafts; now t
 (and the 📅 calendar) runs this as a job (`python pipeline/fbpost.py <video key> --spec <json>`). Only the user's click
 (or a post they put on the calendar) posts anything.
 
-Token: the same Facebook-login ("EAA...") user token as Instagram (Settings -> 📸 Instagram), with the Page permissions
+Token: the same Facebook-login ("EAA...") user token as Instagram (Settings -> Posting -> 📸 Instagram), with the Page permissions
 pages_show_list, pages_manage_posts and pages_read_engagement added to it. `page_token` asks Meta for the Page's own
 token (`GET <page id>?fields=access_token,name`; a Page token made from a long-lived user token doesn't run out). The
 Page is Settings `facebook.page_id`, else the only Page the token can reach (`pages()` = `GET me/accounts`).
@@ -103,7 +103,7 @@ def pages(token=None):
     """The Pages this token can post to: [{id, name}] (no Page tokens - those stay inside this module)."""
     token = token or user_token()
     if not token:
-        raise FbError("Add your Facebook-login token first (Settings -> 📸 Instagram)")
+        raise FbError("Add your Facebook-login token first (Settings -> Posting -> 📸 Instagram)")
     if token.startswith("IG"):
         raise FbError("An Instagram-login token (IG...) can't post to a Facebook Page - use a Facebook-login "
                       "token (EAA...) with the Page permissions")
@@ -147,7 +147,7 @@ def page_id(token=None, c=None):
         return ps[0]["id"]
     if not ps:
         raise FbError(why_no_pages(token))
-    raise FbError("This token reaches several Pages - pick yours in Settings -> 📘 Facebook")
+    raise FbError("This token reaches several Pages - pick yours in Settings -> Posting -> 📘 Facebook")
 
 
 def page_token(token=None, pid=None):
@@ -166,7 +166,7 @@ def check():
     """Settings' ✓ line: the Page this token posts to. -> {ok, page, pages, error}."""
     token = user_token()
     if not token:
-        return {"ok": False, "error": "Add your Facebook-login token in Settings -> 📸 Instagram first."}
+        return {"ok": False, "error": "Add your Facebook-login token in Settings -> Posting -> 📸 Instagram first."}
     try:
         ps = pages(token)
         pid = page_id(token)
@@ -333,7 +333,7 @@ def post(key, spec, log=print, sleep=time.sleep):
     """Publish output/<key>.mp4 on the Page. spec = {as: video | reel, caption, title, comment, cover}."""
     token = user_token()
     if not token:
-        raise FbError("Add your Facebook-login token first (Settings -> 📸 Instagram)")
+        raise FbError("Add your Facebook-login token first (Settings -> Posting -> 📸 Instagram)")
     import igreply
     mp4 = igreply.file_for(key, "facebook", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():

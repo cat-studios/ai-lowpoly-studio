@@ -1,5 +1,5 @@
 """
-Settings -> Free up disk space (mounted by web/server.py under /api/storage).
+Settings -> This PC -> Maintenance (mounted by web/server.py under /api/storage).
 
     GET  /api/storage                 -> {"groups": [...], "total": bytes}
     GET  /api/storage/<group>         -> that group alone (the page asks for each, so the quick ones show at once)

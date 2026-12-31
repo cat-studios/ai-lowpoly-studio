@@ -79,8 +79,8 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Videos | `pageVideos`, `drawVideos`, `openVideoEditor`, `openCover`, `openGuests`, `openVariation`, `openRemix`, `openCompare` [videos.js] | `/api/videos`, `/api/episodes/<id>/apply`, `/api/instagram\|facebook\|youtube\|tiktok/prepare\|post`, `/api/schedule` (+ `/postall`, `/slot`), `/api/postiz/*`, `/api/zipline/link`, `/api/remix`, `/api/variation` |
 | Calendar | `pageCalendar`, `calItem`, `calDelete` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
 | TikTok | `pageTiktok`, `drawTiktok` [tiktok.js] | `GET/POST /api/tiktok/drafts` (caption, done), `/api/tiktok/prepare` |
-| Characters | `pageCharacters`, `drawCharacter` [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|preview`) |
-| Settings | `pageSettings`, `drawSettingsTab`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_TABS`, `S_NAV` [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
+| Characters | `pageCharacters`, `drawCharacter`, `pageRoom` (`#characters/room`: her room and cat, with the rows and Save bar of settings.js) [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|preview`), `/api/settings` |
+| Settings | `pageSettings`, `bindSaveBar` (from here on changes count), `openSettings(part, key)`, `drawSettingsTab` (a section), `drawPart`, `settingRow`, `bindSettings`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_NAV` (the six sections), `S_TABS` (their parts) [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
 | Stats | `pageStats`, `drawStats` (`ST` = what is open or picked), `stWorks` (what works best, from `learned.dims`; only `sure` values are findings), `stRow`, `stDetails` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
 | Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
 | GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
@@ -95,6 +95,9 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - A link the user typed that can't be read stops ✨ Write with the server's sentence and writes nothing; an idea's own page that can't be read never stops it. A changed or removed source never keeps the old name or the old fact check on screen. [create.js:readSource,sourceHtml]
   - A new video is saved under a new id the first time; a save of a file changed elsewhere is refused (409). [videos.js:editorPage]
 - **Settings:**
+  - A part keeps the name its section had before 2026-12-31, so every old name works. Every jump goes through `openSettings` or `data-goset` / `data-gokey` on a link. [settings.js:openSettings]
+  - A part is drawn when it's opened: a folded one asks no platform and measures no disk. [settings.js:drawSettingsTab]
+  - Example scripts not saved yet are kept in `S_EX` while another section is open. [settings.js:examplesEditor]
   - 💾 Save never changes `idle.on`: it writes back the server's current value. [settings.js:saveSettings]
   - Reset keeps the active character, the PIN, every login and key, and the AI servers' addresses; the old file is backed up. [settings.js:bindMaintenance]
 - **Icons:** `_iconAttrs` writes an attribute only when its value changes, so the icon observer can't loop. [icons.js:_iconAttrs]
@@ -108,7 +111,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ## Side Effects
 
-- **localStorage:** `lp_stab`, `lp_settab`, `lp_vidfilter`, `lp_edit`, `lp_brainrot` and `lp_gameplay` (the Gameplay choices, never the hint), `lp_skits_second` and `lp_skits_read` (never the idea).
+- **localStorage:** `lp_stab` (the section), `lp_sopen` (parts left open), `lp_settab`, `lp_vidfilter`, `lp_edit`, `lp_brainrot` and `lp_gameplay` (the Gameplay choices, never the hint), `lp_skits_second` and `lp_skits_read` (never the idea).
 - **sessionStorage:** `lp_intr_seen`, and the caption style Big sentence text replaced. [settings.js; sets.js; videos.js; create.js; boot.js]
 - **Timers:**
   - the queue re-polls itself;

@@ -348,7 +348,7 @@ def hook_rule(style):
 
 
 def pick_brainrot_words(bank, n=3, rng=random):
-    """The words a brain rot video uses: n random ones from the bank (Settings -> Brain rot mode)."""
+    """The words a brain rot video uses: n random ones from the bank (Settings -> Making videos -> Brain rot mode)."""
     bank = [str(w).strip() for w in (bank or []) if str(w).strip()]
     return rng.sample(bank, min(max(1, int(n)), len(bank))) if bank else []
 

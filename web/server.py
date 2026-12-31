@@ -416,8 +416,8 @@ def say_paused(label, why, said, free_gb):
     """Log a pause (low disk / no AI) once, not at every look."""
     if why != said:
         logs.event(f"{label} paused: " + (
-            f"only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - Settings -> Free up disk space" if why == "low disk"
-            else "no AI can write scripts - start Ollama, or check the writing model in Settings -> AI models; it goes on by itself"))
+            f"only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - Settings -> This PC -> Maintenance" if why == "low disk"
+            else "no AI can write scripts - start Ollama, or check the writing model in Settings -> AI -> AI models; it goes on by itself"))
     return why
 
 
@@ -535,7 +535,7 @@ def remember_look(path):
     changed = False
     pool = [p for p in cfg.get("looks_random") or [] if p in S.LOOK_PRESETS]
     if "look" not in ep and "look_preset" not in ep and pool and not ep.get("look_usual"):
-        ep["look_preset"] = random.choice(pool)          # one of the looks ticked 🎲 in Settings -> Look
+        ep["look_preset"] = random.choice(pool)          # one of the looks ticked 🎲 in Settings -> Look & text
         changed = True
     elif "look" not in ep and "look_preset" not in ep:
         ep["look"] = json.loads(json.dumps(cfg["look"]))
@@ -786,7 +786,7 @@ class Handler(BaseHTTPRequestHandler):
         host = self.headers.get("Host") or ""
         if not current_pin() and not known_host(host) and not path.startswith(PUBLIC_PATHS):
             return ("The studio doesn't know this address. Open it by its IP address, or set a PIN "
-                    "(Settings -> Phone & network).")
+                    "(Settings -> This PC -> Phone & PIN).")
         if method == "GET":
             return ""
         site, origin = self.headers.get("Sec-Fetch-Site"), self.headers.get("Origin")
@@ -1149,7 +1149,7 @@ class Handler(BaseHTTPRequestHandler):
         if head == "server" and arg == "update" and method == "GET":     # what an update would bring
             import update_web
             return self.send_json(update_web.check(ROOT))
-        if head == "server" and arg in ("restart", "update") and method == "POST":   # Settings -> Maintenance
+        if head == "server" and arg in ("restart", "update") and method == "POST":   # Settings -> This PC -> Maintenance
             b = self.body_json()
             import update_web
 
@@ -1177,7 +1177,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
 
-        if head == "storage":        # Settings -> Free up disk space (web/storage_web.py)
+        if head == "storage":        # Settings -> This PC -> Maintenance (web/storage_web.py)
             import storage_web
             busy = [j for j in JOBS.values() if j.status in ("queued", "running")]
             return storage_web.handle(self, method, parts[1:], root=ROOT, busy=busy)
@@ -1367,15 +1367,15 @@ def main():
         for ip in lan_addresses():
             print(f"  On your phone (same Wi-Fi):  http://{ip}:{args.port}")
         print("  PIN: " + ("on" if current_pin() else "off - anyone on your network can use the app "
-                                                     "(set one in Settings -> Phone & network)"))
-    threading.Thread(target=plan_loop, daemon=True).start()      # the weekly plan (Settings -> Weekly plan)
+                                                     "(set one in Settings -> This PC -> Phone & PIN)"))
+    threading.Thread(target=plan_loop, daemon=True).start()      # the weekly plan (Settings -> Making videos -> Auto-make)
     import videos_web
     threading.Thread(target=videos_web.warm_up, daemon=True).start()   # the first look at the Videos page
     threading.Thread(target=trace_loop, daemon=True).start()     # logs/trace, older than 30 days
-    threading.Thread(target=gaming.loop, daemon=True).start()    # 🎮 Settings -> Gaming mode
-    threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
+    threading.Thread(target=gaming.loop, daemon=True).start()    # 🎮 Settings -> This PC -> Gaming mode
+    threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Making videos -> Auto-make)
     import autoreply_web
-    threading.Thread(target=autoreply_web.loop, daemon=True).start()   # Instagram keyword DMs (Settings -> 📸 Instagram)
+    threading.Thread(target=autoreply_web.loop, daemon=True).start()   # Instagram keyword DMs (Settings -> Posting -> 📸 Instagram)
     import schedule_web
     threading.Thread(target=schedule_web.loop, daemon=True).start()    # 📅 scheduled posts go out at their time
     watchdog.start(args.port)                                     # logs/hang-*.txt if it ever stops answering

@@ -1,4 +1,4 @@
-"""An example picture of every look preset (Settings -> Look shows them): one rendered frame of her through each
+"""An example picture of every look preset (Settings -> Look & text shows them): one rendered frame of her through each
 preset's picture chain -> web/looks/<slug>.jpg. Two source frames, flat-lit and soft-lit, in assets/looks/ (the
 storyboard of her in the living room, 540x960); Classic uses the flat one.
     python pipeline/look_previews.py            (needs ffmpeg; run again after changing a preset)"""

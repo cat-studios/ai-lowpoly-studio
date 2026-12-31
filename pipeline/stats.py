@@ -2,11 +2,11 @@
 Stats: how the posted videos did, next to what they were - so you can see which kinds of video work.
 
 Numbers come straight from each platform (never through Postiz: the user, 2026-12-25), each optional:
-  - Instagram (Graph API: your token + Instagram account id in Settings -> 📸 Instagram; each Reel is matched to its video
+  - Instagram (Graph API: your token + Instagram account id in Settings -> Posting -> 📸 Instagram; each Reel is matched to its video
     by the title in its caption, or linked by hand on the Stats page).
-  - YouTube (Settings -> ▶ YouTube: your channel id; the YouTube API key from Settings -> Ideas). Views, likes, comments
+  - YouTube (Settings -> Posting -> ▶ YouTube: your channel id; the YouTube API key from Settings -> Making videos -> Ideas & fact check). Views, likes, comments
     and the channel's subscriber count come from the public Data API. Average view duration / percentage viewed and
-    subscribers gained per video need Analytics: a Google OAuth client plus a refresh token (Settings -> ▶ YouTube -> 🔑 Connect YouTube).
+    subscribers gained per video need Analytics: a Google OAuth client plus a refresh token (Settings -> Posting -> ▶ YouTube -> 🔑 Connect YouTube).
     Each YouTube upload is matched to its video by its title.
   - Facebook (the Page's own token, fbpost.py): the Reels the studio posted, and those whose link it knows.
     Views and reach need the permission read_insights (Meta's page lists pages_manage_engagement too); likes and comments come without it.
@@ -153,7 +153,7 @@ def fetch(log=print):
     cfg = S.load_settings().get("instagram") or {}
     token, uid = str(cfg.get("token") or "").strip(), str(cfg.get("user_id") or "").strip()
     if not token or not uid:
-        raise SystemExit("Add your Instagram token and account id in Settings -> 📸 Instagram first.")
+        raise SystemExit("Add your Instagram token and account id in Settings -> Posting -> 📸 Instagram first.")
     fields = "id,caption,permalink,timestamp,media_product_type,like_count,comments_count"
     try:
         media = _get(f"{uid}/media", token, limit=50, fields=fields)
@@ -261,7 +261,7 @@ def _yt_videos(api_key, channel):
     ch = _yt_get("channels", api_key, part="contentDetails,statistics", id=channel)
     items = ch.get("items") or []
     if not items:
-        raise SystemExit("YouTube: no channel with that id (it starts with UC; Settings -> ▶ YouTube)")
+        raise SystemExit("YouTube: no channel with that id (it starts with UC; Settings -> Posting -> ▶ YouTube)")
     item = items[0]
     subs = _int((item.get("statistics") or {}).get("subscriberCount"))
     uploads = item["contentDetails"]["relatedPlaylists"]["uploads"]
@@ -319,7 +319,7 @@ def fetch_youtube(log=print):
     channel = str(cfg.get("channel_id") or "").strip()
     api_key = str((S.load_settings().get("ideas") or {}).get("youtube_key") or "").strip()
     if not channel or not api_key:
-        raise SystemExit("Add your YouTube channel id (Settings -> ▶ YouTube) and the YouTube API key (Settings -> Ideas).")
+        raise SystemExit("Add your YouTube channel id (Settings -> Posting -> ▶ YouTube) and the YouTube API key (Settings -> Making videos -> Ideas & fact check).")
     subs, videos = _yt_videos(api_key, channel)
     analytics = {}
     if _yt_analytics_configured(cfg):
@@ -424,7 +424,7 @@ def fetch_facebook(log=print):
             if "permission" in str(exc).lower() and "does not support" not in str(exc):     # (that one is about one Reel) the same for every Reel: say it once, in plain words
                 no_insights = True
                 log("  Facebook won't give views / reach: the token lacks read_insights (or pages_manage_engagement). "
-                    "Make a new token with both ticked (Settings -> 📘 Facebook) - likes and comments still come.")
+                    "Make a new token with both ticked (Settings -> Posting -> 📘 Facebook) - likes and comments still come.")
             else:
                 log(f"  Facebook: no insights for {key} ({exc})")
         nums = fb_numbers(ins, fields)

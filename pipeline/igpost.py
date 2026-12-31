@@ -267,10 +267,10 @@ def create_container(uid, token, spec, video_url=None, log=print):
             first = exc
     if spec.get("trial"):
         raise PostError(f"{first}. Instagram doesn't let this app post TRIAL reels (Meta's API only allows them for "
-                        "some accounts / apps). Untick \"🧪 Trial reel\" in the 📸 Instagram box (or Settings -> 📸 Instagram "
+                        "some accounts / apps). Untick \"🧪 Trial reel\" in the 📸 Instagram box (or Settings -> Posting -> 📸 Instagram "
                         "-> Post as trial reels) and post it as a normal Reel.") from None
     raise PostError(f"{first}. The token lacks a permission Instagram needs to post - make a new token with "
-                    "instagram_content_publish (Settings -> 📸 Instagram).") from None
+                    "instagram_content_publish (Settings -> Posting -> 📸 Instagram).") from None
 
 
 def post(key, spec, log=print, sleep=time.sleep):
@@ -278,7 +278,7 @@ def post(key, spec, log=print, sleep=time.sleep):
     ("auto" / a song id of your list / "")}."""
     token, uid = igreply.creds()
     if not token or not uid:
-        raise PostError("Add your Instagram token and account id first (Settings -> 📸 Instagram)")
+        raise PostError("Add your Instagram token and account id first (Settings -> Posting -> 📸 Instagram)")
     mp4 = OUT / f"{key}.mp4"
     if not mp4.exists():
         raise PostError(f"no video {key}")
@@ -312,7 +312,7 @@ def post(key, spec, log=print, sleep=time.sleep):
         video_url = zipline.upload(reel, log=log)
     elif ig_login:
         raise PostError("Instagram has to fetch the video from a public link, and Zipline isn't set up "
-                        "(Settings -> Postiz & Zipline). Add your Zipline address and token, then post again.")
+                        "(Settings -> Posting -> 🔗 Zipline). Add your Zipline address and token, then post again.")
     if pic:                                          # cover A / B (with the title) for every kind of token: Instagram
         import zipline                               # fetches it from a link (a Facebook-login post used only the
         if zipline.configured():                     # frame before, production 2026-12-05)

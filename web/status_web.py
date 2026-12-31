@@ -30,25 +30,25 @@ def checks(root, jobs):
 
     def local_ollama():
         if a.get("local") is False:
-            return "ok", "switched off (Settings → 🧠 AI models)", ""
+            return "ok", "switched off (Settings → AI → 🧠 AI models)", ""
         names = [m["name"] for m in llm.list_models(o["url"])]
         miss = [m for m in (o["model"], o.get("vision_model")) if m and m not in names]
         if miss:
             return "warn", f"running, {len(names)} models - missing: {', '.join(miss)}", \
-                "Pick an installed model in Settings → 🧠 AI models, or pull it with ollama pull."
+                "Pick an installed model in Settings → AI → 🧠 AI models, or pull it with ollama pull."
         return "ok", f"running - {o['model']} + picture model {o.get('vision_model') or '-'}", ""
 
     def cloud():
         if not a.get("cloud"):
-            return "ok", "off (Settings → 🧠 AI models)", ""
+            return "ok", "off (Settings → AI → 🧠 AI models)", ""
         import cloud_web
         r = cloud_web.check(str(orc.get("key") or "").strip())
         if not r["ok"]:
-            return "bad", r["error"], "Settings → ☁️ Cloud AI: paste your OpenRouter key and Save."
+            return "bad", r["error"], "Settings → AI → ☁️ Cloud AI: paste your OpenRouter key and Save."
         jobs = [n for k, n in (("text", "writing"), ("vision", "picture checks"), ("design", "3D design"))
                 if orc.get(k) and llm.cloud_model(k, orc)]
         if not jobs:
-            return "warn", "on, but no job has a model picked", "Pick a model for writing (and pictures) in Settings → ☁️ Cloud AI."
+            return "warn", "on, but no job has a model picked", "Pick a model for writing (and pictures) in Settings → AI → ☁️ Cloud AI."
         left = r.get("left")
         if left is not None and left <= 0.05:
             return "warn", "out of credit - local AI does the work", "Top up on openrouter.ai, or raise the key's limit."
@@ -56,7 +56,7 @@ def checks(root, jobs):
         spent = f"${t['spent']:.2f} today" + (f" of ${t['limit']:.2f}" if t["limit"] else "")
         if t["capped"]:
             return "warn", f"today's limit reached ({spent}) - local AI until midnight", \
-                "Raise 'Most to spend a day' in Settings → ☁️ Cloud AI if you want more today."
+                "Raise 'Most to spend a day' in Settings → AI → ☁️ Cloud AI if you want more today."
         return "ok", f"connected - {', '.join(jobs)} - {spent}", ""
 
     def big_server():
@@ -68,7 +68,7 @@ def checks(root, jobs):
         names = [m["name"] for m in llm.list_models(url)]
         want = (o.get("design_model") or "").strip()
         if want and want not in names:
-            return "warn", f"reachable, but it has no model {want}", "Pick one of its models in Settings → ☁️ Cloud AI."
+            return "warn", f"reachable, but it has no model {want}", "Pick one of its models in Settings → AI → ☁️ Cloud AI."
         scope = "all the AI's writing" if o.get("design_scope") == "text" else "3D design"
         return "ok", f"reachable - {want or 'default model'} for {scope}", ""
 
@@ -101,7 +101,7 @@ def checks(root, jobs):
     def disk():
         free = shutil.disk_usage(root).free / 1e9
         level = "bad" if free < 5 else "warn" if free < 20 else "ok"
-        return level, f"{free:.0f} GB free", ("Settings → Free up disk space." if level != "ok" else "")
+        return level, f"{free:.0f} GB free", ("Settings → This PC → Maintenance." if level != "ok" else "")
 
     def queue():
         run = [j for j in jobs.values() if j.status == "running"]
@@ -133,7 +133,7 @@ def checks(root, jobs):
         st = igreply.token_state(token)
         warn = igreply.token_warning(st)
         if warn:
-            return ("bad" if "run out -" in warn or "has run out" in warn else "warn"), warn, "Settings → 📸 Instagram."
+            return ("bad" if "run out -" in warn or "has run out" in warn else "warn"), warn, "Settings → Posting → 📸 Instagram."
         if st.get("never"):
             return "ok", "token never runs out", ""
         exp = st.get("expires")
