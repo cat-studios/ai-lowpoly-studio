@@ -314,9 +314,20 @@ class Calendar(Base):
 
 
 class JobPanel(unittest.TestCase):
+    def test_seen_is_when_you_open_it(self):
+        with mock.patch("logs.job_created"):
+            job = server.Job("render", "x", ["python"])
+        for status, query, want in (("failed", "from=0", False), ("running", "from=0&open=1", False), ("failed", "from=0&open=1", True)):
+            job.status = status
+            h = mock.Mock(path=f"/api/jobs/{job.id}?{query}")
+            with mock.patch.dict(server.JOBS, {job.id: job}):
+                server.Handler.api(h, "GET", ["jobs", job.id])
+            self.assertIs(job.seen, want)
+
     def test_a_failed_post_without_a_clear_answer(self):
         """The job panel says "look first" (server.look_first); a list nobody can read counts as unsure too."""
-        job = server.Job("instagram", "Reel", ["python", "-u", "igpost.py", "v"])
+        with mock.patch("logs.job_created"):
+            job = server.Job("instagram", "Reel", ["python", "-u", "igpost.py", "v"])
         for recs, status, want in (({"v": [{"at": 1, "maybe": True}]}, "failed", True), ({"v": [{"at": 1, "maybe": True}]}, "running", False), ({"v": [{"at": 1}]}, "failed", False), ({}, "failed", False)):
             job.status = status
             with mock.patch.object(schedule, "posted_records", lambda p: recs):

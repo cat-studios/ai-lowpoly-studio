@@ -23,6 +23,11 @@ class Ideas(unittest.TestCase):
           await tap("a", { title: "0" }); await tap("a", { ia: "use" }); return [first, list().includes("A &lt;title&gt;"), sent, location.hash];""", "ideas.js")
         self.assertEqual(got, [1, True, [["a", "A <title>"], ["a", "Topic a"]], "#create"])      # (only the choice: nothing is made)
 
+    def test_only_opening_the_page_may_start_a_fetch(self):
+        got = js(PAGE.replace("await pageIdeas();", "") + """let there = false; const real = document.querySelector.bind(document); document.querySelector = (q) => (q === "#ideas" && !there ? null : real(q));
+          await pageIdeas(); there = true; await pageIdeas(); return sent.map((x) => x[1]);""", "ideas.js")
+        self.assertEqual(got, ["/api/ideas", "/api/ideas?look=1"])
+
     def test_every_source_can_still_be_pulled(self):
         one = js(PAGE + 'return $("#id-one").innerHTML;', "ideas.js")
         self.assertIn('data-fetch="reddit"', one)                    # switched off in Settings: by hand it still goes

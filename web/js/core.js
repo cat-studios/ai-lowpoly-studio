@@ -297,7 +297,10 @@ async function jobAct(b, j) {
   if (what === "rest") JOBUI.rest = !JOBUI.rest;
   if (what === "log") JOBUI.openLog = JOBUI.openLog === j.id ? null : j.id;
   if (what === "more") JOBUI.more = JOBUI.more === j.id ? null : j.id;
-  if (["rest", "log", "more"].includes(what)) return drawJobPanel();
+  if (["rest", "log", "more"].includes(what)) {
+    await drawJobPanel();
+    return what === "log" && j.status === "failed" && typeof refreshStatus === "function" ? refreshStatus() : undefined;      // (it's seen now)
+  }
   if (what === "stop" && j.status === "running" && !await uiConfirm(`“${jobName(j)}”\nWhat it has done so far is thrown away. You can run it again from the beginning.`,
     { title: "Stop this job?", ok: "⏹ Stop", danger: true })) return;
   if (what === "retry" && SITES[j.kind] && !await uiConfirm(`“${jobName(j)}”\nIt goes out to ${SITES[j.kind][0]} straight away.`, { title: "Post it now?", ok: "Post now" })) return;
@@ -358,7 +361,7 @@ async function drawJobPanel() {
     const id = pre.dataset.id;
     // fetch new log lines for the open job
     try {
-      const from = JOBUI.logFrom[id] || 0, j = await api("GET", `/api/jobs/${id}?from=${from}`);
+      const from = JOBUI.logFrom[id] || 0, j = await api("GET", `/api/jobs/${id}?open=1&from=${from}`);
       if (j.log.length && from === (JOBUI.logFrom[id] || 0)) {          // (else another draw brought these lines already)
         JOBUI.logs[id] = (JOBUI.logs[id] || []).concat(j.log).slice(-1500);
         JOBUI.logFrom[id] = j.log_len;

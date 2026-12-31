@@ -12,7 +12,7 @@ function calWhy(it, plat) {
   const where = calName(it, plat);
   if (it.look) return calMaybe(it) ? `${where} gave no clear answer. It may already be there.` : /deleted/.test(it.error || "") ? `It was posted on ${where} meanwhile.` : `The studio stopped while it was posting. It may already be on ${where}.`;
   if (it.status === "missed") return /deleted/.test(it.error || "") ? "Its time passed while it was deleted." : "Its time passed while the studio was off.";
-  return `${where} didn't take it.`;
+  return /^you looked/.test(it.error || "") ? `You looked: it isn't on ${where}.` : `${where} didn't take it.`;
 }
 const calTime = (ts, more = {}) => new Date(ts * 1000).toLocaleString([], { hour: "2-digit", minute: "2-digit", ...more });
 // one video that goes out on several platforms at once is one line: [[posts], ...] in the order they came
@@ -27,9 +27,10 @@ async function pageCalendar() {
   const now = new Date();
   if (CAL.year === null) { CAL.year = now.getFullYear(); CAL.month = now.getMonth() + 1; }
   if (!$("#cal")) app.innerHTML = `<h2>Calendar</h2><p class="muted">Loading…</p>`;
+  const asked = `${CAL.year}-${CAL.month}`;
   const [d, vids] = await Promise.all([api("GET", `/api/schedule?year=${CAL.year}&month=${CAL.month}`),
     VID_ALL.length ? Promise.resolve(VID_ALL) : api("GET", "/api/videos").catch(() => [])]);
-  if (!pageOpen("calendar")) return;
+  if (!pageOpen("calendar") || asked !== `${CAL.year}-${CAL.month}`) return;      // (an answer for the month before the last click)
   const titles = {};
   for (const v of vids || []) titles[v.key] = v.title || v.name;
   const plat = d.platforms || {}, wrong = d.wrong || [], up = d.upcoming || [];
@@ -53,9 +54,8 @@ async function pageCalendar() {
   }
   const monthName = first.toLocaleDateString([], { month: "long", year: "numeric" });
   const gone = (it) => `<div class="cal-bad"><div class="cal-bad-t"><b>${esc(name(it))}</b><span>${icon(it)} ${esc(calWhy(it, plat))} <span class="muted small">${esc(calTime(it.at, { weekday: "short", month: "short", day: "numeric" }))}</span></span></div>
-      <div class="btns">${it.look ? `<a class="btn" href="${esc(it.permalink || SITES[it.platform]?.[1] || "#videos")}" target="_blank" rel="noopener">Look on ${esc(calName(it, plat))} first</a>`
-        : `<button data-calagain="${esc(it.id)}">Try again</button>`}
-      ${it.direct ? "" : `<button class="ghost" data-calnew="${esc(it.id)}">${it.look ? "Change or remove" : "Pick another time"}</button>`}</div></div>`;
+      <div class="btns">${it.look ? `<a class="btn" href="${esc(it.permalink || SITES[it.platform]?.[1] || "#videos")}" target="_blank" rel="noopener">Look on ${esc(calName(it, plat))} first</a><button data-calthere="${esc(it.id)}">It's there</button><button data-calnot="${esc(it.id)}">It isn't there</button>`
+        : `<button data-calagain="${esc(it.id)}">Try again</button><button class="ghost" data-calnew="${esc(it.id)}">Pick another time</button>`}</div></div>`;
   const next = (g) => `<div class="cal-row"><span class="cal-when">${esc(calTime(g[0].at, { weekday: "short", month: "short", day: "numeric" }))}</span><b>${esc(name(g[0]))}</b>
       <span class="cal-to">${g.map((it) => `<button class="cal-plat" data-cal="${esc(it.id)}" title="Change this post">${icon(it)} ${esc(calName(it, plat))}${it.status === "posting" ? " · going out now" : it.spec?.trial ? " · trial" : ""}</button>`).join("")}</span></div>`;
   const spread = CAL.open ?? (!matchMedia("(max-width: 760px)").matches && !!(up.length || wrong.length || (d.items || []).length));
@@ -89,20 +89,24 @@ async function pageCalendar() {
     if (id) await calItem(all[id], name(all[id]), plat);
   };
   $$("[data-cal]").forEach((b) => b.onclick = guard(() => show(b.dataset.cal.split(",").map((id) => all[id]))));
+  for (const [sel, there] of [["calthere", true], ["calnot", false]]) $$(`[data-${sel}]`).forEach((b) => b.onclick = guard(() => calAnswer(all[b.dataset[sel]], there, plat)));
   $$("[data-calnew]").forEach((b) => b.onclick = guard(() => show([all[b.dataset.calnew]])));
   $$("[data-calagain]").forEach((b) => b.onclick = guard(() => calAgain(all[b.dataset.calagain], name(all[b.dataset.calagain]), plat)));
 }
 
 // what the question before posting says: where, and that it's now
-const calNow = (it, plat) => (it.platform === "tiktok" && !it.spec?.direct ? "It goes to your TikTok inbox as a draft, straight away." : `It goes live on ${calName(it, plat)} straight away.`)
-  + (it.look ? ` It may already be there: look first, or it's there twice.` : "");
+const calNow = (it, plat) => (it.platform === "tiktok" && !it.spec?.direct ? "It goes to your TikTok inbox as a draft, straight away." : `It goes live on ${calName(it, plat)} straight away.`);
+// you looked: the list and the calendar say so from now on
+async function calAnswer(it, there, plat) {
+  try { await api("POST", "/api/schedule/answer", { video: it.video, platform: it.platform, there }); } finally { pageCalendar(); }
+  toast(there ? "Good, it counts as posted" : it.direct ? "Then it isn't posted. You can send it from Videos" : "Then it isn't posted. You can try again");
+}
 async function calAgain(it, title, plat) {
   if (it.look) throw new Error(`Look on ${calName(it, plat)} first`);
   if (!await uiConfirm(`“${title}”\n${calNow(it, plat)}`, { title: "Post it now?", ok: "Post now" })) return;
-  await api("POST", `/api/schedule/${it.id}/now`);
+  try { await api("POST", `/api/schedule/${it.id}/now`); } finally { pageCalendar(); }      // (refused = this page was old)
   toast("Posting. The job panel shows how it goes");
   updateQueue();
-  pageCalendar();
 }
 
 async function calDelete(it) {
@@ -142,7 +146,7 @@ function calOptions(it, open, songs) {
 async function calItem(it, title, plat) {
   if (!it) return;
   const p = plat[it.platform] || { label: it.platform, icon: "📤" }, bad = ["failed", "missed"].includes(it.status);
-  const open = ["waiting", "missed", "failed", "cancelled"].includes(it.status) && !it.direct;
+  const open = ["waiting", "missed", "failed", "cancelled"].includes(it.status) && !it.direct && !it.look;
   const songs = it.platform === "instagram" && it.spec ? (await api("GET", "/api/instagram/songs").catch(() => ({}))).songs : [];
   const opts = it.spec && !it.direct ? calOptions(it, open, songs) : "";
   const body = `<p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""}${it.platform === "tiktok" ? (it.spec?.direct ? " · a direct post" : " · a draft for your inbox") : ""} · ${esc(calStatus(it))}</p>
@@ -158,6 +162,7 @@ async function calItem(it, title, plat) {
   if (!it.direct && it.status !== "posting") buttons.unshift({ label: "Take it off the calendar", danger: true, left: true, onClick: async () => {
     if (!await calDelete(it)) return false;
   } });
+  if (it.look) for (const [label, there] of [["It isn't there", false], ["It's there", true]]) buttons.push({ label, onClick: () => calAnswer(it, there, plat) });
   if (open) {
     const typed = (m) => {                                   // what the popup says now, as the server keeps it
       const cap = $("[data-calcap]", m), spec = cap ? { caption: cap.value } : {};
@@ -167,7 +172,8 @@ async function calItem(it, title, plat) {
     buttons.push({ label: "Post now", left: true, onClick: async (m) => {
       if (!await uiConfirm(calNow(it, plat), { title: "Post it now?", ok: "Post now" })) return false;
       await api("PUT", `/api/schedule/${it.id}`, { at: null, spec: typed(m) });      // (it fails = nothing is posted)
-      await api("POST", `/api/schedule/${it.id}/now`); toast("Posting. The job panel shows how it goes"); updateQueue();
+      try { await api("POST", `/api/schedule/${it.id}/now`); } catch (e) { pageCalendar(); throw e; }
+      toast("Posting. The job panel shows how it goes"); updateQueue();
     } });
     buttons.push({ label: "💾 Save", primary: true, onClick: async (m) => {
       const v = $("[data-calwhen]", m).value;

@@ -5644,3 +5644,10 @@ Cast shows what each character of the closet wears, with a picture and Change. T
 
 ### Gameplay, GIF, TikTok drafts, Stats, Logs
 - Gameplay: the choices stood under the file field, but choosing a file starts at once: they are above it now. Each Make button says what it will use (`gpHost`).
+
+### Calendar, ideas and the dot, after the check
+- "Try again" from an old page could post twice: the page decided. Now the studio does (`schedule_web.post_now`, one lock with put_back): it may be there, was posted there since you asked, or is on its way = refused, and the page draws itself again.
+- "Since" compared with the post's time: planned for 18:00, posted by hand at 15:00 and then missed looked unposted. It's since you asked for it (`schedule._since`). A post being sent right now has a "maybe" on record, so jobs that post are left out.
+- "Maybe posted" can be answered: It's there / It isn't there (`schedule.answer`), for every platform. What you took off the calendar isn't put back by the next render.
+- The dot: "another AI does it" is checked with the other AI, not assumed. A video or a post that failed is yellow until a newer try works or you opened it.
+- All ideas asked every 8 s and each ask could start a fetch: only opening the page does.

@@ -138,8 +138,8 @@ class Calendar(unittest.TestCase):
           await calAgain(f, "V", plat); const no = asked.length; yes = true; await calAgain(f, "V", plat);
           const e = await calAgain({ ...f, look: true, error: "maybe posted: x" }, "V", plat).catch((x) => x.message);
           return [no, asked.map((x) => x.slice(0, 2)), said[0], said[1].includes("goes live on Facebook straight away"), e, said.length,
-            calNow({ platform: "tiktok", spec: {} }, plat), calNow({ platform: "facebook", look: true }, plat).includes("look first")];""", "videos.js", "calendar.js")
-        self.assertEqual(got, [0, [["POST", "/api/schedule/p1/now"]], "Post it now?", True, "Look on Facebook first", 4, "It goes to your TikTok inbox as a draft, straight away.", True])
+            calNow({ platform: "tiktok", spec: {} }, plat)];""", "videos.js", "calendar.js")
+        self.assertEqual(got, [0, [["POST", "/api/schedule/p1/now"]], "Post it now?", True, "Look on Facebook first", 4, "It goes to your TikTok inbox as a draft, straight away."])
 
     PAGE = """globalThis.stripEmoji = (s) => s; location.hash = "#calendar"; META = { settings: {} }; VID_ALL = [{ key: "v", title: "Boxes" }, { key: "w", title: "Bread" }]; const at = Math.floor(NOW / 60) * 60;
       globalThis.matchMedia = () => ({ matches: false }); const p = (id, more) => ({ id, video: "v", platform: "instagram", at, status: "waiting", spec: {}, ...more }); let d;
@@ -150,6 +150,20 @@ class Calendar(unittest.TestCase):
             upcoming: [p("x"), p("y", { platform: "youtube" }), p("z", { video: "w" })] }; await pageCalendar(); const h = app.innerHTML;
           return [has("3 posts need a look"), h.indexOf("need a look") < h.indexOf("Coming up"), (h.match(/data-calagain="(\\w)"/g) || []).join(), has("Look on Instagram first"), has("2207026"), (h.match(/class="cal-row"/g) || []).length];""", "videos.js", "calendar.js")
         self.assertEqual(got, [True, True, 'data-calagain="a",data-calagain="c"', True, False, 2])      # (the raw words are in the popup; one line a video)
+
+    def test_a_refusal_draws_the_page_again(self):
+        got = js(self.ASK.split("await calItem")[0] + """let drawn = 0; pageCalendar = () => { drawn++; }; openModal = async () => true; api = async () => { throw new Error("It may already be on Facebook."); };
+          const e = await calAgain({ ...it, status: "failed" }, "V", {}).catch((x) => x.message); return [e, drawn];""", "videos.js", "calendar.js")
+        self.assertEqual(got, ["It may already be on Facebook.", 1])
+
+    def test_you_say_if_it_is_there(self):
+        got = js(self.ASK.split("await calItem")[0] + """await calItem({ ...it, status: "failed", look: true }, "V", {}); const names = buttons.map((b) => b.label); await buttons.find((b) => b.label === "It's there").onClick(m); return [names, asked];""", "videos.js", "calendar.js")
+        self.assertEqual(got, [["Take it off the calendar", "Close", "It isn't there", "It's there"], [["POST", "/api/schedule/answer", {"video": "v", "platform": "facebook", "there": True}]]])
+
+    def test_a_late_answer_for_another_month(self):
+        got = js(self.PAGE + """const slow = []; api = (how, url) => new Promise((r) => slow.push(() => r({ platforms: {}, items: [], upcoming: [p("x", { video: /month=1$/.test(url) ? "v" : "w" })], wrong: [] })));
+          Object.assign(CAL, { year: 2027, month: 1 }); const a = pageCalendar(); CAL.month = 2; const b = pageCalendar(); slow[1](); await b; slow[0](); await a; return [has("Bread"), has("Boxes")];""", "videos.js", "calendar.js")
+        self.assertEqual(got, [True, False])
 
     def test_an_empty_calendar_leads_on(self):
         self.assertEqual(js(self.PAGE + """await pageCalendar(); return [has('href="#videos"'), has('class="cal-month" open'), has('data-calm="-1"'), has("undefined")];""", "videos.js", "calendar.js"), [True, False, True, False])

@@ -87,6 +87,7 @@ class Job:
         self.proc = None                              # the running process (stop / pause act on its whole tree)
         self.stopped = False                          # stopped by you (it ends as "failed" so anything waiting moves on)
         self.paused_at, self.paused_total = None, 0.0 # paused right now since / paused before (seconds, for the ETA)
+        self.seen = False                             # you opened its log (a failed one no longer turns the status dot yellow)
         self.paused_by = None                         # "game" = gaming mode, which also carries it on (web/gaming.py)
         logs.job_created(self)
 
@@ -1299,6 +1300,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(job.to_dict(log_from=10**9))
             q = urlparse(self.path).query
             m = re.search(r"from=(\d+)", q)
+            job.seen = job.seen or ("open=1" in q and job.status == "failed")
             return self.send_json(job.to_dict(int(m.group(1)) if m else 0))
 
 

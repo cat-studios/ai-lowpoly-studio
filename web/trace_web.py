@@ -69,6 +69,8 @@ def handle(h, method, parts, jobs):
     if parts[0] == "job" and len(parts) > 1 and ID_RE.fullmatch(parts[1]):
         ev, nxt = T.read(T.path_for(job=parts[1]), after)
         j = jobs.get(parts[1])
+        if j and j.status == "failed":
+            j.seen = True
         live = {k: v for k, v in j.to_dict(log_from=len(j.log)).items() if k not in ("log", "result")} if j else None
         return h.send_json({"events": ev, "next": nxt, "job": live})
     if parts[0] == "app" and len(parts) > 1 and DAY_RE.fullmatch(parts[1]):

@@ -194,6 +194,12 @@ def delete(iid):
     return i
 
 
+def taken_off(video, platform):
+    """You took this video's post there off the calendar: nothing automatic puts it back."""
+    gone = load().get("deleted")
+    return any(x.get("video") == video and x.get("platform") == platform for x in (gone if isinstance(gone, list) else []))
+
+
 def deleted(iid, db=None):
     """The post as it was when it was deleted, the newest; None = not kept."""
     gone = (db or load()).get("deleted")
@@ -239,9 +245,47 @@ def maybe(platform):
             "there - look before you post it again")
 
 
+def _since(item, rec):
+    """This record is newer than your asking for the post (not than its time: by hand at 15:00, planned for 18:00)."""
+    return bool(rec) and (rec.get("at") or 0) > (item.get("asked") or item.get("made") or 0)
+
+
 def _lost(item, rec):
     """A post of this video with no clear answer, made after you asked for this one."""
-    return bool(rec.get("maybe")) and (rec.get("at") or 0) > (item.get("asked") or item.get("made") or 0)
+    return bool(rec.get("maybe")) and _since(item, rec)
+
+
+def why_not(iid, now=False):
+    """Why this post mustn't go out again ("" = it may): it may be there already, or (`now`) it was posted there since."""
+    i = _find(load(), iid)
+    rec, name = _posted_record(i), PLATFORMS[i["platform"]]["label"]
+    if seen(i, rec)["look"]:
+        return f"It may already be on {name}. Look there first, then say here if it's there."
+    if now and _since(i, rec) and not rec.get("maybe"):
+        return f"This video was posted on {name} meanwhile. To post it once more, use Post on the Videos page."
+    return ""
+
+
+def answer(video, platform, there):
+    """You looked: a post without a clear answer is there, or isn't. The studio's own list and the calendar's items say so from now on."""
+    import igpost
+    with _LOCK:
+        rec = _newest(posted_records(platform), video)
+        db = load()
+        mine = [i for i in db["items"] if i.get("video") == video and i.get("platform") == platform
+                and i.get("status") in ("failed", "missed") and seen(i, rec)["look"]]
+        if not mine and not rec.get("maybe"):
+            raise ValueError("this one has its answer already")
+        if rec.get("maybe"):
+            igpost.keep(ROOT / "output" / PLATFORMS[platform]["store"], video, {k: v for k, v in rec.items() if k != "maybe"}, gone=not there)
+        for i in mine:
+            i.pop("error", None)
+            if there:
+                i.update(status="posted", posted_at=rec.get("at") or i["at"], **({"permalink": rec["permalink"]} if rec.get("permalink") else {}))
+            else:
+                i.update(status="failed", error="you looked, and it isn't there")
+        if mine:
+            save(db)
 
 
 def _there(item, rec):
@@ -345,12 +389,13 @@ def upcoming():
         yield seen(i, _newest(recs[i["platform"]], i["video"]))
 
 
-def wrong(now=None):
+def wrong(now=None, busy=()):
     """What didn't go out, the newest first, each with "look" (seen): failed and missed posts, and the studio's own posts without a
-    clear answer. Not what was posted there since, and not what waits there again."""
+    clear answer. Not what was posted there since, not what waits there again, and not what a job is posting (`busy`:
+    {(video, platform)}; igpost.publish writes "maybe" down first)."""
     now = time.time() if now is None else now
     db, out = load()["items"], []
-    again = {(i["video"], i.get("platform")) for i in db if i.get("status") in ("waiting", "posting")}
+    again = {(i["video"], i.get("platform")) for i in db if i.get("status") in ("waiting", "posting")} | set(busy)
     for plat in PLATFORMS:
         try:
             records = posted_records(plat)
@@ -359,7 +404,7 @@ def wrong(now=None):
         mine = [i for i in db if i.get("platform") == plat and i.get("status") in ("failed", "missed")]
         for i in mine:
             recs = records.get(i["video"])
-            since = [r for r in (recs if isinstance(recs, list) else []) if not r.get("maybe") and (r.get("at") or 0) > (i.get("at") or 0)]
+            since = any(_since(i, r) for r in (recs if isinstance(recs, list) else []) if not r.get("maybe"))
             if (i["video"], plat) not in again and not since:
                 out.append(seen(i, _newest(records, i["video"])))
         for key in records:
@@ -371,8 +416,8 @@ def wrong(now=None):
     return [i for i in sorted(out, key=lambda i: -(i.get("at") or 0)) if now - (i.get("at") or 0) < SHOWN]
 
 
-def month(year, mon):
-    """Everything in that month (scheduled posts + the studio's own posts made with Post now) by day."""
+def month(year, mon, busy=()):
+    """Everything in that month (scheduled posts + the studio's own posts made with Post now) by day. `busy` as in wrong()."""
     first = datetime.datetime(year, mon, 1)
     nxt = datetime.datetime(year + (mon == 12), mon % 12 + 1, 1)
     lo, hi = first.timestamp(), nxt.timestamp()
@@ -387,6 +432,8 @@ def month(year, mon):
         for key, recs in posts.items():
             for r in recs if isinstance(recs, list) else []:
                 at = r.get("at") or r.get("posted_at") or 0
+                if r.get("maybe") and (key, plat) in busy:
+                    continue
                 status = "failed" if r.get("maybe") else "posted"
                 if lo <= at < hi and (key, plat, status) not in known:
                     out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,

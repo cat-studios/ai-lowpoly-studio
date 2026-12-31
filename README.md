@@ -356,7 +356,7 @@ a re-render is kept as "Earlier version". A video remembers the look it was made
 
 ### Calendar
 
-First what didn't go out: **Try again** (asks, then posts at once) or **Pick another time**. When a platform gave no clear answer the post may already be there, so it only says **Look on Instagram first**.
+First what didn't go out: **Try again** (asks, then posts at once) or **Pick another time**. When a platform gave no clear answer the post may already be there, so it says **Look on Instagram first**. Then answer **It's there** (it counts as posted) or **It isn't there** (you can try again).
 Then **Coming up**, one line a video with its platforms: click one to change its text or time, post it now, or take it off the calendar (with Undo). Below that the month; on a phone it is folded, with a dot for each video.
 The studio must be running at that time. A post up to 12 hours late still goes out, an older one is marked missed.
 

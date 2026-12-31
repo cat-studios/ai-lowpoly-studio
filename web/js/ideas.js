@@ -24,7 +24,7 @@ const ideaFits = (it) => (IDEA_FILTER === "all" || (IDEA_FILTER === "new" && !it
   && (!IDEA_SOURCE || ideaSrc(it) === IDEA_SOURCE);
 
 async function pageIdeas() {
-  const d = await api("GET", "/api/ideas");
+  const d = await api("GET", $("#ideas") ? "/api/ideas?look=1" : "/api/ideas");      // only opening the page gets new ones by itself, not looking again
   if (!pageOpen("ideas")) return;
   IDEAS = d;
   if (!$("#ideas")) ideasFrame();

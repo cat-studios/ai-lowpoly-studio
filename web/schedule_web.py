@@ -5,7 +5,8 @@ GET    /api/schedule/slot?platform=    the next free time slot
 GET    /api/schedule/video/<key>       that video's waiting posts (the Videos card chip)
 POST   /api/schedule                   {video, platform, at (unix s, empty = next slot), spec}
 PUT    /api/schedule/<id>              {at} move it, and/or {spec} change caption etc.
-POST   /api/schedule/<id>/now          post it now
+POST   /api/schedule/<id>/now          post it now; refused when it may be there, was posted there since, or is on its way
+POST   /api/schedule/answer            {video, platform, there}: you looked at a post without a clear answer
 DELETE /api/schedule/<id>              cancel (kept, greyed)
 POST   /api/schedule/<id>/delete       take it off the calendar altogether
 POST   /api/schedule/<id>/restore      ↩ Undo of that
@@ -52,9 +53,9 @@ def _after_render(path, key):
     try:
         ep = json.loads(Path(path).read_text(encoding="utf-8-sig"))
         plats = [p for p in str(ep.get("to_calendar") or "").split(",") if p in schedule.PLATFORMS]
-        plats = [p for p in plats if not schedule.items(video=key, platform=p) and not _posted(key, p)]
+        plats = [p for p in plats if not schedule.items(video=key, platform=p) and not _posted(key, p) and not schedule.taken_off(key, p)]
         if not plats:
-            return                                       # already on the calendar / posted: a re-render adds nothing
+            return                                       # already on the calendar / posted / taken off by you: a re-render adds nothing
         skip_warn = ep.get("calendar_skip_warn", True)
         check = SV.OUTPUT / f"{key}_check.json"
         if skip_warn and check.exists():
@@ -207,6 +208,38 @@ def post_all(key, at=None, trial=False, platforms=None, log=print):
     return plan
 
 
+def _busy():
+    """{(video, platform)} a job is posting or waits to post."""
+    kinds = {v["kind"]: k for k, v in schedule.PLATFORMS.items()}
+    return {(j.cmd[3], kinds[j.kind]) for j in list(SV.JOBS.values()) if j.kind in kinds and j.status in ("queued", "running") and len(j.cmd) > 3}
+
+
+def _free(video, platform):
+    """Under _PREP_LOCK."""
+    if video in PREPARING or _job_for(video, platform):
+        raise ValueError("This video is being posted there right now. Wait until that is done.")
+
+
+def post_now(iid):
+    """Post now / Try again. The page may be old (a retry in the job panel, another window), so it's decided here."""
+    with _PREP_LOCK:
+        item = schedule._find(schedule.load(), iid)
+        _free(item["video"], item["platform"])
+        if why := schedule.why_not(iid, now=True):
+            raise ValueError(why)
+        item = schedule.move(iid, time.time())
+        schedule.tick(_start, _state)
+    return item
+
+
+def answer(video, platform, there):
+    if platform not in schedule.PLATFORMS:
+        raise ValueError("no such platform")
+    with _PREP_LOCK:
+        _free(video, platform)
+        schedule.answer(video, platform, there)
+
+
 def put_back(iid):
     """↩ Undo of a deleted post, but not while the same video is on its way there from the Videos page: it would go out twice."""
     with _PREP_LOCK:
@@ -265,7 +298,7 @@ def handle(h, method, parts):
         now = time.localtime()
         y, m = int(q.get("year") or now.tm_year), int(q.get("month") or now.tm_mon)
         c = schedule.cfg()
-        return h.send_json({"items": schedule.month(y, m), "wrong": schedule.wrong(), "year": y, "month": m,
+        return h.send_json({"items": schedule.month(y, m, _busy()), "wrong": schedule.wrong(busy=_busy()), "year": y, "month": m,
                             "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()},
                             "next": schedule.next_slot(),
                             "times": [f"{a:02d}:{b:02d}" for a, b in c["times"]], "days": c["days"],
@@ -292,15 +325,21 @@ def handle(h, method, parts):
     if method == "POST" and len(parts) == 2 and parts[1] == "restore":
         return h.send_json({"ok": True, "item": put_back(arg)})
     if method == "POST" and len(parts) == 2 and parts[1] == "now":
-        item = schedule.move(arg, time.time())
-        schedule.tick(_start, _state)
-        return h.send_json({"ok": True, "item": item})
+        return h.send_json({"ok": True, "item": post_now(arg)})
+    if method == "POST" and arg == "answer":
+        b = h.body_json()
+        if not isinstance(b.get("there"), bool):
+            raise ValueError("say if it's there")
+        answer(str(b.get("video") or ""), str(b.get("platform") or ""), b["there"])
+        return h.send_json({"ok": True})
     if method == "PUT" and arg:
         b = h.body_json()
         item = None
         if b.get("spec"):
             item = schedule.update(arg, b["spec"])
         if b.get("at"):
+            if why := schedule.why_not(arg):
+                raise ValueError(why)
             item = schedule.move(arg, b["at"])
         return h.send_json({"ok": True, "item": item})
     if method == "DELETE" and arg:

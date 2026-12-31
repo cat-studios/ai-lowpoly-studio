@@ -59,7 +59,7 @@ class Calendar(unittest.TestCase):
 
     def test_what_did_not_go_out(self):
         now = time.time()
-        item = lambda iid, status, **more: {"id": iid, "video": more.pop("video", iid), "platform": "instagram", "at": now - 1000, "spec": {}, "status": status, **more}      # noqa: E731
+        item = lambda iid, status, **more: {"id": iid, "video": more.pop("video", iid), "platform": "instagram", "at": now - 1000, "made": now - 2000, "spec": {}, "status": status, **more}      # noqa: E731
         maybe = schedule.maybe("instagram")
         schedule.save({"items": [item("a", "failed", error="the posting job failed"), item("b", "missed"), item("c", "failed", error=maybe), item("d", "waiting"), item("e", "cancelled"),
                                  item("f", "failed"), item("g", "failed"), item("g2", "waiting", video="g"), item("h", "failed", at=now - 40 * 86400),
@@ -69,6 +69,17 @@ class Calendar(unittest.TestCase):
             got = {i["video"]: i["look"] for i in schedule.wrong()}
         # posted since (f), waiting there again (g), long ago (h): not said; an unclear answer is looked at first
         self.assertEqual(got, {"a": False, "b": False, "c": True, "i": True, "k": True})
+
+    def test_what_counts_as_since_is_your_asking_not_its_time(self):
+        """Planned for 18:00, posted by hand at 15:00, then missed: it is there. While a job posts, nothing went wrong yet."""
+        now = time.time()
+        schedule.save({"items": [{"id": "a", "video": "v", "platform": "instagram", "at": now - 1000, "made": now - 90000, "spec": {}, "status": "missed"}]})
+        for recs, busy, want in (([{"at": now - 9000}], (), []), ([{"at": now - 99999}], (), ["v"]), ([{"at": now, "maybe": True}], (), ["v"]), ([{"at": now, "maybe": True}], {("v", "instagram")}, [])):
+            with mock.patch.object(schedule, "posted_records", lambda p: {"v": recs} if p == "instagram" else {}):
+                self.assertEqual([i["video"] for i in schedule.wrong(busy=busy)], want, recs)
+        with mock.patch.object(schedule, "posted_records", lambda p: {"w": [{"at": now, "maybe": True}]} if p == "instagram" else {}):
+            day = datetime.datetime.fromtimestamp(now)
+            self.assertEqual([[i["video"] for i in schedule.month(day.year, day.month, b) if i["video"] == "w"] for b in ((), {("w", "instagram")})], [["w"], []])
 
     def test_posted_by_hand_after_it_without_an_answer(self):
         """The post itself failed clearly; a second try from the Videos page may be there: no Try again for either."""
@@ -146,6 +157,10 @@ class AutoMadeToCalendar(unittest.TestCase):
     def test_marked_episode_goes_on_the_calendar(self):
         self.assertEqual(self.run_it({"to_calendar": "instagram"}, check=[{"level": "info"}]),
                          [("v", "instagram", {"caption": "c", "auto": True})])
+
+    def test_what_you_took_off_stays_off(self):
+        with mock.patch.object(schedule, "load", return_value={"items": [], "deleted": [{"video": "v", "platform": "instagram"}, {"video": "w", "platform": "facebook"}]}):
+            self.assertEqual([p for _, p, _ in self.run_it({"to_calendar": "instagram,facebook"})], ["facebook"])
 
     def test_not_marked_warned_or_already_there(self):
         self.assertEqual(self.run_it({}), [])
