@@ -1,0 +1,648 @@
+{
+ "instagram as it is now": [
+  [
+   "POST",
+   "/api/instagram/post",
+   {
+    "video": "v",
+    "caption": "The studio's text",
+    "comment": "A question?",
+    "trial": true,
+    "graduation": "SS_PERFORMANCE",
+    "share_to_feed": true,
+    "cover": "a",
+    "music": "auto"
+   }
+  ]
+ ],
+ "instagram as it is scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "instagram",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "The studio's text",
+     "comment": "A question?",
+     "trial": true,
+     "graduation": "SS_PERFORMANCE",
+     "share_to_feed": true,
+     "cover": "a",
+     "music": "auto"
+    }
+   }
+  ]
+ ],
+ "instagram changed now": [
+  [
+   "POST",
+   "/api/instagram/post",
+   {
+    "video": "v",
+    "caption": "Mine",
+    "comment": "Q",
+    "trial": false,
+    "graduation": "MANUAL",
+    "share_to_feed": false,
+    "cover": "b",
+    "music": "77"
+   }
+  ]
+ ],
+ "instagram changed scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "instagram",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "Mine",
+     "comment": "Q",
+     "trial": false,
+     "graduation": "MANUAL",
+     "share_to_feed": false,
+     "cover": "b",
+     "music": "77"
+    }
+   }
+  ]
+ ],
+ "facebook as it is now": [
+  [
+   "POST",
+   "/api/facebook/post",
+   {
+    "video": "v",
+    "as": "video",
+    "title": "T",
+    "caption": "The studio's text",
+    "comment": "A question?",
+    "cover": "a"
+   }
+  ]
+ ],
+ "facebook as it is scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "facebook",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "as": "video",
+     "title": "T",
+     "caption": "The studio's text",
+     "comment": "A question?",
+     "cover": "a"
+    }
+   }
+  ]
+ ],
+ "facebook changed now": [
+  [
+   "POST",
+   "/api/facebook/post",
+   {
+    "video": "v",
+    "as": "reel",
+    "title": "Mine",
+    "caption": "Mine",
+    "comment": "Q",
+    "cover": "frame"
+   }
+  ]
+ ],
+ "facebook changed scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "facebook",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "as": "reel",
+     "title": "Mine",
+     "caption": "Mine",
+     "comment": "Q",
+     "cover": "frame"
+    }
+   }
+  ]
+ ],
+ "youtube as it is now": [
+  [
+   "POST",
+   "/api/youtube/post",
+   {
+    "video": "v",
+    "title": "T",
+    "caption": "The studio's text",
+    "tags": [
+     "one",
+     "two"
+    ],
+    "comment": "A question?",
+    "privacy": "public",
+    "made_for_kids": false,
+    "category": "24",
+    "cover": "a",
+    "discord": "New: **{title}**"
+   }
+  ]
+ ],
+ "youtube as it is scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "youtube",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "title": "T",
+     "caption": "The studio's text",
+     "tags": [
+      "one",
+      "two"
+     ],
+     "comment": "A question?",
+     "privacy": "public",
+     "made_for_kids": false,
+     "category": "24",
+     "cover": "a",
+     "discord": "New: **{title}**"
+    }
+   }
+  ]
+ ],
+ "youtube changed now": [
+  [
+   "POST",
+   "/api/youtube/post",
+   {
+    "video": "v",
+    "title": "Mine",
+    "caption": "Mine",
+    "tags": [
+     "a",
+     "b",
+     "c"
+    ],
+    "comment": "",
+    "privacy": "private",
+    "made_for_kids": true,
+    "category": "28",
+    "cover": "off",
+    "discord": "Look"
+   }
+  ]
+ ],
+ "youtube changed scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "youtube",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "title": "Mine",
+     "caption": "Mine",
+     "tags": [
+      "a",
+      "b",
+      "c"
+     ],
+     "comment": "",
+     "privacy": "private",
+     "made_for_kids": true,
+     "category": "28",
+     "cover": "off",
+     "discord": "Look"
+    }
+   }
+  ]
+ ],
+ "tiktok as it is now": [
+  [
+   "POST",
+   "/api/tiktok/post",
+   {
+    "video": "v",
+    "caption": "The studio's text"
+   }
+  ]
+ ],
+ "tiktok as it is scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "tiktok",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "The studio's text"
+    }
+   }
+  ]
+ ],
+ "tiktok changed now": [
+  [
+   "POST",
+   "/api/tiktok/post",
+   {
+    "video": "v",
+    "caption": "Mine"
+   }
+  ]
+ ],
+ "tiktok changed scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "tiktok",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "Mine"
+    }
+   }
+  ]
+ ],
+ "direct as it is now": [
+  [
+   "POST",
+   "/api/tiktok/post",
+   {
+    "video": "v",
+    "direct": true,
+    "caption": "The studio's text",
+    "privacy": "PUBLIC_TO_EVERYONE",
+    "account": "me",
+    "film": "F",
+    "consent": "By posting...",
+    "comment": false,
+    "duet": false,
+    "stitch": false,
+    "disclose": false,
+    "brand": false,
+    "branded": false,
+    "ai": false
+   }
+  ]
+ ],
+ "direct as it is scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "tiktok",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "direct": true,
+     "caption": "The studio's text",
+     "privacy": "PUBLIC_TO_EVERYONE",
+     "account": "me",
+     "film": "F",
+     "consent": "By posting...",
+     "comment": false,
+     "duet": false,
+     "stitch": false,
+     "disclose": false,
+     "brand": false,
+     "branded": false,
+     "ai": false
+    }
+   }
+  ]
+ ],
+ "direct changed now": [
+  [
+   "POST",
+   "/api/tiktok/post",
+   {
+    "video": "v",
+    "direct": true,
+    "caption": "Mine",
+    "privacy": "PUBLIC_TO_EVERYONE",
+    "account": "me",
+    "film": "F",
+    "consent": "By posting...",
+    "comment": true,
+    "duet": false,
+    "stitch": true,
+    "disclose": true,
+    "brand": true,
+    "branded": false,
+    "ai": true
+   }
+  ]
+ ],
+ "direct changed scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "tiktok",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "direct": true,
+     "caption": "Mine",
+     "privacy": "PUBLIC_TO_EVERYONE",
+     "account": "me",
+     "film": "F",
+     "consent": "By posting...",
+     "comment": true,
+     "duet": false,
+     "stitch": true,
+     "disclose": true,
+     "brand": true,
+     "branded": false,
+     "ai": true
+    }
+   }
+  ]
+ ],
+ "postiz as it is scheduled": [
+  [
+   "POST",
+   "/api/postiz/draft",
+   {
+    "video": "v",
+    "captions": {
+     "d": {
+      "platform": "discord",
+      "name": "D",
+      "content": "Hi"
+     },
+     "b": {
+      "platform": "bluesky",
+      "name": "B",
+      "title": "BT",
+      "content": "Bc",
+      "comment": "Bq"
+     }
+    },
+    "date": "2030-03-04T15:06"
+   }
+  ]
+ ],
+ "postiz changed scheduled": [
+  [
+   "POST",
+   "/api/postiz/draft",
+   {
+    "video": "v",
+    "captions": {
+     "d": {
+      "platform": "discord",
+      "name": "D",
+      "content": "Mine"
+     },
+     "b": {
+      "platform": "bluesky",
+      "name": "B",
+      "title": "Mine",
+      "content": "Mine",
+      "comment": "Q"
+     }
+    },
+    "date": "2030-03-04T15:06"
+   }
+  ]
+ ],
+ "all: three now": [
+  [
+   "POST",
+   "/api/schedule/postall",
+   {
+    "video": "v",
+    "at": null,
+    "trial": false,
+    "platforms": [
+     "instagram",
+     "facebook",
+     "youtube"
+    ]
+   }
+  ]
+ ],
+ "all: three scheduled": [
+  [
+   "POST",
+   "/api/schedule/postall",
+   {
+    "video": "v",
+    "at": "2030-03-04T15:06",
+    "trial": false,
+    "platforms": [
+     "instagram",
+     "facebook",
+     "youtube"
+    ]
+   }
+  ]
+ ],
+ "all: with a trial reel now": [
+  [
+   "POST",
+   "/api/schedule/postall",
+   {
+    "video": "v",
+    "at": null,
+    "trial": true,
+    "platforms": [
+     "instagram",
+     "facebook"
+    ]
+   }
+  ]
+ ],
+ "all: with a trial reel scheduled": [
+  [
+   "POST",
+   "/api/schedule/postall",
+   {
+    "video": "v",
+    "at": "2030-03-04T15:06",
+    "trial": true,
+    "platforms": [
+     "instagram",
+     "facebook"
+    ]
+   }
+  ]
+ ],
+ "all: with tiktok now": [
+  [
+   "POST",
+   "/api/schedule/postall",
+   {
+    "video": "v",
+    "at": null,
+    "trial": false,
+    "platforms": [
+     "instagram",
+     "tiktok"
+    ]
+   }
+  ]
+ ],
+ "all: with tiktok scheduled": [
+  [
+   "POST",
+   "/api/schedule/postall",
+   {
+    "video": "v",
+    "at": "2030-03-04T15:06",
+    "trial": false,
+    "platforms": [
+     "instagram",
+     "tiktok"
+    ]
+   }
+  ]
+ ],
+ "instagram second now": [
+  [
+   "POST",
+   "/api/instagram/post",
+   {
+    "video": "v",
+    "caption": "Second",
+    "comment": "",
+    "trial": true,
+    "graduation": "MANUAL",
+    "share_to_feed": true,
+    "cover": "b",
+    "music": "77"
+   }
+  ]
+ ],
+ "instagram second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "instagram",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "Second",
+     "comment": "",
+     "trial": true,
+     "graduation": "MANUAL",
+     "share_to_feed": true,
+     "cover": "b",
+     "music": "77"
+    }
+   }
+  ]
+ ],
+ "facebook second now": [
+  [
+   "POST",
+   "/api/facebook/post",
+   {
+    "video": "v",
+    "as": "video",
+    "title": "",
+    "caption": "Second",
+    "comment": "",
+    "cover": "b"
+   }
+  ]
+ ],
+ "facebook second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "facebook",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "as": "video",
+     "title": "",
+     "caption": "Second",
+     "comment": "",
+     "cover": "b"
+    }
+   }
+  ]
+ ],
+ "youtube second now": [
+  [
+   "POST",
+   "/api/youtube/post",
+   {
+    "video": "v",
+    "title": "Second",
+    "caption": "Second",
+    "tags": [],
+    "comment": "",
+    "privacy": "private",
+    "made_for_kids": false,
+    "category": "24",
+    "cover": "b",
+    "discord": "Second {title}"
+   }
+  ]
+ ],
+ "youtube second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "youtube",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "title": "Second",
+     "caption": "Second",
+     "tags": [],
+     "comment": "",
+     "privacy": "private",
+     "made_for_kids": false,
+     "category": "24",
+     "cover": "b",
+     "discord": "Second {title}"
+    }
+   }
+  ]
+ ],
+ "tiktok second now": [
+  [
+   "POST",
+   "/api/tiktok/post",
+   {
+    "video": "v",
+    "caption": "Second"
+   }
+  ]
+ ],
+ "tiktok second scheduled": [
+  [
+   "POST",
+   "/api/schedule",
+   {
+    "video": "v",
+    "platform": "tiktok",
+    "at": "2030-03-04T15:06",
+    "spec": {
+     "caption": "Second"
+    }
+   }
+  ]
+ ]
+}

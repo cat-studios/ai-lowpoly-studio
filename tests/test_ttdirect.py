@@ -219,12 +219,14 @@ class Route(Base):
         _, jobs = self.call("post", {"video": "v", **self.spec()})
         self.assertIn("direct post", jobs[0].title)
         self.assertEqual(json.loads(Path(jobs[0].cmd[-1]).read_text(encoding="utf-8")), self.spec())
+        schedule.save({"items": []})                                          # (that one is done)
         _, more = self.call("post", {"video": "v", "caption": "d", "privacy": "PUBLIC_TO_EVERYONE"})
         self.assertIn("draft", more[0].title)
         self.assertEqual(json.loads(Path(more[0].cmd[-1]).read_text(encoding="utf-8")), {"caption": "d"})
         self.assertNotEqual(jobs[0].cmd[-1], more[0].cmd[-1])
+        schedule.save({"items": []})
         with mock.patch.dict(W.SV.JOBS, {"j": mock.Mock(kind="tiktok", status="running", cmd=jobs[0].cmd)}), \
-                self.assertRaisesRegex(ValueError, "already on its way"):
+                self.assertRaisesRegex(ValueError, "being posted there right now"):
             self.call("post", {"video": "v", **self.spec()})
         schedule.add("v", "tiktok", time.time() + 99, self.spec())
         with self.assertRaisesRegex(ValueError, "already on the"):            # posted now and again at its time

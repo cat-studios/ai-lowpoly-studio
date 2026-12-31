@@ -86,6 +86,22 @@ def thumb(name):
         return src
 
 
+def _not_out(items, posts):
+    """A video's posts that failed or were missed and that nothing followed: [{id, platform, at, status}]. items = its calendar
+    entries, posts = {platform: its records}. One with no clear answer is no failure: its record says maybe, or it has "look"
+    (the studio stopped while it was posting, so there may be no record)."""
+    import schedule
+    out, last = [], {}
+    for it in sorted(items, key=lambda i: i.get("at") or 0):
+        if it.get("status") != "cancelled":
+            last[it["platform"]] = it
+    for p, it in last.items():
+        if it["status"] in ("failed", "missed") and not str(it.get("error") or "").startswith("maybe posted") \
+                and not any((r.get("at") or 0) >= (it.get("asked") or it.get("made") or it["at"]) for r in posts.get(p) or [] if isinstance(r, dict)):
+            out.append({**{k: it.get(k) for k in ("id", "platform", "at", "status")}, "look": schedule.look_first(it)})
+    return out
+
+
 def list_videos():
     out = []
     eps, files = _files(SV.EPISODES, ".json"), _files(SV.OUTPUT)
@@ -117,12 +133,18 @@ def list_videos():
         fb_posts = {}
     try:                                         # 📅 waiting on the post calendar (pipeline/schedule.py)
         import schedule
-        waiting = {}
-        for it in schedule.items(active_only=True):
-            waiting.setdefault(it["video"], []).append({"id": it["id"], "platform": it["platform"], "at": it["at"],
-                                                        "status": it["status"]})
+        waiting, planned, items = {}, {}, schedule.items()
+        if any(i["status"] == "posting" for i in items):
+            import schedule_web
+            schedule_web.settle()                      # (one that just failed is said at once)
+            items = schedule.items()
+        for it in items:
+            planned.setdefault(it["video"], []).append(it)
+            if it["status"] in ("waiting", "posting"):
+                waiting.setdefault(it["video"], []).append({"id": it["id"], "platform": it["platform"], "at": it["at"],
+                                                            "status": it["status"]})
     except Exception:
-        waiting = {}
+        waiting, planned = {}, {}
     try:                                         # ✅ "Good method video" (pipeline/method.py)
         import method
         good = set(method.approved(SV.OUTPUT / "method_ok.json"))
@@ -157,6 +179,8 @@ def list_videos():
                     "youtube": (yt_posts.get(stem) or [None])[-1],
                     "tiktok": (tt_posts.get(stem) or [None])[-1],
                     "scheduled": waiting.get(stem),
+                    "failed": _not_out(planned.get(stem) or [], {"instagram": ig_posts.get(stem), "facebook": fb_posts.get(stem),
+                                                                 "youtube": yt_posts.get(stem), "tiktok": tt_posts.get(stem)}) or None,
                     "zipline": (zip_links.get(name) or {}).get("url")
                     if (zip_links.get(name) or {}).get("size") == st.st_size else None,
                     "sheet": f"/media/{stem}_shots.png" if stem + "_shots.png" in files else None,
@@ -577,12 +601,11 @@ def handle(h, method, parts):
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
                 raise ValueError("no such video")
             spec = {k: b.get(k) for k in ("caption", "trial", "graduation", "share_to_feed", "comment", "cover", "music")}
-            tmp = SV.ROOT / "build" / f"igpost_{key}.json"
-            tmp.parent.mkdir(exist_ok=True)
-            tmp.write_text(json.dumps(spec), encoding="utf-8")
-            cmd = [sys.executable, "-u", str(SV.PIPE / "igpost.py"), key, "--spec", str(tmp)]
-            title = f"Instagram {'trial reel' if spec.get('trial') else 'Reel'}: {video_title(key)}"
-            return h.send_json(SV.submit(SV.Job("instagram", title, cmd)).to_dict())
+            import schedule_web
+            with schedule_web._PREP_LOCK:
+                schedule_web.claim(key, "instagram", b.get("again") is True)
+                job = schedule_web.post_job("instagram", f"Instagram {'trial reel' if spec.get('trial') else 'Reel'}: {video_title(key)}", key, "igpost.py", "igpost", spec)
+            return h.send_json(job.to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "youtube":                    # ▶ uploading a video to YouTube (pipeline/ytpost.py)
@@ -653,11 +676,11 @@ def handle(h, method, parts):
                 raise ValueError("no such video")
             spec = {k: b.get(k) for k in ("title", "caption", "tags", "privacy", "made_for_kids", "comment", "cover",
                                           "category", "discord")}
-            tmp = SV.ROOT / "build" / f"ytpost_{key}.json"
-            tmp.parent.mkdir(exist_ok=True)
-            tmp.write_text(json.dumps(spec), encoding="utf-8")
-            cmd = [sys.executable, "-u", str(SV.PIPE / "ytpost.py"), key, "--spec", str(tmp)]
-            return h.send_json(SV.submit(SV.Job("youtube", f"YouTube upload: {video_title(key)}", cmd)).to_dict())
+            import schedule_web
+            with schedule_web._PREP_LOCK:
+                schedule_web.claim(key, "youtube", b.get("again") is True)
+                job = schedule_web.post_job("youtube", f"YouTube upload: {video_title(key)}", key, "ytpost.py", "ytpost", spec)
+            return h.send_json(job.to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "tiktok":                     # 🎵 a video to the TikTok inbox as a draft, or posted directly (pipeline/ttpost.py)
@@ -757,15 +780,10 @@ def handle(h, method, parts):
             with schedule_web._PREP_LOCK:
                 if b.get("direct"):                     # refused without the user's choices and consent
                     spec, name = ttpost.approved(key, b), "ttdirect"       # its own file: a draft still in line keeps its own
-                    if schedule_web._job_for(key, "tiktok"):
-                        raise ValueError("this video is already on its way to TikTok - wait until that is done")
                     schedule.no_second_direct(key)
-                tmp = SV.ROOT / "build" / f"{name}_{key}.json"
-                tmp.parent.mkdir(exist_ok=True)
-                tmp.write_text(json.dumps(spec), encoding="utf-8")
-                cmd = [sys.executable, "-u", str(SV.PIPE / "ttpost.py"), key, "--spec", str(tmp)]
+                schedule_web.claim(key, "tiktok", b.get("again") is True)
                 title = f"TikTok {'direct post' if spec.get('direct') else 'draft'}: {video_title(key)}"
-                job = SV.submit(SV.Job("tiktok", title, cmd))
+                job = schedule_web.post_job("tiktok", title, key, "ttpost.py", name, spec)
             return h.send_json(job.to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
@@ -798,11 +816,11 @@ def handle(h, method, parts):
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
                 raise ValueError("no such video")
             spec = {k: b.get(k) for k in ("as", "caption", "title", "comment", "cover")}
-            tmp = SV.ROOT / "build" / f"fbpost_{key}.json"
-            tmp.parent.mkdir(exist_ok=True)
-            tmp.write_text(json.dumps(spec), encoding="utf-8")
-            cmd = [sys.executable, "-u", str(SV.PIPE / "fbpost.py"), key, "--spec", str(tmp)]
-            return h.send_json(SV.submit(SV.Job("facebook", f"Facebook {'Reel' if spec.get('as') == 'reel' else 'video'}: {video_title(key)}", cmd)).to_dict())
+            import schedule_web
+            with schedule_web._PREP_LOCK:
+                schedule_web.claim(key, "facebook", b.get("again") is True)
+                job = schedule_web.post_job("facebook", f"Facebook {'Reel' if spec.get('as') == 'reel' else 'video'}: {video_title(key)}", key, "fbpost.py", "fbpost", spec)
+            return h.send_json(job.to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "postiz":                     # drafts on the user's Postiz (nothing is published from here)

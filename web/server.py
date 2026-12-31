@@ -87,6 +87,7 @@ class Job:
         self.proc = None                              # the running process (stop / pause act on its whole tree)
         self.stopped = False                          # stopped by you (it ends as "failed" so anything waiting moves on)
         self.paused_at, self.paused_total = None, 0.0 # paused right now since / paused before (seconds, for the ETA)
+        self.seen = False                             # you opened its log (a failed one no longer turns the status dot yellow)
         self.paused_by = None                         # "game" = gaming mode, which also carries it on (web/gaming.py)
         logs.job_created(self)
 
@@ -98,8 +99,20 @@ class Job:
                 "paused": self.paused_at is not None, "paused_by": self.paused_by,
                 "held": self.status == "queued" and gaming.active() and self.kind not in gaming.LIGHT,
                 "paused_for": self.paused_total + (time.time() - self.paused_at if self.paused_at else 0),
-                "last": self.log[-1] if self.log else "",
+                "last": self.log[-1] if self.log else "", "look": look_first(self),
                 "result": self.result, "log": self.log[log_from:], "log_len": len(self.log)}
+
+
+def look_first(job):
+    """A post that didn't end well and may be there already: it's looked at first, never offered again."""
+    import schedule
+    if job.status != "failed" or job.kind not in schedule.PLATFORMS or len(job.cmd) < 4:
+        return False
+    try:
+        recs = schedule.posted_records(job.kind).get(job.cmd[3])
+        return bool(recs and recs[-1].get("maybe"))
+    except (OSError, ValueError):                     # the list can't be read: nobody knows
+        return True
 
 
 JOBS, JOB_ORDER = {}, []
@@ -306,7 +319,7 @@ def run_job(job):
     try:
         import studiotrace
         studiotrace.event("job", f"{'Finished' if job.status == 'done' else 'FAILED'}: {job.title} "
-                                 f"({job.ended - job.started:.0f} s)", job=job.id, status=job.status)
+                                 f"({job.ended - job.started:.0f} s)", job=job.id, status="stopped" if job.stopped else job.status)
     except Exception:
         pass
 
@@ -1245,7 +1258,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if head == "jobs":
             if not arg:
-                return self.send_json([JOBS[j].to_dict(log_from=10**9) for j in reversed(JOB_ORDER)][:20])
+                every = [JOBS[j] for j in reversed(JOB_ORDER)]
+                open_ = [j for j in every if j.status in ("running", "queued")]      # all of them: 20 new ones in line hid the one being made
+                return self.send_json([j.to_dict(log_from=10**9) for j in (open_ + [j for j in every if j not in open_])[:max(20, len(open_))]])
             if arg == "interrupted":                         # 🔁 jobs a restart stopped (web/jobsave.py)
                 import jobsave
                 if method == "GET":
@@ -1285,6 +1300,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(job.to_dict(log_from=10**9))
             q = urlparse(self.path).query
             m = re.search(r"from=(\d+)", q)
+            job.seen = job.seen or ("open=1" in q and job.status == "failed")
             return self.send_json(job.to_dict(int(m.group(1)) if m else 0))
 
 

@@ -312,6 +312,50 @@ class Calendar(Base):
         schedule.tick(lambda i: started.append(1) or "J", quiet, log=quiet)
         self.assertEqual(started, [1])
 
+    def test_the_clock_leaves_a_video_posted_meanwhile_alone(self):
+        it, now = self.due()
+        rec = lambda at: (self.out / "instagram.json").write_text(json.dumps({"v": [{"at": at, "permalink": "x"}]}), encoding="utf-8")  # noqa: E731
+        rec(time.time() + 0.5)                                   # the job panel's Try again went through while this one waited
+        started = []
+        schedule.tick(lambda i: started.append(1) or "J", quiet, now=now, log=quiet)
+        got = schedule.items()[0]
+        self.assertEqual((started, got["status"]), ([], "missed"))
+        self.assertIn("was posted there after", got["error"])
+        rec(time.time() - 5)                                     # asked for after that post: a repeat on purpose goes out
+        schedule.move(it["id"], time.time())
+        schedule.tick(lambda i: started.append(1) or "J", quiet, log=quiet)
+        self.assertEqual(started, [1])
+
+    def test_the_videos_page_knows_when_to_look_first(self):
+        _, now = self.due()
+        schedule.tick(lambda i: "J", quiet, now=now, log=quiet)
+        schedule.tick(lambda i: "J", lambda j: "gone", now=now + 30, log=quiet)        # restarted while it was posting
+        self.maybe(now + 1)
+        self.assertEqual([(i["look"], i["maybe_at"]) for i in schedule.of_video("v")], [(True, now + 1)])
+
+
+class JobPanel(unittest.TestCase):
+    def test_seen_is_when_you_open_it(self):
+        with mock.patch("logs.job_created"):
+            job = server.Job("render", "x", ["python"])
+        for status, query, want in (("failed", "from=0", False), ("running", "from=0&open=1", False), ("failed", "from=0&open=1", True)):
+            job.status = status
+            h = mock.Mock(path=f"/api/jobs/{job.id}?{query}")
+            with mock.patch.dict(server.JOBS, {job.id: job}):
+                server.Handler.api(h, "GET", ["jobs", job.id])
+            self.assertIs(job.seen, want)
+
+    def test_a_failed_post_without_a_clear_answer(self):
+        """The job panel says "look first" (server.look_first); a list nobody can read counts as unsure too."""
+        with mock.patch("logs.job_created"):
+            job = server.Job("instagram", "Reel", ["python", "-u", "igpost.py", "v"])
+        for recs, status, want in (({"v": [{"at": 1, "maybe": True}]}, "failed", True), ({"v": [{"at": 1, "maybe": True}]}, "running", False), ({"v": [{"at": 1}]}, "failed", False), ({}, "failed", False)):
+            job.status = status
+            with mock.patch.object(schedule, "posted_records", lambda p: recs):
+                self.assertIs(server.look_first(job), want)
+        with mock.patch.object(schedule, "posted_records", side_effect=ValueError("broken")):
+            self.assertIs(server.look_first(job), True)
+
 
 if __name__ == "__main__":
     unittest.main()

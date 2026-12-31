@@ -13,7 +13,7 @@ module promises, this file = the developer map: what is true **today**, by topic
 
 **Development and production**
 - This repo (`%USERPROFILE%\git\ai-lowpoly-studio-dev`, GitHub) is the development copy: ALL code changes, straight on `main`.
-- Production = `%USERPROFILE%\ai-lowpoly-studio`, a clean clone, port **8765** with `--lan`, holding all
+- Production = `%USERPROFILE%\ai-lowpoly-studio`, a clone, port **8765** with `--lan`, holding all
   their data. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> ask the user to update
   (Settings -> Maintenance, or `git pull` + restart) -> test there on :8765.
 - Only the user presses Update / Restart. Never start :8765 from dev.
@@ -410,7 +410,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one at a time each, `PROGRESS` lines
   from jobs (named after the video, never its file).
   API areas in `*_web.py` (`AREAS` / `ROUTES`; `import server as SV`). PIN cookie (`config/cookie.key`), not on localhost, foreign Origin / Host refused.
-- Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
+- Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posts unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
   `uiPrompt`, never the browser's. Long lists: `pageSlice`; rare things: `wordMenu`. Nothing scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, old episode save = 409. Copy: `copyText` (no clipboard on http).
 - Settings: 6 sections (`S_NAV`) of parts (`S_TABS`; `room` = Characters). Jumps: `openSettings`.

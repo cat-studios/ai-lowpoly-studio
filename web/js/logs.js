@@ -9,6 +9,7 @@ const LOGKINDS = {
   ffmpeg: ["🎞", "ffmpeg"], step: ["🪜", "Steps"], plan: ["📋", "Shots"], job: ["⚙", "Job"],
   warn: ["⚠️", "Warnings"], error: ["⛔", "Errors"], log: ["📜", "Log lines"],
 };
+const LOG_WORDS = { running: "being made", queued: "waiting", done: "done", failed: "didn't work", stopped: "stopped" };
 const LV = { sel: null, events: [], next: 0, timer: null, filter: new Set(), q: "", follow: true, t0: null, live: null };
 
 PAGES.logs = pageLogs;
@@ -33,36 +34,47 @@ async function pageLogs() {
     const run = list.jobs.find((j) => j.status === "running") || list.jobs[0];
     LV.sel = run ? { kind: "job", id: run.id } : list.days[0] ? { kind: "app", id: list.days[0] } : null;
   } else LV.sel = { kind, id };
+  const bad = logsBad(list.jobs);
   app.innerHTML = `<h2>Logs</h2>
-    <p class="muted small">Everything that happens while a video, set, prop or anything else is made: every AI prompt and
-    its answer (and the pictures it was shown), picture prompts sent to ComfyUI, each voice line, Blender and ffmpeg,
-    the steps and every log line. Spot something odd? Tell Claude what you saw here.</p>
+    ${bad ? `<div class="panel lg-bad"><div><b>${JOB_ICON[bad.kind] || "⚙"} ${esc(jobName(bad))}</b><span>Didn't work: ${esc((bad.why || "it gave no reason").replace(/^ERROR: /, ""))}</span><span class="muted small">${esc(logsAgo(bad.ended || bad.started))}</span></div>
+      <div class="btns"><button class="primary" data-lgcopy="job/${esc(bad.id)}">📋 Copy for Claude</button>${LV.sel?.id === bad.id ? "" : `<a class="btn" href="#logs/job/${esc(bad.id)}">Show what happened</a>`}</div></div>` : ""}
     <div class="lg-wrap">
       <aside class="lg-side">
         <div class="lg-h">Jobs</div>
         <div class="lg-jobs">${list.jobs.map((j) => `<a class="lg-job ${LV.sel?.kind === "job" && LV.sel.id === j.id ? "on" : ""}" href="#logs/job/${esc(j.id)}">
-          <span class="lg-dot ${esc(j.status)}"></span><span class="lg-jt">${JOB_ICON[j.kind] || "⚙"} ${esc(j.title)}</span>
-          <span class="lg-js muted">${esc(j.status === "running" ? (j.stage || "running") : j.status)} · ${esc(logsAgo(j.started))}</span></a>`).join("")
+          <span class="lg-dot ${esc(j.status)}"></span><span class="lg-jt">${JOB_ICON[j.kind] || "⚙"} ${esc(jobName(j))}</span>
+          <span class="lg-js muted">${esc([j.status === "running" ? j.stage || LOG_WORDS.running : LOG_WORDS[j.status], logsAgo(j.started)].filter(Boolean).join(" · "))}</span></a>`).join("")
           || `<p class="muted small">No jobs yet.</p>`}</div>
-        <div class="lg-h">The app itself <span class="muted small">(the Create page's AI calls)</span></div>
+        <div class="lg-h">Writing on the Create page</div>
         <div class="lg-jobs">${list.days.map((d) => `<a class="lg-job ${LV.sel?.kind === "app" && LV.sel.id === d ? "on" : ""}" href="#logs/app/${esc(d)}">
           <span class="lg-dot app"></span><span class="lg-jt">🖥 ${esc(d)}</span></a>`).join("") || `<p class="muted small">Nothing yet.</p>`}</div>
       </aside>
-      <section class="lg-main" id="lg-main">${LV.sel ? "" : `<p class="muted">Nothing to show yet - start a video or a set and come back.</p>`}</section>
+      <section class="lg-main" id="lg-main">${LV.sel ? "" : `<p class="muted">Nothing yet. What the studio does stands here as soon as something is made.</p><a class="btn" href="#create">🎬 Make a video</a>`}</section>
     </div>`;
   if (LV.sel) openTrace();
+  $$("[data-lgcopy]").forEach((b) => b.onclick = logsCopy(b.dataset.lgcopy));
 }
+// the newest job that didn't work, of the last week; not when the same went well after it
+function logsBad(jobs) {
+  const at = jobs.findIndex((j) => j.status === "failed"), j = jobs[at];
+  return j && Date.now() / 1000 - (j.ended || j.started || 0) < 7 * 86400 && !jobs.slice(0, at).some((x) => x.status === "done" && x.title === j.title) ? j : null;
+}
+// for Claude: put together by the studio from what is known to be safe (trace_web.for_claude); you see it before it's copied
+const logsCopy = (what) => guard(async (e) => {
+  const { text } = await busy(e.currentTarget, "Putting it together…", () => api("GET", `/api/trace/${what}/copy`));
+  await openModal({ title: "Copy for Claude", changed: false, body: `<p>This is all that is copied: no titles, texts, folders or addresses.</p><textarea rows="14" readonly aria-label="What is copied">${esc(text)}</textarea>`,
+    buttons: [{ label: "Close", value: null }, { label: "📋 Copy", primary: true, onClick: async (m) => { $("textarea", m).select(); await copyText(text); toast("Copied. Paste it to Claude"); } }] });
+});
 
 function openTrace() {
   LV.events = []; LV.next = 0; LV.t0 = null; LV.live = null;
   const m = $("#lg-main");
   m.innerHTML = `<div id="lg-head"></div>
-    <div class="lg-tools">
+    <input id="lg-q" type="search" placeholder="Search in this log" aria-label="Search in this log" value="${esc(LV.q)}">
+    <details class="lg-filter" id="lg-filter"><summary>Filter</summary>
       <div class="lg-chips" id="lg-chips"></div>
-      <input id="lg-q" type="search" placeholder="Search everything (prompts, answers, lines)…" value="${esc(LV.q)}">
-      <label class="lg-follow"><input type="checkbox" id="lg-follow" ${LV.follow ? "checked" : ""}> Follow new</label>
-      <button id="lg-open-all" class="small">Open all</button><button id="lg-close-all" class="small">Close all</button>
-    </div>
+      <div class="btns"><label class="lg-follow"><input type="checkbox" id="lg-follow" ${LV.follow ? "checked" : ""}> Scroll along with new lines</label>
+        <button id="lg-open-all">Open all</button><button id="lg-close-all">Close all</button></div></details>
     <div id="lg-steps" class="lg-steps"></div>
     <div id="lg-list" class="lg-list"></div>`;
   $("#lg-q").oninput = (e) => { LV.q = e.target.value.toLowerCase(); refilter(); };
@@ -83,7 +95,7 @@ async function pollTrace() {
   LV.live = r.job || null;
   if (r.events.length) {
     const list = $("#lg-list");
-    const stick = LV.follow && (window.innerHeight + window.scrollY >= document.body.scrollHeight - 80);
+    const stick = LV.follow && (LV.next || location.hash.includes("/")) && (window.innerHeight + window.scrollY >= document.body.scrollHeight - 80);
     if (LV.t0 == null) LV.t0 = r.events[0].t;
     const frag = document.createDocumentFragment();
     for (const e of r.events) { LV.events.push(e); frag.appendChild(eventRow(e)); }
@@ -103,23 +115,27 @@ function drawHead() {
   if (!h) return;
   const j = LV.live;
   const first = LV.events.find((e) => e.kind === "job");
-  const title = j ? j.title : LV.sel.kind === "app" ? `The app on ${LV.sel.id}` : (first?.title || "").replace(/^Started: /, "") || LV.sel.id;
+  const title = j ? j.title : LV.sel.kind === "app" ? `Writing on the Create page, ${LV.sel.id}` : (first?.title || "").replace(/^Started: /, "") || LV.sel.id;
   const counts = (k) => LV.events.filter((e) => e.kind === k).length;
   const ai = LV.events.filter((e) => e.kind === "ai");
   const aiSecs = ai.reduce((a, e) => a + (e.data?.seconds || 0), 0);
   const end = j?.ended || (j?.status === "running" ? Date.now() / 1000 : LV.events.at(-1)?.t);
   const start = j?.started || LV.t0;
-  h.innerHTML = `<div class="lg-title">${j ? `${JOB_ICON[j.kind] || "⚙"} ` : ""}${esc(title)}
-      ${j ? `<span class="jp-status ${esc(j.status)}">${esc(j.status === "running" && jobPct(j) != null ? jobPct(j) + "%" : j.status)}</span>` : ""}</div>
+  const html = `<div class="lg-title">${j ? `${JOB_ICON[j.kind] || "⚙"} ` : ""}${esc(title.replace(/^Render (?=.)/, ""))}
+      ${j ? `<span class="jp-status ${j.stopped ? "" : esc(j.status)}">${esc(j.status === "running" && jobPct(j) != null ? jobPct(j) + "%" : LOG_WORDS[j.stopped ? "stopped" : j.status])}</span>` : ""}
+      <button class="ghost" id="lg-copy">📋 Copy for Claude</button></div>
     ${j && (j.status === "running" || j.status === "queued") ? `<div class="lg-now">${barHtml(j)}<span>${esc(jobLine(j))}</span></div>` : ""}
     <div class="lg-stats muted small">
       ${start ? `Started ${esc(logsTime(start))}` : ""}${start && end ? ` · ${fmtDur(end - start)}` : ""}
       · 🧠 ${ai.length} AI calls${ai.length ? ` (${fmtDur(aiSecs)} waiting on AI)` : ""} · 🖼 ${counts("image")} pictures
       · 🗣 ${counts("voice")} voice lines · ⚠️ ${counts("warn")} · ⛔ ${counts("error")}
-      ${LV.sel.kind === "job" ? ` · <a href="#" id="lg-raw">raw log</a>` : ""}
+      ${LV.sel.kind === "job" ? ` · <a href="#" id="lg-raw">only the log lines</a>` : ""}
     </div>`;
+  if (h.was === html) return;                    // (drawn every second: the button you are on stays)
+  h.innerHTML = h.was = html;
+  $("#lg-copy").onclick = logsCopy(`${LV.sel.kind}/${encodeURIComponent(LV.sel.id)}`);
   const raw = $("#lg-raw");
-  if (raw) raw.onclick = (e) => { e.preventDefault(); LV.filter = new Set(["log", "warn", "error"]); drawChips(); refilter(); };
+  if (raw) raw.onclick = (e) => { e.preventDefault(); LV.filter = new Set(["log", "warn", "error"]); $("#lg-filter").open = true; drawChips(); refilter(); };
 }
 
 function drawSteps() {

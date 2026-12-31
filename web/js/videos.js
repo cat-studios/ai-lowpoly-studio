@@ -5,37 +5,35 @@
 function openVariation(episode, title) {
   const tpls = META.catalog.templates || [];
   openModal({
-    title: `🔁 More like “${title}”`,
-    body: `<label class="check"><input type="radio" name="vm" value="part2" checked> 📺 <b>Part 2</b> - new facts, a new twist, a nod to this one</label>
-      <label class="check"><input type="radio" name="vm" value="kind"> 🔄 <b>The same idea as another kind of video</b></label>
-      <label class="modal-field">Kind<select id="vk">${tpls.map((t) => `<option value="${esc(t.id)}">${esc(t.icon + " " + t.name)}</option>`).join("")}</select></label>
+    title: `More like “${title}”`,
+    body: `<label class="check"><input type="radio" name="vm" value="part2" checked> Part 2: new facts, a new twist, a nod to this one</label>
+      <label class="check"><input type="radio" name="vm" value="kind"> The same idea as another kind of video</label>
+      <label class="modal-field" data-vkind hidden>Kind<select id="vk">${tpls.map((t) => `<option value="${esc(t.id)}">${esc(t.icon + " " + t.name)}</option>`).join("")}</select></label>
       <label class="modal-field">Length<select id="vl"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></label>
-      <p class="muted small">It's written, directed and rendered like a video from the Ideas page - follow it at the top right.</p>`,
-    buttons: [{ label: "Cancel", value: null }, { label: "🔁 Make it", primary: true, onClick: async (m) => {
+      <p class="muted small">It's written and rendered by itself, like a video from an idea.</p>`,
+    onOpen: (m) => $$("input[name=vm]", m).forEach((x) => { x.onchange = () => { $("[data-vkind]", m).hidden = $("input[name=vm]:checked", m).value !== "kind"; }; }),
+    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
       await api("POST", "/api/variation", { episode, mode: $("input[name=vm]:checked", m).value, template: $("#vk", m).value, length: $("#vl", m).value });
-      toast("Making it - follow it at the top right ✓");
+      toast("Making it. The job list at the top right shows how far it is.");
     } }],
   });
 }
 
 // 🎛 a remix: the same script in another set, look or language (up to 3), rendered for ⚖️ Compare
+const REMIXES = 3;
 function openRemix(episode, title) {
-  const sets = Object.entries(META.catalog.sets || {});
-  const looks = Object.keys(META.presets || {});
-  const langs = Object.entries(META.catalog.languages || {});
-  const row = (n) => `<div class="row" style="gap:6px;align-items:end;margin-bottom:8px"><b style="flex:0 0 18px">${n}</b>
-    <label style="flex:2">Set<select data-rs="${n}"><option value="">same</option>${sets.map(([id, s]) => `<option value="${esc(id)}">${esc(s.name || id)}</option>`).join("")}</select></label>
-    <label style="flex:1">Look<select data-rl="${n}"><option value="">same</option>${looks.map((l) => `<option>${esc(l)}</option>`).join("")}</select></label>
-    <label style="flex:1">Language<select data-rg="${n}"><option value="">same</option>${langs.map(([c, nm]) => `<option value="${esc(c)}">${esc(nm)}</option>`).join("")}</select></label></div>`;
+  const sets = Object.entries(META.catalog.sets || {}), looks = Object.keys(META.presets || {}), langs = Object.entries(META.catalog.languages || {});
+  const pick = (key, label, pairs) => `<label>${label}<select data-${key}><option value="">As it is</option>${pairs.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>`;
+  const row = () => `<div class="row remix-row">${pick("rs", "Place", sets.map(([id, x]) => [id, x.name || id]))}${pick("rl", "Look", looks.map((l) => [l, l]))}${pick("rg", "Language", langs)}</div>`;
   openModal({
-    title: `🎛 Remix “${title}”`, wide: true,
-    body: `<p class="muted small">Same script, something different - each row is one more video. Then ⚖️ Compare them side by side and keep the best.</p>${[1, 2, 3].map(row).join("")}`,
-    buttons: [{ label: "Cancel", value: null }, { label: "🎛 Make the remixes", primary: true, onClick: async (m) => {
-      const variants = [1, 2, 3].map((n) => ({ set: $(`[data-rs="${n}"]`, m).value, look_preset: $(`[data-rl="${n}"]`, m).value, language: $(`[data-rg="${n}"]`, m).value }))
-        .filter((v) => v.set || v.look_preset || v.language);
+    title: `Another place, look or language for “${title}”`, wide: true,
+    body: `<p class="muted small">The same script, something different. Each row becomes a video of its own; then compare them side by side.</p><div data-rows>${row()}</div><button data-add>Add another</button>`,
+    onOpen: (m) => { $("[data-add]", m).onclick = () => { $("[data-rows]", m).insertAdjacentHTML("beforeend", row()); $("[data-add]", m).hidden = $$(".remix-row", m).length >= REMIXES; }; },
+    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
+      const variants = $$(".remix-row", m).map((r) => ({ set: $("[data-rs]", r).value, look_preset: $("[data-rl]", r).value, language: $("[data-rg]", r).value })).filter((v) => v.set || v.look_preset || v.language);
       if (!variants.length) { toast("Change something in at least one row", true); return false; }
-      const r = await api("POST", "/api/remix", { episode, variants });
-      toast(`${r.jobs.length} remix${r.jobs.length > 1 ? "es" : ""} rendering - ⚖️ Compare when they're done${r.pictures_lost ? `. ${r.pictures_lost} picture${r.pictures_lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+      const r = await api("POST", "/api/remix", { episode, variants }), n = r.pictures_lost;
+      toast(`Rendering ${r.jobs.length} video${r.jobs.length > 1 ? "s" : ""}. When ${r.jobs.length > 1 ? "they are" : "it is"} done: More, then Compare the versions${n ? `. ${n} picture${n === 1 ? "" : "s"} left out: the line changed` : ""}.`);
     } }],
   });
 }
@@ -44,15 +42,15 @@ function openRemix(episode, title) {
 function openCompare(group, vids) {
   const list = vids.filter((v) => v.remix && v.remix.group === group && !v.previous);
   openModal({
-    title: "⚖️ Compare the remixes", wide: true,
+    title: "Compare the versions", wide: true,
     body: `<div class="cmp-grid">${list.map((v) => `<div class="cmp-item"><video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls playsinline preload="none"></video>
-      <div class="small"><b>${esc(v.remix.what || "")}</b>${v.remix.picked ? " ⭐" : ""}</div>
-      <button class="small-btn" data-keep="${esc(v.episode)}">⭐ Keep this one</button></div>`).join("")}</div>
-      <p class="muted small">Still rendering ones appear here when they're done. ⭐ marks the one you'll post (the others stay - delete them on the Videos page if you like).</p>`,
+      <div class="small"><b>${esc(v.remix.what || "")}</b>${v.remix.picked ? ", the one you kept" : ""}</div>
+      <button class="small-btn" data-keep="${esc(v.episode)}">Keep this one</button></div>`).join("")}</div>
+      <p class="muted small">One that is still rendering appears here when it's done. The others stay until you delete them.</p>`,
     buttons: [{ label: "Close" }],
     onOpen: (m) => $$("[data-keep]", m).forEach((b) => b.onclick = guard(async () => {
       await api("POST", "/api/remix/pick", { episode: b.dataset.keep });
-      toast("Kept ⭐"); pageVideos();
+      toast("Kept"); pageVideos();
     })),
   });
 }
@@ -62,12 +60,12 @@ async function openGuests(episode) {
   const r = await api("POST", "/api/actors/guests", { episode });
   if (!r.guests.length) { toast("Nobody else is in this video - only the main characters"); return; }
   openModal({
-    title: "🎭 Keep a guest as a regular", changed: false,
+    title: "Keep somebody from this video", changed: false,
     body: `<p class="muted small">A regular keeps the look, height and voice they had here. Pick them on the Create page (⭐ Regulars) and the script brings them back; edit them in Assets → Actors.</p>
-      ${r.guests.map((g, k) => `<div class="row guest-row" style="align-items:flex-end;gap:8px;margin-bottom:8px">
-        <label style="flex:1">Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
-        <span class="muted small" style="flex:2">${esc(g.looks || "")}</span>
-        ${g.kept ? `<span class="pill">⭐ a regular</span>` : `<button data-gkeep="${k}">⭐ Keep</button>`}</div>`).join("")}`,
+      ${r.guests.map((g, k) => `<div class="guest-row">
+        <label>Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
+                ${g.kept ? `<span class="pill">⭐ a regular</span>` : `<button data-gkeep="${k}">Keep</button>`}
+        <span class="muted small">${esc(g.looks || "")}</span></div>`).join("")}`,
     buttons: [{ label: "Close" }],
     onOpen: (m) => $$("[data-gkeep]", m).forEach((b) => b.onclick = guard(async (e) => {
       const btnEl = e.currentTarget, g = r.guests[Number(btnEl.dataset.gkeep)];
@@ -82,31 +80,33 @@ async function openGuests(episode) {
   });
 }
 
-// 🖼 Cover: the video's cover picture (made with every render), downloaded for posting, or picked again
+// 🖼 Cover: the video's cover pictures (made with every render), downloaded for posting, or picked again
 function openCover(key, episode, img, title, imgB = "") {
-  const one = (src, ab) => `<div class="cover-ab"><img src="${esc(src)}" alt="Cover ${ab}" class="cover-big">
-    <button class="small-btn" data-posted="${ab}">📤 I posted ${ab.toUpperCase()}</button></div>`;
+  const one = (src, ab) => `<div class="cover-ab"><img src="${esc(src)}" alt="Cover ${ab.toUpperCase()}" class="cover-big">
+    <button class="small-btn" data-posted="${ab}" aria-pressed="false">This one went online</button></div>`;
   const draw = (src) => src ? `<div class="cover-pair">${one(src, "a")}${imgB ? one(imgB, "b") : ""}</div>`
-    : `<p class="muted">No cover yet - this video was made before covers existed.</p>`;
+    : `<p class="muted">No cover yet: this video was made before covers existed.</p>`;
   openModal({
-    title: `🖼 Cover - ${title}`, wide: !!imgB, changed: false,
+    title: `Cover of “${title}”`, wide: !!imgB, changed: false,
     body: `<div class="cover-wrap">${draw(img)}</div>
-      <p class="muted small">${episode ? "The best frame of the video (the picture model picks it) with the title on top, in the video's look. " : ""}Post it as the Reel's cover.</p>
-      <div class="btns" style="align-items:center">
-        ${img ? `<a class="btn" id="cv-dl" href="${esc(img.split("?")[0])}" download>⬇ Download</a>` : ""}
-        ${episode ? `<button id="cv-again">🔄 Let the AI pick again</button>
-        <label class="small" style="display:flex;gap:6px;align-items:center">or use shot <input id="cv-shot" type="number" min="1" style="width:64px"></label>
-        <button id="cv-use">Use it</button>` : ""}</div>
-      <div id="cv-job" class="inline-job"></div>`,
+      <p class="muted small">Say which one you posted, and Stats compares them.</p>
+      <div class="btns">${img ? `<a class="btn" id="cv-dl" href="${esc(img.split("?")[0])}" download>⬇ Download</a>` : ""}
+        ${episode ? '<button id="cv-again">🔄 Let the AI pick again</button><button id="cv-pick">Pick a shot myself</button>' : ""}</div>
+      <div id="cv-shots" hidden></div><div id="cv-job" class="inline-job"></div>`,
     buttons: [{ label: "Close" }],
     onOpen: (box) => {
-      const run = (shot) => guard(async (e) => {
-        const btnEl = e.currentTarget;
-        btnEl.disabled = true;
+      const mark = (ab) => $$("[data-posted]", box).forEach((x) => { const on = x.dataset.posted === ab; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); x.textContent = on ? "✓ This one is online" : "This one went online"; });
+      const posted = () => $$("[data-posted]", box).forEach((b) => b.onclick = guard(async () => {     // A/B: which one went up
+        await api("PUT", `/api/stats/${encodeURIComponent(key)}`, { posted_cover: b.dataset.posted });
+        mark(b.dataset.posted);
+        toast("Noted. Stats compares the two.");
+      }));
+      const run = async (shot) => {
         const job = await api("POST", `/api/videos/${encodeURIComponent(key)}/cover`, { episode, shot });
+        $$("#cv-again, #cv-pick, [data-shot]", box).forEach((b) => { b.disabled = true; });
         watchJob(job, $("#cv-job", box), (j) => {
-          btnEl.disabled = false;
-          if (j.status !== "done") { toast("Couldn't make the cover - see the log", true); return; }
+          $$("#cv-again, #cv-pick, [data-shot]", box).forEach((b) => { b.disabled = false; });
+          if (j.status !== "done") return jobFailed(j, "The cover couldn't be made");
           toast("New cover ✓");
           if (!box.isConnected) {                 // the popup was closed while it worked: refresh the Videos page
             if (location.hash === "#videos") pageVideos();
@@ -114,27 +114,30 @@ function openCover(key, episode, img, title, imgB = "") {
           }
           $(".cover-wrap", box).innerHTML = draw(j.result.cover + "?t=" + Date.now());
           $("#cv-job", box).innerHTML = "";
+          posted();
         });
-      });
-      if ($("#cv-again", box)) $("#cv-again", box).onclick = run(0);
-      const posted = () => $$("[data-posted]", box).forEach((b) => b.onclick = guard(async () => {     // A/B: which one went up
-        await api("PUT", `/api/stats/${encodeURIComponent(key)}`, { posted_cover: b.dataset.posted });
-        $$("[data-posted]", box).forEach((x) => x.classList.toggle("primary", x === b));
-        toast(`Cover ${b.dataset.posted.toUpperCase()} noted - 📊 Stats compares them`);
-      }));
-      posted();
-      api("GET", "/api/stats").then((s) => { const c = s.covers[key]; if (c) $(`[data-posted="${c}"]`, box)?.classList.add("primary"); }).catch(() => {});
-      if ($("#cv-use", box)) $("#cv-use", box).onclick = (e) => {
-        const n = Number($("#cv-shot", box).value);
-        if (!n) { toast("Type a shot number (🎞 Shots shows them in order)", true); return; }
-        run(n)(e);
       };
+      posted();
+      api("GET", "/api/stats").then((s) => { if (s.covers[key]) mark(s.covers[key]); }).catch(() => {});
+      if (!episode) return;
+      $("#cv-again", box).onclick = guard(() => run(0));
+      // the last render's pictures in one strip, a button on each (as 🎞 every shot shows them); none = its number
+      $("#cv-pick", box).onclick = guard(async () => {
+        const at = $("#cv-shots", box), t = await api("GET", `/api/episodes/${encodeURIComponent(episode)}/timeline`);
+        at.hidden = false;
+        if (t.sheet && t.tiles) {
+          at.innerHTML = `<p class="muted small">Tap the shot for the cover.</p><div class="sheet-strip"><div class="shot-pick"><img src="${esc(t.sheet)}" alt="">${Array.from({ length: t.tiles }, (_, i) =>
+            `<button data-shot="${i + 1}" aria-label="Shot ${i + 1}" style="left:${100 * i / t.tiles}%;width:${100 / t.tiles}%"><span>${i + 1}</span></button>`).join("")}</div></div>`;
+        } else at.innerHTML = '<div class="row"><label>Number of the shot<input id="cv-shot" type="number" min="1" value="1"></label><button id="cv-use">Use it</button></div>';
+        at.scrollIntoView({ block: "nearest" });
+        $$("[data-shot]", at).forEach((b) => b.onclick = guard(() => run(+b.dataset.shot)));
+        if ($("#cv-use", at)) $("#cv-use", at).onclick = guard(async () => { const n = +$("#cv-shot", at).value; if (!(n >= 1)) throw new Error("Type the number of a shot"); await run(n); });
+      });
     },
   });
 }
 
-// a post whose answer got lost (igpost.publish): it may be there, so nothing here calls it posted
-const maybeChip = (icon, name, rec) => `<span class="check-chip warn" title="${name} gave no clear answer ${esc(new Date(rec.at * 1000).toLocaleString())}, so it may already be there - look before you post it again">${icon} maybe posted</span>`;
+// a post whose answer got lost (igpost.publish) is `maybe`: it may be there, so nothing here calls it posted
 const isOn = (rec) => !!rec && !rec.maybe;
 // the Post boxes' line about the last post of this video; `sure` = what they say when it's known to be there
 const postedBefore = (prev, name, sure) => !prev ? "" : `<p class="small" style="margin:0 0 6px">${prev.maybe
@@ -147,8 +150,8 @@ async function postEnded(j, video, where, name, ok) {
   await videosChanged().catch(() => {});
   const rec = VID_ALL.find((v) => v.key === video)?.[where];
   if (isOn(rec) && rec.at > j.created) return toast(ok);        // it was there already when the job was stopped
-  toast(j.gone || rec?.maybe
-    ? `No clear answer from ${name}: the video may already be there. Look before you post it again.` : `Posting to ${name} failed - see the log`, true);
+  if (j.gone || rec?.maybe) toast(`No clear answer from ${name}: the video may already be there. Look before you post it again.`, true);
+  else jobFailed(j, `The video wasn't posted to ${name}`);
 }
 const postWatch = (video, ...how) => [(j) => postEnded(j, video, ...how), () => postEnded({ gone: true }, video, ...how)];      // watchJob's onDone, onGone
 
@@ -156,21 +159,28 @@ const TT_WHO = { PUBLIC_TO_EVERYONE: "Everyone", FOLLOWER_OF_CREATOR: "Followers
 
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
 const byClaude = (v) => v.name.startsWith("claude_") && !v.episode;      // made outside the studio (its files are named so); an episode is the studio's own
+const VID_ON = { instagram: ["📸", "Instagram"], facebook: ["📘", "Facebook"], youtube: ["⏯", "YouTube"], tiktok: ["🎵", "TikTok"] };
+const vidMaybe = (v) => Object.keys(VID_ON).filter((p) => v[p]?.maybe && !v.scheduled?.some((s) => s.platform === p && s.status === "posting"));      // (while it is sent it says so already)
+const vidSure = (v) => Object.keys(VID_ON).filter((p) => isOn(v[p]) && (p !== "tiktok" || v.tiktok.direct));      // (a TikTok draft isn't posted yet)
+const vidIssues = (v) => (v.check || []).filter((i) => i.kind !== "pace");
 const VID_FILTERS = [
   ["all", "All", () => true],
-  ["claude", "✨ Made by Claude", byClaude],
-  ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
-  ["posted", "✅ Posted", (v) => [v.instagram, v.facebook, v.youtube].some(isOn) || (v.tiktok?.direct && isOn(v.tiktok)) || Object.values(v.postiz || {}).includes("PUBLISHED")],
-  ["unsent", "📭 Not sent yet", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
-  ["instagram", "📸 On Instagram", (v) => isOn(v.instagram)],
-  ["facebook", "📘 On Facebook", (v) => isOn(v.facebook)],
-  ["youtube", "▶ On YouTube", (v) => isOn(v.youtube)],
-  ["tiktok", "🎵 Sent to TikTok", (v) => isOn(v.tiktok)],
-  ["maybe", "⚠️ Maybe posted", (v) => [v.instagram, v.facebook, v.youtube, v.tiktok].some((r) => r?.maybe)],
-  ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
-  ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
-  ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
+  ["unsent", "Not posted", (v) => ![v.postiz, v.instagram, v.facebook, v.youtube, v.tiktok].some(Boolean)],
+  ["posted", "Posted", (v) => vidSure(v).length > 0 || Object.values(v.postiz || {}).includes("PUBLISHED")],
+  ["look", "Needs a look", (v) => !!(v.failed?.length || vidMaybe(v).length || vidIssues(v).length)],
+  // the rest is in the dropdown
+  ["instagram", "On Instagram", (v) => isOn(v.instagram)],
+  ["facebook", "On Facebook", (v) => isOn(v.facebook)],
+  ["youtube", "On YouTube", (v) => isOn(v.youtube)],
+  ["tiktok", "Sent to TikTok", (v) => isOn(v.tiktok)],
+  ["maybe", "Maybe posted", (v) => vidMaybe(v).length > 0],
+  ["postiz", "Sent to Postiz", (v) => !!v.postiz],
+  ["zipline", "On Zipline", (v) => !!v.zipline],
+  ["clean", "Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
+  ["issues", "The check found something", (v) => Array.isArray(v.check) && v.check.length > 0],
+  ["claude", "Made by Claude", byClaude],
 ];
+const VID_FIRST = 4;           // so many as buttons
 let VID_FILTER = localStorage.getItem("lp_vidfilter") || "all";
 const VID_PAGE = 24;                                   // cards per page (each has a video + a cover picture)
 let VID_ALL = [];
@@ -186,36 +196,25 @@ function drawVideos() {
   for (const k of [...VID_SEL.picked]) if (!all.some((v) => v.key === k)) VID_SEL.picked.delete(k);
   const pg = pageSlice("videos", vids, VID_PAGE);
   const sel = VID_SEL.on, picked = VID_SEL.picked;
-  const tools = vids.length ? `<div class="vid-tools"><button id="vid-sel">${sel ? "Done" : "☑ Select"}</button>
-    ${sel ? `<button id="vid-page">Pick this page (${pg.items.length})</button>
+  const n = Object.fromEntries(VID_FILTERS.map(([id, , f]) => [id, all.filter(f).length]));
+  const tools = sel ? `<div class="vid-tools"><button id="vid-page">Pick this page (${pg.items.length})</button>
       ${vids.length > pg.items.length ? `<button id="vid-all">Pick all ${vids.length} shown</button>` : ""}
       <button id="vid-none" ${picked.size ? "" : "disabled"}>Clear</button>
       <button class="danger" id="vid-del" ${picked.size ? "" : "disabled"}>🗑 Delete ${picked.size || ""} picked</button>
-      <span class="muted small">Tap videos to pick them.</span>` : ""}</div>` : "";
-  const pzState = (v) => { const s = Object.values(v.postiz || {}); return s.includes("PUBLISHED") ? "posted" : s.includes("QUEUE") ? "scheduled" : "sent to Postiz"; };
-  const filterRow = all.length ? `<div class="chips vid-filters">${VID_FILTERS.map(([id, label, f]) => { const n = all.filter(f).length;
-    return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
-  app.innerHTML = `<h2>Videos</h2>${filterRow}${tools}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map((v) => `
-    <div class="card ${sel ? "pickable" : ""} ${picked.has(v.key) ? "picked" : ""}" data-vkey="${esc(v.key)}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${picked.has(v.key) ? "checked" : ""}>` : ""}<video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="none" playsinline></video>
-      <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${byClaude(v) ? '<span class="pill" title="Made by Claude, outside the studio">✨ Claude</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
-      <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
-        ${v.check ? (v.check.some((i) => i.kind !== "pace") ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.filter((i) => i.kind !== "pace").length} to look at</button>`
-          : v.check.length ? `<button class="check-chip ok" data-check="${esc(v.key)}" title="Nothing to fix - only notes on the pace (aims, not rules)">✓ checked · ⏱ pace</button>`
-          : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
-        ${v.nokw ? `<a class="check-chip" href="${esc(v.nokw)}" target="_blank" rel="noopener" title="A copy without the comment keyword line - Facebook, YouTube, TikTok and Postiz get this one, Instagram the full video">💬 + copy without keyword</a>` : ""}
-        ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
-        ${v.instagram?.maybe ? maybeChip("📸", "Instagram", v.instagram) : v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
-        ${v.facebook?.maybe ? maybeChip("📘", "Facebook", v.facebook) : v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
-        ${v.youtube?.maybe ? maybeChip("▶", "YouTube", v.youtube) : v.youtube ? `<a class="check-chip ok" href="${esc(v.youtube.url || "#")}" target="_blank" rel="noopener" title="Uploaded to YouTube ${esc(new Date(v.youtube.at * 1000).toLocaleString())} (${esc(v.youtube.privacy || "")})">▶ ${v.youtube.privacy === "public" ? (v.youtube.short ? "short" : "posted") : esc(v.youtube.privacy || "posted")}</a>` : ""}
-        ${v.tiktok?.maybe ? maybeChip("🎵", "TikTok", v.tiktok) : v.tiktok?.direct ? `<${v.tiktok.permalink ? `a href="${esc(v.tiktok.permalink)}" target="_blank" rel="noopener"` : "span"} class="check-chip ok" title="Posted to TikTok ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} (${esc(TT_WHO[v.tiktok.privacy] || "")})">🎵 posted</${v.tiktok.permalink ? "a" : "span"}>` : v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
-        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${{ facebook: "📘", youtube: "▶", tiktok: "🎵" }[it.platform] || "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
-        ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
-      <div class="btns">${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
-        <button data-post="${esc(v.key)}" title="Instagram, Facebook, YouTube, TikTok, Postiz - pick in the popup">📤 Post</button>
-        <button data-more="${esc(v.key)}" title="Download, shots, cover, variation, remix, rename, delete">More</button></div></div>`).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
-    : all.length ? "" : '<p class="muted">No videos yet. Make one on the Create page.</p>'}`;
+      <span class="muted small">Tap videos to pick them.</span></div>` : "";
+  const rest = VID_FILTERS.slice(VID_FIRST), mine = rest.some(([id]) => id === VID_FILTER);
+  const bar = `<div class="vid-bar"><h2>Videos</h2>${all.length ? `
+    <div class="seg" role="group" aria-label="Which videos">${VID_FILTERS.slice(0, VID_FIRST).map(([id, label]) => `<button class="seg-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" aria-pressed="${id === VID_FILTER}">${label} <span class="seg-n">${n[id]}</span></button>`).join("")}</div>
+    <select id="vid-more" class="${mine ? "on" : ""}" aria-label="More filters"><option value="${mine ? "all" : ""}">${mine ? "Show all again" : "More filters"}</option>${rest.map(([id, label]) =>
+      `<option value="${id}" ${id === VID_FILTER ? "selected" : ""} ${n[id] || id === VID_FILTER ? "" : "disabled"}>${label} (${n[id]})</option>`).join("")}</select>
+    ${vids.length || sel ? `<button class="ghost" id="vid-sel">${sel ? "Done" : "Select several"}</button>` : ""}` : ""}</div>`;
+  app.innerHTML = bar + tools + (vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map(vidCard).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
+    : all.length ? '<div class="empty"><p>No videos like that.</p><button data-vf="all">Show all</button></div>'
+      : '<div class="empty"><p>No videos yet.</p><a class="btn primary" href="#create">Make a video</a></div>');
   bindPager("videos", drawVideos);
-  $$("[data-vf]").forEach((b) => b.onclick = () => { VID_FILTER = b.dataset.vf; localStorage.setItem("lp_vidfilter", VID_FILTER); PAGER.videos = 1; drawVideos(); });
+  const show = (id) => { VID_FILTER = id; localStorage.setItem("lp_vidfilter", id); PAGER.videos = 1; drawVideos(); };
+  $$("[data-vf]").forEach((b) => b.onclick = () => show(b.dataset.vf));
+  if ($("#vid-more")) $("#vid-more").onchange = (e) => show(e.target.value);
   if ($("#vid-sel")) $("#vid-sel").onclick = () => { VID_SEL.on = !VID_SEL.on; if (!VID_SEL.on) picked.clear(); drawVideos(); };
   if (sel) {
     $("#vid-page").onclick = () => { pg.items.forEach((v) => picked.add(v.key)); drawVideos(); };
@@ -246,24 +245,71 @@ function drawVideos() {
   bindVideoActs(app);
 }
 
+/* ---- one card: the video, its name, what is going on with it in words, and Post / Edit / More */
+const vidDay = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short", ...(Math.abs(Date.now() / 1000 - t) < 180 * 86400 ? {} : { year: "numeric" }) });
+const vidTime = (t) => `${vidDay(t)}, ${new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+// the platforms as small pictures, each a link to the post when it is known
+const vidWhere = (v, list) => list.map((p) => {
+  const [icon, name] = VID_ON[p], rec = v[p] || {}, url = rec.permalink || rec.url;
+  const say = `${name}${rec.trial ? ", a trial reel" : ""}${p === "youtube" && rec.privacy && rec.privacy !== "public" ? `, ${rec.privacy}` : ""}${p === "tiktok" && rec.privacy ? `, ${TT_WHO[rec.privacy] || ""}` : ""}`;
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener" title="Open it on ${esc(say)}" aria-label="Open it on ${esc(say)}">${icon}</a>` : `<span title="${esc(say)}" aria-label="${esc(say)}" role="img">${icon}</span>`;
+}).join("");
+function vidLines(v) {
+  const out = [], sure = vidSure(v), times = {}, key = esc(v.key);
+  for (const f of v.failed || []) out.push(`<button class="vid-say warn" data-vfail="${esc(f.id)}" data-key="${key}">⚠ ${f.look ? `Maybe posted to ${VID_ON[f.platform]?.[1] || esc(f.platform)}` : f.status === "missed" ? `Missed its time for ${VID_ON[f.platform]?.[1] || esc(f.platform)}` : `Didn't post to ${VID_ON[f.platform]?.[1] || esc(f.platform)}`}</button>`);
+  for (const p of vidMaybe(v)) out.push(`<button class="vid-say warn" data-vmaybe="${p}" data-key="${key}">⚠ Maybe posted to ${VID_ON[p][1]}</button>`);
+  const issues = vidIssues(v).length;
+  if (issues) out.push(`<button class="vid-say warn" data-check="${key}">⚠ ${issues} thing${issues === 1 ? "" : "s"} to check</button>`);
+  for (const it of v.scheduled || []) (times[it.status === "posting" ? 0 : it.at] ||= []).push(it.platform);
+  for (const [at, list] of Object.entries(times)) out.push(`<a class="vid-say" href="#calendar">📅 ${+at ? `Goes out ${vidTime(+at)}` : "Being posted now"} ${vidWhere({}, list)}</a>`);
+  if (sure.length) {
+    const odd = [v.instagram?.trial && sure.includes("instagram") ? "trial reel" : "", v.youtube?.privacy && v.youtube.privacy !== "public" && sure.includes("youtube") ? `YouTube: ${esc(v.youtube.privacy)}` : ""].filter(Boolean);
+    out.push(`<p class="vid-say good">✓ Posted ${vidDay(Math.max(...sure.map((p) => v[p].at)))} ${vidWhere(v, sure)}${odd.length ? `<small>${odd.join(", ")}</small>` : ""}</p>`);
+  }
+  if (isOn(v.tiktok) && !v.tiktok.direct) out.push('<a class="vid-say" href="#tiktok">🎵 In your TikTok inbox</a>');
+  if (v.postiz) { const s = Object.values(v.postiz); out.push(`<p class="vid-say ${s.includes("PUBLISHED") ? "good" : ""}">${s.includes("PUBLISHED") ? "✓ Posted with Postiz" : s.includes("QUEUE") ? "📅 Waits in Postiz" : "Draft in Postiz"}</p>`); }
+  if (!out.length || (out.length === 1 && issues)) out.push(`<p class="vid-say">${v.previous ? "Earlier version, " : "Made "}${Date.now() / 1000 - v.updated < 86400 ? ago(v.updated) : vidDay(v.updated)}</p>`);
+  if (v.remix) out.push(`<p class="vid-say">${esc(v.remix.what || "Remix")}${v.remix.picked ? ", the one you kept" : ""}</p>`);      // (a remix has its first one's name)
+  return out.join("");
+}
+const vidNew = (v) => !v.previous && !v.scheduled?.length && !v.failed?.length && VID_FILTERS[1][2](v);      // nothing done with it yet
+function vidCard(v) {
+  const sel = VID_SEL.on, on = VID_SEL.picked.has(v.key), key = esc(v.key);
+  return `<div class="card ${sel ? "pickable" : ""} ${on ? "picked" : ""}" data-vkey="${key}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${on ? "checked" : ""}>` : ""}
+    <video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="none" playsinline></video>
+    <div class="title">${esc(v.title || v.name)}</div><div class="vid-now">${vidLines(v)}</div>
+    <div class="btns"><button data-post="${key}" class="${vidNew(v) ? "primary" : ""}">Post</button>${v.episode ? `<button data-redit="${esc(v.episode)}">Edit</button>` : ""}<button data-more="${key}">More</button></div></div>`;
+}
+// what used to stand on the card: under More
+function vidAbout(v) {
+  const from = [byClaude(v) ? "Made by Claude, outside the studio" : "", v.series ? `Part ${v.series.part} of ${v.series.of}: ${v.series.idea || ""}` : "", v.batch ? `Video ${v.batch.part} of ${v.batch.of} made together` : "",
+    v.variation ? `${v.variation.mode === "part2" ? "Part 2 of" : "Another kind of"} “${v.variation.title || ""}”` : ""].filter(Boolean);
+  const facts = [["Made", esc(vidTime(v.updated))], ["From", esc(from.join(". "))],
+    ["Check", !Array.isArray(v.check) || vidIssues(v).length ? "" : v.check.length ? `Nothing wrong. <button class="linklike" data-check="${esc(v.key)}">Notes on the pace</button>` : "Nothing wrong"],
+    ["Without the comment word", v.nokw ? `<a href="${esc(v.nokw)}" target="_blank" rel="noopener">This copy</a> goes everywhere but Instagram` : ""],
+    ["Postiz", v.postiz ? esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", ")) : ""],
+    ["Zipline", v.zipline ? `<a href="${esc(v.zipline)}" target="_blank" rel="noopener">Open the link</a>` : ""]].filter(([, x]) => x);
+  return `<dl class="kv vid-about">${facts.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl>`;
+}
+// a post that didn't go out: the calendar's own popup, with what went wrong, its text and its time
+async function openPosting(v, id) {
+  const d = await api("GET", `/api/schedule/video/${encodeURIComponent(v.key)}`), it = d.items.find((x) => x.id === id);
+  if (!it) { videosChanged(); throw new Error("This post isn't on the calendar any more"); }
+  await calItem(it, v.title || v.name, d.platforms);
+  videosChanged();
+}
+function openMaybe(v, p) {
+  const name = VID_ON[p][1], url = v[p].permalink || v[p].url;
+  return openModal({ title: `Maybe posted to ${name}`, body: `<p class="modal-msg">${name} gave no clear answer on ${esc(vidTime(v[p].at))}, so the video may already be there. Look on ${name} before you post it again.</p>
+    ${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener">Look on ${name}</a></p>` : ""}`, buttons: [{ label: "Close", value: null }] });
+}
+
 // the card's actions - on the page, and again inside the 📤 Post / More popups that hold the buttons now
 function bindVideoActs(root) {
   $$("[data-cover]", root).forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
-  $$("[data-check]", root).forEach((b) => b.onclick = () => {
-    const v = VID_ALL.find((x) => x.key === b.dataset.check);
-    openModal({
-      title: `⚠️ ${v.title || v.name}`,
-      body: `<p class="muted small">Checked automatically after the render - the things someone reviewing the video would look for. Shot numbers are in the order 🎞 Shots shows them.</p>
-        <div class="check-list">${v.check.map((i) => `<div class="check-item ${i.level}">
-          <div>${i.level === "warn" ? "⚠️" : "ℹ️"} ${esc(i.what)}${i.shots.length ? ` <span class="muted small">(shot${i.shots.length > 1 ? "s" : ""} ${esc(i.shots.join(", "))})</span>` : ""}</div>
-          ${i.fix ? `<div class="muted small">→ ${esc(i.fix)}</div>` : ""}</div>`).join("")}</div>`,
-      buttons: [...(v.sheet ? [{ label: "🎞 Show the shots", left: true, onClick: (m) => {
-        if (!$(".sheet-strip", m)) $(".modal-body", m).insertAdjacentHTML("beforeend", `<div class="sheet-strip" style="overflow-x:auto;margin-top:8px;border-radius:8px;background:#000">
-          <img src="${esc(v.sheet)}?v=${Date.now()}" alt="" style="height:220px;max-width:none;display:block;image-rendering:pixelated"></div>`);
-        return false;
-      } }] : []), { label: "Close" }],
-    });
-  });
+  $$("[data-check]", root).forEach((b) => b.onclick = () => openCheck(VID_ALL.find((x) => x.key === b.dataset.check)));
+  $$("[data-vfail]", root).forEach((b) => b.onclick = guard(() => openPosting(VID_ALL.find((x) => x.key === b.dataset.key), b.dataset.vfail)));
+  $$("[data-vmaybe]", root).forEach((b) => b.onclick = () => openMaybe(VID_ALL.find((x) => x.key === b.dataset.key), b.dataset.vmaybe));
   $$("[data-guests]", root).forEach((b) => b.onclick = guard(() => openGuests(b.dataset.guests)));
   $$("[data-vary]", root).forEach((b) => b.onclick = () => openVariation(b.dataset.vary, b.dataset.title));
   $$("[data-remix]", root).forEach((b) => b.onclick = () => openRemix(b.dataset.remix, b.dataset.title));
@@ -274,351 +320,368 @@ function bindVideoActs(root) {
     VID_ALL = await api("GET", "/api/videos");
     drawVideos();
   }));
-  $$("[data-sheet]", root).forEach((b) => b.onclick = () => openModal({ title: "🎞 Shots", wide: true,
-    body: `<div class="sheet-strip" style="overflow-x:auto;border-radius:8px;background:#000">
-      <img src="${esc(b.dataset.sheet)}?v=${Date.now()}" alt="One frame from every shot" style="height:300px;max-width:none;display:block;image-rendering:pixelated"></div>`,
-    buttons: [{ label: "Close", primary: true }] }));
+  $$("[data-sheet]", root).forEach((b) => b.onclick = () => openModal({ title: "Every shot", wide: true, body: sheetStrip(b.dataset.sheet), buttons: [{ label: "Close", value: null }] }));
   $$("[data-zip]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🔗 Uploading…", async () => {
     const r = await api("POST", "/api/zipline/link", { video: b.dataset.zip });
     if (!r.ok) throw new Error(r.error);
     try { await copyText(r.url); toast("Link copied ✓"); }
     catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
   })));
-  $$("[data-post]", root).forEach((b) => b.onclick = guard(async (e) => {
-    const video = b.dataset.post, v = VID_ALL.find((x) => x.key === video) || {}, prev = !!v.previous;
-    const names = { instagram: "📸 Instagram", facebook: "📘 Facebook", youtube: "▶ YouTube", tiktok: "🎵 TikTok" };
-    const own = { instagram: "igpost", facebook: "fbpost", youtube: "ytpost", tiktok: "ttpost" };
-    const [r, slot] = prev ? [{ plan: {} }, {}] : await busy(e.currentTarget, "📤 Checking…", () => Promise.all([
-      api("GET", `/api/schedule/postall?all=1&video=${encodeURIComponent(video)}`),
-      api("GET", "/api/schedule/slot?platform=instagram").catch(() => ({}))]));
-    const plan = r.plan || {};
-    const rows = Object.keys(plan).map((p) => {
-      const x = plan[p];
-      return `<div class="post-row ${x.go ? "" : "off"}">
-        <label class="check"><input type="checkbox" data-pp="${p}" ${x.go && p !== "tiktok" ? "checked" : ""} ${x.go ? "" : "disabled"}> ${names[p] || esc(p)}</label>
-        <span class="muted small">${x.go ? (x.item ? "waiting on the calendar - moves to this time" : p === "tiktok" ? "a draft in your TikTok inbox" : "ready") : esc(x.why)}</span>
-        ${x.go || /^(already|maybe|a direct) post/.test(x.why) ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
-    }).join("");
-    const extra = [META.settings.postiz?.url ? `<button data-pz="${esc(video)}">📤 Postiz drafts</button>` : "",
-      META.settings.zipline?.url ? `<button data-zip="${esc(video)}">🔗 Copy a Zipline link</button>` : ""].join("");
-    let trial = false, chosen = [];
-    const pick = (m) => {
-      chosen = $$("[data-pp]:checked", m).map((x) => x.dataset.pp);
-      if (!chosen.length) { toast("Tick at least one place to post"); return false; }
-      return true;
-    };
-    const when = await openModal({ title: `📤 Post “${(v.title || v.name || video).slice(0, 40)}”`,
-      body: prev ? `<p class="muted">This is an earlier version - it can only go to Postiz as a draft.</p>${extra ? `<div class="btns">${extra}</div>` : ""}`
-        : `<p class="muted small" style="margin-top:0">Tick where it goes. Captions are written by the AI with your posting defaults (Settings) - ✏️ to write your own first.${v.nokw ? " Instagram gets the video with the comment keyword, the others the copy without it." : ""}</p>
-        <div class="post-rows">${rows}</div>
-        ${plan.instagram?.go && !plan.instagram.item ? `<label class="check"><input type="checkbox" data-patrial> 🧪 Instagram as a trial reel</label>` : ""}
-        <label class="muted small">When (for 📅 Schedule - every ticked place at the same time)</label>
-        <input type="datetime-local" data-pawhen value="${slot.at ? calLocal(slot.at) : ""}">
-        ${extra ? `<div class="btns" style="margin-top:10px">${extra}</div>` : ""}`,
-      onOpen: (m, close) => {
-        bindVideoActs(m);
-        const t = $("[data-patrial]", m);
-        if (t) t.onchange = () => { trial = t.checked; };
-        m.addEventListener("click", (ev) => { if (ev.target.closest("[data-igpost],[data-fbpost],[data-ytpost],[data-ttpost],[data-pz],[data-zip]")) setTimeout(() => close(null), 0); });
-      },
-      buttons: prev ? [{ label: "Close", primary: true, value: null }] : [{ label: "Cancel", value: null },
-        { label: "📅 Schedule", onClick: (m) => {
-          if (!pick(m)) return false;
-          const val = $("[data-pawhen]", m).value;
-          if (!val) { toast("Pick a day and time first"); return false; }
-          const at = new Date(val).getTime() / 1000;
-          if (at < Date.now() / 1000) { toast("That time has already passed"); return false; }
-          return at;
-        } },
-        { label: "📤 Post now", primary: true, onClick: (m) => (pick(m) ? "now" : false) }] });
-    if (!when) return;
-    const where = chosen.map((p) => names[p]).join(", ");
-    if (when === "now" && !await uiConfirm(`Post it now to ${where}? It goes live straight away${chosen.includes("tiktok") ? " (TikTok: a draft in your inbox)" : ""}.`, { ok: "📤 Post now" })) return;
-    const p = await api("POST", "/api/schedule/postall", { video, at: when === "now" ? null : when, trial, platforms: chosen });
-    if (!p.ok) throw new Error(p.error || "couldn't post");
-    toast(when === "now"
-      ? `📤 Posting to ${where} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`
-      : `📅 Scheduled for ${new Date(when * 1000).toLocaleString()} - see 📅 Calendar`);
-  }));
-  $$("[data-more]", root).forEach((b) => b.onclick = () => {
-    const v = VID_ALL.find((x) => x.key === b.dataset.more);
-    if (!v) return;
-    const t = esc(v.title || v.name);
-    openModal({ title: v.title || v.name,
-      body: `<div class="more-grid">
-        <a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
-        ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
-        ${!v.previous && (v.cover || v.episode) ? `<button data-cover="${esc(v.key)}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}" data-title="${t}" title="The cover pictures for posting (A and B)">🖼 Cover</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-guests="${esc(v.episode)}" title="Keep someone from this video as a regular">🎭 Guests</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-vary="${esc(v.episode)}" data-title="${t}" title="A part 2, or the same idea as another kind of video">🔁 Variation</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-remix="${esc(v.episode)}" data-title="${t}" title="The same script in another set, look or language">🎛 Remix</button>` : ""}
-        ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
-        ${!v.previous && v.method !== null && v.method !== undefined ? `<button data-mgood="${esc(v.episode)}" data-ok="${v.method ? "" : "1"}" title="Three good method videos and auto-make may use the method">${v.method ? "✅ Good method video (take it back)" : "✅ Good method video"}</button>` : ""}
-        <button data-rename="${esc(v.key)}" data-title="${t}">✏️ Rename</button>
-        <button data-delete="${esc(v.key)}" data-title="${t}" class="danger">🗑 Delete</button></div>`,
-      buttons: [{ label: "Close", primary: true }],
-      onOpen: (m, close) => {
-        bindVideoActs(m);
-        m.addEventListener("click", (ev) => { if (ev.target.closest(".more-grid button, .more-grid a")) setTimeout(() => close(null), 0); });
-      } });
-  });
-  $$("[data-igpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.igpost, box = vidBox(video, "📸 Instagram");
-    const r = await api("POST", "/api/instagram/prepare", { video });
-    const d = r.defaults || {};
-    const warn = [];
-    if (!r.ready) warn.push('Add your Instagram token and account id first: <a href="#settings" data-goset="instagram" data-gokey="instagram.user_id">Settings → Posting → 📸 Instagram</a>.');
-    if (r.needs_zipline) warn.push("Instagram fetches the video from a public link - set up Zipline in Settings → Posting → 🔗 Zipline first.");
-    for (const p of r.problems || []) warn.push(`Instagram won't take it as a Reel: ${esc(p)}.`);
-    const prev = r.posted;
-    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📸 Post to Instagram <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then post</span></h4>
-      ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
-      ${postedBefore(prev, "Instagram", prev && `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`)}
-      ${r.caption_error ? `<p class="muted small">The AI caption didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
-      <div class="pz-cap"><b>Caption</b><textarea rows="5" data-igcap maxlength="2200">${esc(r.caption || "")}</textarea>
-        <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-igcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300"></div>
-      <div class="pz-cap"><label class="check"><input type="checkbox" data-igtrial ${d.trial ? "checked" : ""}> 🧪 Trial reel - shown to people who don't follow you first</label>
-        <label class="small" data-iggrad ${d.trial ? "" : "hidden"}>When it does well <select data-iggradv>
-          <option value="SS_PERFORMANCE" ${d.graduation !== "MANUAL" ? "selected" : ""}>Instagram shares it with my followers by itself</option>
-          <option value="MANUAL" ${d.graduation === "MANUAL" ? "selected" : ""}>I'll share it myself in the Instagram app</option></select></label>
-        <label class="check"><input type="checkbox" data-igfeed ${d.share_to_feed ? "checked" : ""}> Also show it on my profile grid</label>
-        <label class="small">Cover <select data-igcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "The first frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-        <label class="small">🎵 Song <select data-igmusic>${igSongOptions(r.songs, d.music)}</select>${(r.songs || []).length ? "" : ' <span class="muted">add some in Settings → Posting → 📸 Instagram</span>'}</label></div>
-      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-igwhen style="max-width:240px"> <span class="muted small" data-igwhy>finding the next free time slot…</span></div>
-      <div class="btns"><button class="primary" data-igsched ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-iggo ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📸 Post now</button><button data-igx>Cancel</button></div><div class="inline-job" data-igjob></div>
-      <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio posts it at that time (it has to be running then). 📸 Post now publishes straight away. Instagram allows 50 posts a day from apps; trial reels can be shared with your followers later in the Instagram app.</p></div>`;
-    api("GET", "/api/schedule/slot?platform=instagram").then((s) => {
-      if (!box.isConnected) return;
-      $("[data-igwhen]", box).value = calLocal(s.at);
-      $("[data-igwhy]", box).textContent = "the next free time slot (Settings → Posting → 📅 Times & hashtags)";
-    }).catch(() => { $("[data-igwhy]", box).textContent = ""; });
-    const igSpec = () => ({ caption: $("[data-igcap]", box).value, comment: $("[data-igcom]", box).value.trim(), trial: $("[data-igtrial]", box).checked,
-      graduation: $("[data-iggradv]", box).value, share_to_feed: $("[data-igfeed]", box).checked, cover: $("[data-igcover]", box).value, music: $("[data-igmusic]", box).value });
-    $("[data-igsched]", box).onclick = guard(async () => {
-      const v = $("[data-igwhen]", box).value;
-      if (!v) throw new Error("Pick a day and time first");
-      const at = new Date(v).getTime() / 1000;
-      const r2 = await api("POST", "/api/schedule", { video, platform: "instagram", at, spec: igSpec() });
-      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
-      box.innerHTML = "";
-      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
+  $$("[data-post]", root).forEach((b) => b.onclick = guard(async () => { b.disabled = true; try { await openPost(b.dataset.post); } finally { b.disabled = false; } }));
+  $$("[data-more]", root).forEach((b) => b.onclick = () => openMore(VID_ALL.find((x) => x.key === b.dataset.more)));
+}
+
+const sheetStrip = (sheet) => `<div class="sheet-strip"><img src="${esc(sheet)}?v=${Date.now()}" alt="One picture of every shot, in order"></div>`;
+// what the check after the render found; only notes on the pace = nothing is wrong
+function openCheck(v) {
+  const n = vidIssues(v).length;
+  return openModal({ title: n ? `${n} thing${n === 1 ? "" : "s"} to check` : "Notes on the pace",
+    body: `<p class="muted small">${n ? "The studio looked the video over after the render." : "Nothing is wrong. These are tips, not rules."} Shots are counted from the first.</p>
+      <div class="check-list">${v.check.map((i) => `<div class="check-item ${i.level}">
+        <div>${i.level === "warn" ? "⚠ " : ""}${esc(i.what)}${i.shots.length ? ` <span class="muted small">(shot${i.shots.length > 1 ? "s" : ""} ${esc(i.shots.join(", "))})</span>` : ""}</div>
+        ${i.fix ? `<div class="muted small">${esc(i.fix)}</div>` : ""}</div>`).join("")}</div>`,
+    buttons: [...(v.sheet ? [{ label: "Show the shots", left: true, onClick: (m) => {
+      if (!$(".sheet-strip", m)) $(".modal-body", m).insertAdjacentHTML("beforeend", sheetStrip(v.sheet));
+      return false;
+    } }] : []), { label: "Close", value: null }, ...(v.episode ? [{ label: "Open the editor", primary: true, onClick: () => openVideoEditor(v.episode) }] : [])] });
+}
+
+// More: what can be made of it, looked at, and done with the file; then what is known about it
+function openMore(v) {
+  if (!v) return;
+  const t = esc(v.title || v.name), key = esc(v.key), ep = !v.previous && v.episode ? esc(v.episode) : "";
+  const line = (attrs, label, hint = "") => `<button class="vid-line" ${attrs} data-title="${t}">${label}${hint ? `<span>${hint}</span>` : ""}</button>`;
+  const groups = [["Make more of it", [ep && line(`data-vary="${ep}"`, "A part 2, or another kind of video"), ep && line(`data-remix="${ep}"`, "Another place, look or language"),
+      v.remix && line(`data-compare="${esc(v.remix.group)}"`, "Compare the versions"),
+      ep && v.method !== null && v.method !== undefined && line(`data-mgood="${ep}" data-ok="${v.method ? "" : "1"}"`, v.method ? "Not a good method video after all" : "This is a good method video", "Auto-make learns from it")]],
+    ["Look closer", [!v.previous && (v.cover || v.episode) && line(`data-cover="${key}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}"`, "Cover pictures", v.cover_b ? "A and B" : ""),
+      v.sheet && line(`data-sheet="${esc(v.sheet)}"`, "One picture of every shot"), ep && line(`data-guests="${ep}"`, "Keep somebody from this video", "for later videos")]],
+    ["The file", [`<a class="vid-line" href="${esc(v.url)}" download>Download<span>${fmtBytes(v.size)}</span></a>`, line(`data-rename="${key}"`, "Rename", "only its name here"),
+      `<button class="vid-line danger" data-delete="${key}" data-title="${t}">Delete<span>to the trash</span></button>`]]];
+  return openModal({ title: v.title || v.name, buttons: [{ label: "Close", value: null }],
+    body: groups.map(([g, lines]) => [g, lines.filter(Boolean)]).filter(([, l]) => l.length).map(([g, l]) => `<div class="vid-group"><h4>${g}</h4>${l.join("")}</div>`).join("") + vidAbout(v),
+    onOpen: (m, close) => {
+      bindVideoActs(m);
+      m.addEventListener("click", (ev) => { if (ev.target.closest(".vid-line, [data-check]")) setTimeout(() => close(null), 0); });
+    } });
+}
+
+/* ---- 📤 Post: tick the places, now or at a time, one button. "Change the text" opens a place's own box and hands back a
+   `spec` = exactly what that place gets; a place without one gets the AI's text and the usual choices (schedule_web.post_all) */
+const COVERS = [["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"]];
+const PRIVACY = [["public", "Public"], ["unlisted", "Unlisted (only with the link)"], ["private", "Private (only me)"]];
+const boxPick = (key, label, pairs, cur) => `<label class="small">${label} <select data-${key}>${pairs.map(([k, l]) => `<option value="${esc(k)}" ${cur === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+const boxTick = (key, label, on) => `<label class="check"><input type="checkbox" data-${key} ${on ? "checked" : ""}> ${label}</label>`;
+const boxLine = (key, label, value, max) => `<label class="small">${label}<input type="text" data-${key} value="${esc(value)}" maxlength="${max}"></label>`;
+const boxText = (key, label, value, max, rows = 5) => `<label class="small">${label}<textarea rows="${rows}" data-${key} maxlength="${max}">${esc(value)}</textarea></label>`;
+const boxMore = (html) => `<details class="fold"><summary>More</summary><div>${html}</div></details>`;
+const FIRST_COMMENT = "First comment (empty = none)";
+const goSettings = (part, label, key) => `<a href="#settings" data-goset="${part}"${key ? ` data-gokey="${key}"` : ""}>${label}</a>`;
+const again = (r, name, verb = "posted", more = "Posting again makes a second post.") => postedBefore(r.posted, name, r.posted && `Already ${verb} ${esc(new Date(r.posted.at * 1000).toLocaleString())}${r.posted.permalink || r.posted.url
+  ? ` - <a href="${esc(r.posted.permalink || r.posted.url)}" target="_blank" rel="noopener">open it</a>` : ""}. ${more}`);
+
+// start = the usual choices, html = the fields, read = the fields as the platform's script takes them, bad = why it can't go
+// there (r = what the server prepared), notNow = why not right now
+const POST_BOX = {
+  instagram: {
+    done: "Posted to Instagram ✓",
+    start: (r, trial) => { const d = r.defaults || {}; return { caption: r.caption || "", comment: d.first_comment ? r.comment || "" : "", trial: !!(trial || d.trial), graduation: d.graduation, share_to_feed: d.share_to_feed, cover: d.cover, music: d.music }; },
+    bad: (r) => [r.ready ? "" : `Add your Instagram token and account id first: ${goSettings("instagram", "Settings", "instagram.user_id")}.`,
+      r.needs_zipline ? `Instagram fetches the video from a public link. Set up Zipline first: ${goSettings("zipline", "Settings")}.` : "", ...(r.problems || []).map((p) => `Instagram won't take it as a Reel: ${esc(p)}.`)],
+    html: (s, r) => `${again(r, "Instagram")}${boxText("igcap", "Text", s.caption, 2200)}${boxLine("igcom", FIRST_COMMENT, s.comment, 300)}
+      ${boxTick("igtrial", "Trial reel: people who don't follow you see it first", s.trial)}
+      <div data-iggrad ${s.trial ? "" : "hidden"}>${boxPick("iggradv", "When it does well", [["SS_PERFORMANCE", "Instagram shares it with my followers by itself"], ["MANUAL", "I'll share it myself in the Instagram app"]], s.graduation === "MANUAL" ? "MANUAL" : "SS_PERFORMANCE")}</div>
+      ${boxMore(`${boxTick("igfeed", "Also show it on my profile grid", s.share_to_feed)}${boxPick("igcover", "Cover", [...COVERS, ["off", "The first frame"]], s.cover)}
+        <label class="small">Song <select data-igmusic>${igSongOptions(r.songs, s.music)}</select></label>${(r.songs || []).length ? "" : `<p class="muted small">Add songs in ${goSettings("instagram", "Settings")}.</p>`}`)}`,
+    bind: (m) => { $("[data-igtrial]", m).onchange = (e) => { $("[data-iggrad]", m).hidden = !e.target.checked; }; },
+    read: (m) => ({ caption: $("[data-igcap]", m).value, comment: $("[data-igcom]", m).value.trim(), trial: $("[data-igtrial]", m).checked, graduation: $("[data-iggradv]", m).value,
+      share_to_feed: $("[data-igfeed]", m).checked, cover: $("[data-igcover]", m).value, music: $("[data-igmusic]", m).value }),
+    say: (s) => (s.trial ? "a trial reel" : ""),
+  },
+  facebook: {
+    done: "Posted to Facebook ✓",
+    start: (r) => { const d = r.defaults || {}; return { as: d.as === "reel" ? "reel" : "video", title: r.title || "", caption: r.caption || "", comment: d.first_comment ? r.comment || "" : "", cover: d.cover }; },
+    bad: (r, m) => { const as = $("[data-fbas]", m)?.value || "video"; return [r.ready ? "" : `Facebook needs your Facebook-login token (EAA...) with the Page permissions: ${goSettings("facebook", "Settings")}.`,
+      ...((r.problems || {})[as] || []).map((p) => `Facebook won't take it as ${as === "reel" ? "a Reel" : "a video post"}: ${esc(p)}.`)]; },
+    html: (s, r) => `${again(r, "Facebook")}${boxLine("fbtitle", "Title", s.title, 255)}${boxText("fbcap", "Text", s.caption, 5000)}${boxLine("fbcom", FIRST_COMMENT, s.comment, 300)}
+      ${boxPick("fbas", "Post it as", [["video", "A video post"], ["reel", "A Reel"]], s.as)}
+      ${boxMore(boxPick("fbcover", "Cover", [...COVERS, ["off", "Facebook picks a frame"]], s.cover))}`,
+    read: (m) => ({ as: $("[data-fbas]", m).value, title: $("[data-fbtitle]", m).value, caption: $("[data-fbcap]", m).value, comment: $("[data-fbcom]", m).value.trim(), cover: $("[data-fbcover]", m).value }),
+    say: (s) => (s.as === "reel" ? "a Reel" : ""),
+  },
+  youtube: {
+    done: "Uploaded to YouTube ✓",
+    start: (r) => { const d = r.defaults || {}; return { title: r.title || "", caption: r.caption || "", tags: r.tags || [], comment: d.first_comment ? r.comment || "" : "", privacy: d.privacy, made_for_kids: d.made_for_kids,
+      category: d.category, cover: d.cover, discord: r.discord_on ? r.discord || "New video: **{title}**" : "" }; },
+    bad: (r) => [r.ready ? "" : `Connect YouTube first: ${goSettings("youtube", "Settings", "youtube.client_id")}.`, ...(r.problems || []).map((p) => `YouTube won't take it: ${esc(p)}.`)],
+    notNow: (r) => (r.quota?.left_uploads ? "" : "Today's YouTube uploads are used up. Pick a time tomorrow."),
+    html: (s, r) => { const left = r.quota?.left_uploads; return `${(r.notes || []).map((n) => `<p class="small muted">${esc(n)}.</p>`).join("")}
+      ${r.ready && left <= 1 ? `<p class="small warn">${left ? "This is today's last upload" : "Today's uploads are used up"} (YouTube allows about 6 a day from apps; it starts again at midnight Pacific time). Scheduled ones wait for a day with room.</p>` : ""}
+      ${again(r, "YouTube", "uploaded", "Uploading again makes a second video.")}${boxLine("yttitle", "Title", s.title, 100)}${boxText("ytcap", "Description", s.caption, 5000)}${boxLine("ytcom", FIRST_COMMENT, s.comment, 300)}
+      ${boxPick("ytpriv", "Who can see it", PRIVACY, s.privacy)}
+      ${boxMore(`${boxLine("yttags", "Tags (commas)", s.tags.join(", "), 5000)}${boxPick("ytcat", "Category", Object.entries(r.categories || {}), s.category)}${boxPick("ytcover", "Cover", [...COVERS.slice(0, 2), ["off", "YouTube picks a frame"]], s.cover)}
+        <p class="muted small">An own cover needs a verified channel (youtube.com/verify). Up to 3 minutes it becomes a Short by itself.</p>
+        ${boxTick("ytkids", "Made for kids (YouTube's rule: turns comments off)", s.made_for_kids)}
+        ${r.discord_ready ? `${boxTick("ytdc", "Post the link on Discord after the upload", s.discord)}<textarea rows="2" data-ytdctext maxlength="1800" aria-label="The message on Discord" placeholder="The message - the YouTube link goes under it">${esc(s.discord || r.discord || "New video: **{title}**")}</textarea>`
+          : `<p class="muted small">To post the link on Discord too, add a channel's webhook in ${goSettings("youtube", "Settings", "youtube.discord_webhook")}.</p>`}`)}`; },
+    read: (m) => ({ title: $("[data-yttitle]", m).value, caption: $("[data-ytcap]", m).value, tags: $("[data-yttags]", m).value.split(",").map((t) => t.trim()).filter(Boolean), comment: $("[data-ytcom]", m).value.trim(),
+      privacy: $("[data-ytpriv]", m).value, made_for_kids: $("[data-ytkids]", m).checked, category: $("[data-ytcat]", m).value, cover: $("[data-ytcover]", m).value,
+      discord: $("[data-ytdc]", m)?.checked ? $("[data-ytdctext]", m).value.trim() || "New video: **{title}**" : "" }),
+    say: (s) => (s.privacy === "public" ? "" : s.privacy),
+  },
+  tiktok: {
+    done: "In your TikTok inbox ✓ - open TikTok to post it",
+    start: (r) => ({ caption: r.caption || "" }),
+    bad: (r) => [r.ready ? "" : `Connect TikTok first: ${goSettings("tiktok", "Settings", "tiktok.client_key")}.`, ...(r.problems || []).map((p) => `TikTok won't take it: ${esc(p)}.`)],
+    html: (s, r) => `${r.direct ? `<div class="tt-how" role="radiogroup" aria-label="How to send it">
+        <label class="check"><input type="radio" name="tthow" value="draft" data-nosave checked> Draft in my TikTok inbox</label>
+        <label class="check"><input type="radio" name="tthow" value="direct" data-nosave> Post directly</label></div>` : ""}
+      <div data-ttdirect hidden></div><div data-ttdraft>
+      ${r.ready && r.today >= r.pending_max ? `<p class="small warn">${r.today} drafts sent in the last 24 hours. TikTok lets ${r.pending_max} wait in your inbox: post or delete some in the app first.</p>` : ""}
+      ${postedBefore(r.posted, "TikTok", r.posted && `Already ${r.posted.direct ? "posted" : "sent"} ${esc(new Date(r.posted.at * 1000).toLocaleString())}. ${r.posted.direct ? "Sending it now makes a draft of the same video." : "Sending again makes a second draft."}`)}
+      <p class="small muted">The video lands in your TikTok inbox${r.account ? ` (${esc(r.account)})` : ""}. There you paste the text, pick a sound and post it. The text also waits on the page TikTok drafts.</p>
+      ${boxText("ttcap", "Text to paste in TikTok", s.caption, 2200)}<div class="btns"><button type="button" data-ttcopy>📋 Copy the text</button></div></div>`,
+    bind: (m, r, video, close) => {
+      $("[data-ttcopy]", m).onclick = guard(async () => { await copyText($("[data-ttcap]", m).value); toast("Copied ✓"); });
+      const ok = $(".modal-foot .primary", m), usual = $$(".modal-foot > div", m), foot = document.createElement("div");
+      foot.className = "tt-foot"; foot.hidden = true;
+      $(".modal-foot", m).append(foot);
+      $$('[name="tthow"]', m).forEach((x) => x.onchange = guard(async () => {
+        const direct = x.value === "direct";
+        $("[data-ttdraft]", m).hidden = direct; $("[data-ttdirect]", m).hidden = foot.hidden = !direct;
+        usual.forEach((d) => { d.hidden = direct; }); $("[data-postbad]", m).hidden = direct;
+        ok.disabled = direct || POST_BOX.tiktok.bad(r).some(Boolean);      // (Enter in a field must not press what isn't seen)
+        if (direct) await ttDirect($("[data-ttdirect]", m), foot, $("[data-ttcap]", m).value, video, r, close);
+      }));
+    },
+    read: (m) => ({ caption: $("[data-ttcap]", m).value }),
+    say: () => "a draft in your inbox",
+  },
+};
+
+// a place's own box -> {spec, r, notNow}, "usual" (back to the studio's text), or null. was = what it gave back before
+function postBox(p, video, was, trial) {
+  const box = POST_BOX[p], name = VID_ON[p][1];
+  let r = was?.r;
+  return openModal({ title: `${name}: text and choices`, wide: true, body: `<p class="muted">Writing the text…</p>`,
+    buttons: [...(was ? [{ label: "Back to the studio's text", left: true, value: "usual" }] : []), { label: "Cancel", value: null },
+      { label: "Use this", primary: true, onClick: (m) => ({ spec: box.read(m), r, notNow: box.notNow?.(r) || "" }) }],
+    onOpen: async (m, close) => {
+      const body = $(".modal-body", m), ok = $(".modal-foot .primary", m);
+      ok.disabled = true;
+      try {
+        r ||= await api("POST", `/api/${p}/prepare`, { video });
+      } catch (e) { body.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+      if (!m.isConnected) return;
+      body.innerHTML = `<div data-postbad></div>${r.caption_error ? `<p class="muted small">The AI couldn't write the text (${esc(r.caption_error)}). Write your own.</p>` : ""}<div class="post-box">${box.html(was?.spec || box.start(r, trial), r)}</div>`;
+      const check = () => {
+        const bad = box.bad(r, m).filter(Boolean);
+        $("[data-postbad]", m).innerHTML = bad.map((w) => `<p class="small err">⚠ ${w}</p>`).join("");
+        ok.disabled = bad.length > 0;
+      };
+      box.bind?.(m, r, video, close);
+      if ($("[data-fbas]", m)) $("[data-fbas]", m).onchange = check;
+      check();
+    } });
+}
+
+async function openPost(video) {
+  const v = VID_ALL.find((x) => x.key === video) || {}, title = `Post “${(v.title || v.name || video).slice(0, 40)}”`;
+  const other = [META.settings.postiz?.url ? `<button data-pz="${esc(video)}">Drafts in Postiz</button>` : "", META.settings.zipline?.url ? `<button data-zip="${esc(video)}">Copy a link to the video</button>` : ""].join("");
+  const bindOther = (m) => { $$("[data-pz]", m).forEach((b) => b.onclick = () => openPostiz(video)); bindVideoActs(m); };
+  if (v.previous) return openModal({ title, body: `<p class="modal-msg">This is an earlier version. It can only go to Postiz, as a draft.</p>${other ? `<div class="btns">${other}</div>` : ""}`, onOpen: bindOther, buttons: [{ label: "Close", value: null }] });
+
+  const own = {};                                           // {place: what its box gave back, again = it's there already and you want it once more}
+  const ticks = new Set();
+  let plan, slot = "", asked = 0, sending = false, trial = false, m;
+  const posted = (p) => /^(already|maybe) /.test(plan[p].why);
+  // your text for a place goes when that place is taken meanwhile: a post whose answer got lost is on its way
+  const load = async () => {
+    plan = (await api("GET", `/api/schedule/postall?all=1&video=${encodeURIComponent(video)}`)).plan || {};
+    for (const p of Object.keys(own)) if (plan[p].item || (!plan[p].go && !(own[p].again && posted(p)))) { delete own[p]; ticks.delete(p); }
+  };
+  // the next time that is free for all the ticked places
+  const nextFree = async (list) => calLocal((await api("GET", `/api/schedule/slot?platform=${(list.length ? list : ["instagram"]).join()}`)).at);
+  await load();
+  const places = Object.keys(VID_ON).filter((p) => plan[p]), can = (p) => plan[p].go || !!own[p];
+  places.filter((p) => plan[p].go && p !== "tiktok").forEach((p) => ticks.add(p));      // (TikTok only when it's ticked by hand)
+  const chosen = () => places.filter((p) => ticks.has(p) && can(p)), isNow = () => $('[name="pwhen"]:checked', m).value === "now", time = () => $("[data-pawhen]", m).value;
+  const trialToo = () => !!(trial && plan.instagram?.go && !plan.instagram.item && !own.instagram);
+  const how = (p) => (own[p] ? POST_BOX[p].say(own[p].spec) : p === "tiktok" ? "a draft in your inbox" : p === "instagram" && trialToo() ? "a trial reel" : "");
+  const newSlot = async () => {
+    const mine = ++asked, s = await nextFree(chosen()).catch(() => "");
+    if (!s || mine !== asked) return;
+    if (!time() || time() === slot) $("[data-pawhen]", m).value = s;      // (a time of your own stays)
+    slot = s;
+    label();
+  };
+  slot = await nextFree([...ticks]).catch(() => "");
+
+  const row = (p) => {
+    const x = plan[p], [icon, name] = VID_ON[p], url = v[p]?.permalink || v[p]?.url, set = /^(not set up|not connected|needs Zipline)/.exec(x.why || "");
+    const note = own[p] ? ["Your text", how(p)].filter(Boolean).join(", ") : x.go ? (x.item ? "On the calendar, moves to this time with its own text" : how(p) ? `As ${how(p)}` : "")
+      : /^maybe/.test(x.why) ? "Maybe posted: look there before you post it again" : set ? (set[1] === "needs Zipline" ? "Needs Zipline" : "Not connected yet") : x.why;
+    const act = x.item && !own[p] ? `<button class="linklike" data-pitem="${esc(x.item)}">${x.go ? "Change the text" : "See it"}</button>` : can(p) ? `<button class="linklike" data-pbox="${p}">Change the text</button>`
+      : set ? goSettings(set[1] === "needs Zipline" ? "zipline" : p, "Set it up") : url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Open it</a>` : "";
+    return `<div class="post-row ${can(p) ? "" : "off"}"><input type="checkbox" id="pp-${p}" data-pp="${p}" ${ticks.has(p) && can(p) ? "checked" : ""} ${can(p) ? "" : "disabled"}>
+      <label for="pp-${p}"><b>${icon} ${name}</b>${note ? `<span class="small muted">${esc(note[0].toUpperCase() + note.slice(1))}</span>` : ""}</label>${act}</div>`;
+  };
+  const draw = () => {
+    for (const p of [...ticks]) if (!can(p)) ticks.delete(p);
+    $("[data-rows]", m).innerHTML = places.map(row).join("");
+    $("[data-again]", m).innerHTML = places.filter((p) => !plan[p].go && !own[p] && (posted(p) || /^a direct post/.test(plan[p].why))).map((p) => `<button data-pbox="${p}">Post to ${VID_ON[p][1]} again</button>`).join("");
+    $("[data-ptrial]", m).hidden = !plan.instagram?.go || !!plan.instagram.item || !!own.instagram;
+    $$("[data-pbox]", m).forEach((b) => b.onclick = guard(() => change(b.dataset.pbox)));
+    $$("[data-pitem]", m).forEach((b) => b.onclick = guard(async () => { await openPosting(v, b.dataset.pitem); await load(); draw(); }));
+    $$("[data-pp]", m).forEach((x) => x.onchange = () => { ticks[x.checked ? "add" : "delete"](x.dataset.pp); label(); newSlot(); });
+    label();
+  };
+  // the one button says what it does
+  const label = () => {
+    const go = $(".modal-foot .primary", m), list = chosen(), now = isNow(), at = time() && new Date(time());
+    $("[data-pat]", m).textContent = time() && time() === slot ? "At the next free time" : "At this time";
+    $("[data-pawhen]", m).hidden = now;
+    go.disabled = sending || !list.length || (!now && !at);
+    go.textContent = !list.length ? "Tick a place first" : now ? `Post now to ${list.length === 1 ? VID_ON[list[0]][1] : `${list.length} places`}`
+      : at ? `Schedule for ${at.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Pick a day and time";
+  };
+  const change = async (p) => {
+    const there = posted(p), got = await postBox(p, video, own[p], p === "instagram" && trial);
+    if (got === "usual") delete own[p];
+    else if (!got && own[p]?.r?.sent) { delete own[p]; ticks.delete(p); }      // (TikTok's box posted it by itself)
+    else if (got) { own[p] = { ...got, again: there || !!got.r?.posted }; ticks.add(p); }
+    await load();
+    draw(); newSlot();
+  };
+  // -> true when everything is on its way; what didn't work stays in the popup, what did is unticked
+  const send = async (list, at) => {
+    const failed = [], ok = (p) => { ticks.delete(p); delete own[p]; }, rest = list.filter((p) => !own[p]);
+    for (const p of list.filter((x) => own[x])) {
+      const again = own[p].again ? { again: true } : {};      // (only after the question in go)
+      try {
+        if (at) await api("POST", "/api/schedule", { video, platform: p, at, spec: own[p].spec, ...again });
+        else watchJob(await api("POST", `/api/${p}/post`, { video, ...own[p].spec, ...again }), null, ...postWatch(video, p, VID_ON[p][1], POST_BOX[p].done));
+        ok(p);
+      } catch (e) {
+        failed.push(`${VID_ON[p][1]}: ${e.status ? e.message : "no answer came back. Look at the job list before you try again"}`);
+        if (!e.status && own[p].again) ok(p);                 // (it was there already, so the plan can't tell if this one went)
+      }
+    }
+    if (rest.length) {
+      try {
+        const r = await api("POST", "/api/schedule/postall", { video, at, trial: trialToo(), platforms: rest });
+        if (!r.ok) throw new Error(r.error || "that didn't work");
+        rest.forEach(ok);
+      } catch (e) { failed.push(`${rest.map((p) => VID_ON[p][1]).join(", ")}: ${e.message}`); }
+    }
+    videosChanged();
+    if (!failed.length) return true;
+    await load(); draw();
+    toast(failed.join(" "), true);
+    return false;
+  };
+  const go = async () => {
+    if (sending) return false;
+    sending = true; label();
+    try { return await out(); } finally { sending = false; label(); }
+  };
+  const out = async () => {
+    const list = chosen(), names = list.map((p) => VID_ON[p][1]).join(", "), twice = list.filter((p) => own[p]?.again).map((p) => VID_ON[p][1]).join(", ");
+    if (!list.length) return false;
+    if (!isNow()) {
+      if (time() === slot) {                                  // somebody may have taken that time since
+        const s = await nextFree(list).catch(() => slot);
+        if (s !== slot) {
+          slot = $("[data-pawhen]", m).value = s; label();
+          toast(`That time is taken now. The next free one is ${vidTime(new Date(s).getTime() / 1000)}. Press the button again.`, true);
+          return false;
+        }
+      }
+      const at = new Date(time()).getTime() / 1000;
+      if (!(at > Date.now() / 1000)) { toast("That time has already passed", true); return false; }
+      if (twice && !await uiConfirm(`This video is on ${twice} already, or may be. This makes a second post.`, { title: "Post it again?", ok: "Schedule it again" })) return false;
+      if (!await send(list, at)) return false;
+      return toast(`Goes out ${vidTime(at)}: ${names}. It's on the Calendar.`);
+    }
+    const no = list.map((p) => own[p]?.notNow).find(Boolean);
+    if (no) { toast(no, true); return false; }
+    const live = list.some((p) => p !== "tiktok"), said = list.map((p) => VID_ON[p][1] + (how(p) ? ` (${how(p)})` : "")).join(", ");
+    if (!await uiConfirm(`Post it now to ${said}?${live ? " It goes live straight away." : ""}${twice ? ` It is on ${twice} already, or may be: this makes a second post.` : ""}`, { title: "Post now?", ok: "Post now" })) return false;
+    if (!await send(list, null)) return false;
+    return toast(`On its way to ${names}. The job list shows how far it is.`);
+  };
+  return openModal({ title, enter: false, changed: () => Object.keys(own).length > 0,
+    body: `<div data-rows></div>${v.nokw ? '<p class="muted small">Instagram gets the video with the comment word, the others the copy without it.</p>' : ""}
+      <div class="post-when"><label class="check"><input type="radio" name="pwhen" value="at" checked> <span data-pat></span></label><input type="datetime-local" data-pawhen aria-label="Day and time" value="${slot}">
+        <label class="check"><input type="radio" name="pwhen" value="now"> Now</label></div>
+      ${boxMore(`<label class="check" data-ptrial><input type="checkbox" data-patrial> Instagram as a trial reel: people who don't follow you see it first</label><div class="btns"><span data-again></span>${other}</div>`)}`,
+    buttons: [{ label: "Cancel", value: null }, { label: "Schedule", primary: true, onClick: go }],
+    onOpen: (el) => {
+      m = el;
+      bindOther(m);
+      $$('[name="pwhen"], [data-pawhen]', m).forEach((x) => { x.onchange = x.oninput = label; });
+      $("[data-patrial]", m).onchange = (e) => { trial = e.target.checked; draw(); };
+      draw();
+    } });
+}
+
+/* 📤 Drafts in Postiz: every channel the studio doesn't post to itself */
+function openPostiz(video) {
+  let caps;
+  return openModal({ title: "Drafts in Postiz", wide: true, body: '<p class="muted">Writing the texts…</p>', buttons: [{ label: "Cancel", value: null }, { label: "Create the drafts", primary: true, closes: false, onClick: async (m) => {
+    $$("[data-pc]", m).forEach((t) => { caps[t.dataset.pc].content = t.value; });
+    $$("[data-pt]", m).forEach((t) => { caps[t.dataset.pt].title = t.value; });
+    $$("[data-pcm]", m).forEach((t) => { caps[t.dataset.pcm].comment = t.value; });
+    const val = $("[data-pzwhen]", m).value, when = val ? new Date(val) : null;
+    if (when && isNaN(when)) throw new Error("That date doesn't look right");
+    const job = await api("POST", "/api/postiz/draft", { video, captions: caps, date: when ? when.toISOString() : "" });
+    watchJob(job, $("[data-pzjob]", m), (j) => {
+      if (j.status !== "done") return jobFailed(j, "The drafts couldn't be made in Postiz");
+      toast("Drafts created in Postiz ✓"); videosChanged();
+      $(".modal-body", m).innerHTML = `<p class="modal-msg">The drafts are in Postiz, ${when ? `for ${esc(vidTime(when / 1000))}` : "at the next free time"}. Schedule them there.</p>`;
+      $(".modal-foot .primary", m).hidden = true;
     });
-    $("[data-igx]", box).onclick = () => { box.innerHTML = ""; };
-    $("[data-igtrial]", box).onchange = (ev) => { $("[data-iggrad]", box).hidden = !ev.target.checked; };
-    $("[data-iggo]", box).onclick = guard(async () => {
-      const trial = $("[data-igtrial]", box).checked;
-      if (!await uiConfirm(`Post this to Instagram now as a ${trial ? "trial reel" : "Reel"}? It goes live straight away.`, { title: "Post to Instagram", ok: "📸 Post now" })) return;
-      const job = await api("POST", "/api/instagram/post", { video, ...igSpec() });
-      $("[data-iggo]", box).disabled = true;
-      watchJob(job, $("[data-igjob]", box), ...postWatch(video, "instagram", "Instagram", "Posted to Instagram ✓"));
-    });
-  })));
-  $$("[data-fbpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.fbpost, box = vidBox(video, "📘 Facebook");
-    const r = await api("POST", "/api/facebook/prepare", { video });
-    const d = r.defaults || {};
-    const prev = r.posted;
-    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📘 Post to Facebook${r.page ? ` <span class="muted small">— ${esc(r.page)}</span>` : ""} <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then post</span></h4>
-      <div data-fbwarn></div>
-      ${postedBefore(prev, "Facebook", prev && `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`)}
-      ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
-      <div class="pz-cap"><label class="small">Post it as <select data-fbas><option value="video" ${d.as !== "reel" ? "selected" : ""}>A video post (what Postiz did)</option><option value="reel" ${d.as === "reel" ? "selected" : ""}>A Reel</option></select></label>
-        <b>Title</b><input type="text" data-fbtitle value="${esc(r.title || "")}" maxlength="255">
-        <b>Text</b><textarea rows="5" data-fbcap maxlength="5000">${esc(r.caption || "")}</textarea>
-        <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-fbcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300">
-        <label class="small">Cover <select data-fbcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "Facebook picks a frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
-      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-fbwhen style="max-width:240px"> <span class="muted small" data-fbwhy>finding the next free time slot…</span></div>
-      <div class="btns"><button class="primary" data-fbsched>📅 Schedule</button><button data-fbgo>📘 Post now</button><button data-fbx>Cancel</button></div><div class="inline-job" data-fbjob></div>
-      <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio posts it at that time (it has to be running then). 📘 Post now publishes straight away.</p></div>`;
-    const warnBox = $("[data-fbwarn]", box);
-    const check = () => {
-      const kind = $("[data-fbas]", box).value, warn = [];
-      if (!r.ready) warn.push('Facebook needs your Facebook-login token (EAA...) with the Page permissions: <a href="#settings" data-goset="facebook">Settings → Posting → 📘 Facebook</a>.');
-      for (const p of (r.problems || {})[kind] || []) warn.push(`Facebook won't take it as ${kind === "reel" ? "a Reel" : "a video post"}: ${esc(p)}.`);
-      warnBox.innerHTML = warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("");
-      const ok = !warn.length;
-      $("[data-fbsched]", box).disabled = !ok; $("[data-fbgo]", box).disabled = !ok;
-    };
-    $("[data-fbas]", box).onchange = check;
-    check();
-    api("GET", "/api/schedule/slot?platform=facebook").then((s) => {
-      if (!box.isConnected) return;
-      $("[data-fbwhen]", box).value = calLocal(s.at);
-      $("[data-fbwhy]", box).textContent = "the next free time slot (Settings → Posting → 📅 Times & hashtags)";
-    }).catch(() => { $("[data-fbwhy]", box).textContent = ""; });
-    const fbSpec = () => ({ as: $("[data-fbas]", box).value, title: $("[data-fbtitle]", box).value, caption: $("[data-fbcap]", box).value,
-      comment: $("[data-fbcom]", box).value.trim(), cover: $("[data-fbcover]", box).value });
-    $("[data-fbx]", box).onclick = () => { box.innerHTML = ""; };
-    $("[data-fbsched]", box).onclick = guard(async () => {
-      const v = $("[data-fbwhen]", box).value;
-      if (!v) throw new Error("Pick a day and time first");
-      const r2 = await api("POST", "/api/schedule", { video, platform: "facebook", at: new Date(v).getTime() / 1000, spec: fbSpec() });
-      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
-      box.innerHTML = "";
-      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
-    });
-    $("[data-fbgo]", box).onclick = guard(async () => {
-      const reel = $("[data-fbas]", box).value === "reel";
-      if (!await uiConfirm(`Post this to your Facebook Page now as ${reel ? "a Reel" : "a video"}? It goes live straight away.`, { title: "Post to Facebook", ok: "📘 Post now" })) return;
-      const job = await api("POST", "/api/facebook/post", { video, ...fbSpec() });
-      $("[data-fbgo]", box).disabled = true;
-      watchJob(job, $("[data-fbjob]", box), ...postWatch(video, "facebook", "Facebook", "Posted to Facebook ✓"));
-    });
-  })));
-  $$("[data-ytpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.ytpost, box = vidBox(video, "▶ YouTube");
-    const r = await api("POST", "/api/youtube/prepare", { video });
-    const d = r.defaults || {}, q = r.quota || {};
-    const warn = [];
-    if (!r.ready) warn.push('Connect YouTube first: <a href="#settings" data-goset="youtube" data-gokey="youtube.client_id">Settings → Posting → ▶ YouTube → 🔑 Connect YouTube</a>.');
-    for (const p of r.problems || []) warn.push(`YouTube won't take it: ${esc(p)}.`);
-    const prev = r.posted;
-    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">▶ Upload to YouTube${r.channel ? ` <span class="muted small">— ${esc(r.channel)}</span>` : ""} <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then upload</span></h4>
-      ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
-      ${(r.notes || []).map((n) => `<p class="small muted" style="margin:0 0 6px">ℹ ${esc(n)}.</p>`).join("")}
-      ${r.ready && q.left_uploads <= 1 ? `<p class="small err" style="margin:0 0 6px">⚠ ${q.left_uploads ? "This is today's last upload" : "Today's uploads are used up"} (YouTube allows about 6 a day from apps; it starts again at midnight Pacific time). Scheduled ones wait for a day with room.</p>` : ""}
-      ${postedBefore(prev, "YouTube", prev && `Already uploaded ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.url ? ` - <a href="${esc(prev.url)}" target="_blank" rel="noopener">open it</a>` : ""}. Uploading again makes a second video.`)}
-      ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
-      <div class="pz-cap"><b>Title</b><input type="text" data-yttitle value="${esc(r.title || "")}" maxlength="100">
-        <b>Description</b><textarea rows="5" data-ytcap maxlength="5000">${esc(r.caption || "")}</textarea>
-        <label class="muted small">Tags (commas)</label><input type="text" data-yttags value="${esc((r.tags || []).join(", "))}">
-        <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-ytcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300"></div>
-      ${r.discord_ready ? `<div class="pz-cap"><label class="check" title="After the upload - now, or when the calendar uploads it"><input type="checkbox" data-ytdc ${r.discord_on ? "checked" : ""}> 💬 Post the link on Discord</label>
-        <textarea rows="2" data-ytdctext maxlength="1800" placeholder="The message - the YouTube link goes under it">${esc(r.discord || "New video: **{title}**")}</textarea></div>`
-      : `<p class="muted small" style="margin:0 0 6px">💬 To post the link on Discord too, add a channel's webhook in <a href="#settings" data-goset="youtube" data-gokey="youtube.discord_webhook">Settings → Posting → ▶ YouTube</a>.</p>`}
-      <div class="pz-cap"><label class="small">Who can see it <select data-ytpriv>${[["public", "Public"], ["unlisted", "Unlisted (only with the link)"], ["private", "Private (only me)"]].map(([k, l]) => `<option value="${k}" ${d.privacy === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-        <label class="check"><input type="checkbox" data-ytkids ${d.made_for_kids ? "checked" : ""}> Made for kids (YouTube's rule: turns comments off)</label>
-        <label class="small">Category <select data-ytcat>${Object.entries(r.categories || {}).map(([k, l]) => `<option value="${k}" ${d.category === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
-        <label class="small">Cover <select data-ytcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["off", "YouTube picks a frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
-      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-ytwhen style="max-width:240px"> <span class="muted small" data-ytwhy>finding the next free time slot…</span></div>
-      <div class="btns"><button class="primary" data-ytsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ytgo ${r.ready && !(r.problems || []).length && q.left_uploads ? "" : "disabled"}>▶ Upload now</button><button data-ytx>Cancel</button></div><div class="inline-job" data-ytjob></div>
-      <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio uploads it at that time (it has to be running then). A vertical video up to 3 minutes becomes a Short by itself. Custom covers need a verified channel (youtube.com/verify).</p></div>`;
-    api("GET", "/api/schedule/slot?platform=youtube").then((s) => {
-      if (!box.isConnected) return;
-      $("[data-ytwhen]", box).value = calLocal(s.at);
-      $("[data-ytwhy]", box).textContent = "the next free time slot (Settings → Posting → 📅 Times & hashtags)";
-    }).catch(() => { $("[data-ytwhy]", box).textContent = ""; });
-    const ytSpec = () => ({ title: $("[data-yttitle]", box).value, caption: $("[data-ytcap]", box).value,
-      tags: $("[data-yttags]", box).value.split(",").map((t) => t.trim()).filter(Boolean), comment: $("[data-ytcom]", box).value.trim(),
-      privacy: $("[data-ytpriv]", box).value, made_for_kids: $("[data-ytkids]", box).checked, category: $("[data-ytcat]", box).value,
-      cover: $("[data-ytcover]", box).value,
-      discord: $("[data-ytdc]", box) && $("[data-ytdc]", box).checked ? ($("[data-ytdctext]", box).value.trim() || "New video: **{title}**") : "" });
-    $("[data-ytx]", box).onclick = () => { box.innerHTML = ""; };
-    $("[data-ytsched]", box).onclick = guard(async () => {
-      const v = $("[data-ytwhen]", box).value;
-      if (!v) throw new Error("Pick a day and time first");
-      const r2 = await api("POST", "/api/schedule", { video, platform: "youtube", at: new Date(v).getTime() / 1000, spec: ytSpec() });
-      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
-      box.innerHTML = "";
-      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
-    });
-    $("[data-ytgo]", box).onclick = guard(async () => {
-      const priv = $("[data-ytpriv]", box).value;
-      if (!await uiConfirm(`Upload this to YouTube now (${priv})?${priv === "public" ? " It goes live straight away." : ""}`, { title: "Upload to YouTube", ok: "▶ Upload now" })) return;
-      const job = await api("POST", "/api/youtube/post", { video, ...ytSpec() });
-      $("[data-ytgo]", box).disabled = true;
-      watchJob(job, $("[data-ytjob]", box), ...postWatch(video, "youtube", "YouTube", "Uploaded to YouTube ✓"));
-    });
-  })));
-  $$("[data-ttpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.ttpost, box = vidBox(video, "🎵 TikTok");
-    const r = await api("POST", "/api/tiktok/prepare", { video });
-    const warn = [];
-    if (!r.ready) warn.push('Connect TikTok first: <a href="#settings" data-goset="tiktok" data-gokey="tiktok.client_key">Settings → Posting → 🎵 TikTok → 🔑 Connect TikTok</a>.');
-    for (const p of r.problems || []) warn.push(`TikTok won't take it: ${esc(p)}.`);
-    const prev = r.posted;
-    box.innerHTML = `<div class="panel" style="margin-top:8px">${r.direct ? `<div class="tt-how" role="radiogroup" aria-label="How to send it">
-        <label class="check"><input type="radio" name="tthow" value="draft" checked> Draft in my TikTok inbox</label>
-        <label class="check"><input type="radio" name="tthow" value="direct"> Post directly</label></div>` : ""}
-      <div data-ttdirect hidden></div><div data-ttdraft><h4 style="margin:0 0 6px">🎵 Send to TikTok as a draft${r.account ? ` <span class="muted small">— ${esc(r.account)}</span>` : ""}${r.seconds ? ` <span class="muted small">— ${r.seconds} s</span>` : ""}</h4>
-      ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
-      ${r.ready && r.today >= r.pending_max ? `<p class="small err" style="margin:0 0 6px">⚠ ${r.today} drafts sent in the last 24 hours. TikTok lets ${r.pending_max} wait in your inbox - post or delete some in the app first.</p>` : ""}
-      ${postedBefore(prev, "TikTok", prev && `Already ${prev.direct ? "posted" : "sent"} ${esc(new Date(prev.at * 1000).toLocaleString())}. ${prev.direct ? "Sending it now makes a draft of the same video." : "Sending again makes a second draft."}`)}
-      <p class="small muted" style="margin:0 0 6px">The video lands in your TikTok inbox (a notification in the app). There you add the caption, pick a sound and post it - TikTok doesn't let apps fill in a draft's caption, so copy it from here.</p>
-      ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
-      <div class="pz-cap"><b>Caption to paste in TikTok</b><textarea rows="4" data-ttcap maxlength="2200">${esc(r.caption || "")}</textarea>
-        <div class="btns" style="margin:4px 0 0"><button type="button" class="small" data-ttcopy>📋 Copy the caption</button></div></div>
-      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-ttwhen style="max-width:240px"> <span class="muted small" data-ttwhy>finding the next free time slot…</span></div>
-      <div class="btns"><button class="primary" data-ttgo ${r.ready && !(r.problems || []).length ? "" : "disabled"}>🎵 Send now</button><button data-ttsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ttx>Cancel</button></div><div class="inline-job" data-ttjob></div>
-      <p class="muted small" style="margin:4px 0 0">📅 Schedule sends it to your inbox at that time (the studio has to be running then); the caption stays on the <a href="#calendar">calendar</a> to copy.</p></div></div>`;
-    $$('[name="tthow"]', box).forEach((x) => x.onchange = guard(async () => {
-      const direct = x.value === "direct";
-      $("[data-ttdraft]", box).hidden = direct; $("[data-ttdirect]", box).hidden = !direct;
-      if (direct) await ttDirect($("[data-ttdirect]", box), box, video, r);
-    }));
-    $("[data-ttcopy]", box).onclick = guard(async () => { await copyText($("[data-ttcap]", box).value); toast("Caption copied ✓"); });
-    api("GET", "/api/schedule/slot?platform=tiktok").then((s) => {
-      if (!box.isConnected) return;
-      $("[data-ttwhen]", box).value = calLocal(s.at);
-      $("[data-ttwhy]", box).textContent = "the next free time slot (Settings → Posting → 📅 Times & hashtags)";
-    }).catch(() => { $("[data-ttwhy]", box).textContent = ""; });
-    $("[data-ttx]", box).onclick = () => { box.innerHTML = ""; };
-    $("[data-ttsched]", box).onclick = guard(async () => {
-      const v = $("[data-ttwhen]", box).value;
-      if (!v) throw new Error("Pick a day and time first");
-      const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: { caption: $("[data-ttcap]", box).value } });
-      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
-      box.innerHTML = "";
-      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
-    });
-    $("[data-ttgo]", box).onclick = guard(async () => {
-      const job = await api("POST", "/api/tiktok/post", { video, caption: $("[data-ttcap]", box).value });
-      $("[data-ttgo]", box).disabled = true;
-      watchJob(job, $("[data-ttjob]", box), ...postWatch(video, "tiktok", "TikTok", "In your TikTok inbox ✓ - open TikTok to post it"));
-    });
-  })));
-  $$("[data-pz]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
-    const video = b.dataset.pz, box = vidBox(video, "📤 Postiz drafts");
-    const r = await api("POST", "/api/postiz/captions", { video });
-    if (!r.ok) throw new Error(r.error);
-    const caps = r.captions;
-    const fbHere = !!META.settings.facebook?.page_id;     // a Page picked in Settings → Posting → 📘 Facebook: the 📘 button posts it
-    const ytHere = !!META.settings.youtube?.connected_as;
-    const ttHere = !!META.settings.tiktok?.connected_as;  // TikTok connected in Settings → Posting → 🎵 TikTok: the 🎵 button sends the draft  // YouTube connected in Settings → Posting → ▶ YouTube: the ▶ button uploads it
-    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram" || (fbHere && c.platform === "facebook") || (ytHere && c.platform === "youtube") || (ttHere && c.platform === "tiktok")) delete caps[id];   // the studio posts these itself
-    if (!Object.keys(caps).length) throw new Error(`No channels ticked besides the ones the studio posts itself (Instagram${fbHere ? ", Facebook" : ""}${ytHere ? ", YouTube" : ""}${ttHere ? ", TikTok" : ""}) - use their buttons; choose others in Settings → Posting → 📤 Postiz`);
-    const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "▶", discord: "💬" };
-    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📤 Drafts for Postiz <span class="muted small">— edit anything, then send</span></h4>
-      ${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || "•"} ${esc(c.name || c.platform)}</b>
-        ${"title" in c ? `<input type="text" data-pt="${esc(id)}" value="${esc(c.title)}" maxlength="${c.platform === "tiktok" ? 90 : 100}" placeholder="Title">` : ""}
-        <textarea rows="${c.platform === "discord" ? 2 : 4}" data-pc="${esc(id)}">${esc(c.content)}</textarea>
-        ${"comment" in c ? `<label class="muted small">💬 First comment (empty = none)</label><input type="text" data-pcm="${esc(id)}" value="${esc(c.comment)}" maxlength="300">` : ""}</div>`).join("")}
-      <div class="pz-cap"><b>🗓 When</b> <input type="datetime-local" data-pzwhen style="max-width:240px"> <span class="muted small" data-pzwhy>finding the next free time slot…</span></div>
-      <div class="btns"><button class="primary" data-pzgo>📤 Create drafts</button><button data-pzx>Cancel</button></div><div class="inline-job" data-pzjob></div>
-      <p class="muted small" style="margin:4px 0 0">They land in Postiz as drafts - nothing is posted until you schedule them there. Thumbnail: ${esc({ a: "cover A", b: "cover B", frame: "the cover's frame", off: "the platform picks" }[META.settings.postiz?.cover || "a"] || "cover A")} (Settings → Posting → 📤 Postiz).</p></div>`;
-    $("[data-pzx]", box).onclick = () => { box.innerHTML = ""; };
-    const whenIn = $("[data-pzwhen]", box), whenWhy = $("[data-pzwhy]", box);
-    const localValue = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  } }], onOpen: async (m) => {
+    const body = $(".modal-body", m), ok = $(".modal-foot .primary", m);
+    ok.disabled = true;
+    try {
+      const r = await api("POST", "/api/postiz/captions", { video });
+      if (!r.ok) throw new Error(r.error);
+      caps = r.captions;
+      // the studio posts to these itself: Instagram, a Page picked in Settings, a connected YouTube and TikTok
+      const here = { instagram: true, facebook: !!META.settings.facebook?.page_id, youtube: !!META.settings.youtube?.connected_as, tiktok: !!META.settings.tiktok?.connected_as };
+      for (const [id, c] of Object.entries(caps)) if (here[c.platform]) delete caps[id];
+      if (!Object.keys(caps).length) throw new Error(`No other channels are picked in Settings. The studio posts to ${Object.keys(here).filter((p) => here[p]).map((p) => VID_ON[p][1]).join(", ")} itself.`);
+    } catch (e) { body.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    if (!m.isConnected) return;
+    const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "⏯", discord: "💬" };
+    body.innerHTML = `<p class="muted small">They land in Postiz as drafts: nothing is posted until you schedule them there. Picture: ${esc({ a: "cover A", b: "cover B", frame: "the cover's frame", off: "the platform picks" }[META.settings.postiz?.cover || "a"] || "cover A")}.</p>
+      <div class="post-box">${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || ""} ${esc(c.name || c.platform)}</b>
+        ${"title" in c ? `<input type="text" data-pt="${esc(id)}" value="${esc(c.title)}" maxlength="${c.platform === "tiktok" ? 90 : 100}" placeholder="Title" aria-label="Title">` : ""}
+        <textarea rows="${c.platform === "discord" ? 2 : 4}" data-pc="${esc(id)}" aria-label="Text">${esc(c.content)}</textarea>
+        ${"comment" in c ? `<label class="small">${FIRST_COMMENT}<input type="text" data-pcm="${esc(id)}" value="${esc(c.comment)}" maxlength="300"></label>` : ""}</div>`).join("")}
+      <label class="small">When <span data-pzwhy></span><input type="datetime-local" data-pzwhen></label></div><div class="inline-job" data-pzjob></div>`;
+    ok.disabled = false;
+    const whenIn = $("[data-pzwhen]", m), why = $("[data-pzwhy]", m);
     api("GET", "/api/postiz/slot").then((s) => {
-      if (!box.contains(whenIn)) return;
-      if (s.ok) { if (!whenIn.value) whenIn.value = localValue(new Date(s.date)); whenWhy.textContent = s.from === "slot" ? "the next free time slot - change it if you like" : "no time slots set in Postiz (a channel's ⋯ → Edit Time Slots) - tomorrow"; }
-      else whenWhy.textContent = "couldn't ask Postiz - pick a time, or leave it empty for the next free slot";
-    }).catch(() => { whenWhy.textContent = "leave it empty for the next free slot"; });
-    $("[data-pzgo]", box).onclick = guard(async () => {
-      $$("[data-pc]", box).forEach((t) => { caps[t.dataset.pc].content = t.value; });
-      $$("[data-pt]", box).forEach((t) => { caps[t.dataset.pt].title = t.value; });
-      $$("[data-pcm]", box).forEach((t) => { caps[t.dataset.pcm].comment = t.value; });
-      const when = whenIn.value ? new Date(whenIn.value) : null;
-      if (when && isNaN(when)) throw new Error("That date doesn't look right");
-      const job = await api("POST", "/api/postiz/draft", { video, captions: caps, date: when ? when.toISOString() : "" });
-      watchJob(job, $("[data-pzjob]", box), (j) => {
-        if (j.status === "done") { toast("Drafts created in Postiz ✓"); box.innerHTML = `<p class="small" style="margin-top:6px"><span class="pill ok">drafts created</span> ${when ? "for " + esc(when.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "at the next free time slot"} - schedule them in Postiz.</p>`; }
-        else toast("Postiz drafts failed - see the log", true);
-      });
-    });
-  })));
+      if (s.ok && !whenIn.value) whenIn.value = calLocal(new Date(s.date) / 1000);
+      why.textContent = !s.ok ? "(Postiz didn't answer: pick a time, or leave it empty for the next free one)" : s.from === "slot" ? "(the next free time)" : "(no times are set in Postiz: tomorrow)";
+    }).catch(() => { why.textContent = "(leave it empty for the next free time)"; });
+  } });
 }
 
 /* 🎵 TikTok, posted directly. TikTok's rules for this form (developers.tiktok.com/doc/content-sharing-guidelines): the account
    asked for fresh, who can see it never pre-chosen, every tick off, the ad labels, the consent sentence above the button.
-   The server checks all of it again (ttpost.direct_problem). */
-async function ttDirect(el, box, video, r) {
+   The server checks all of it again (ttpost.direct_problem). It sends by itself: foot = the popup's own, with the consent sentence
+   right above the buttons. */
+async function ttDirect(el, foot, caption, video, r, close) {
+  foot.innerHTML = "";
   el.innerHTML = '<p class="muted">Asking TikTok about your account…</p>';
   const d = await api("POST", "/api/tiktok/creator", { video }).catch((e) => ({ ok: false, error: e.message }));
   if (!d.ok) {
     el.innerHTML = `<p class="small err">⚠ This account can't post straight to TikTok right now, so nothing was sent. Try again later.</p>
       <p class="small">${esc(d.error)}</p><div class="btns"><button data-tdagain>🔄 Try again</button></div>`;
-    $("[data-tdagain]", el).onclick = guard(() => ttDirect(el, box, video, r));
+    $("[data-tdagain]", el).onclick = guard(() => ttDirect(el, foot, caption, video, r, close));
     return;
   }
   const c = d.creator, prev = r.posted, tooLong = c.max_s && r.seconds > c.max_s;
@@ -633,7 +696,7 @@ async function ttDirect(el, box, video, r) {
     ${postedBefore(prev, "TikTok", prev && (prev.direct ? `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`
       : `Already sent to your inbox as a draft ${esc(new Date(prev.at * 1000).toLocaleString())}. If you posted that draft, this makes a second post.`))}
     <div class="tt-form"><video src="${esc(d.url)}" controls playsinline preload="metadata" aria-label="Preview of the video that will be posted"></video><div>
-      <div class="pz-cap"><label><b>Caption</b> <span class="muted small" data-tdcount></span><textarea rows="5" data-tdcap maxlength="2200">${esc($("[data-ttcap]", box).value)}</textarea></label></div>
+      <div class="pz-cap"><label><b>Caption</b> <span class="muted small" data-tdcount></span><textarea rows="5" data-tdcap maxlength="2200">${esc(caption)}</textarea></label></div>
       <div class="pz-cap"><label><b>Who can see this video</b><select data-tdwho><option value="" selected disabled>Choose…</option>${c.privacy.map((p) => `<option value="${esc(p)}">${esc(d.privacy[p] || p)}</option>`).join("")}</select></label>
         <p class="muted small" data-tdwhonote hidden>Branded content visibility cannot be set to private.</p></div>
       <div class="pz-cap"><b>Allow users to</b><div class="tt-ticks">${allow("comment", "Comment")}${allow("duet", "Duet")}${allow("stitch", "Stitch")}</div></div></div></div>
@@ -643,12 +706,13 @@ async function ttDirect(el, box, video, r) {
         <p class="small" data-tdlabel></p></div></div>
     <div class="pz-cap"><b>AI-generated content</b>${tick("ai", "This video is AI-generated")}
       <p class="muted small">TikTok asks you to tick this when AI made realistic pictures, voices or video. The post then shows "Creator labeled as AI-generated".</p></div>
-    <div class="pz-cap"><label><b>📅 When</b> <span class="muted small">(only for Schedule)</span><input type="datetime-local" data-tdwhen value="${esc($("[data-ttwhen]", box).value)}"></label></div>
-    <p class="small" data-tdconsent></p>
-    <div class="btns"><button class="primary" data-tdgo>🎵 Post to TikTok</button><button data-tdsched>📅 Schedule</button><button data-tdx>Cancel</button></div>
-    <p class="small" data-tdwhy role="status"></p><div class="inline-job" data-tdjob></div>
+    <div class="pz-cap"><label><b>📅 When</b> <span class="muted small">(only for Schedule)</span><input type="datetime-local" data-tdwhen></label></div>
+    <div class="inline-job" data-tdjob></div>
     <p class="muted small">After you post, TikTok can take a few minutes to process the video before it shows on your profile. The job line here shows how far it is. A scheduled post goes out at its time with exactly these choices (the studio has to be running then).</p>
     <p class="muted small">Until TikTok has audited your app, it only takes direct posts from a private account, as "Only me".</p>`;
+  foot.innerHTML = `<p class="small" data-tdwhy role="status"></p><p class="small" data-tdconsent></p>
+    <div class="foot-right"><button data-tdx>Cancel</button><button data-tdsched>Schedule</button><button class="primary" data-tdgo>Post to TikTok</button></div>`;
+  api("GET", "/api/schedule/slot?platform=tiktok").then((x) => { const w = $("[data-tdwhen]", el); if (w && !w.value) w.value = calLocal(x.at); }).catch(() => {});
   const on = (k) => $(`[data-td="${k}"]`, el), who = $("[data-tdwho]", el), cap = $("[data-tdcap]", el);
   const spec = () => ({ direct: true, caption: cap.value, privacy: who.value, account: c.username, film: d.film,
     consent: on("branded").checked ? d.consent_branded : d.consent,
@@ -664,28 +728,30 @@ async function ttDirect(el, box, video, r) {
     $("[data-tdwhonote]", el).hidden = !(s.branded || (s.disclose && s.privacy === "SELF_ONLY"));
     $("[data-tdlabel]", el).textContent = s.branded ? "Your photo/video will be labeled as 'Paid partnership'" : s.brand ? "Your photo/video will be labeled as 'Promotional content'" : "";
     $("[data-tdcount]", el).textContent = `${cap.value.length} / 2200`;
-    $("[data-tdconsent]", el).innerHTML = links(s.consent);
+    $("[data-tdconsent]", foot).innerHTML = links(s.consent);
     const why = sent ? "" : bad.length ? "This video can't be posted from this account." : !s.privacy ? "Choose who can see this video first."
       : s.disclose && !s.brand && !s.branded ? "You need to indicate if your content promotes yourself, a third party, or both." : "";
-    $("[data-tdwhy]", el).textContent = why;
-    for (const b of [$("[data-tdgo]", el), $("[data-tdsched]", el)]) { b.disabled = sent || !!why; b.title = why; }
+    $("[data-tdwhy]", foot).textContent = why;
+    for (const b of [$("[data-tdgo]", foot), $("[data-tdsched]", foot)]) { b.disabled = sent || !!why; b.title = why; }
   };
   el.oninput = el.onchange = draw;
   draw();
-  $("[data-tdx]", el).onclick = () => { box.innerHTML = ""; };
-  $("[data-tdgo]", el).onclick = guard(async () => {
+  $("[data-tdx]", foot).onclick = () => $(".modal-x", foot.closest(".modal")).click();      // (it asks when something was typed)
+  $("[data-tdgo]", foot).onclick = guard(async () => {
     const s = spec();
-    if (!await uiConfirm(`Post this video to TikTok now as ${c.nickname || c.username}? Who can see it: ${d.privacy[s.privacy]}.`, { title: "Post to TikTok", ok: "🎵 Post now" })) return;
-    const job = await api("POST", "/api/tiktok/post", { video, ...s });
-    sent = true; draw();
+    if (!await uiConfirm(`Post this video to TikTok now as ${c.nickname || c.username}? Who can see it: ${d.privacy[s.privacy]}.${prev ? " It was sent to TikTok before, so this can make a second post." : ""}`, { title: "Post to TikTok", ok: "🎵 Post now" })) return;
+    const job = await api("POST", "/api/tiktok/post", { video, ...s, ...(prev ? { again: true } : {}) });
+    sent = r.sent = true; draw();
     watchJob(job, $("[data-tdjob]", el), ...postWatch(video, "tiktok", "TikTok", "Posted to TikTok ✓"));
   });
-  $("[data-tdsched]", el).onclick = guard(async (e) => busy(e.currentTarget, "📅 Scheduling…", async () => {
+  $("[data-tdsched]", foot).onclick = guard(async (e) => busy(e.currentTarget, "📅 Scheduling…", async () => {
     const v = $("[data-tdwhen]", el).value;
     if (!v) throw new Error("Pick a day and time first");
-    const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: spec() });
-    toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
-    box.innerHTML = "";
+    if (prev && !await uiConfirm("It was sent to TikTok before, so this can make a second post.", { title: "Post it again?", ok: "Schedule it again" })) return;
+    const r2 = await api("POST", "/api/schedule", { video, platform: "tiktok", at: new Date(v).getTime() / 1000, spec: spec(), ...(prev ? { again: true } : {}) });
+    r.sent = true;
+    close(null);
+    toast(`Goes out ${vidTime(r2.item.at)}: TikTok. It's on the Calendar.`);
     videosChanged();
   }));
 }
@@ -696,22 +762,6 @@ const vidBack = async (videos) => {                    // ↩ Undo of a delete: 
   if (r.failed.length) throw new Error(`${r.restored} are back, ${r.failed.length} not: ${r.failed[0]}`);
 };
 const videosChanged = () => api("GET", "/api/videos").then((v) => { VID_ALL = v; if (pageOpen("videos")) drawVideos(); });
-
-// A platform's posting box (📸 / 📘 / ▶ / 🎵 / 📤 Postiz) in its own popup: the handlers fill `box` as before, and
-// emptying it (Cancel, or done) closes the popup
-function vidBox(video, title) {
-  let shut = null;
-  openModal({ title, wide: true, body: `<div class="pz-box" id="pz-${esc(video)}"><p class="muted">Getting ready…</p></div>`,
-    onOpen: (m, close) => {
-      shut = close;
-      m.addEventListener("click", (e) => {               // the box's own Cancel is the popup's ✕: it asks when something was typed
-        if (e.target.closest("[data-igx],[data-fbx],[data-ytx],[data-ttx],[data-tdx],[data-pzx]")) { e.stopPropagation(); $(".modal-x", m).click(); }
-      }, true);
-    } });
-  const box = [...document.querySelectorAll(".pz-box")].filter((x) => x.id === "pz-" + video).pop();
-  new MutationObserver((_, o) => { if (!box.innerHTML.trim()) { o.disconnect(); shut && shut(null); } }).observe(box, { childList: true });
-  return box;
-}
 
 /* ------------------------------------------------------------------ VIDEO EDITOR = the Create page (#create/<id>)
    One place to make or change a video: the script, scenes, shots, look & filters, text, watermark, sound, cast.
@@ -1169,7 +1219,7 @@ async function editorPage(id, root, preset) {
   const same = (fn) => { const clean = stateNow() === saved; fn(); if (clean) saved = stateNow(); };      // the studio's own change
   const askChanged = () => openModal({ title: "This video was changed somewhere else",
     body: `<p class="modal-msg">It was saved in another window or on another device after you opened it here. Which one do you want to keep?</p>
-      <p class="muted small">Keep mine: your version is saved, the other one goes to episodes/.trash.<br>Open the other one: your changes here are gone.</p>`,
+      <p class="muted small">Keep mine: your version is saved, the other one goes to the trash.<br>Open the other one: your changes here are gone.</p>`,
     buttons: [{ label: "Cancel", value: null }, { label: "Open the other one", danger: true, value: "other" }, { label: "Keep mine", primary: true, value: "mine" }] });
   // what the save had to take out of the file goes from the page too
   const takeOut = (mended) => {
@@ -1234,7 +1284,7 @@ async function editorPage(id, root, preset) {
     const own = new Set(idx.map((i) => vtKey(ep.shots[i])));       // (they may be moved or cut while it's made)
     const job = await api("POST", "/api/sets/generate", { idea });
     watchJob(job, $("#ve-job", m), async (j) => {
-      if (j.status !== "done" || !j.result?.set) return toast("The new place wasn't made - see the log", true);
+      if (j.status !== "done" || !j.result?.set) return jobFailed(j, "The new place couldn't be made");
       await refreshMeta();                                   // the new place is now in the scene lists
       for (const s of ep.shots) if (own.has(s._k)) { s.set = j.result.set; walkFix(s); }
       toast("New place ready ✓");

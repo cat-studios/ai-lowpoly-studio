@@ -225,6 +225,11 @@ class Start(unittest.TestCase):
     def test_the_start_page_starts_no_fetch(self):
         import ideas
         import ideas_web
+        for path, started in (("/api/ideas?look=1", 0), ("/api/ideas", 1)):                       # looking again while new ones come in
+            h, submit = mock.Mock(path=path), mock.Mock()
+            with mock.patch.object(ideas, "load", return_value={"ideas": []}):
+                ideas_web.handle(h, "GET", [], submit=submit, Job=mock.Mock(), root=ROOT, jobs={})
+            self.assertEqual(submit.call_count, started)
         for path, started in (("/api/ideas/fresh?n=5&look=1", 0), ("/api/ideas/fresh?n=5", 1)):
             h, submit = mock.Mock(path=path), mock.Mock()
             with mock.patch.object(ideas, "load", return_value={"ideas": []}):               # (never fetched: stale)

@@ -1361,7 +1361,7 @@ class Names(Media):
         for game, boxes in (("Minecraft", N.READY["minecraft"]), ("Some Game", N.USUAL), ("", N.USUAL)):
             got, issues = self.make(game)
             self.assertEqual((got, [(i["level"], i["kind"]) for i in issues]), (boxes, [("warn", "names")]), game)
-            self.assertRegex(issues[0]["what"], "^Check for names: .*Names button")
+            self.assertRegex(issues[0]["what"], "^Check for names: .*Hide players' names")
         self.assertEqual(self.make("Mine"), (self.CORNER, []))
         self.assertEqual(self.make("Open"), ([], []))
         self.answer = {"play": True}                                # nobody knows about lists of names: then also with yours

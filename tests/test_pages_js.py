@@ -1,6 +1,7 @@
 """The pages' shared job line and log, and what the video cards say about a post, run in Node with a stand-in page
 (skipped without it). python -m unittest discover tests"""
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -9,7 +10,7 @@ from pathlib import Path
 JS = Path(__file__).resolve().parent.parent / "web" / "js"
 NODE = shutil.which("node")
 PAGE = """
-const el = () => ({ dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, setAttribute() {},
+const el = () => ({ dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, setAttribute() {}, append() {},
   querySelector(q) { return (this.kids ||= {})[q] ||= el(); }, querySelectorAll: () => [], innerHTML: "", textContent: "",
   scrollTop: 0, clientHeight: 0, scrollHeight: 0 });
 const document = Object.assign(el(), { body: el(), createElement: el }), window = { addEventListener() {} };
@@ -57,37 +58,100 @@ class Jobs(unittest.TestCase):
           return JOBUI.logs.a;""")
         self.assertEqual(got, ["one", "two", "three"])
 
+    PANEL = """const j = (id, status, more) => ({ id, kind: "render", title: "Render " + id, status, lane: "render", last: "", ended: +id.slice(1) || 1, ...more });
+      const panel = async (...jobs) => { JOBUI.jobs = jobs; await drawJobPanel(); return $("#jobpanel").innerHTML; };"""
+
+    def test_the_panel_in_three_parts(self):
+        got = js(self.PANEL + """const done = [1, 2, 3, 4, 5, 6, 7].map((n) => j("f" + n, "done")); const h = await panel(j("q2", "queued", { place: 2 }), j("q1", "queued", { place: 1 }), j("r", "running"), ...done);
+          const at = (x) => h.indexOf(x), inOrder = ["Making now", ">r<", ">Next<", ">q1<", ">q2<", "Finished", ">f7<", ">f3<"].map(at);
+          JOBUI.rest = true; return [inOrder.every((x, i) => x > (inOrder[i - 1] ?? 0)), at(">f2<"), h.includes("Show 2 more"), (await panel(...done)).includes(">f1<")];""")
+        self.assertEqual(got, [True, -1, True, True])
+
+    def test_a_post_that_may_be_there_is_never_offered_again(self):
+        got = js(self.PANEL + """const post = (look) => panel(j("p", "failed", { kind: "instagram", title: "Reel", last: "ERROR: x", look })), sure = await post(false), maybe = await post(true);
+          return [sure.includes('data-do="retry"'), maybe.includes('data-do="retry"'), maybe.includes("Look on Instagram first"), jobLine({ status: "failed", last: "ERROR: no space left" })];""")
+        self.assertEqual(got, [True, False, True, "Didn't work: no space left"])
+
+    def test_posting_again_asks(self):
+        got = js("""const sent = []; let yes = false; api = async (how, url) => { sent.push(url); return {}; }; openModal = async () => yes; updateQueue = () => {};
+          const b = { dataset: { do: "retry" } }, post = { id: "p", kind: "youtube", title: "A video", status: "failed" };
+          await jobAct(b, post); const no = sent.length; yes = true; await jobAct(b, post); yes = false; await jobAct(b, { ...post, id: "r", kind: "render" }); return [no, sent];""")
+        self.assertEqual(got, [0, ["/api/jobs/p/retry", "/api/jobs/r/retry"]])
+
 
 @unittest.skipUnless(NODE, "needs Node")
 class Cards(unittest.TestCase):
-    def test_a_maybe_is_never_called_posted(self):
-        for where, sure in (("instagram", "posted"), ("facebook", "posted"), ("youtube", "posted"), ("tiktok", "in inbox")):
-            for maybe in (True, False):
-                got = js(f"""VID_ALL = [{{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW,
-                  {where}: {{ at: NOW, maybe: {str(maybe).lower()} }} }}];
-                  drawVideos(); return [app.innerHTML, VID_FILTERS.filter(([id, , f]) => id !== "all" && id !== "unsent" && f(VID_ALL[0])).map(([id]) => id)];""", "videos.js")
-                with self.subTest(where=where, maybe=maybe):
-                    chip = [x for x in got[0].split("check-chip")[1:]][0].split(">")[1]
-                    self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
-                    self.assertEqual(got[1], ["maybe"] if maybe else [where] if where == "tiktok" else ["posted", where])
+    def card(self, what):
+        """(the card's words, the filters it is in) of one video."""
+        got = js(f"""const v = {{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW, ...({what}) }};
+          return [vidLines(v), VID_FILTERS.filter(([id, , f]) => id !== "all" && f(v)).map(([id]) => id), vidNew(v), vidAbout(v)];""", "videos.js")
+        return re.sub(r"<[^>]*>", "|", got[0]), got[1], got[2], re.sub(r"<[^>]*>", "|", got[3]), got[0]
 
-    def test_a_video_made_by_claude_has_its_tag(self):
+    def test_a_maybe_is_never_called_posted_or_failed(self):
+        for where, sure in (("instagram", "Posted"), ("facebook", "Posted"), ("youtube", "Posted"), ("tiktok", "In your TikTok inbox")):
+            words, filters, new, *_ = self.card(f"{{ {where}: {{ at: NOW, maybe: true }} }}")
+            self.assertIn("Maybe posted to", words)
+            self.assertNotRegex(words, r"✓|\|Posted|Didn't|inbox")
+            self.assertEqual((filters, new), (["look", "maybe"], False))
+            words, filters, new, *_ = self.card(f"{{ {where}: {{ at: NOW }} }}")
+            self.assertIn(sure, words)
+            self.assertNotIn("Maybe", words)
+            self.assertEqual((filters, new), ([where] if where == "tiktok" else ["posted", where], False))
+
+    def test_every_old_filter_is_still_there(self):
+        got = js("""VID_ALL = [{ key: "a", name: "a", url: "x", size: 1, updated: NOW }]; const out = [];
+          for (const [id] of VID_FILTERS) { VID_FILTER = id; drawVideos(); out.push([id, app.innerHTML]); } return out;""", "videos.js")
+        self.assertEqual({i for i, _ in got}, {"all", "claude", "postiz", "posted", "unsent", "instagram", "facebook", "youtube", "tiktok", "maybe", "zipline", "clean", "issues", "look"})
+        for i, page in got:
+            self.assertRegex(page, f'data-vf="{i}"|<option value="{i}" selected')
+
+    def test_what_did_not_go_out_is_said(self):
+        words, filters, new, _, html = self.card('{ failed: [{ id: "p1", platform: "instagram", status: "failed" }, { id: "p2", platform: "facebook", status: "missed" }] }')
+        self.assertIn("Didn't post to Instagram", words)
+        self.assertIn("Missed its time for Facebook", words)
+        self.assertIn('data-vfail="p1"', html)
+        self.assertEqual((filters, new), (["unsent", "look"], False))
+
+    def test_a_new_one_and_one_that_waits(self):
+        words, _, new, *_ = self.card("{}")
+        self.assertIn("Made ", words)
+        self.assertTrue(new)                                  # (Post is the lavender button)
+        words, filters, new, *_ = self.card('{ scheduled: [{ platform: "instagram", at: NOW }, { platform: "youtube", at: NOW }, { platform: "facebook", at: NOW + 9e4 }] }')
+        self.assertEqual(words.count("Goes out"), 2)
+        self.assertEqual((filters, new), (["unsent"], False))
+        self.assertNotRegex(words, "Posted|Made")
+
+    def test_what_the_check_found(self):
+        warn, pace = '{ level: "warn", kind: "x", shots: [] }', '{ level: "info", kind: "pace", shots: [] }'
+        self.assertIn("2 things to check", self.card(f"{{ check: [{warn}, {warn}, {pace}] }}")[0])
+        words, filters, _, about, _ = self.card(f"{{ check: [{pace}] }}")
+        self.assertNotIn("check", words)
+        self.assertEqual(filters, ["unsent", "issues"])
+        self.assertIn("Notes on the pace", about)
+
+    def test_a_video_made_by_claude_says_so(self):
         for name, episode, tagged in (("claude_a_1", None, True), ("claude_monet_1", "claude_monet_1", False), ("skit_1", None, False)):
-            got = js(f"""VID_ALL = [{{ key: "previous/{name}", name: "{name}", episode: {json.dumps(episode)}, url: "/media/a.mp4", size: 1, updated: NOW }}];
-              drawVideos(); return [app.innerHTML.includes("✨ Claude</span>"), VID_FILTERS.find(([id]) => id === "claude")[2](VID_ALL[0])];""", "videos.js")
+            _, filters, _, about, _ = self.card(f'{{ key: "previous/{name}", name: "{name}", episode: {json.dumps(episode)} }}')
             with self.subTest(name):
-                self.assertEqual(got, [tagged, tagged])
+                self.assertEqual(["claude" in filters, "Made by Claude" in about], [tagged, tagged])
+
+    def test_nothing_from_the_old_card_is_lost(self):
+        about = self.card("""{ size: 5242880, nokw: "/media/a_nokw.mp4", postiz: { discord: "QUEUE" }, zipline: "https://z/1", batch: { part: 2, of: 5 },
+          series: { part: 1, of: 3, idea: "Cats" }, variation: { mode: "part2", title: "One" } }""")[3]
+        for word in ("goes everywhere but Instagram", "discord queue", "Open the link", "Video 2 of 5", "Part 1 of 3: Cats", "Part 2 of “One”"):
+            self.assertIn(word, about)
 
     def test_a_direct_tiktok_post_is_not_a_draft(self):
         for link, tag in (("https://t/1", "<a"), ("", "<span")):
-            got = js(f"""VID_ALL = [{{ key: "a", name: "a", url: "/media/a.mp4", size: 1, updated: NOW,
-              tiktok: {{ at: NOW, direct: true, privacy: "SELF_ONLY", permalink: "{link}" }} }}]; drawVideos(); return app.innerHTML;""", "videos.js")
-            self.assertIn("🎵 posted</", got)
-            self.assertNotIn("in inbox", got)
-            self.assertIn(f'{tag} {"href" if link else "class"}=', got.split("🎵 posted")[0][-260:])
+            words, filters, _, _, html = self.card(f'{{ tiktok: {{ at: NOW, direct: true, privacy: "SELF_ONLY", permalink: "{link}" }} }}')
+            self.assertIn("Posted", words)
+            self.assertNotIn("inbox", words)
+            self.assertIn("TikTok, Only me", html)
+            self.assertIn(f"{tag} ", html)
+            self.assertEqual(filters, ["posted", "tiktok"])
 
     def test_a_post_with_a_lost_answer_is_never_called_failed(self):
-        for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "failed")):
+        for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "wasn't posted")):
             got = js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [{{ key: "a", facebook: {{ at: NOW, maybe: {str(maybe).lower()} }} }}] }});
               location.hash = "#stats";
               await postEnded({{ status: "failed", gone: {str(gone).lower()} }}, "a", "facebook", "Facebook", "Posted"); return $("#toast").textContent;""", "videos.js")
@@ -100,7 +164,7 @@ class Cards(unittest.TestCase):
           for (const created of [100, 300]) { await postEnded({ status: "failed", created }, "a", "tiktok", "TikTok", "Posted"); said.push($("#toast").textContent); }
           return said;""", "videos.js")
         self.assertEqual(got[0], "Posted")
-        self.assertIn("failed", got[1])
+        self.assertIn("wasn't posted", got[1])
 
     def test_the_calendar(self):
         got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),

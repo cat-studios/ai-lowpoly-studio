@@ -2,9 +2,16 @@
 GET /api/trace                     -> recent jobs (in memory + older ones from their trace files) and app days
 GET /api/trace/job/<id>?after=N    -> that job's events from line N on (+ its live state when it's still known)
 GET /api/trace/app/<YYYY-MM-DD>?after=N -> what the app itself did that day (the Create page's AI calls...)
+GET /api/trace/<job|app>/<id>/copy -> {text} for Claude: how it ended, its steps, counts, and what went wrong in the studio's code (for_claude)
 """
+import ast
+import errno
+import functools
+import http.client
 import json
+import os
 import re
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import studiotrace as T
@@ -22,23 +29,153 @@ def _first_line(path):
         return {}
 
 
-def _last_line(path):
+def _tail(path):
+    """The file's last events."""
     try:
         with open(path, "rb") as f:
             f.seek(0, 2)
-            size = f.tell()
-            f.seek(max(0, size - 4096))
-            tail = f.read().decode("utf-8", "replace").strip().splitlines()
-        return json.loads(tail[-1]) if tail else {}
-    except (OSError, ValueError):
-        return {}
+            f.seek(max(0, f.tell() - 4096))
+            lines = f.read().decode("utf-8", "replace").strip().splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        try:
+            out.append(json.loads(line))
+        except ValueError:                             # (the first one is cut)
+            pass
+    return out
+
+
+def _why(events):
+    """What a failed job said last."""
+    return next((e.get("title", "") for e in reversed(events) if e.get("kind") != "job"), "")
+
+
+# ---- Copy for Claude. The text goes to somebody else, so nothing is copied because it looks harmless: only the studio's own
+# sentences as they stand in its code (what was filled into them becomes "..."), its own files and lines, times and counts.
+CODE = Path(__file__).resolve().parent.parent
+FOLDERS = ("pipeline", "web")
+
+
+def _filled(node):
+    """An f-string as a pattern, None when hardly any of it is ours."""
+    fixed = [v.value for v in node.values if isinstance(v, ast.Constant)]
+    if len(re.sub(r"[^A-Za-z]", "", "".join(fixed))) < 6:
+        return None
+    return re.compile("".join(re.escape(v.value) if isinstance(v, ast.Constant) else "(.*?)" for v in node.values), re.S)
+
+
+@functools.cache
+def _own():
+    """{"step": (sentences, patterns), "error": ...}: what progress.report / step are called with, and what is raised."""
+    out = {k: (set(), []) for k in ("step", "error")}
+    for f in (f for d in FOLDERS for f in (CODE / d).glob("*.py")):
+        try:
+            tree = ast.parse(f.read_text(encoding="utf-8-sig"))
+        except (OSError, SyntaxError, ValueError):
+            continue
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", "")) in ("report", "step"):
+                kind, parts = "step", n.args
+            elif isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call):
+                kind, parts = "error", n.exc.args
+            else:
+                continue
+            inside = set()
+            for s in (x for part in parts for x in ast.walk(part)):
+                if isinstance(s, ast.JoinedStr):
+                    inside |= {id(x) for x in ast.walk(s)} - {id(s)}
+                    if pattern := _filled(s):
+                        out[kind][1].append(pattern)
+                elif isinstance(s, ast.Constant) and isinstance(s.value, str) and id(s) not in inside and s.value.strip():
+                    out[kind][0].add(s.value.strip())
+    return out
+
+
+def _known(text, kind):
+    """The studio's own sentence, with "..." for what was filled in (plain numbers stay); None = not one of ours."""
+    sentences, patterns = _own()[kind]
+    text = text.strip()
+    if text in sentences:
+        return text
+    for p in patterns:
+        if m := p.fullmatch(text):
+            out, at = "", 0
+            for k, part in enumerate(m.groups(), 1):
+                out += text[at:m.start(k)] + (part if re.fullmatch(r"\d{1,6}", part) else "...")
+                at = m.end(k)
+            return out + text[at:]
+    return None
+
+
+@functools.cache
+def _usual():
+    """What Windows, HTTP and Blender's GPU say word for word, the longest first."""
+    return sorted({*(os.strerror(n) for n in errno.errorcode), *http.client.responses.values(), "out of memory"}, key=len, reverse=True)
+
+
+def _codes(text):
+    """Somebody else's sentence can hold anything: only its codes and a usual phrase are kept."""
+    codes = re.findall(r"\b(?:WinError|Errno|HTTP(?: Error)?|exit (?:code|status))\W{1,2}\d{1,5}\b", text)
+    phrase = next((p for p in _usual() if re.search(rf"\b{re.escape(p)}\b", text, re.I)), None)
+    return ", ".join([*dict.fromkeys(codes), *([phrase] if phrase else [])]) or "..."
+
+
+ERROR = re.compile(r"(?:[A-Za-z_]\w*\.)*([A-Z][A-Za-z]{1,40}(?:Error|Exception|Exit|Interrupt|Expired|Warning))(?:: (.*))?", re.S)
+KINDS = re.compile(r"[a-z_]{2,20}")
+
+
+def _went_wrong(events):
+    """The files and lines of the studio's own code in the tracebacks, and what was said at their end."""
+    out = []
+    for e in events:
+        line = str(e.get("title") or "").strip()
+        if m := re.match(r'File "([^"]*)", line (\d+)', line):
+            own = re.search(r"[\\/](pipeline|web)[\\/]([a-z_0-9]+\.py)$", m[1])
+            if own and (CODE / own[1] / own[2]).is_file():
+                out.append(f"{own[1]}/{own[2]}, line {m[2]}")
+        elif line.startswith("ERROR: "):
+            out.append("Error: " + (_known(line[7:], "error") or _codes(line[7:])))
+        elif m := ERROR.fullmatch(line):
+            out.append(m[1] + (f": {_known(m[2], 'error') or _codes(m[2])}" if m[2] else ""))
+    return [x for k, x in enumerate(out) if x not in out[:k]][-20:]
+
+
+def for_claude(events, kind="", status=""):
+    first = events[0]["t"] if events else 0
+    last = next((e for e in reversed(events) if e.get("kind") == "job"), {})
+    status = status or (last.get("data") or {}).get("status") or ""
+    lines = ["Low Poly Studio" + (f", job: {kind if KINDS.fullmatch(kind) else '?'}" if kind else ", the app itself"),
+             f"How it ended: {status if status in ('done', 'failed', 'stopped', 'running', 'queued') else 'not known'}, after {events[-1]['t'] - first if events else 0:.0f} s"]
+    steps = [f"+{e['t'] - first:.0f} s  {_known(str(e.get('title') or ''), 'step') or '(a step)'}" for e in events if e.get("kind") == "step"][-40:]
+    count = {}
+    for e in events:
+        if e.get("kind") in NAMES:
+            count[e["kind"]] = count.get(e["kind"], 0) + 1
+    wrong = _went_wrong(events)
+    return "\n".join(lines + (["", "Steps:", *steps] if steps else []) + (["", "What happened: " + ", ".join(f"{n} {NAMES[k]}" for k, n in count.items())] if count else [])
+                     + (["", "What went wrong:", *wrong] if wrong else []))
+
+
+NAMES = {"ai": "AI calls", "image": "pictures", "voice": "voice lines", "blender": "Blender runs", "ffmpeg": "ffmpeg runs", "plan": "plans", "warn": "warnings", "error": "errors", "log": "log lines"}
+
+
+def _all(path):
+    out, at = [], 0
+    while True:
+        ev, nxt = T.read(path, at)
+        if not ev:
+            return out
+        out, at = out + ev, nxt
 
 
 def job_list(jobs):
     out, seen = [], set()
     for j in sorted(jobs.values(), key=lambda j: j.created, reverse=True):
         p = T.path_for(job=j.id)
-        out.append({"id": j.id, "title": j.title, "kind": j.kind, "status": j.status, "started": j.started,
+        status = "stopped" if j.stopped else j.status
+        out.append({"id": j.id, "title": j.title, "kind": j.kind, "status": status, "why": j.log[-1] if status == "failed" and j.log else "", "started": j.started,
                     "ended": j.ended, "progress": j.progress, "stage": j.stage, "traced": p.exists()})
         seen.add(j.id)
     files = sorted((T.DIR / "jobs").glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -47,11 +184,12 @@ def job_list(jobs):
             break
         if p.stem in seen:
             continue
-        first, last = _first_line(p), _last_line(p)
+        first, end = _first_line(p), _tail(p)
+        last = end[-1] if end else {}
         title = re.sub(r"^Started: ", "", first.get("title", p.stem))
         status = ((last.get("data") or {}).get("status") if last.get("kind") == "job" else None) or "old"
         out.append({"id": p.stem, "title": title, "kind": (first.get("data") or {}).get("job_kind", ""),
-                    "status": status, "started": first.get("t"), "ended": last.get("t"), "traced": True})
+                    "status": status, "why": _why(end) if status == "failed" else "", "started": first.get("t"), "ended": last.get("t"), "traced": True})
     return out[:MAX_LIST]
 
 
@@ -67,11 +205,19 @@ def handle(h, method, parts, jobs):
     if not parts:
         return h.send_json({"jobs": job_list(jobs), "days": days()})
     if parts[0] == "job" and len(parts) > 1 and ID_RE.fullmatch(parts[1]):
-        ev, nxt = T.read(T.path_for(job=parts[1]), after)
         j = jobs.get(parts[1])
+        if parts[2:] == ["copy"]:
+            ev = _all(T.path_for(job=parts[1]))
+            kind = j.kind if j else ((ev[0].get("data") or {}).get("job_kind", "") if ev else "")
+            return h.send_json({"text": for_claude(ev, kind or "?", ("stopped" if j.stopped else j.status) if j else "")})
+        ev, nxt = T.read(T.path_for(job=parts[1]), after)
+        if j and j.status == "failed":
+            j.seen = True
         live = {k: v for k, v in j.to_dict(log_from=len(j.log)).items() if k not in ("log", "result")} if j else None
         return h.send_json({"events": ev, "next": nxt, "job": live})
     if parts[0] == "app" and len(parts) > 1 and DAY_RE.fullmatch(parts[1]):
+        if parts[2:] == ["copy"]:
+            return h.send_json({"text": for_claude(_all(T.path_for(day=parts[1])))})
         ev, nxt = T.read(T.path_for(day=parts[1]), after)
         return h.send_json({"events": ev, "next": nxt})
     return h.fail("not found", 404)

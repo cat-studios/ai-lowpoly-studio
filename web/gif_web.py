@@ -2,6 +2,7 @@
 API for the GIF page (mounted by web/server.py under /api/gif).
 
     GET  /api/gif                 -> {sources: [...videos to convert], gifs: [...made so far]}
+    GET  /api/gif/upload/<name>   -> an uploaded clip, for its preview
     POST /api/gif/upload          -> body = the video, header X-Filename -> {id} (kept in output/gifs/uploads)
     POST /api/gif/convert         -> {source, width, fps, colors, dither} -> background job (pipeline/gif.py)
     GET  /api/gif/file/<name>.gif -> the GIF itself
@@ -59,7 +60,7 @@ def handle(h, method, parts, *, submit, Job, root):
         if ups.is_dir():
             for p in sorted(ups.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
                 if p.is_file() and p.suffix.lower() in VIDEO_EXT:
-                    e = _entry(p)
+                    e = _entry(p, f"/api/gif/upload/{p.name}")
                     e.update({"id": f"up:{p.name}", "label": "⬆ " + p.stem})
                     sources.append(e)
         made = []
@@ -73,6 +74,9 @@ def handle(h, method, parts, *, submit, Job, root):
         if not re.fullmatch(r"[\w .()-]+\.gif", name):
             return h.fail("not found", 404)
         return h.send_file(gifs / name)
+
+    if method == "GET" and arg == "upload" and len(parts) > 1:
+        return h.send_file(_source_path(root, f"up:{parts[1]}"))
 
     if method == "POST" and arg == "upload":
         fname = Path(unquote(h.headers.get("X-Filename") or "clip.mp4")).name

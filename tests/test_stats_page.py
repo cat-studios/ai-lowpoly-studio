@@ -40,6 +40,8 @@ class StatsPage(unittest.TestCase):
         self.assertTrue(">k7 " in worst and ">k8 " in worst)
         self.assertIn("Show all 9", few)
         self.assertIn("2 new videos wait until they are 3 days old", few)
+        self.assertIn("Kinds with only 1 or 2 videos are left out.", few)
+        self.assertNotIn("are left out", every)
         self.assertTrue(">two " in every and ">k6 " in every)
 
     def test_only_a_sure_value_is_a_finding(self):
@@ -48,11 +50,11 @@ class StatsPage(unittest.TestCase):
             val("h5", 1.5, 3, 1), val("luck", 1.4, 30, 1), sure("35-50 s", 1.1, 8, 1), sure("50 s +", 0.9, 9, 1), val("l1", 0.8, 3, 1), val("l2", 0.7, 3, 1)] });
           const clear = [was, ST.dim, draw(), ST.dim]; ST.dim = "kind"; ST.picked = true; draw(); clear.push(ST.dim);
           s.learned.dims[1].values = [sure("A", 0.7, 20, 5)]; s.learned.dims.push({ dim: "brainrot", label: "Brain rot", values: [sure("no", 1.2, 9, 1), val("yes", 0.9, 9, 1)] }); ST.dim = "more"; return [early, clear, draw()];""")
-        self.assertIn("No clear difference yet. More videos will tell.", early)
+        self.assertIn("Too early to be sure: this can still be luck. More videos will tell.", early)
         self.assertIn("Early hint = it can still be luck.", early)
         self.assertEqual([clear[0], clear[1], clear[3], clear[4]], ["kind", "kind", "length", "kind"])     # opens on it, a pick stays
         self.assertIn("<b>35-50 s</b> does best so far. <b>50 s +</b> does worse.", clear[2])
-        self.assertNotIn("No clear", clear[2])
+        self.assertNotIn("Too early", clear[2])
         self.assertIn(">35-50 s</span>", clear[2])               # named = listed, and not a hint
         self.assertIn(">50 s +</span>", clear[2])
         self.assertIn('>h1 <em class="muted small">early hint', clear[2])
@@ -61,6 +63,11 @@ class StatsPage(unittest.TestCase):
         self.assertIn("<b>Without brain rot</b> does better than usual.", more)
         self.assertIn('>With brain rot <em class="muted small">not proven yet', more)
         self.assertNotIn("best so far", more)
+
+    def test_new_numbers_are_the_next_step_only_when_old(self):
+        got = page("""const lit = async (more) => { api = async () => ({ ...s, ...more }); location.hash = "#stats"; await pageStats(); return /id="st-fetch" class="primary"/.test(app.innerHTML); };
+          const now = Date.now() / 1000; return [await lit({ fetched: now - 3600 }), await lit({ fetched: now - 90000 }), await lit({ fetched: 0 }), await lit({ connected: false }), app.innerHTML.includes('data-goset="instagram"')];""")
+        self.assertEqual(got, [False, True, True, False, True])
 
     def test_a_failed_comparison_says_so(self):
         self.assertIn("Couldn't compare the videos.", page('s.learned = { error: "boom" }; return draw();'))

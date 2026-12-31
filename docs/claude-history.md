@@ -5637,3 +5637,46 @@ Stock props drew all 1,073 cards at once and Animations 166 (149,000 and 68,000 
 of stock prop are a dropdown too. A card is a picture and a name, the rest is in the popup it opens. Each tab has at most one lavender button; what is rarely needed is under More.
 - Sounds and music are rows: a name, play, More. The volumes were in two places; Settings keeps them, the page links there. What plays under new videos (`sfx.ambience`) isn't in Settings, so it stayed (More).
 - `tests/test_library_pages.py` holds every server call the four files could make before: none may go missing.
+
+## 2026-12-31: Videos, as drawn (the user: "Yes build")
+- Cards say what goes on in words (`vidLines`), the chips are gone, their facts are under More (`vidAbout`). `videos_web._not_out`: a failed or missed post nothing followed; a lost answer is "maybe", never one of these. "Needs a look" = that, maybe posted, or something the check found.
+- One Post popup (`openPost`): places, next free time or Now, one button. A place's own box (`postBox`, `POST_BOX`) gives back a `spec`; it goes the way the box went before (`/api/<place>/post`, `/api/schedule`), the others through `postall`. One that waits on the calendar is changed in the calendar's popup, so it can't become a second post.
+- TikTok's direct form still sends by itself: TikTok wants the consent right at its button.
+- `tests/post_boxes.json` = what every box sent at 218b09c. Change it only when a platform's fields change on purpose.
+- `tests/minidom.js`: a stand-in page with real fields and events, for tests of a whole popup.
+
+### Calendar
+- What didn't go out stood only in its month, in the platform's raw words. `schedule.wrong()` gives it for 30 days, also the studio's own posts without a clear answer, but not what was posted there since or waits there again. `look` = look there first: no Try again.
+- One video on three platforms is one line. Cancel and Delete were nearly the same: one "Take it off the calendar", with Undo. Cancelled ones from before are still in the month.
+- Checked after that: a post that failed and was then sent by hand without a clear answer still offered Try again (`schedule.seen`); an empty month hid the months before it (on the 1st, all of them); more than four are folded.
+
+### All ideas
+- The first idea stood at y 825 (phone 1945) under 46 controls. Now it's the list first, one unfolded, the rest in three folds. "Use this idea" goes to Create's box; the wand's direct way to She talks is one tap further.
+- What you type is drawn once (`ideasFrame`), so a list that comes in while you type changes nothing under your hands.
+
+### Job panel, status dot, stopped jobs
+- The panel opened with a raw log and showed at most 14 rows; `/api/jobs` gave the 20 newest, so with 20 in line the one being made was missing. Now every open job is in the answer, in three parts, the log behind Details.
+- Retry on a failed post sent it without a question. It asks now, and with no clear answer (`server.look_first`: the platform's own list) there is only "Look on Instagram first". The same for a post a restart stopped halfway.
+- The dot was yellow for ComfyUI, a missing voice-venv nobody used, ideas never fetched, a failed GIF. `note` is for those. An AI that's down is yellow only when no other can write (`llm.writer_up`).
+
+### Gameplay, GIF, TikTok drafts, Stats, Logs
+- Gameplay: the choices stood under the file field, but choosing a file starts at once: they are above it now. Each Make button says what it will use (`gpHost`).
+
+### Calendar, ideas and the dot, after the check
+- "Try again" from an old page could post twice: the page decided. Now the studio does (`schedule_web.post_now`, one lock with put_back): it may be there, was posted there since you asked, or is on its way = refused, and the page draws itself again.
+- "Since" compared with the post's time: planned for 18:00, posted by hand at 15:00 and then missed looked unposted. It's since you asked for it (`schedule._since`). A post being sent right now has a "maybe" on record, so jobs that post are left out.
+- "Maybe posted" can be answered: It's there / It isn't there (`schedule.answer`), for every platform. What you took off the calendar isn't put back by the next render.
+- The dot: "another AI does it" is checked with the other AI, not assumed. A video or a post that failed is yellow until a newer try works or you opened it.
+- All ideas asked every 8 s and each ask could start a fetch: only opening the page does.
+- GIF: one button first; palettes and dithering under More. An upload is added to the list instead of drawing the page again, so the choices stay. Titles instead of file names.
+- TikTok drafts: the lavender button is the next step (write, copy, I posted it). Nothing is ticked or sent by itself.
+- Stats: "No clear difference yet" stood above a bar of +46 %. It says it's too early to be sure, and those bars are paler. The small print is folded.
+- Logs: the last thing that didn't work stands on top with its reason. Copy for Claude is put together by the studio, which knows what to take out (`trace_web.clean`); a gameplay or skit job goes without its title. A stopped job no longer counts as failed.
+
+### Posting, after the check
+- A post whose answer got lost kept its text and tick, and nothing on the server stopped a second press. Now `schedule_web.claim` decides for every place's own post and for scheduling one (on its way, waits there, or posted since = refused); `again` = the page asked "a second post?" and got a yes.
+- A place's own Post now is an item on the calendar while it is sent (`schedule.sending`), so one that fails is on the card and in the Calendar with its text and Try again.
+- "Next free time" asked for Instagram only. It's free for all the ticked places, and asked once more right before sending.
+- `tests/post_boxes.json` has a second set of choices, recorded from the same old page (218b09c).
+- "It's there" left a post waiting for the same video: it went out at its time as a second one (`schedule.answer`). An answer names the "maybe" it is about (`maybe_at`), so an old page can't clear a newer one.
+- Copy for Claude hid what looked private; too many forms slipped through (percent-coded paths, tokens in headers, names in folders with spaces) and the lines held titles, prompts and spoken lines. Turned round: `trace_web.for_claude` copies only what it recognises, the sentences being read from the studio's own code (`_own`).

@@ -76,7 +76,7 @@ Reply with JSON only: {"play": true if the game itself is being played in this p
 PLAYER = '''You get one still picture of a video game recording. Find the one character or vehicle that the player controls. Only say what you can really see. Never write a name. Big blocks of one colour hide something on purpose: ignore them.
 Reply with JSON only: {"character": "what it looks like, 3-8 words", "view": "eyes" if the game is seen through the character's own eyes (at most its hands or a weapon are in the picture), "character" if the character itself can be seen, "unclear" if you can't tell which one it is or this is no play, "box": [left, top, right, bottom] around the character, each 0 to 1000}'''
 NAMES = ("Check for names: watch the video before you post it, and if you can read another player's name, mark its place with the "
-         "Names button on the Gameplay page and make the video again.")
+         "button Hide players' names on the Gameplay page and make the video again.")
 QUIET = {"stdin": subprocess.DEVNULL, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
 
 
