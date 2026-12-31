@@ -103,7 +103,11 @@ Below the cards: **Go on with** your last video, and **📂 Open** for all the o
 - A set you picked shows as **Place**. It stays when you write and direct again, until you press its ✕ or close the video.
 
 **The editor** has at the top: the title (🎲 = a random fresh idea, ✨ Titles = suggestions), **＋ New** (back to the four choices),
-**📂 Open**, **💾 Save** (Ctrl+S) and **🎬 Render**. Below it: the player, a column of panels and the timeline.
+**📂 Open**, **💾 Save** (Ctrl+S) and **🎬 Render**. Below it:
+- **left** the tools: ✍ **Script**, ➕ **Add** (Cast, Places, Sound, Text) and 🎨 **Look** (Look, Watermark). Press one to open it, again to close it,
+- **middle** the video, **right** the shot you tapped, **below** the toolbar and the timeline.
+
+On a smaller screen the tool and the shot take turns beside the video. On a phone the tools are a row under the timeline, and a tapped shot opens in a popup.
 At most about half of the titles the studio makes are questions, the others are statements like "I never knew why cats purr". A title you typed or picked never changes.
 
 **✍ Script**
@@ -116,18 +120,18 @@ At most about half of the titles the studio makes are questions, the others are 
   what doesn't follow. A direction you wrote is put back when the AI drops it.
 - **🎬 Make the shots** turns the script into shots with cameras, actions and faces. **🔎 Check facts** compares the claims with your source and Wikipedia.
 
-**The other panels:** ✏ Clip (the picked shot), 🗺 Scenes (where each part plays, ✨ Make a new place), 🎨 Look, 🔤 Text (captions,
-language, on-screen extras, a shot in her room, comment keyword), 🏷 Brand (watermark, end card), 🎵 Sound, 👥 Cast (who plays whom).
+**The other tools:** **Cast** (who plays whom), **Places** (where each part plays, ✨ Make a new place), **Sound**, **Text** (captions,
+language, on-screen extras, a shot in her room, comment keyword), **Look**, **Watermark** (and the end card).
 
 **The timeline** has tracks for shots, voice, text, cast and sound.
-- Click a clip to change its words, place, camera, action, face, light, sound, or what comes on.
-- Drag a shot to move it, drag its right edge to make it longer. **✂ Split** cuts at the playhead (one voice take stays one take),
-  **🔗 Merge**, **➕ Shot**, **🗑**, **↩ Undo** (Ctrl+Z). Space plays.
+- Tap a shot to change its words, place, camera, action, face, light, sound, or what comes on.
+- Drag a shot to move it, drag its right edge to make it longer. **➕ Shot**, **↩ Undo** (Ctrl+Z). Space plays.
+- For the shot you tapped: **✂ Split** cuts it at the playhead, or in the middle when that is elsewhere (one voice take stays one take; the S key cuts
+  the shot under the playhead), **🔗 Merge** joins it with the next, **🗑 Delete**.
 - Dashed shots have estimated timing: they changed since the render.
-- **👀 Storyboard** (stills, no voice) and **🎞 Rough preview** (a small moving video) show it without a full render.
+- **👀 Preview**: **Storyboard** (stills, no voice) and **Rough preview** (a small moving video) show it without a full render, **Choose pictures** adds [pictures](#pictures-on-cue).
 - **🧊 Open in Blender** opens the picked shot in the Blender that is open on this PC (with the Blender MCP add-on).
 - The page says what a render costs: **quick** (only text, sound or the look changed) or **full** (every frame again).
-- On a phone the panel buttons are a row under the video, and a tapped shot opens in a popup.
 
 **Leaving with unsaved changes** asks first. If the same video was changed on another device, saving asks: Cancel / Open the other
 one / Keep mine (the other version goes to `episodes/.trash`).
@@ -136,7 +140,7 @@ one / Keep mine (the other version goes to `episodes/.trash`).
 
 A picture, a number, bars or a few words appear exactly on the word she says. In a place with a board or a screen (classroom,
 office, cinema, Theatre Stage...) they go on it and she points. Anywhere else they float beside her, never over a face.
-- **🖼 Choose pictures** lets the AI pick, at most 8 a video. Method videos choose their own.
+- **👀 Preview → 🖼 Choose pictures** lets the AI pick, at most 8 a video. Method videos choose their own.
 - In a clip: **➕ Add a picture**, **✏ Change** (one thing cut out, a whole picture, words, a number, bars, a red X over it),
   **⬆ Upload my own** (PNG or JPG, up to 20 MB), **🎨 Draw it now**, **🗑 Remove**. One sentence, one picture.
 - **Appears on the word** sets when, **Where** sets the side, or the board. If that part is filmed from the side, from below or very close,
@@ -232,7 +236,7 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 - The room dresses up for the time of year.
 - **🐱 Her cat** lives there, and only there. Say its name for a shot of it; "hold" or "cuddle" + its name puts it in her arms; "pet" makes
   it bounce and meow. Change its name, coat, colours and size in Characters → **Her room and cat**.
-- **Start or end every video in her room**: a short silent shot, for all videos (Characters → Her room and cat) or one (🔤 Text panel).
+- **Start or end every video in her room**: a short silent shot, for all videos (Characters → Her room and cat) or one (➕ Add → Text).
 
 ### Assets
 
@@ -572,7 +576,7 @@ The picture is drawn very small (216×384) and blown up: that is where the pixel
 
 **11 presets:** N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Dreamy Pastel, Spooky Night, Toy Box, HD Anime (sharper, slower), Dreamy Pink, Cosy Game and
 Classic (the old flat light). Settings → 🎨 Look & text shows a picture of each. Tick **🎲 Random** on the ones you like, and every new video gets one of them. The
-editor's 🎨 Look panel changes one video. Every value can be changed.
+editor's 🎨 Look tool changes one video. Every value can be changed.
 
 **Camera and light:** Soft light and real shadows (on), Background blur, Gliding camera, Dark flash between lines (all three off).
 

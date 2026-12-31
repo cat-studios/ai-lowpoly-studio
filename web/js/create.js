@@ -421,7 +421,7 @@ function scriptPanel(o) {
     ctaSecret(ep).catch(() => {});                          // (without it: written at the first comment)
     autoCheck();
     const style = (r.captions || {}).style;
-    toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? `The Desk: she tells it from her desk${source()?.text ? ", with fact cards" : ". No page = no fact cards, only her label"} and her own captions. ` : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+    toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? `The Desk: she tells it from her desk${source()?.text ? ", with fact cards" : ". No page = no fact cards, only her label"} and her own captions. ` : ""}${ep.shots.length} shots - 👀 Preview for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
   const stopAuto = (job = S.autoJob) => { if (job) api("POST", `/api/jobs/${job.id}/stop`).catch(() => {}); S.autoJob = null; };
   // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved
@@ -522,7 +522,7 @@ function scriptPanel(o) {
           if (box) box.value = ep.script;
           b.innerHTML = "🎬 Making the shots…";
           try { await makeShots(false); } catch (e) { o.redraw(); throw e; }
-          $('.vt-rail [data-panel="script"]', o.root)?.click();      // stay with the new script (directing opens ✏ Clip)
+          o.stay?.();                        // with the new script (a phone closes it when the shots are made)
         } else { o.redraw(); toast("Rewritten - ↩ Undo brings the old script back"); }
       });
     },

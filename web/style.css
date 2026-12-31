@@ -501,9 +501,8 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .small-btn { font-size: 13px; padding: 4px 12px; }
 .ve-page { padding: 4px 0 24px; }
 .ve-pagehead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.ve-pagehead .ve-title { flex: 1 1 320px; font-size: 20px; font-weight: 500; }
+.ve-pagehead .ve-title { flex: 1 1 200px; font-size: 20px; font-weight: 500; }
 .ve-filebtns { margin: 0; }
-.ve-page .vt-mon { height: min(46vh, 480px); }
 .ep-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; }
 .ep-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px;
   background: var(--panel2); border: 1px solid var(--line); white-space: normal; }
@@ -523,7 +522,7 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .sp-source:empty:not(.room) { min-height: 0; margin-top: -10px; }
 .sp-source p { margin: 0 0 4px; }
 .sp-facts { overflow-wrap: anywhere; text-align: left; margin: 4px 0; padding-left: 18px; }
-@media (max-width: 760px) { .ve-page .vt-mon { height: 30vh; } .ve-pagehead .ve-title { font-size: 17px; } }
+@media (max-width: 760px) { .ve-pagehead .ve-title { flex-basis: 320px; font-size: 17px; } .ve-filebtns { gap: 6px; } .ve-filebtns button { padding: 9px 8px; font-size: 14px; } }
 
 
 .cw-label { margin: 16px 0 8px; font-weight: 500; }
@@ -877,27 +876,38 @@ a.tab { text-decoration: none; }
 .pet-prev { display: flex; gap: 16px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--panel2); margin-bottom: 8px; }
 .pet-prev svg { flex: none; background: var(--deep); border-radius: 8px; }
 
-/* video editor ▶ Timeline (web/js/vtimeline.js): player + inspector on top, toolbar, tracks in seconds under a playhead */
+/* video editor (web/js/vtimeline.js): tools, the video and the picked shot on top, toolbar, tracks in seconds under a playhead */
 .ve-title { flex: 1; min-width: 0; font: inherit; padding: 4px 8px; background: transparent; border: 1px solid transparent; }
 .ve-title:hover, .ve-title:focus { border-color: var(--line-strong); background: var(--panel2); }
-.vt-top { display: grid; grid-template-columns: auto auto 1fr; gap: 12px; align-items: start; }
+.vt { --h: clamp(300px, calc(100dvh - 432px), 900px); }      /* what the page's top, the toolbar and the tracks leave */
+.vt-top { display: grid; grid-template-columns: 60px minmax(280px, 400px) minmax(calc(var(--h) * 9 / 16), 1fr) minmax(280px, 400px); gap: 12px; align-items: start; }
+.vt[data-tool=""] .vt-top { grid-template-columns: 60px minmax(calc(var(--h) * 9 / 16), 1fr) minmax(280px, 400px); }
+.vt[data-tool=""] .vt-tool { display: none; }
+.vt-stage { display: grid; place-items: center; height: var(--h); background: var(--deep); border-radius: 12px; overflow: hidden; }
 .vt-rail { display: flex; flex-direction: column; gap: 4px; }
-.vt-rail button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; padding: 6px 2px; font-size: 10px;
-  color: var(--text2); background: transparent; border: 1px solid transparent; }
+.vt-rail button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 60px; padding: 10px 2px; font-size: 12px;
+  color: var(--text2); background: transparent; border: 1px solid transparent; box-shadow: none; }
 .vt-rail button:hover { background: var(--panel2); }
 .vt-rail button.on { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--line-strong); }
 .ve-looks { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
 .ve-looks .look-card { padding: 4px; text-align: left; font-size: 11px; background: var(--panel2); border: 1px solid var(--line); }
 .ve-looks .look-card.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .ve-look-none { display: grid; place-items: center; aspect-ratio: 9 / 16; border-radius: 6px; background: var(--deep); color: var(--muted); font-size: 11px; }
-.vt-mon { height: min(34vh, 330px); aspect-ratio: 9 / 16; background: #000; border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.vt-mon { height: 100%; aspect-ratio: 9 / 16; background: #000; overflow: hidden; display: grid; place-items: center; }
 .vt-video, .vt-img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .vt-none { padding: 12px; text-align: center; }
-.vt-insp { max-height: min(34vh, 330px); overflow-y: auto; padding: 2px 4px 2px 0; }
-.vt-insp .row label { min-width: 140px; }
-.vt-ihead { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.vt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 6px; }
-.vt-bar button, .vt-ihead button { padding: 5px 10px; }
+.vt-insp { height: var(--h); overflow-y: auto; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.vt-hint { margin: 24px 8px; text-align: center; color: var(--text2); }
+.vt-insp .row > label { min-width: 110px; }
+.vt-ihead { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.vt-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 6px; }
+.vt-bar button, .vt-bar summary, .vt-ihead button { padding: 6px 10px; }
+.vt-menu summary { list-style: none; color: var(--text); } .vt-menu summary::-webkit-details-marker { display: none; }
+.vt-menu > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; display: grid; gap: 2px; width: 270px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px; }
+.vt-menu div button { text-align: left; background: transparent; border-color: transparent; box-shadow: none; padding: 8px 10px; }
+.vt-menu div button:hover { background: var(--panel2); }
+.vt-menu div b { display: block; font-weight: 500; } .vt-menu div span { font-size: 12px; color: var(--text2); }
 .vt-gap { flex: 1; }
 .vt-time { font-size: 13px; color: var(--text2); min-width: 150px; }
 .vt-zoom { display: inline-flex; }
@@ -949,17 +959,27 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .vz-pic { width: 88px; height: 66px; object-fit: contain; background: var(--deep); border: 1px solid var(--line); border-radius: 8px; }
 .vz-chip { padding: 8px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
-  /* phone: player, panel buttons, toolbar, tracks, then the open panel (a picked clip opens in a popup instead) */
+  /* phone: the video, toolbar, tracks, one row of tools, then the open one (a picked shot opens in a popup instead) */
   .vt { display: flex; flex-direction: column; }
   .vt-top { display: contents; }
-  .vt-mon { order: 1; height: 26vh; margin: 0 auto; }
-  .vt-rail { order: 2; flex-direction: row; overflow-x: auto; margin-top: 8px; }
-  .vt-rail button { flex: none; width: 54px; }
-  .vt-bar { order: 3; } .vt-tracks { order: 4; } .vt-tip { order: 6; }
-  .vt-insp { order: 5; max-height: none; overflow: visible; margin-top: 12px; }
-  .vt[data-open="clip"] .vt-insp { display: none; }
+  .vt { --h: 34vh; }
+  .vt-stage { order: 1; }
+  .vt-bar { order: 2; } .vt-tracks { order: 3; }
+  .vt-rail { order: 4; flex-direction: row; margin-top: 12px; }
+  .vt-rail button { flex: 1; width: auto; background: var(--panel2); }
+  .vt-tool { order: 5; height: auto; overflow: visible; margin-top: 12px; }
+  .vt-pick, .vt-bar button:disabled { display: none; }
+  .vt-menu > div { left: 0; width: auto; }
+  .vt-time { font-size: 12px; } .vt-bar button, .vt-bar summary { padding: 8px 9px; font-size: 14px; }
   .vt-time { min-width: 0; }
   .vt-tip { display: none; }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  /* one of the two boxes beside the video: the tool, or the picked shot in its place */
+  .vt .vt-top, .vt[data-tool=""] .vt-top { grid-template-columns: 60px minmax(300px, 380px) 1fr; }
+  .vt-pick { order: 1; } .vt-stage { order: 2; }
+  .vt[data-side="tool"] .vt-pick, .vt[data-side="clip"] .vt-tool { display: none; }
 }
 
 /* Videos: the 📤 Post and More popups (the card keeps only Edit · Post · More) */
@@ -1048,13 +1068,13 @@ button.linklike { background: none; border: 0; padding: 0; min-height: 0; color:
 .sp-opts > summary { padding: 4px 0; } .sp-opts[open] > summary { margin-bottom: 8px; }
 .ve-start { max-width: 900px; margin: 0 auto; }
 .ve-start [data-sp="source"] { min-height: 56px; }
-.ve-start .vt-mon, .ve-start .vt-rail, .ve-start .vt-bar, .ve-start .vt-tracks, .ve-start .vt-tip, .ve-start .vt-ihead,
+.ve-start .vt-stage, .ve-start .vt-pick, .ve-start .vt-rail, .ve-start .vt-bar, .ve-start .vt-tracks, .ve-start .vt-tip, .ve-start .vt-ihead,
 .ve-start #ve-new, .ve-start #ve-render, .ve-start #ve-cost { display: none; }
 .sp-step { display: none; }
 .ve-start .sp-step { display: block; margin: 14px 0 0; font-size: 17px; }
 .ve-start > .sp-step { margin: 0 0 8px; }
 .ve-start .vt-top { display: block; }
-.ve-start .vt-insp { max-height: none; overflow: visible; margin: 0; padding: 0; }
+.ve-start .vt-tool { height: auto; overflow: visible; margin: 0; padding: 0; background: none; border: 0; }
 @media (max-width: 760px) {
   .mk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
   .mk-card { padding: 12px; }

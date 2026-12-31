@@ -10,13 +10,13 @@ async function route() {
   $$(".top nav details").forEach((d) => { d.open = false; d.classList.toggle("on", !!$("a.on", d)); });
   try { startRoute(page); makingRow(makingNow()); await (PAGES[page] || pageCreate)(); } catch (e) { if (location.hash === at) app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }      // (else another page is open by now)
 }
-// the menu's dropdowns: one open at a time; a choice, a tap outside or Escape closes it
+// the menu's dropdowns, and the editor's Preview: one open at a time; a choice, a tap outside or Escape closes it
 // (pointerdown, caught first: the job bar keeps its clicks to itself, and an iPhone sends none for an empty spot)
-const closeMenus = (e) => { $$(".top nav details[open]").forEach((d) => { if (!d.contains(e.target) || (e.type === "click" && e.target.closest("a"))) d.open = false; }); };
+const closeMenus = (e) => { $$(".top nav details[open], .vt-menu[open]").forEach((d) => { if (!d.contains(e.target) || (e.type === "click" && e.target.closest("a"))) d.open = false; }); };
 document.addEventListener("pointerdown", closeMenus, true);
 document.addEventListener("click", closeMenus, true);
 document.addEventListener("keydown", (e) => {
-  const d = e.key === "Escape" && $(".top nav details[open]");
+  const d = e.key === "Escape" && $(".top nav details[open], .vt-menu[open]");
   if (d) { d.open = false; $("summary", d).focus(); }
 });
 let ASKING = false;

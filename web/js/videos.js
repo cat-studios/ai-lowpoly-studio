@@ -738,9 +738,9 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-// the editor's panels beside the player (web/js/vtimeline.js): the picked clip, then the video's own settings
-const VE_PANELS = [["script", "✍", "Script"], ["clip", "✏", "Clip"], ["scenes", "🗺", "Scenes"], ["look", "🎨", "Look"], ["text", "🔤", "Text"],
-  ["brand", "🏷", "Brand"], ["sound", "🎵", "Sound"], ["cast", "👥", "Cast"]];
+// the editor's tools beside the video (web/js/vtimeline.js), each with its panels
+const VE_TOOLS = [["script", "✍", "Script", [["script", "Script"]]], ["add", "➕", "Add", [["cast", "Cast"], ["scenes", "Places"], ["sound", "Sound"], ["text", "Text"]]],
+  ["look", "🎨", "Look", [["look", "Look"], ["brand", "Watermark"]]]];
 const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right", "under-captions"];
 const VE_MODES = ["words", "line"];
 const VE_HEX = (c) => "#" + c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
@@ -860,8 +860,8 @@ async function editorPage(id, root, preset) {
           <button data-act="run-gen" data-run="${n}">✨ Make a new place for these shots</button></div>
         <ul class="small" style="margin:8px 0 0;padding-left:18px">${r.idx.map((i) => `<li>${i + 1}. ${esc(ep.shots[i].line || "(no line)")}</li>`).join("")}</ul></div>`).join("");
     return `<p class="muted small" style="margin-top:0">Each card is one scene: the shots in the same place. Change the place for a whole card, or make a new place
-        from a description (it's made now and shown here). A single shot can get its own place in its Clip panel.</p>
-      ${cards || '<p class="muted">No shots yet - ➕ Shot under the player adds one.</p>'}`;
+        from a description (it's made now and shown here). Tap a shot to give only that one another place.</p>
+      ${cards || '<p class="muted">No shots yet - ➕ Shot under the video adds one.</p>'}`;
   };
   // look presets as picture cards (web/looks/<slug>.jpg, made by pipeline/look_previews.py)
   const lookSlug = (p) => p.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -935,7 +935,7 @@ async function editorPage(id, root, preset) {
       <h4 style="margin:16px 0 4px">Background sound</h4>
       <select data-act="ambience">${pairOpts([["auto", "Automatic (by place)"], ["", "No background sound"],
         ...sfxKind("ambience").map((k) => [k, META.sfx[k].label])], ambCur)}</select>
-      <p class="muted small">Sound effects are chosen per shot: click a shot, then Sound effect in its Clip panel.</p>`;
+      <p class="muted small">Each shot has its own sound effect: tap the shot to change it.</p>`;
   };
   // 👥 who and what appears (the user, 2026-11-28: "a bystander spawns in and I want to remove it, or change its
   // model"): every person / thing with 🗑 remove, 📦 a model of yours, 🧍 an actor (people), ✨ its own (things);
@@ -1046,7 +1046,7 @@ async function editorPage(id, root, preset) {
         ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map((e) => `<div class="tl-ev">
           <span>${esc(castName(ep, e.who))} <span class="muted small">${esc(e.do || "")}</span></span>
           ${ep.cast?.[e.who]?.act ? '<span class="muted small" data-act-ev>set by its clips</span>' : `<button class="danger" data-ev data-who="${esc(e.who || "")}" data-do="${esc(e.do || "")}" title="Take this out of the shot">🗑</button>`}</div>`).join("")}` : ""}
-        <p class="muted small" style="margin-top:10px">To change who or what plays someone, use the 👥 Cast panel.</p>`;
+        <p class="muted small" style="margin-top:10px">Who or what plays somebody: ➕ Add, then Cast.</p>`;
   };
   const bindFix = (root, i, after) => {
     const s = ep.shots[i];
@@ -1106,7 +1106,7 @@ async function editorPage(id, root, preset) {
   };
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
-  const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), canUndo: () => starting && VT.canUndo(), more: () => (starting ? drawMore() : ""), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
+  const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), stay: () => VT.panel("script"), canUndo: () => starting && VT.canUndo(), more: () => (starting ? drawMore() : ""), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
@@ -1117,7 +1117,7 @@ async function editorPage(id, root, preset) {
     if (VT) VT.refresh();
     else {
       VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, get id() { return id; },
-        panels: VE_PANELS, panel: ep.shots.length ? "clip" : "script", panelHtml: (k) => DRAW[k](),
+        tools: VE_TOOLS, panel: ep.shots.length ? "" : "script", panelHtml: (k) => DRAW[k](),
         panelBind: (k, box) => { if (k === "script") SP.bind(box); }, save: () => save(), changed: () => { showCost(m); stage(); },
         pictures: VZ.choose });
       VT.mount(m, $("#ve-body", m));
@@ -1212,8 +1212,8 @@ async function editorPage(id, root, preset) {
         <button id="ve-save">💾 Save</button>
         <button id="ve-render" class="primary">🎬 Render</button></div></div>
     <div id="ve-sugg" class="chips ve-sugg" hidden></div>
-    <div id="ve-body" class="ve-body"></div>
     <div class="inline-job" id="ve-job"></div>
+    <div id="ve-body" class="ve-body"></div>
     <p class="muted small" id="ve-cost" style="margin-top:10px"></p></div>`;
   state();
   if (id) localStorage.setItem("lp_edit", id);

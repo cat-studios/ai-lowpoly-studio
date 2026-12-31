@@ -408,7 +408,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
   `uiPrompt`; never `prompt()` / `confirm()`. Long lists: `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy: `copyText` (no clipboard on plain http).
 - Settings: 6 sections (`S_NAV`) of parts (`S_TABS`: 23 old names + `story`, `branding`, `when`, `zipline`; `room` = Characters). Jumps: `openSettings`, `data-goset`.
-- Create: `#create` = idea box, 4 cards, fresh ideas (`look=1`: **no job**); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Cutting, moving, joining shots: `vzKeep`.
+- Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline` (tool + shot box), `scriptPanel`; no shots = `ve-start`. Cut / move / join shots: `vzKeep`.
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **Speed**: lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),

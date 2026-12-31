@@ -35,6 +35,14 @@ class Start(unittest.TestCase):
           return [seen, rows];""")
         self.assertEqual(got, [[True, False, False, False], ["talk", "", ""]])
 
+    def test_every_panel_has_a_tool(self):
+        page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
+        tools = page[page.index("const VE_TOOLS = "):page.index("const VE_CORNERS")]
+        got = js(tools + "return VE_TOOLS.flatMap(([, , , tabs]) => tabs.map(([k]) => k));")
+        drawn = re.findall(r"(\w+):", re.search(r"const DRAW = \{(.+?)\};", page)[1])
+        self.assertEqual(sorted(got), sorted(drawn))
+        self.assertEqual(sorted(got), ["brand", "cast", "look", "scenes", "script", "sound", "text"])
+
     def test_a_picked_place_is_kept_till_its_taken_off(self):
         got = js("""say["/api/ai/script"] = (b) => ({ script: "Hi", set: b.set });
           say["/api/autodirect"] = (b) => ({ shots: [{ line: "Hi" }], set: b.set === "auto" ? "park" : b.set });

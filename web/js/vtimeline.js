@@ -1,10 +1,10 @@
-// ▶ Timeline in the video editor (the user, 2026-12-13: "more like a traditional video editor"): the last render / preview
-// on top with an inspector beside it, a toolbar, and tracks laid out in seconds under one playhead - shots, voice
-// (with word ticks), on-screen text, cast, sound + ambience. Edits on the timeline: drag a shot to reorder it, drag its
-// right edge to trim, split at the playhead, merge with the next, delete, undo. Each shot carries `_tl` (its timing in
-// the render it was tagged from; dropped on save); a shot without fresh timing is estimated from its words.
-// The panel beside the player has a column of panels (c.panels: the picked clip, then the video's own settings -
-// scenes, look, text, brand, sound, cast); the Text / Cast / Sound / Shots track names open theirs.
+// ▶ The video editor's body: tools on the left (Script, Add, Look: c.tools), the video in the middle, the picked shot on the
+// right, the toolbar and the timeline below - tracks laid out in seconds under one playhead: shots, voice (with word ticks),
+// on-screen text, cast, sound + ambience. Edits on the timeline: drag a shot to reorder it, drag its right edge to trim, split,
+// merge with the next, delete, undo. Each shot carries `_tl` (its timing in the render it was tagged from; dropped on save); a
+// shot without fresh timing is estimated from its words.
+// The tool and the picked shot are two boxes with a state of their own (T.panel, T.sel): a tap on a shot never closes a tool.
+// Between 760 and 1100 px there is room for one of them (T.side), on a phone the shot opens in a popup.
 
 // what the 3D frames depend on = run_episode.picture_key minus PICTURE_SKIP / SHOT_SKIP (keep these in step)
 const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
@@ -25,12 +25,12 @@ function vtPicture(ep) {
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 // c = { ep, TL (mutable), tile(t), fixBody(i), bindFix(root, i, after), issues(i), main, runs(), openShotFix(i, m), save(m), id,
-//       panels: [[key, icon, label]], panel (the one open at first), panelHtml(key), panelBind(key, box), changed(),
+//       tools: [[key, icon, label, [[panel, label]]]], panel (the one open at first, "" = none), panelHtml(key), panelBind(key, box), changed(),
 //       pictures(button) = Choose pictures }
 // The editor lives on the Create page (#create/<id>); `c.id` is read each time (a new video gets its id on its first save).
 function veTimeline(c) {
   const { ep } = c;
-  const T = { z: 0, sel: ep.shots.length === 1 ? 0 : null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "clip" };
+  const T = { z: 0, sel: ep.shots.length === 1 ? 0 : null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "", side: "tool", tab: {} };
   const narrow = () => matchMedia("(max-width: 760px)").matches;
   // the times of a render belong to the shots as they were sent to it (T.sent): each finds its own, wherever it is now
   const says = (s) => JSON.stringify([s.line || "", s.speaker || "", s.beat_group ?? null]);
@@ -91,29 +91,30 @@ function veTimeline(c) {
 
   const html = () => `<div class="vt">
     <div class="vt-top">
-      <div class="vt-mon">${c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"></video>`
-        : `<img class="vt-img" alt="" hidden><span class="vt-none muted small"></span>`}</div>
-      <div class="vt-rail">${c.panels.map(([k, ic, l]) => `<button data-panel="${k}" title="${esc(l)}">${ic}<span>${esc(l)}</span></button>`).join("")}</div>
-      <div class="vt-insp"></div>
+      <div class="vt-rail">${c.tools.map(([k, ic, l]) => `<button data-tool="${k}" aria-controls="vt-tool">${ic}<span>${esc(l)}</span></button>`).join("")}</div>
+      <div class="vt-insp vt-tool" id="vt-tool"></div>
+      <div class="vt-stage"><div class="vt-mon">${c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"></video>`
+        : `<img class="vt-img" alt="" hidden><span class="vt-none muted small"></span>`}</div></div>
+      <div class="vt-insp vt-pick"></div>
     </div>
     <div class="vt-bar">
       <button data-vt="play" title="Play / pause (Space)">▶</button>
       <span class="vt-time mono"></span>
       <span class="vt-src muted small"></span>
       <span class="vt-gap"></span>
-      <button data-vt="add" title="A new shot after the one under the playhead">➕ Shot</button>
-      <button data-vt="split" title="Split the shot at the playhead (S)">✂ Split</button>
-      <button data-vt="merge" title="Join the picked shot with the next one">🔗 Merge</button>
-      <button data-vt="del" title="Delete the picked shot (Delete)">🗑</button>
       <button data-vt="undo" title="Undo (Ctrl+Z)">↩ Undo</button>
-      <span class="vt-zoom"><button data-vt="zout" title="Zoom out">−</button><button data-vt="zin" title="Zoom in">+</button></span>
-      <button data-vt="pictures" title="Pictures, numbers and words that pop up as she says them, for sentences without one">🖼 Choose pictures</button>
-      <button data-vt="storyboard" title="Quick pictures of every shot as it is now (no voice)">👀 Storyboard</button>
-      <button data-vt="rough" title="A quick low-quality video of the shots as they are now">🎞 Rough preview</button>
+      <button data-vt="add" title="A new shot after the one under the playhead">➕ Shot</button>
+      <button data-vt="split" data-need title="Cut the picked shot in two, at the playhead when it's in there (S: the shot under the playhead)">✂ Split</button>
+      <button data-vt="merge" data-need title="Join the picked shot with the next one">🔗 Merge</button>
+      <button data-vt="del" data-need title="Delete the picked shot (Delete)">🗑 Delete</button>
+      <span class="vt-zoom"><button data-vt="zout" title="Zoom out" aria-label="Zoom out">−</button><button data-vt="zin" title="Zoom in" aria-label="Zoom in">+</button></span>
+      <details class="vt-menu"><summary class="btn">👀 Preview</summary><div>
+        <button data-vt="storyboard"><b>👀 Storyboard</b><span>A picture of every shot</span></button>
+        <button data-vt="rough"><b>🎞 Rough preview</b><span>A quick video, not pretty</span></button>
+        <button data-vt="pictures"><b>🖼 Choose pictures</b><span>The AI adds pictures to what she says</span></button></div></details>
     </div>
     <div class="vt-tracks"></div>
-    <p class="muted small vt-tip">Click a clip to edit it, drag a shot to move it, drag its right edge to make it longer or shorter.
-      Space plays, S splits at the playhead, Ctrl+Z undoes, Ctrl+S saves.</p>
+    <p class="muted small vt-tip">Drag a shot to move it, drag its right edge to make it longer. Space plays.</p>
   </div>`;
 
   // ---- tracks ----
@@ -167,7 +168,7 @@ function veTimeline(c) {
     const ruler = Array.from({ length: Math.floor(L.total / step) + 1 }, (_, k) => k * step)
       .map((t) => `<span class="vt-sec" style="left:${px(t)}px">${vtClock(t).replace(/\.0$/, "")}</span>`).join("");
     const row = (lab, cls, inner, panel) => `<div class="vt-row ${cls}">${panel
-      ? `<button class="vt-name" data-panel="${panel}" title="Open the ${esc(panel)} panel">${lab}</button>` : `<span class="vt-name">${lab}</span>`}
+      ? `<button class="vt-name" data-panel="${panel}" title="Open ${esc(nameOf(panel))}">${lab}</button>` : `<span class="vt-name">${lab}</span>`}
       <div class="vt-lane" style="width:${W}px">${inner}</div></div>`;
     return `<div class="vt-scroll"><div class="vt-inner" style="width:${W + 74}px">
       ${row("", "vt-ruler", ruler)}
@@ -192,7 +193,7 @@ function veTimeline(c) {
       const p = s && s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
       img.hidden = !p;
       if (p && img.getAttribute("src") !== p) img.src = p;
-      none.textContent = p ? "" : c.TL.shots?.length ? "This shot isn't in the preview - 👀 Storyboard to see it" : "Not rendered yet - 👀 Storyboard for pictures, 🎞 Rough preview for a quick video";
+      none.textContent = p ? "" : c.TL.shots?.length ? "This shot isn't in the preview. Make a new one with 👀 Preview" : "No video yet. 👀 Preview shows it before you render";
     }
     return { L, i, s };
   };
@@ -233,35 +234,86 @@ function veTimeline(c) {
     T.raf = requestAnimationFrame(tick);
   };
 
-  // ---- inspector ----
-  const inspect = () => {
-    const box = $(".vt-insp", T.m), vt = $(".vt", T.m);
-    const keep = vt.dataset.open === T.panel ? box.scrollTop : 0;     // a redraw keeps the panel's place
-    vt.dataset.open = T.panel;
-    $$(".vt-rail [data-panel]", T.m).forEach((b) => b.classList.toggle("on", b.dataset.panel === T.panel));
-    box.onchange = box.oninput = box.onclick = null;                    // the clip panel's own handlers (bindFix)
-    if (T.panel !== "clip") {
-      const [, , label] = c.panels.find((p) => p[0] === T.panel) || [];
-      box.innerHTML = `<div class="vt-ihead"><b>${esc(label || "")}</b></div>${c.panelHtml(T.panel)}`;
-      if (c.panelBind) c.panelBind(T.panel, box);
-      box.scrollTop = keep;
-      return;
-    }
-    const i = T.sel, s = ep.shots[i];
-    if (!s) { box.innerHTML = `<p class="muted small">Click a shot, a line or anything on the tracks to edit it here.
-      The buttons beside this open the video's own settings: scenes, look, text, watermark, sound and who appears.</p>`; return; }
-    box.innerHTML = `<div class="vt-ihead"><b>Shot ${i + 1}</b> <span class="muted small mono">${lenOf(s, i).toFixed(1)} s${fresh(s) ? "" : " (estimated)"}</span>
-        <span class="vt-gap"></span>
-        <button data-vt="left" title="Move this shot earlier" ${i ? "" : "disabled"}>← Earlier</button><button data-vt="right" title="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>Later →</button>
-        <button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>
-      ${c.fixBody(i)}`;
-    c.bindFix(box, i, () => { refresh(); });
-    box.scrollTop = keep;
+  // ---- the two boxes: a tool on the left, the picked shot on the right ----
+  const groupOf = (k) => c.tools.find(([, , , tabs]) => tabs.some(([p]) => p === k));
+  const nameOf = (k) => groupOf(k)[3].find(([p]) => p === k)[1];
+  const sideNow = () => (T.panel && T.side === "tool" ? "tool" : "clip");
+  // a redraw keeps the box's place, what is folded open and the field you are in (found again by its data-... names)
+  const fill = (box, what, html, bind) => {
+    const same = box.dataset.what === what, top = box.scrollTop, folds = $$("details", box).map((d) => d.open);
+    const at = same && box.contains(document.activeElement) ? document.activeElement : null, a = at?.selectionStart, b = at?.selectionEnd;
+    const spot = at && at.tagName + [...at.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `[${x.name}=${JSON.stringify(x.value)}]`).join("");
+    const nth = at ? $$(spot, box).indexOf(at) : -1;
+    box.onchange = box.oninput = box.onclick = null;                    // the last content's own handlers (bindFix, the Script panel)
+    box.innerHTML = html;
+    box.dataset.what = what;
+    if (bind) bind();
+    const now = $$("details", box);
+    if (same && now.length === folds.length) now.forEach((d, k) => { d.open = folds[k]; });
+    box.scrollTop = same ? top : 0;
+    const el = nth >= 0 && $$(spot, box)[nth];
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (typeof a === "number") el.setSelectionRange(a, b);
   };
-  const panel = (k) => { T.panel = k; inspect(); if (narrow() && k !== "clip") $(".vt-insp", T.m).scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const drawTool = () => {
+    const box = $(".vt-tool", T.m), k = T.panel;
+    if (!k) return fill(box, "", "");
+    const [, , name, tabs] = groupOf(k), html = `<div class="vt-ihead">${tabs.length > 1 ? tabs.map(([p, l]) => `<button class="chip-btn ${p === k ? "on" : ""}" data-panel="${p}" aria-pressed="${p === k}">${esc(l)}</button>`).join("") : `<b>${esc(name)}</b>`}
+      <span class="vt-gap"></span><button class="ghost" data-panel="" title="Close" aria-label="Close">✕</button></div>${c.panelHtml(k)}`;
+    if ($$("audio", box).some((x) => !x.paused) && T.html === html) return;       // (music you listen to plays on)
+    T.html = html;
+    fill(box, k, html, () => c.panelBind && c.panelBind(k, box));
+  };
+  const drawPick = () => {
+    const box = $(".vt-pick", T.m), i = T.sel, s = ep.shots[i];
+    if (narrow()) return fill(box, "", "");                               // (the popup has it)
+    if (!s) return fill(box, "", `<p class="vt-hint">${ep.shots.length ? "Tap a shot below to change it." : "No shots yet. Make them from the script, or add one with ➕ Shot."}</p>`);
+    fill(box, "shot" + vtKey(s), `<div class="vt-ihead"><b>Shot ${i + 1}</b> <span class="muted small">${lenOf(s, i).toFixed(1)} s${fresh(s) ? "" : ", about"}</span>
+        <span class="vt-gap"></span>
+        <button data-vt="left" title="Move this shot earlier" aria-label="Move this shot earlier" ${i ? "" : "disabled"}>←</button><button data-vt="right" title="Move this shot later" aria-label="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>→</button>
+        <button class="ghost" data-vt="unpick" title="Close" aria-label="Close">✕</button></div>
+      ${c.fixBody(i)}
+      <div class="btns"><button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>`,
+      () => c.bindFix(box, i, () => { refresh(); }));
+  };
+  // a field that changed is being left: the boxes wait until the click or Tab that left it has landed, else its target is gone
+  let down = false, late = false;
+  const press = (e) => {
+    if (!T.m || !document.body.contains(T.m)) return ["pointerdown", "pointerup", "pointercancel"].forEach((n) => document.removeEventListener(n, press, true));
+    down = e.type === "pointerdown";
+  };
+  ["pointerdown", "pointerup", "pointercancel"].forEach((n) => document.addEventListener(n, press, true));
+  const soon = () => {
+    if (late) return;
+    late = true;
+    const go = () => { if (down) return setTimeout(go, 30); late = false; if (document.body.contains(T.m) && $(".vt", T.m)) inspect(); };
+    setTimeout(go);
+  };
+  const inspect = () => {
+    if (window.event?.type === "change") return soon();
+    const vt = $(".vt", T.m), on = T.panel && groupOf(T.panel)[0];
+    vt.dataset.tool = T.panel;
+    vt.dataset.side = sideNow();
+    $$("[data-tool]", vt).forEach((b) => { b.classList.toggle("on", b.dataset.tool === on); b.setAttribute("aria-expanded", b.dataset.tool === on); });
+    $$("[data-need]", vt).forEach((b) => { b.disabled = !ep.shots[T.sel]; });
+    drawTool();
+    drawPick();
+  };
+  // k = a tool's panel, "" = close the tool, "clip" = to the picked shot (a phone has no room for a tool beside it)
+  const panel = (k) => {
+    if (k === "clip") { T.side = "clip"; if (narrow()) T.panel = ""; }
+    else { T.panel = k; T.side = "tool"; if (k) T.tab[groupOf(k)[0]] = k; }
+    inspect();
+    if (narrow() && k && k !== "clip") $(".vt-tool", T.m).scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const tool = (g) => {                                                   // a button on the left: opens its tool, or closes it
+    const open = T.panel && groupOf(T.panel)[0] === g && $(".vt-tool", T.m).getClientRects().length;
+    panel(open ? "" : T.tab[g] || c.tools.find(([k]) => k === g)[3][0][0]);
+  };
   const pick = (i) => {
     T.sel = i;
-    T.panel = "clip";
+    T.side = "clip";
     if (narrow()) { c.openShotFix(i, T.m); return; }
     refresh();
   };
@@ -291,14 +343,18 @@ function veTimeline(c) {
     push();
     vzKeep(ep.shots, () => { ep.shots.splice(i + 1, 0, { ...emptyShot(), ...(prev.set ? { set: prev.set } : {}) }); });
     T.sel = i + 1;
-    T.panel = "clip";
+    T.side = "clip";
     refresh();
     seek(lay().st[i + 1] + 0.01);
     if (narrow()) c.openShotFix(i + 1, T.m);
   };
-  const split = () => {
-    const L = lay(), i = shotAt(T.t, L), s = ep.shots[i], off = T.t - L.st[i], len = lenOf(s, i);
-    if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
+  const split = (i) => {          // i = the picked shot (the button), none = the one under the playhead (S)
+    const L = lay(), own = i !== undefined;
+    if (!own) i = shotAt(T.t, L);
+    const s = ep.shots[i], len = lenOf(s, i), out = (x) => x < 0.2 || x > len - 0.2;
+    let off = T.t - L.st[i];
+    if (own && out(off)) off = len / 2;                                   // (the playhead is elsewhere: in the middle)
+    if (out(off)) return toast(own ? "This shot is too short to split" : "Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
     for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual", "_k"]) delete b[k];      // (act: actSplit)
@@ -382,18 +438,19 @@ function veTimeline(c) {
   };
 
   // ---- drawing + events ----
-  const refresh = () => {
+  const refresh = (dragging) => {
     if (!T.m) return;
+    if (!ep.shots[T.sel]) T.sel = null;
     const off = actTidy(ep);                 // a prop that acts stays sound, whatever moved, was cut or deleted
     if (off) toast(off);
     ep.shots.forEach(vtKey);
     const sc = $(".vt-scroll", T.m), x = sc ? sc.scrollLeft : 0;
     $(".vt-tracks", T.m).innerHTML = tracksHtml();
     $(".vt-scroll", T.m).scrollLeft = x;
-    const src = c.TL.src === "render" ? (c.TL.video ? "the last render" : "") : c.TL.src === "rough" ? "the rough preview" : c.TL.src ? "the storyboard" : "";
+    const src = c.TL.src === "render" ? "" : c.TL.src === "rough" ? "the rough preview" : c.TL.src ? "the storyboard" : "";
     $(".vt-src", T.m).innerHTML = (src ? `showing ${src}` : "") + (c.TL.rendered && c.TL.src !== "render" ? ` · <a href="#" data-vt="render">the last render</a>` : "")
       + (c.TL.stale ? ` · <span class="warn-text">changed since</span>` : "");
-    inspect();
+    if (dragging !== true) inspect();
     showAt(T.t);
     c.changed?.();
   };
@@ -432,7 +489,7 @@ function veTimeline(c) {
         if (n === lenOf(s, drag.i)) return;
         s.duration = n;
         if (s._tl) s._tl.trimmed = true;
-        return refresh();
+        return refresh(true);
       }
       if (!drag.on && Math.abs(e.clientX - drag.x0) < 6) return;
       drag.on = true;
@@ -443,7 +500,7 @@ function veTimeline(c) {
       const d = drag;
       drag = null;
       if (!d) return;
-      if (d.kind === "trim" && lenOf(ep.shots[d.i], d.i) === d.len0) T.undo.pop();   // nothing changed
+      if (d.kind === "trim") { if (lenOf(ep.shots[d.i], d.i) === d.len0) T.undo.pop(); else inspect(); }      // (the same length: nothing to undo)
       if (d.kind === "move") {
         if (!d.on) { seek(lay().st[d.i] + 0.01); return pick(d.i); }
         const L = lay(), t = timeOf(e);
@@ -469,25 +526,29 @@ function veTimeline(c) {
       const a = b.dataset.vt;
       if (a === "play") play(!T.playing);
       if (a === "add") add();
-      if (a === "split") split();
+      if (a === "split") split(T.sel);
       if (a === "merge") merge();
       if (a === "del") del();
       if (a === "undo") undo();
-      if (a === "pictures") c.pictures(b);
+      const menu = b.closest("details");
+      if (a === "pictures") Promise.resolve(c.pictures(b)).finally(() => { menu.open = false; });      // (its label says it's busy)
+      else if (menu) menu.open = false;
       if (a === "zin" || a === "zout") { T.z = Math.max(12, Math.min(240, T.z * (a === "zin" ? 1.5 : 1 / 1.5))); refresh(); }
       if (a === "storyboard" || a === "rough") preview(a).catch((err) => toast(err.message, true));
       if (a === "render") { e.preventDefault(); reload("").catch((err) => toast(err.message, true)); }
     };
-    $(".vt-rail", m).onclick = (e) => { const b = e.target.closest("[data-panel]"); if (b) panel(b.dataset.panel); };
-    $(".vt-insp", m).addEventListener("click", (e) => {
+    $(".vt-rail", m).onclick = (e) => { const b = e.target.closest("[data-tool]"); if (b) tool(b.dataset.tool); };
+    $(".vt-tool", m).addEventListener("click", (e) => { const b = e.target.closest("[data-panel]"); if (b) panel(b.dataset.panel); });
+    $(".vt-pick", m).addEventListener("click", (e) => {
       const b = e.target.closest("[data-vt]");
       if (!b || T.sel === null) return;
+      if (b.dataset.vt === "unpick") { T.sel = null; T.side = "tool"; return refresh(); }
       if (b.dataset.vt === "blender") return inBlender(T.sel).catch((err) => toast(err.message, true));
       move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
     });
     // undo for the inspector's fields: the shots as they were when a field got focus, kept once it changes
-    $(".vt-insp", m).addEventListener("focusin", () => { if (T.panel === "clip") T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast }); });
-    $(".vt-insp", m).addEventListener("change", () => { if (T.pend) T.undo.push(T.pend); T.pend = null; }, true);
+    $(".vt-pick", m).addEventListener("focusin", () => { T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast }); });
+    $(".vt-pick", m).addEventListener("change", () => { if (T.pend) T.undo.push(T.pend); T.pend = null; }, true);
   };
   const key = (e) => {
     if (!T.m || !document.body.contains(T.m) || !$(".vt", T.m)) return document.removeEventListener("keydown", key);

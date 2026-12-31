@@ -5517,3 +5517,9 @@ Asked for: hugs, kisses "and such", with the videos made by hand as advice. Ther
 - The check found: "zombies kiss them" unlocked a kiss, "scared of hugs" gave a hug, and the kisses hid both faces. All mended.
 - Weak still: in the kiss on the cheek a taller kisser is mostly hidden; a knee moves up to 7 cm between two pictures. No moving video and no real AI was tried.
 - Clothes: back, shoulder and chest are measured on the mesh "Body". Once clothes are objects of their own, `points()` has to measure them too.
+
+### Step 3a: the editor, arranged like an editor
+One box was shared by the picked clip and eight panels. Now: tools on the left (Script, Add, Look), the video as high as the screen allows, the picked shot on the right, toolbar and timeline below.
+- A tap on a shot never closes a tool. Between 760 and 1100 px they take turns, on a phone the shot stays a popup.
+- Two boxes at once brought a new trap: leaving a changed field redraws both, and the button being clicked was gone before the click landed. `soon` waits for it.
+- Storyboard, Rough preview and Choose pictures are in one Preview menu. Split, Merge and Delete are only bright with a picked shot; Split no longer asks for the playhead first.
