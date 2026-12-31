@@ -501,12 +501,12 @@ function veTimeline(c) {
       return $("#ve-save", T.m).click();
     }
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.closest?.(".top") || document.querySelector(".modal")) return;   // typing, in the menu, or a popup is open
-    if (e.key === " ") { e.preventDefault(); play(!T.playing); }
-    else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
-    else if (ctrl || e.altKey) return;
+    if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (ctrl || e.altKey || !ep.shots.length) return;         // (no shots: the timeline may be out of sight)
+    else if (e.key === " ") { if (e.target.closest?.("button, summary, a")) return; e.preventDefault(); play(!T.playing); }      // (there it presses)
     else if (e.key === "s" || e.key === "S") split();
     else if (e.key === "Delete") del();
   };
   document.addEventListener("keydown", key);
-  return { mount, refresh, push, undo, reload, order, panel, stop: () => play(false) };
+  return { mount, refresh, push, undo, canUndo: () => T.undo.length > 0, reload, order, panel, stop: () => play(false) };
 }

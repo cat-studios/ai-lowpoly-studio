@@ -7,11 +7,13 @@ const CAL_STATUS = { waiting: "📅 waiting", posting: "⏳ posting", posted: "�
 const calStatus = (it) => (/^maybe posted/.test(it.error || "") ? "⚠ maybe posted" : CAL_STATUS[it.status] || it.status);      // (schedule.maybe)
 
 async function pageCalendar() {
+  if (!pageOpen("calendar")) return;                         // (a change saved after you left)
   const now = new Date();
   if (CAL.year === null) { CAL.year = now.getFullYear(); CAL.month = now.getMonth() + 1; }
   app.innerHTML = `<h2>Calendar</h2><p class="muted">Loading…</p>`;
   const [d, vids] = await Promise.all([api("GET", `/api/schedule?year=${CAL.year}&month=${CAL.month}`),
     VID_ALL.length ? Promise.resolve(VID_ALL) : api("GET", "/api/videos").catch(() => [])]);
+  if (!pageOpen("calendar")) return;
   const titles = {};
   for (const v of vids || []) titles[v.key] = v.title || v.name;
   const plat = d.platforms || {};

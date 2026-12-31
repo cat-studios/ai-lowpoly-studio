@@ -47,6 +47,7 @@ async function assetsImported(box, cached = false) {
   // paging, searching and the category chips reuse the list already loaded (it's a few MB with thousands of models)
   const data = cached && IMP.data ? IMP.data : await api("GET", "/api/imported/all");
   IMP.data = data;
+  if (!box.isConnected) return;
   const models = data.models;
   const cats = {};
   models.forEach((m) => { cats[m.category] = (cats[m.category] || 0) + 1; });

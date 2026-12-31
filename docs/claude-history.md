@@ -5483,3 +5483,6 @@ the dropdown belongs to the whole bar (`position: static` on the `<details>`). S
 - A set picked on the Sets page was overwritten by ✨ Write, which always sent "auto". Now it is sent and shown. Not known any more after a video with shots is
   closed: its file doesn't say who picked the place.
 - Going to Create or ＋ New with unsaved changes asks. The router used to ignore that click.
+- After the review: a slow page was drawn over the one opened meanwhile (every page now checks `pageOpen` after its first wait); the choice that is open is no link;
+  the timeline takes no keys while there are no shots, and Space presses the button that has the focus. She talks has three numbered steps, and "Direct it" is called
+  "Make the shots" on the page.

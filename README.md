@@ -12,7 +12,7 @@ This page is the user's guide. The **[wiki](../../wiki)** has the full lists: [e
 
 1. **Idea**: press **She talks** on the **Create** page and type a title, or take one from the **Ideas** page.
 2. **Script**: write it yourself, or press ✨ Write the script.
-3. **Direct**: the lines become shots with cameras, actions, faces and places. `[closeup, angry, boom]` in front of a
+3. **Make the shots**: the lines become shots with cameras, actions, faces and places. `[closeup, angry, boom]` in front of a
    line decides it yourself.
 4. **Render**: voices, 3D pictures, captions, sound, a cover and an automatic check.
 5. **Post**: to Instagram, Facebook and YouTube, or as a draft to TikTok and Postiz.
@@ -96,7 +96,7 @@ Every video starts here. Pick what to make:
 
 Below the cards: **Go on with** your last video, and **📂 Open** for all the others. An idea or a set you pick on its page goes straight to She talks.
 
-**She talks** first shows only the title and the script. Write it, press **🎬 Direct it**, and the page becomes the video editor.
+**She talks** first shows only the title and the script. Write it, press **🎬 Make the shots**, and the page becomes the video editor.
 - **Options** (closed until you change something in it): who stars, co-stars, regulars, length, places, vibe, brain rot, the kind of video.
 - **More**: language, caption style, comment keyword.
 - A set you picked shows as **Place**. It stays when you write and direct again, until you press its ✕ or close the video.
@@ -113,7 +113,7 @@ At most about half of the titles the studio makes are questions, the others are 
 - **✨ Write the script**, or type it yourself.
 - **What's wrong with it?** + **🪄 Make it better** rewrites the script and makes the shots again. Without a note the AI looks for
   what doesn't follow. A direction you wrote is put back when the AI drops it.
-- **🎬 Direct it** makes the shots. **🔎 Check facts** compares the claims with your source and Wikipedia.
+- **🎬 Make the shots** turns the script into shots with cameras, actions and faces. **🔎 Check facts** compares the claims with your source and Wikipedia.
 
 **The other panels:** ✏ Clip (the picked shot), 🗺 Scenes (where each part plays, ✨ Make a new place), 🎨 Look, 🔤 Text (captions,
 language, on-screen extras, a shot in her room, comment keyword), 🏷 Brand (watermark, end card), 🎵 Sound, 👥 Cast (who plays whom).
@@ -440,7 +440,7 @@ A video about real facts can be written from a page you choose. Then its numbers
 - A number or "a study found" that isn't in the source is written again or left out. The studio's own code checks that, not the AI. 🪄 Make it better keeps to it too.
 - **Made-up kinds** (Mini story, POV, Talk show, Fake lore, Couch date...) only use a source you gave. Ideas from NASA, Hacker News and English
   Wikipedia bring their own page.
-- **The fact check** starts by itself after 🎬 Direct it (fact kinds, and every video with a source) and again before a render: your
+- **The fact check** starts by itself after 🎬 Make the shots (fact kinds, and every video with a source) and again before a render: your
   source first, then Wikipedia. **✏ Use the fixed lines** takes the corrections. Switch it off in Settings → 💡 Ideas & fact check.
 - **Honest limits:** the check makes mistakes (15 of 164 verdicts were wrong in the last test), and a false number on the page itself gets through.
   **Read important facts yourself and use pages you trust.**
@@ -480,7 +480,7 @@ the prop that acts (what it shows, its word, 🗑 Remove) and the things in the 
 
 ### The 21 kinds
 
-*Advanced: force a kind* in the Script panel. A kind changes the content and the pace, never the look. Each also has its own home places.
+*Options → Force a kind of video* in the Script panel. A kind changes the content and the pace, never the look. Each also has its own home places.
 
 - 💭 **What if…**: she imagines something silly and acts it out.
 - 🔧 **How it works**: she opens up a model of one real thing and shows its parts.

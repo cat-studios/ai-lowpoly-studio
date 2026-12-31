@@ -68,13 +68,14 @@ const makingNow = () => (pageOpen("skits") ? "skits" : pageOpen("gameplay") ? "g
 function makingRow(on) {
   const row = $("#making");
   row.hidden = !on;
-  row.innerHTML = on ? MAKE.map(([k, to, icon, name]) => `<a href="${to}" ${k === on ? 'aria-current="page"' : ""}>${icon} ${name}</a>`).join("") : "";
+  row.innerHTML = on ? MAKE.map(([k, to, icon, name]) => (k === on ? `<span aria-current="page">${icon} ${name}</span>` : `<a href="${to}">${icon} ${name}</a>`)).join("") : "";
 }
 async function pageCreate() {
   const arg = createArg(), kind = createKind(arg), preset = kind === "talk" ? CS.preset : kind === "empty" ? { shots: [emptyShot()] } : null;
   CS.preset = null;
   if (kind === "cards") return drawCards();
   app.innerHTML = '<div id="create-ed"></div>';
+  scrollTo(0, 0);                             // (else it opens where the page before was scrolled to)
   await editorPage(kind === "video" ? arg : "", $("#create-ed"), preset);
 }
 async function drawCards() {
@@ -117,15 +118,14 @@ async function openEpisodePicker() {
   });
 }
 
-/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, undo, directed, topic, link, place} */
+/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, undo, canUndo() = no toolbar yet and something to undo, more() = settings under Options, directed, topic, link, place} */
 const SP_LEN = { short: ["Short", "about 20 s", 4, 5], medium: ["Medium", "the kind's usual length"], long: ["Long", "about a minute", 10, 13] };
 const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A little journey (1-3 places)" };
 function scriptPanel(o) {
   const ep = o.ep;
-  // autoKind = the method (the default, Q1 of the method plan): the script decides the style; Advanced forces one of the old kinds
+  // autoKind = the method (the default, Q1 of the method plan): the script decides the style; Options can force one of the old kinds
   const S = { autoKind: !ep.template || ep.template === "method", topic: o.topic || "", where: o.where || "", length: "medium", tone: "", places: "auto",
-    place: o.place || "", anyPlace: false,      // the set you picked, kept by ✨ Write and 🎬 Direct; taken off a video that has shots already
-    undo: false,                     // 🪄 changed the script before there were shots: its ↩ Undo sits here, the toolbar isn't there yet
+    place: o.place || "", off: "",      // the set you picked, kept by ✨ Write and 🎬 Direct; the one you took off, which ↩ Undo may put back in the file
     note: "", regulars: [], regs: null, facts: null, fix: "",
     check: null,                     // the fact check whose answer is still wanted
     checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
@@ -244,6 +244,7 @@ function scriptPanel(o) {
 
   const html = () => {
     if (ep.source !== known) { fillBox(); S.turn++; S.reading = S.facts = S.check = null; S.readError = S.readNote = ""; }      // ↩ Undo
+    if (S.off && ep.set === S.off && !ep.shots.length) ep.set = "auto";
     const cat = META.catalog, others = META.characters.filter((c) => c !== star());
     const kinds = [["", "✨ The method - the script decides"], ...tpls().filter((t) => t.id !== "method").map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
     const script = (ep.script || "").trim(), was = $("[data-sp-opts]", o.root);
@@ -253,11 +254,12 @@ function scriptPanel(o) {
         <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea" aria-label="Don't use this idea">✕</button></p>` : ""}
       ${S.place ? `<p class="sp-idea small">🗺 Place: <b>${esc(cat.sets?.[S.place]?.name || S.place)}</b>
         <button class="ghost small-btn" data-sp="noplace" title="Let the studio pick the place" aria-label="Let the studio pick the place">✕</button></p>` : ""}
+      <h3 class="sp-step">2. The script</h3>
       <label class="sp-l"><span>What is this based on? <span class="muted small">- a link or text, or leave it empty</span></span>
         <textarea data-sp="source" rows="2" placeholder="https://...">${esc(S.given)}</textarea></label>
-      <div class="sp-source" data-sp-source aria-live="polite">${sourceHtml()}</div>
-      <label class="sp-l">Anything the AI should know? <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
-      <details class="sp-opts" data-sp-opts ${open ? "open" : ""}><summary>Options</summary><div class="sp">
+      <div class="sp-source ${S.given.trim() ? "room" : ""}" data-sp-source aria-live="polite">${sourceHtml()}</div>
+      <label class="sp-l"><span>Anything the AI should know? <span class="muted small">- or leave it empty</span></span> <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
+      <details class="sp-opts" data-sp-opts ${open ? "open" : ""}><summary>Options <span class="muted small">- who is in it, length, places, style</span></summary><div class="sp">
       ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
       ${others.length ? `<p class="sp-h">Also in it <span class="muted small">- they talk too</span></p><div class="chips">${others.map((c) =>
         `<button class="chip-btn ${(ep.co_stars || []).includes(c) ? "on" : ""}" data-sp-co="${esc(c)}">${esc(titleCase(c))}</button>`).join("")}</div>` : ""}
@@ -269,12 +271,13 @@ function scriptPanel(o) {
         <label class="sp-l">Vibe <select data-sp="tone">${opts([["", `The kind's own (${tpl().tone || "funny"})`], ...TONES.map((t) => [t, t])], S.tone)}</select></label></div>
       <label class="check"><input type="checkbox" data-sp="brainrot" ${brainrotOn() ? "checked" : ""}> 🧠 Brain rot mode - slang, faster cuts, one word per caption</label>
       <label class="sp-l">Force a kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label></div></details>
+      ${o.more?.() || ""}
       <div class="btns"><button data-sp="write" class="${script ? "" : "primary"}">✨ Write the script</button></div>
       <label class="sp-l"><span>Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span></span>
         <textarea data-sp="script" rows="10" placeholder="Write it yourself, or ✨ Write the script">${esc(ep.script || "")}</textarea></label>
       <div data-sp-fix ${script ? "" : "hidden"}><label class="sp-l">What's wrong with it?
         <input type="text" data-sp="fixnote" placeholder="e.g. the ending doesn't land, less dragon - or empty: fix what doesn't follow" value="${esc(S.fix)}"></label>
-        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button>${S.undo && !ep.shots.length ? '<button data-sp="undo">↩ Undo</button>' : ""}</div></div>
+        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button></div></div>
       <details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
         <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => `<code>${c}</code>`).join(" ")}<br>
         <b>Move:</b> ${Object.keys(cat.moves).map((c) => `<code>${c}</code>`).join(" ")}<br>
@@ -286,9 +289,10 @@ function scriptPanel(o) {
         <b>Cutaway:</b> <code>[cutaway: a plane flying past]</code> · <b>Model:</b> <code>[show: volcano]</code> <code>[show: volcano open]</code><br>
         <b>Effects:</b> ${Object.keys(cat.particles || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
         <b>Others:</b> <code>[+mom enter]</code> <code>[+car crash_in from_left]</code> - ${Object.keys(cat.cast_verbs || {}).map((c) => `<code>${c}</code>`).join(" ")}</div></details>
-      <div class="btns"><button data-sp="direct" class="${script && !ep.shots.length ? "primary" : ""}">🎬 Direct it - make the shots</button>
-        <button data-sp="facts" ${checkable() ? "" : "hidden"}>🔎 Check facts</button></div>
-      ${ep.shots.length ? `<p class="muted small">Directing again replaces the ${ep.shots.length} shots - ↩ Undo brings them back.</p>` : ""}
+      <h3 class="sp-step">3. The shots <span class="muted small">- then you can change everything</span></h3>
+      <div class="btns"><button data-sp="direct" class="${script && !ep.shots.length ? "primary" : ""}" ${script ? "" : "disabled"}>🎬 Make the shots</button>
+        <button data-sp="facts" ${checkable() ? "" : "hidden"}>🔎 Check facts</button>${o.canUndo?.() ? '<button data-sp="undo">↩ Undo</button>' : ""}</div>
+      ${ep.shots.length ? `<p class="muted small">Making them again replaces the ${ep.shots.length} shots - ↩ Undo brings them back.</p>` : ""}
       <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div></div>`;
   };
 
@@ -303,7 +307,7 @@ function scriptPanel(o) {
     return false;
   };
   const makeShots = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
-    const r = await api("POST", "/api/autodirect", { script: ep.script, set: S.anyPlace ? "auto" : ep.set || "auto", start: ep.start, cast: {},
+    const r = await api("POST", "/api/autodirect", { script: ep.script, set: (ep.set !== S.off && ep.set) || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
       language: ep.language || "", source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
@@ -321,7 +325,6 @@ function scriptPanel(o) {
       if (s.visual && s.act) { s.act.visual = s.visual; delete s.visual; }     // its prop shows it now (act.py): one big thing a line
     }
     if (r.set) ep.set = r.set;
-    S.anyPlace = S.undo = false;
     if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
     const cast = r.cast || {};
     for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
@@ -371,11 +374,12 @@ function scriptPanel(o) {
   };
   const act = {
     noidea: async () => { S.topic = S.where = ""; delete ep.idea; useIdeaPage(""); o.redraw(); },
-    noplace: async () => { S.place = ""; if (ep.shots.length) S.anyPlace = true; else ep.set = "auto"; o.redraw(); },      // (shots stand in it till it's directed again)
-    undo: async () => { S.undo = false; o.undo(); },
+    noplace: async () => { S.off = S.place; S.place = ""; if (!ep.shots.length) ep.set = "auto"; o.redraw(); },      // (shots stand in it till it's directed again)
+    undo: async () => o.undo(),
     nosource: async (b) => {
       const keys = b.matches(":focus-visible");             // pressed by keyboard: its focus goes to the box (a tap would open the phone's keyboard)
       readSource("");
+      $("[data-sp-source]", o.root)?.classList.remove("room");
       if (keys) $('[data-sp="source"]', o.root)?.focus();
     },
     seesource: async () => openModal({ title: source().title || "Your text", wide: true,
@@ -398,6 +402,7 @@ function scriptPanel(o) {
           co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, source_idea: !!idea, caption_style: (ep.captions || {}).style || "",
           idea: S.topic, idea_where: S.where,       // a mystery: told as a story, the idea's names taken out (llm_writer)
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
+        if ((ep.script || "").trim()) o.undoPoint(true);       // ↩ Undo brings the replaced one back
         ep.script = r.script; ctaForget(ep);
         const now = source();                // what it was really written from; another one given meanwhile stays
         const used = r.source ? { ...r.source, ...(!sent || sent.url !== r.source.url ? { how: "found" } : idea ? { idea } : {}) } : null;
@@ -405,8 +410,7 @@ function scriptPanel(o) {
         else if (r.source) setSource({ url: "", title: "", text: "", ...now, how: "old" });
         else setSource(now?.text ? { ...now, how: "new" } : undefined);
         S.wrote = used;
-        if (r.set) { ep.set = r.set; if (S.place) S.place = r.set; }
-        S.undo = false;
+        if (r.set) { ep.set = r.set; S.off = ""; if (S.place) S.place = r.set; }
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
         delete ep.staging;                                            // a new script: its staging is picked again
@@ -422,7 +426,7 @@ function scriptPanel(o) {
     direct: async (b) => {
       if (!needTitle()) return;
       if (!(ep.script || "").trim()) return toast("Write the script first - ✨ Write the script does it for you", true);
-      await busy(b, "🎬 Directing…", async () => {
+      await busy(b, "🎬 Making the shots…", async () => {
         await kindFromTitle();
         await makeShots();
       });
@@ -439,14 +443,14 @@ function scriptPanel(o) {
         if (ep.shots.length) {
           const box = $('[data-sp="script"]', o.root);
           if (box) box.value = ep.script;
-          b.innerHTML = "🎬 Directing…";
+          b.innerHTML = "🎬 Making the shots…";
           try { await makeShots(false); } catch (e) { o.redraw(); throw e; }
           $('.vt-rail [data-panel="script"]', o.root)?.click();      // stay with the new script (directing opens ✏ Clip)
-        } else { S.undo = true; o.redraw(); toast("Rewritten - ↩ Undo brings the old script back"); }
+        } else { o.redraw(); toast("Rewritten - ↩ Undo brings the old script back"); }
       });
     },
     facts: async (b) => {
-      if (!ep.shots.length) return toast("Direct it first - the check reads the shots", true);
+      if (!ep.shots.length) return toast("Make the shots first - the check reads them", true);
       b.disabled = true;
       try {
         await o.save();
@@ -465,10 +469,10 @@ function scriptPanel(o) {
       } catch (err) { b.disabled = false; throw err; }
     },
     usefix: async () => {
-      if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Direct it again, then check the facts.", true);
+      if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Make the shots again, then check the facts.", true);
       o.undoPoint(true);
-      ep.script = S.facts.fixed_script; ctaForget(ep); S.facts = null; S.undo = true;
-      toast("Fixed lines in - check them, then 🎬 Direct it again");
+      ep.script = S.facts.fixed_script; ctaForget(ep); S.facts = null;
+      toast("Fixed lines in - check them, then 🎬 Make the shots again");
       o.redraw();
     },
   };
@@ -477,7 +481,9 @@ function scriptPanel(o) {
     const on = !!ep.script.trim();
     $("[data-sp-fix]", box).hidden = !on;
     $('[data-sp="write"]', box).classList.toggle("primary", !on);
-    $('[data-sp="direct"]', box).classList.toggle("primary", on && !ep.shots.length);
+    const go = $('[data-sp="direct"]', box);
+    go.classList.toggle("primary", on && !ep.shots.length);
+    go.disabled = !on;
   };
   const bind = (box) => {
     if (S.regs === null) api("GET", "/api/actors").then((r) => { S.regs = r.actors.filter((a) => a.regular); }, () => { S.regs = []; }).then(o.redraw);
@@ -485,7 +491,7 @@ function scriptPanel(o) {
       const k = e.target.dataset.sp;
       if (k === "script") { ep.script = e.target.value; ctaForget(ep); hasScript(box); }
       else if (k === "fixnote") S.fix = e.target.value;
-      else if (k === "source") S.given = e.target.value;
+      else if (k === "source") { S.given = e.target.value; $("[data-sp-source]", box)?.classList.add("room"); }
       else if (k === "note") S.note = e.target.value;
     };
     box.onchange = (e) => {

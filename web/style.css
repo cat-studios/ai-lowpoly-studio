@@ -519,7 +519,8 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .sp textarea { width: 100%; font-family: inherit; }
 .sp .btns { margin: 0; }
 .sp [hidden] { display: none; }
-.sp-source { min-height: 32px; overflow-wrap: anywhere; }      /* keeps its place: ✨ Write must not move away under a click */
+.sp-source { min-height: 32px; overflow-wrap: anywhere; }      /* keeps its place once something is typed (.room): ✨ Write must not move away under a click */
+.sp-source:empty:not(.room) { min-height: 0; margin-top: -10px; }
 .sp-source p { margin: 0 0 4px; }
 .sp-facts { overflow-wrap: anywhere; text-align: left; margin: 4px 0; padding-left: 18px; }
 @media (max-width: 760px) { .ve-page .vt-mon { height: 30vh; } .ve-pagehead .ve-title { font-size: 17px; } }
@@ -1008,21 +1009,24 @@ button.linklike { background: none; border: 0; padding: 0; min-height: 0; color:
 .mk-about { color: var(--text2); }
 #mk-last { overflow-wrap: anywhere; }
 .mk-row { display: flex; gap: 4px; max-width: 1480px; margin: 0 auto; padding: 12px 24px 0; }
-.mk-row a { padding: 6px 12px; border-radius: 8px; color: var(--text2); text-decoration: none; white-space: nowrap; }
+.mk-row > * { padding: 6px 12px; border-radius: 8px; color: var(--text2); text-decoration: none; white-space: nowrap; }
 .mk-row a:hover { color: var(--text); }
-.mk-row a[aria-current] { background: var(--accent-soft); color: var(--text); }
+.mk-row [aria-current] { background: var(--accent-soft); color: var(--text); }
 .mk-row[hidden], #mk-last[hidden] { display: none; }
 .sp-opts > summary { padding: 4px 0; } .sp-opts[open] > summary { margin-bottom: 8px; }
 .ve-start { max-width: 900px; margin: 0 auto; }
 .ve-start [data-sp="source"] { min-height: 56px; }
 .ve-start .vt-mon, .ve-start .vt-rail, .ve-start .vt-bar, .ve-start .vt-tracks, .ve-start .vt-tip, .ve-start .vt-ihead,
 .ve-start #ve-new, .ve-start #ve-render, .ve-start #ve-cost { display: none; }
+.sp-step { display: none; }
+.ve-start .sp-step { display: block; margin: 14px 0 0; font-size: 17px; }
+.ve-start > .sp-step { margin: 0 0 8px; }
 .ve-start .vt-top { display: block; }
 .ve-start .vt-insp { max-height: none; overflow: visible; margin: 0; padding: 0; }
 @media (max-width: 760px) {
   .mk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
   .mk-card { padding: 16px; }
   .mk-row { padding: 8px 12px 0; gap: 2px; justify-content: space-between; }
-  .mk-row a { padding: 10px 6px; font-size: 14px; }
+  .mk-row > * { padding: 10px 6px; font-size: 14px; }
   .mk-row svg.ic { display: none; }
 }

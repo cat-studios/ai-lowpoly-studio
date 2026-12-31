@@ -167,7 +167,7 @@ function methodPanel(o) {
     const paged = !!(ep.source && typeof ep.source.text === "string" && ep.source.text.trim());
     const unit = f && f.unit ? (f.unit === "%" ? "%" : ` ${f.unit}`).toUpperCase() : "";
     return `<div class="row"><label>Her mood<select data-mp="mood">${options(moods, n.mood || "calm", MP_MOOD)}</select></label></div>
-      ${paged ? "" : '<p class="muted small mp-note">No page: no fact cards, only her label (and a ticker if you type one or the AI picked one). Give the script a page in ✍ Script and direct it again for cards.</p>'}
+      ${paged ? "" : '<p class="muted small mp-note">No page: no fact cards, only her label (and a ticker if you type one or the AI picked one). Give the script a page in ✍ Script and make the shots again for cards.</p>'}
       <p class="muted small mp-note">${calmed ? "The topic turned serious, so her mood was set to calm. " : serious.on ? "A serious topic is always told calm. " : ""}The mood changes how she acts and sounds, never her words: full re-render.
         ${n.label ? `Label: ${esc(n.label)} (from her Name box).` : "No label: her Name box is empty."}</p>
       <div class="mp-desk"><span>📰 Ticker: ${!english ? '<span class="muted">none in a translated video</span>'
@@ -238,7 +238,7 @@ function methodPanel(o) {
         : `<input type="number" data-mp="act-state" min="0" max="100" step="1" value="${Math.round(a.state * 1000) / 10}">`}</label>
         <label>Moves on the word<select data-mp="act-word">${cur ? "" : '<option value="" selected>pick a word</option>'}${options(words, cur)}</select></label></div>
         ${cur ? "" : `<p class="warn-text small">She doesn't say “${esc(a.word)}” here any more, so it would stand still. Pick another word.</p>`}` : ""}
-      <p class="muted small mp-note">${esc(clips)}. A change here is a full re-render.${a ? " A new job for this line takes the prop off it." : ""} Directing again may choose a prop again.</p>`;
+      <p class="muted small mp-note">${esc(clips)}. A change here is a full re-render.${a ? " A new job for this line takes the prop off it." : ""} Making the shots again may choose a prop again.</p>`;
   };
   const dressHtml = (i) => {
     const d = ep.dress, s = ep.shots[i];
@@ -246,7 +246,7 @@ function methodPanel(o) {
     return `<div><b>🛋 In the room</b> <span class="muted small">things her lines name, behind her from the first clip</span></div>
       ${d.things.map((t) => `<div class="mp-desk"><span>${esc(titleCase(t.kind))}</span>
         <button class="danger" data-mp="dress-off" data-kind="${esc(t.kind)}" title="Take it out of the room">🗑 Remove</button></div>`).join("")}
-      <p class="muted small mp-note">Removing one is a full re-render. Directing again may bring it back.</p>`;
+      <p class="muted small mp-note">Removing one is a full re-render. Making the shots again may bring it back.</p>`;
   };
   const load = () => api("GET", o.id() ? `/api/method/${encodeURIComponent(o.id())}` : "/api/method").then((r) => { info = r; paint(); }, () => {});
   const inner = (i) => {
@@ -298,7 +298,7 @@ function methodPanel(o) {
     const was = { staging: ep.staging, set: ep.set, start: ep.start }, st = el.value;
     if (!st || st === ep.staging) return;
     if (!(await uiConfirm(`Film it ${MP_STAGING[st]}? The shots are made again from the script, with its own places and cameras. That means a full re-render. ↩ Undo brings the old shots back.`,
-      { title: "Staging", ok: "🎬 Direct it again" }))) { el.value = ep.staging || ""; return; }
+      { title: "Staging", ok: "🎬 Make the shots again" }))) { el.value = ep.staging || ""; return; }
     o.undoPoint("direct");                           // before anything changes: Undo brings the staging, place and shots back
     if (!mpOwnSet(ep, info.stagings)) { delete ep.set; delete ep.start; }
     ep.staging = st;

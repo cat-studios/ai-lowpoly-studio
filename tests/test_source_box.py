@@ -195,7 +195,7 @@ class Box(unittest.TestCase):
             y.kind(""); out.push([y.ep.template, y.html()]);
             await x.press("write"); out.push([x.ep.template, asked.some((a) => a[0] === "/api/ai/kind"), asked.at(-1)[1].template]);
             return out;""")
-        self.assertIn('data-sp-opts ><summary>Options</summary>', new)                    # (folded: nothing in it was changed)
+        self.assertIn('data-sp-opts ><summary>Options ', new)                    # (folded: nothing in it was changed)
         self.assertIn('<option value="" selected>✨ The method - the script decides</option>', new)
         self.assertEqual(new.count("The method"), 1)                                   # (not twice: once as the default)
         self.assertIn('data-sp-opts open>', old)

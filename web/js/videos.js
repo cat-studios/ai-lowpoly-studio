@@ -177,7 +177,7 @@ let VID_ALL = [];
 const VID_SEL = { on: false, picked: new Set() };       // ☑ Select: videos picked to delete together
 async function pageVideos() {
   VID_ALL = await api("GET", "/api/videos");
-  drawVideos();
+  if (pageOpen("videos")) drawVideos();
 }
 function drawVideos() {
   const all = VID_ALL;
@@ -763,6 +763,7 @@ async function editorPage(id, root, preset) {
     soft(api("GET", "/api/imported/models"), []),
     soft(api("GET", "/api/music"), []), soft(api("GET", "/api/fonts"), []),
     id ? soft(api("GET", `/api/episodes/${id}/timeline`), {}) : Promise.resolve({})]);
+  if (!root.isConnected || !pageOpen("create")) return;
   const isNew = !id;
   let known = id ? JSON.parse(JSON.stringify(ep)) : null;     // the file as this page knows it: a save says so when it was changed elsewhere
   const D = META.defaults;
@@ -889,7 +890,7 @@ async function editorPage(id, root, preset) {
   let oldStyle;                                                // (a new video has no id to keep it under yet)
   const oldStyleKey = () => "lp_oldstyle_" + id;
   // before there are shots: only what ✨ Write and 🎬 Direct use; the rest of the Text panel comes with the editor
-  const drawMore = () => `<details class="cw-more" data-more ${$("[data-more]", root)?.open ? "open" : ""}><summary>More</summary>${drawText(true)}</details>`;
+  const drawMore = () => `<details class="sp-opts" data-more ${$("[data-more]", root)?.open ? "open" : ""}><summary>More <span class="muted small">- language, captions, comment keyword</span></summary>${drawText(true)}</details>`;
   const drawBuild = () => `<div class="panel" style="margin:10px 0">
       <label class="check"><input type="checkbox" data-act="build" ${(ep.captions || {}).style === "build" ? "checked" : ""}> <b>Big sentence text</b></label>
       <p class="muted small" style="margin:4px 0 0">Whole sentences that build up word by word, a big last word, a transition after every sentence.
@@ -1109,12 +1110,12 @@ async function editorPage(id, root, preset) {
   };
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
-  const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
+  const SP = scriptPanel({ ep, root, isNew, topic, link, where, place: !ep.shots.length && ep.set !== "auto" ? ep.set : "", undo: () => VT.undo(), canUndo: () => starting && VT.canUndo(), more: () => (starting ? drawMore() : ""), save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
     } });
-  const DRAW = { script: () => SP.html() + (starting ? drawMore() : ""), scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
+  const DRAW = { script: SP.html, scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
   // one screen: the timeline is always there; a change elsewhere redraws its tracks and the open panel
   const draw = (m) => {
     if (VT) VT.refresh();
@@ -1202,8 +1203,9 @@ async function editorPage(id, root, preset) {
     if (el) el.textContent = !id ? "not saved yet" : TL.rendered ? "rendered" : "saved, not rendered";
   };
   m.innerHTML = `<div class="ve-page">
+    <h3 class="sp-step">1. What is your video about?</h3>
     <div class="ve-pagehead">
-      <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="Your video's title - a question works best" value="${esc(ep.title || "")}">
+      <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="A title, e.g. Why do cats love boxes?" value="${esc(ep.title || "")}">
       <button id="ve-dice" title="A random topic from your ideas, with a title for it">🎲</button>
       <button id="ve-ideas" title="Title ideas - about the idea you started from, or what's in the box">✨ Titles</button>
       <span class="muted small" id="ve-state"></span>
@@ -1241,7 +1243,7 @@ async function editorPage(id, root, preset) {
     toast(saidOf(r) || "Saved", !!Object.keys(r.mended || {}).length);
   });
   $("#ve-render", m).onclick = guard(async (e) => {
-    if (!ep.shots.length) { VT.panel("script"); return toast("Write a script and direct it first (✍ Script)", true); }
+    if (!ep.shots.length) { VT.panel("script"); return toast("Write a script and make the shots first (✍ Script)", true); }
     await busy(e.currentTarget, "Reading…", () => SP.settled());
     const r = await save();
     state();
@@ -1348,6 +1350,7 @@ async function editorPage(id, root, preset) {
     }
     if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
   });
+  if (starting && !ep.title && matchMedia("(hover: hover)").matches) $("#ve-title", m).focus({ preventScroll: true });      // the first thing to do (a phone would open its keyboard)
   same(() => draw(m));                       // (the timeline tidies the prop: opening a video is no change of yours)
   if (root.isConnected) UNSAVED = () => root.isConnected && stateNow() !== saved;
 }

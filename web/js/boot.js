@@ -4,11 +4,11 @@
 /* ------------------------------------------------------------------ router */
 Object.assign(PAGES, { create: pageCreate, ideas: pageIdeas, sets: pageSets, assets: () => pageAssets(), audio: pageAudio, videos: pageVideos, stats: pageStats, characters: pageCharacters, settings: pageSettings });
 async function route() {
-  const page = (location.hash || "#create").slice(1).split("/")[0];     // "#logs/job/<id>" -> logs
+  const at = location.hash, page = (location.hash || "#create").slice(1).split("/")[0];     // "#logs/job/<id>" -> logs
   const item = page === "audio" ? "assets" : ["skits", "gameplay"].includes(page) ? "create" : page;      // the menu item it belongs to
   $$(".top nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === item));
   $$(".top nav details").forEach((d) => { d.open = false; d.classList.toggle("on", !!$("a.on", d)); });
-  try { makingRow(makingNow()); await (PAGES[page] || pageCreate)(); } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  try { makingRow(makingNow()); await (PAGES[page] || pageCreate)(); } catch (e) { if (location.hash === at) app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }      // (else another page is open by now)
 }
 // the menu's dropdowns: one open at a time; a choice, a tap outside or Escape closes it
 // (pointerdown, caught first: the job bar keeps its clicks to itself, and an iPhone sends none for an empty spot)

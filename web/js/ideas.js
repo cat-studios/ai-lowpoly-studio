@@ -14,11 +14,12 @@ const tplOf = (id) => (META.catalog.templates || []).find((t) => t.id === id) ||
 // a new video in the editor (Create page) from an idea (and maybe one of its titles)
 function customFromIdea(it, title) {
   CS.preset = { title: title || "", topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), idea: it.id, link: ideaPage(it), where: it.where || "" };
-  if (location.hash === "#create/new") pageCreate(); else location.hash = "#create/new";
+  if (location.hash === "#create/~talk") pageCreate(); else location.hash = "#create/~talk";
 }
 
 async function pageIdeas() {
   const d = await api("GET", "/api/ideas");
+  if (!pageOpen("ideas")) return;
   const regions = d.regions || {};
   const keep = (it) => (IDEA_FILTER === "all" || (IDEA_FILTER === "new" && !it.hidden && !it.used.length)
       || (IDEA_FILTER === "starred" && it.starred) || (IDEA_FILTER === "used" && it.used.length)
