@@ -5950,3 +5950,8 @@ The user's "story bank yes": patterns by hand, the local AI fills the blanks. Me
 - So `skit_solo.py` has every word by hand (`WORDS`, 69 things, 76 rows) and the AI chooses the pattern and the things: ten ideas in 13 s, and it works without an AI.
 - Judged again: both would film 5 of 10, none was refused. Limits they named: the idea is often not in the story, and a pattern wears out after two a month (half its lines stay the same).
   More patterns are needed, not more words. A pattern goes off with one word (`state`).
+
+## 2027-01-01: what the first scary story without the bar showed (Ginger)
+`test7_knocking_stairs`: the staircase popped up tiny on its own close-up. Every cutaway grows in over 0.3 s, on purpose; a mystery's object (`cut_close`) now stands there from the cut on.
+The count "One... two... three" has no number in a scare's last shot: `method.scare_end` takes pictures out there, no room beside a face that near. Her "scared" face was drawn, but it is mostly eyebrows and her
+fringe hides them: what reads is the mouth. Also: `llm` was half loaded when `llm_writer` came first, so some tests failed by how a run was split; `llm.__getattr__` looks the missing names up.
