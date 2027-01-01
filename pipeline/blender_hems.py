@@ -1,6 +1,10 @@
 """No camera looks up a skirt: how steeply one may look up at a hem, and the cameras of a built scene lifted until none does.
 
-TILT_DEG and NEAR are the only place the limit stands. No Blender up here, so everything can import it: tests, the 3D view's sum.
+Two rules, and nothing else (the user, 2027-01-01: "showing thighs is okay", "swimwear is fine"):
+- no camera looks up at a hem by more than TILT_DEG. TILT_DEG and NEAR are the only place the limit stands.
+- shorts or underwear under a skirt, a bare bottom and bare skin between the legs are never seen, from any lens (`look_under`, `Now.seen`). A bare leg
+  is no fault, also from below, and no swimsuit is. Somebody's face is never the price.
+No Blender up here, so everything can import it: tests, the 3D view's sum.
 """
 import math
 import sys
@@ -21,9 +25,9 @@ UPRIGHT = 0.985           # how straight up a skirt points on somebody who stand
 ABOVE = 0.1               # of the way to somebody: how far over the picture's edge still counts as in it (the lens may be shifted)
 UNSEEN = 1.2              # m: somebody who is in none of those
 FULL = 0.8                # of the picture's height is for the people in it, when a camera had to go above what it looked at
-PAST = 0.012              # m: so far past its edge a skirt covers nothing that the leg below it does not show anyway
+PAST = 0.012              # m: bare skin so far past the edge isn't counted: a skirt is no more exact than that
 GRAIN = 0.005            # m: what is under a skirt is looked for in places this far apart
-COVERED = 0.17            # m: the legs so far down are what shorts would cover, for a model that wears none
+COVERED = 0.17            # m: bare skin so far down under a skirt is a bottom or between the legs, on a model that wears no shorts: below it are only legs
 SPARE = 0.03              # m: a camera that had to move goes this much higher than it takes
 DOWN = math.radians(55)    # a camera never looks down steeper than this to hide something
 FREE_AIMS = ("both", "focus", "beside", "duo")        # what a camera looks at when it films several: a point of its own between them
@@ -124,7 +128,7 @@ def below(lens, hole, spare=0.0):
 
 def enters(lens, point, hole):
     """Does a straight look from the lens to the point go in through the opening, and is that point further up than the edge: where the look goes in under
-    it, and on its own side? (A leg that shows because one side of the skirt swings up is no more than that leg.)"""
+    it, and on its own side?"""
     mid, pieces, way, _ = hole
     o, d = [lens[i] - mid[i] for i in range(3)], [point[i] - lens[i] for i in range(3)]
     for n, a, b in pieces:
@@ -236,7 +240,7 @@ class Edge:
 
 
 class Under:
-    """What is under somebody's skirt: shorts, underwear, the thighs from its edge up, whatever it is called. Like Edge it goes by the bones.
+    """What is under somebody's skirt: shorts, underwear, a bare bottom, whatever it is called. Not the legs. Like Edge it goes by the bones.
 
         under = Under(arm, hips)              once a model: 0.3 s. under.skirt = False: there is none, nothing to hide
         now = under.now(evaluated arm)        in every frame; several can be kept
@@ -298,20 +302,19 @@ class Under:
                         look = o.data.materials[f.material_index] if o.data.materials else None
                         if look and any(k in look.name for k in OUTSIDE):
                             continue
-                        if cell not in goals or z < goals[cell][0]:
-                            goals[cell] = z, ks, bool(look) and "SKIN" not in look.name and ends[f.material_index] > short + EDGE     # (the lowest one of each is seen first)
+                        worn = bool(look) and "SKIN" not in look.name and ends[f.material_index] > short + EDGE      # (what shows below the edge anyway are stockings or trousers)
+                        if (worn or z > high - COVERED and (not look or "SKIN" in look.name)) and (cell not in goals or z < goals[cell][0]):
+                            goals[cell] = z, ks, worn               # (the lowest one of each is seen first)
         used = sorted({n for ws in on for _, n in ws})
         names, number, self.co = [names[n] for n in used], {n: k for k, n in enumerate(used)}, np.array(co)
-        self.numbers, self.goals, self.worn, self.bare = [arm.pose.bones.find(n) for n in names], [], [], []
+        self.numbers, self.goals, self.worn = [arm.pose.bones.find(n) for n in names], [], []
         skirt = BVHTree.FromPolygons([p[:3] for p in co], cloth)
-        for z, ks, worn in goals.values():                            # (a shirt over the skirt isn't under it: cloth is further out from what is)
+        for _, ks, worn in goals.values():                            # (a shirt over the skirt isn't under it: cloth is further out from what is)
             at = Vector([sum(co[k][i] for k in ks) / len(ks) for i in range(3)])
             if skirt.ray_cast(at, Vector((at.x - mid.x, at.y - mid.y, 0.0)), 0.4)[0]:
                 self.goals.append(ks)
-                self.bare.append(z > high - COVERED)
-                self.worn.append(worn)                          # shorts: nobody sees them, however the skirt falls. What shows below the edge anyway
-                #                                                 (stockings, trousers under a coat) is like a leg
-        self.worn, self.bare, self.sizes = np.array(self.worn, bool), np.array(self.bare, bool), np.array([len(ks) for ks in self.goals], int)
+                self.worn.append(worn)
+        self.worn, self.sizes = np.array(self.worn, bool), np.array([len(ks) for ks in self.goals], int)
         self.goals = np.array([k for ks in self.goals for k in ks], int)         # (the corners of all of them in a row)
         self.bone, self.share = np.zeros((len(co), 4), int), np.zeros((len(co), 4))
         for k, ws in enumerate(on):
@@ -374,10 +377,8 @@ class Now:
             self.goals = self._under()
         import numpy as np
         from mathutils import Vector
-        (mid, _, way, _), (deep, at, worn, which) = self.hole, self.goals
-        # THE RULE. Worn (shorts, underwear): never, from any lens. Skin that shorts would cover: never, for a look in under the edge. A thigh: only
-        # when the lens looks up at it from under the edge. From above or level it is the leg one sees on anybody who sits in a skirt.
-        asked = worn | ((at[:, 2] > lens[2]) | self.under.bare[which]) & (deep > _dot([lens[i] - mid[i] for i in range(3)], way)) & below(lens, self.hole)
+        _, at, worn, _ = self.goals
+        asked = worn | below(lens, self.hole)                   # (bare skin: only for a look in under the edge, a belly over a skirt is none)
         for n, far in inside or ():
             asked &= at @ np.array(n) >= far
         first = [self.last] if rough > 1 and self.last is not None and asked[self.last] else []
@@ -418,12 +419,12 @@ def in_the_way(scene, now, lens, p):
 def look_under(scene, camera, people=None, made=None, video=(1080, 1920)):
     """What a camera sees under skirts in the frame the scene is at, with everything in the scene that stands in the way. The one answer for
     everybody: the videos (`lift`), cameras and people moved by hand, the skits. Nothing may be seen: [] is the only good answer.
-    What counts stands in `Now.seen`: shorts and underwear always, a thigh only for a lens that looks up at it from under the skirt's edge.
+    What counts: shorts or underwear under a skirt, a bare bottom, bare skin between the legs, from any lens. Legs and swimsuits don't.
 
         camera   a camera object, or (place, direction, (left, right, bottom, top)): the picture's edges 1 m in front of the lens, e.g. +-18 / lens up
         people   their armatures, or (armature, [meshes]) where the meshes aren't its children; None = every armature with hips and a skirt
         made     a dict that keeps what was found out about the models (0.5 s each): give the same one in every frame
-        -> [{"who": armature's name, "what": "shorts" (anything worn) or "thigh", "pixels": of a video of that size, "places": [Vector]}], most first"""
+        -> [{"who": armature's name, "what": "shorts" (anything worn) or "skin", "pixels": of a video of that size, "places": [Vector]}], most first"""
     import bpy
     from mathutils import Vector
     now, made, found = bpy.context.evaluated_depsgraph_get(), {} if made is None else made, []
@@ -465,7 +466,7 @@ def look_under(scene, camera, people=None, made=None, video=(1080, 1920)):
             first = int(under.sizes[:n].sum())
             rim = [flat(Vector(q)) for q in body._place(under.goals[first:first + under.sizes[n]])]
             size = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(rim, rim[1:] + rim[:1]))) / 2 if None not in rim else 0.0
-            places, pixels = sums.setdefault("shorts" if worn else "thigh", ([], [0.0]))
+            places, pixels = sums.setdefault("shorts" if worn else "skin", ([], [0.0]))
             places.append(p)
             pixels[0] += size * scale
         found += [{"who": arm.name, "what": what, "pixels": round(pixels[0]), "places": places} for what, (places, pixels) in sums.items()]

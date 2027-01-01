@@ -6076,8 +6076,8 @@ behind, or behind the sofa's arm (her face up to 141 degrees away). The cause go
 - The lower skirt bones come *connected* out of a .vrm: Blender then ignores their location without a word. `loosen` unties them.
 - Tried and dropped: turning the lower bones (too little weight on a short skirt, and it gets shorter), rolling the panels down between her legs (more clipping than it hid), moving the whole panel
   forward (an apron and the skirt under it cut through each other; the scale doesn't), 2 mm instead of 12 (stockings came through).
-- **The rule, more exactly**, in `Now.seen` only: shorts never, skin that shorts would cover never, a thigh only for a lens that looks up at it from under the edge. Shorts = cloth that ends above the edge; stockings
-  and trousers under a coat are like a leg (they had counted as underwear).
+- **What counts** stands in `Now.seen` only. Settled by the user the same day ("showing thighs is okay", "swimwear is fine"): shorts or underwear under a skirt, a bare bottom, bare skin between the legs, from any lens. Legs never
+  count, also from below, and no swimsuit. (For some hours a thigh seen from under the edge counted too: gone, don't build it again.)
 - `_hide`: higher, at most 29 degrees aside, nearer or a little further. Who is filmed keeps their whole head in the picture, their face within 35 degrees of the lens (or 15 more than before) and nothing new in front
   of them, asked with rays. No such place: the one with the least of those that keep the faces, or it stays, and the log says STILL.
 - Time: a lens asks first for the place that was seen last, and the slow questions come last. The same video on the same busy PC: 173 -> 11 s.
@@ -6146,7 +6146,6 @@ Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on 
 - `look_under` and `lift` overlooked three things: a lens over the edge that sees shorts on a leg in front of the cloth (`LIFTED`: then every picture is looked at), rays stopped by the back of a one-sided wall the picture doesn't show
   (`in_the_way`), and a second try further round or from higher up for who ducks, falls or lies (`FURTHER`).
 - A camera that moves keeps the face at 80 % of its size (`SMALLER`), every head that was whole stays whole, and the thing the shot is about (`FOCUS`) stays in the picture.
-- "A wide skirt in a spin shows 77 x 77 px of thigh": that leg is at most 1.1 cm above the edge as it flies in that picture. Measured against the edge of somebody who stands it looks like more. Nothing was under it.
 - Swimwear under a frill or a wrap is made to be seen: cloth named Tops, Bottoms or Bow never counts as shorts (`OUTSIDE`), any other name does. Of 104 dressed models with a skirt 98 have a mesh named Shorts, the other six wear
   swimwear or trousers. The edge of a frill is a hem like any other: 8 degrees.
 - Time: what costs is who floats or ducks, not the length. Skeletons are read once a picture (`pose`).

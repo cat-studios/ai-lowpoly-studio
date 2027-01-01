@@ -227,7 +227,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `CAMS` offsets are world space (right for her); anyone else's camera is turned by their facing. `_clear_view` / `_wall_clear`
   swing or pull in round props (`OBST`), trees, people, map and room walls.
   A `side` shot where one hides another turns to a front view of all (`turned_apart`). Two-shots turn so everyone is seen; a seated shot never goes behind the seat.
-- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`; `blender_hems`: 8° up at a hem, shorts never seen (`look_under`), faces kept.
+- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`; `blender_hems`: 8° up at a hem, shorts never seen (`look_under`; legs may be), faces kept.
 - Close cameras (`CLOSE_CAMS`) never film a walk; gestures that need width stay medium (`ROOMY`); hand gestures have one camera they
   read in (`FRAMED`); a held thing needs waist or wider (`frame_holds`).
 - A cutaway hides her; a thing she isn't in must set `cutaway`.
@@ -419,7 +419,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   `--preview 3d`), `shot_read.py` writes `build/shot3d/`; over 2 px off or undressed = never shown.
   By hand (`hand`, camera too): `byhand.py` = `byhand.js`, rays only in Blender (`higher`); then `shot_measure.py --by-hand`, `--camera`.
 - **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`.
-- The server writes episode files under `igreply.EP_LOCK`, like the auto-reply.
+- The server writes episode files under `igreply.EP_LOCK`.
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
   (`--accent2`) for warnings and running jobs, no gradients / glows / uppercase, weights 400 / 500. A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: `look_previews.py` after changing a preset;
