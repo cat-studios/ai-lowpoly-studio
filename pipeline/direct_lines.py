@@ -84,7 +84,7 @@ ACTION_WORDS = [
 # body poses the words ask for whatever the mood (a sad line at a grave still kneels) - checked before ACTION_WORDS
 POSE_WORDS = [
     ("kneel_place", re.compile(r"\b(plac\w*|lay\w*|leav\w*|put\w*|set\w*) (down )?(the |some |these |a few |my |her |his )?"
-                               r"(flowers?|roses?|bouquet|wreath|candles?)\b", re.I)),
+                               r"(flowers?|roses?|bouquet|wreath|candles?)\b(?! (?:on|in|onto) (?:\w+ ){0,3}(?:cakes?|cupcakes?|hair|vases?|tables?)\b)", re.I)),
     ("kneel", re.compile(r"\b(kneel\w*|knelt|on (my|her|his|our|their) knees|pray(ing|ed|s)?|"
                          r"(the|a|her|his|my|their|your) grave(stone)?(?! (mistake|danger|error|concern|news|tone))|"
                          r"tombstone|headstone)\b", re.I)),

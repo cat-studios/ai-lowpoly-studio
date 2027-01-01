@@ -122,6 +122,19 @@ class RealThrows(unittest.TestCase):
         self.assertNotRegex(T.TEMPLATES["party"]["story_tools"] + T.TEMPLATES["party"]["script"], r"\+(?:any)?thing\b")
 
 
+class Copied(unittest.TestCase):
+    def test_no_fact_to_copy(self):
+        """"WEST POINT 1826" stood over a video about birthday candles (2027-01-01)."""
+        self.assertNotRegex(T.TEMPLATES["party"]["script"] + T.TEMPLATES["party"]["story_tools"], r"\[header: [A-Z0-9 +]{6,}\]")
+
+    def test_candles_on_a_cake_are_no_grave(self):
+        from direct_lines import pose_of
+        for line in ("They put candles on cakes.", "Why do we put candles on birthday cakes?", "I put flowers in my hair."):
+            self.assertIsNone(pose_of(line), line)
+        for line in ("I put flowers on her grave.", "She placed some candles.", "I placed the flowers there."):
+            self.assertEqual(pose_of(line), "kneel_place", line)
+
+
 class SeatedMacro(unittest.TestCase):
     def test_no_macro_while_sitting(self):
         import run_episode as R
