@@ -148,9 +148,15 @@ def fire_of(text):
     return "here" if not figure and FIRE_HERE.search(text) else None
 
 
-def fire_pass(shots):
-    """Embers rise wherever something burns (on top of any particles the shot already has)."""
-    for s in shots:
+def fire_pass(shots, cast=None):
+    """Embers rise wherever something burns (on top of any particles the shot already has). The beat a thing of the cast catches
+    fire in shows it, near, the next one her: "Oh no!" was on her face and the burning cake came 2.5 s later (2027-01-01). Not the hook."""
+    seen = set()
+    for k, s in enumerate(shots):
+        new, seen = set(s.get("fire") or []) - seen, set(s.get("fire") or [])
+        if any((cast or {}).get(w, {}).get("type") == "thing" for n in new for w in (n, n.split("_")[-1])) and k and not (s.get("beat_group") is not None and s.get("beat_group") == shots[0].get("beat_group")) and not _special_cam(s) \
+                and len(str(s.get("line") or "").split()) <= 6:
+            s["camera"], s["move"], s["_set_cam"], s["see_fire"] = "wide", "static", True, "wide"     # (blender_fire.close_up)
         if s.get("fire") and not s.get("cutaway") and "embers" not in (s.get("particles") or []):
             s["particles"] = list(s.get("particles") or []) + ["embers"]
 
@@ -2463,6 +2469,8 @@ def trips(shots):
     (there's no getting up). The Void's moves keep their own face unless the brackets name one ("Ow!" read as happy)."""
     prev = None
     for s in shots:
+        if s.get("big") or s.get("action") == "trip":
+            s.pop("see_fire", None)            # the blast, the fall is the picture, not what burns
         if any(e.get("do") == "trip" for e in s.get("events") or []) and not s.get("cutaway"):
             s.update(camera=s.get("camera") if s.get("camera") in ("wide", "medium") else "medium", move="static")
         carry = (prev and s.get("beat_group") is not None and s.get("beat_group") == prev.get("beat_group")

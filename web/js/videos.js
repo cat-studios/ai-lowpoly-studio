@@ -1108,7 +1108,7 @@ async function editorPage(id, root, preset) {
     else if (k === "line") { const said = v.replace(/\s*\n\s*/g, " "); if (said) s.line = said; else delete s.line; }      // (one line a shot)
     else if (v === "") delete s[k];
     else s[k] = v;
-    if (k === "camera") delete s.zoom;               // (it belonged to the camera before: a wide view at a scare's zoom isn't wide)
+    if (k === "camera") delete s.zoom, delete s.see_fire;               // (it belonged to the camera before: a wide view at a scare's zoom isn't wide)
     if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
     if (k === "set") walkFix(s);
   };

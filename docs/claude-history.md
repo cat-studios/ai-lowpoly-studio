@@ -6011,3 +6011,9 @@ the last line that says it. Always in a pause, never over a sound that was chose
 - After Pretzel's check: an outfit that can't be sewn was picked 18 times in 20 skits, as it never counted as worn (`unworn` in the story). "You were asleep!"
   in the kitchen gave pyjamas: sleep and work clothes need half of the scenes in their place now, cosy ones are never called for. What fits equally well takes turns.
 - The plan keeps the share it was made with; another one = the turns are worked out again and only slots they still have stay.
+
+**2027-01-01, Sherbet: the burning thing is seen at "Oh no!"** The second real Party chaos video filmed her face at "Oh no!", the burning cake came
+2.5 s later; the user: "Show the fire". Tried first: her and the cake in one picture (everybody a speck, thrown away). Now the beat a cast THING catches
+fire in gets `see_fire` (`direct_story.fire_pass`) and `blender_fire.close_up` films it near, from above, round whoever stands there; the next beat is
+on her. Not for the hook, a chosen camera, a beat over 6 words, a fall or blast, the set's own furniture; no clear view = the wide shot. Picking
+another camera in the editor drops it. Cover and picture check skip the shot.

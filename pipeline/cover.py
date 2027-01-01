@@ -29,7 +29,7 @@ def candidates(ep, timing, frames_dir, n=MAX_CANDIDATES):
     """[(shot index, frame png, heuristic score)]: the middle frame of the shots that show her, spread over the video."""
     out = []
     for i, (shot, tm) in enumerate(zip(ep["shots"], timing["shots"])):
-        if not tm or shot.get("cutaway") or shot.get("monitor") or shot.get("camera") not in GOOD_CAMS:
+        if not tm or shot.get("cutaway") or shot.get("see_fire") or shot.get("monitor") or shot.get("camera") not in GOOD_CAMS:
             continue
         f = frames_dir / f"f_{tm['f0'] + max(0, tm['n'] // 2):04d}.png"
         if not f.exists():

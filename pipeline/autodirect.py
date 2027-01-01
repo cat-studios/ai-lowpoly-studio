@@ -641,7 +641,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         if s.get("emote") == "":
             s.pop("emote")            # "[emote: off]" kept the automatic ones away; nothing to draw
     low_poses(shots)
-    fire_pass(shots)
+    fire_pass(shots, cast)
     set_mood(shots, set_name, weather=weather, light=light, line_voice=line_voice, loop_end=loop_end, calm=calm)
     direct_story.mood_light_fx(shots)
     if stroll:

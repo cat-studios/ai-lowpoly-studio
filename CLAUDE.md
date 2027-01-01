@@ -218,7 +218,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `MAX_WALKS` 2. First line = a hook close-up with push-in. Talkers face each other (`talk_to`).
 - **Moves and faces vary** (`vary_moves`): a pool per mood, a new opening; a grim line (`is_grim`) = all calm. Typed
   ones win; the AI's feeling word on line 1 goes (`free_opening`).
-- Big events a line names happen (`big_events`): one a video, no figures or questions, wave / meteor outdoors, calm: blackout only.
+- Big events a line names happen (`big_events`): one a video, no figures or questions, wave / meteor outdoors, calm: blackout only. `see_fire`: what burns, near.
 - Sit / lie only on furniture (`run_episode.furniture_poses`; floor if said).
 
 ## Cameras (`blender_build`: `CAMS`, director: `steady_cameras`)
@@ -274,7 +274,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **Stock props**: 1,073 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
   palette `PAL`, variants, words; rebuilt from today's code at render (`fix_def`). Never AI-checked or redesigned. Words: the longest
   phrase wins, a phrase belongs to one prop, hyphenated phrases never match; check a place's variant names.
-  Round open things are made of boxes: a cylinder is a filled disc.
+  Round open things: boxes (a cylinder is a filled disc).
 - **Props that act** (`act.py` = which, when, where; `stock_act.py` = the models): a method video on Stage / On location gets at most one, chosen
   by code from the lines: numbered row (list of 3-5, `ROW_LOOK`) > scale > gauge > thermometer > globe. Never in a
   mystery, fake-out, at the Desk, Face to face or Together. Better none: denials, myths, sarcasm, questions, changes ("20 % more") don't count.
@@ -475,6 +475,6 @@ Each file's promise: the `EGM.md` files. Not named above:
 - Z-Image writes fake letters unless told "no text", ignores hex colours (`comfy.colour_word`), and draws what you forbid.
 
 ## Status and open items
-- Posting runs live in production; learning (`learn.on`) is off there.
+- In production posting is live, learning (`learn.on`) off.
 - **No real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret as a DM, a public TikTok direct post (needs an audit), Instagram token renewal and music, the Discord webhook,
   YouTube Analytics numbers, ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, resuming after a reboot.

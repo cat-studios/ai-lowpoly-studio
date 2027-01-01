@@ -143,6 +143,46 @@ class Fire(unittest.TestCase):
             self.assertEqual(burned.pop(), f"cast_{cast}" if cast else "fire_spot", name)
             self.assertFalse(burned)
 
+    SCRIPT = "Okay.\n[+cake appear object] A cake!\n[fire: the cake] Oh no! The sacred flame consumed it!\nJust a sugary mess now."
+
+    def shots(self, script=SCRIPT, words=4):
+        return A.direct(script, "park", title="t", simple=True, beat_words=words)["shots"]
+
+    def test_the_line_opens_on_it_then_cuts_to_her(self):
+        """"Oh no!" was on her face, the burning cake came 2.5 s later (2027-01-01)."""
+        shots = self.shots()
+        k = next(i for i, s in enumerate(shots) if s.get("fire"))
+        self.assertEqual(shots[k]["line"].split()[0], "Oh")
+        self.assertEqual((shots[k]["camera"], shots[k]["see_fire"]), ("wide", "wide"))
+        self.assertEqual(shots[k + 1]["camera"], "waist")
+        self.assertEqual(sum("see_fire" in s for s in shots), 1)
+
+    def test_not_over_her_hook_a_chosen_camera_or_a_long_line(self):
+        for script, words in ((self.SCRIPT.replace("[fire", "[closeup, fire"), 4), ("[fire: the cake] Oh no! The cake!\nIt burns.", 4), (self.SCRIPT, 0),
+                              (self.SCRIPT.replace("[fire", "[trip, fire"), 4), (self.SCRIPT.replace("the cake]", "window]"), 4)):
+            self.assertFalse([s for s in self.shots(script, words) if "see_fire" in s], script)
+
+    def test_what_the_camera_films(self):
+        fake = mock.MagicMock()
+        with mock.patch.dict(sys.modules, {"bpy": fake, "mathutils": NS(Vector=Vec)}):
+            sys.modules.pop("blender_fire", None)
+            import blender_fire as F
+        sys.modules.pop("blender_fire", None)
+        fake.data.objects = {"cast_cake": "root"}
+        people = {}
+        ns = NS(SHOTS=[{}, {"fire": ["cake"]}, {"fire": ["cake"]}], EP={}, shot_info=[{"f0": 1 + 10 * i, "n": 10} for i in range(3)],
+                empty=lambda name, parent, at: at, TRACKS={}, CAST_TRACKS=people, ROOM_HW=5.0, _view_blocked=lambda *a: False)
+        with mock.patch.multiple(F, _burning=lambda name, cast: ("cast_cake", ["root"]), _box=lambda root, fr: (Vec((1.2, -3.5, 0.0)), Vec((2.2, -2.5, 0.5)))):
+            cut = F.close_up(ns, 1)
+            self.assertIsNone(F.close_up(ns, 2))       # it burned before
+            self.assertAlmostEqual(cut["center"].x, 1.7)
+            self.assertGreater(cut["off"].z, 1.4)      # from above, never up at whoever stands behind
+            self.assertGreater(cut["off"].x, 0)
+            people["aunt"] = {"loc": {11: cut["center"] + cut["off"]}}
+            self.assertLess(F.close_up(ns, 1)["off"].x, 0)     # round whoever stands there
+            ns._view_blocked = lambda *a: True
+            self.assertIsNone(F.close_up(ns, 1))
+
 
 if __name__ == "__main__":
     unittest.main()

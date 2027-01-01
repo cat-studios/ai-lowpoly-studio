@@ -186,6 +186,54 @@ def _ground_spot(first):
     return e
 
 
+def _burning(name, cast):
+    """(the cast object's name or None, [what burns]) for the script's words; [] = nothing to burn here."""
+    said = re.sub(r"[^a-z0-9_]+", "_", str(name).lower()).strip("_")
+    slug = re.sub(r"^(?:the|an?|my|your|our|his|her|their|whole)_", "", said)
+    last = slug.split("_")[-1]
+    last = last if (cast.get(last) or {}).get("type") != "person" else slug      # ("my snow man" is nobody's man)
+    # "the chocolate cake" is the cast's "cake": a fire of its own burned on the floor beside it (2027-01-01)
+    found = next((c for c in (f"cast_{said}", f"cast_{slug}", f"cast_{last}") if c in bpy.data.objects), None)
+    return found, [bpy.data.objects[found]] if found else _props_named(slug) if slug and slug != "here" else []
+
+
+def _box(root, fr):
+    """(low, high) corner of a thing where it really is in a frame: what fell over lies beside its own origin."""
+    keep = B.scene.frame_current
+    B.scene.frame_set(fr)
+    pts = [o.matrix_world @ Vector(c) for o in root.children_recursive
+           if o.type == "MESH" and not o.name.startswith(("flame_", "shadow")) for c in o.bound_box] or [root.matrix_world.translation.copy()]
+    B.scene.frame_set(keep)
+    return [Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max)]
+
+
+CLEAR = 0.6                                          # m nobody stands from the lens or its line to the fire
+
+
+def close_up(ns, si):
+    """The camera {center, off, target, lens} of a shot that shows a cast thing that just caught fire ("see_fire", direct_story.fire_pass):
+    near, from above (never up at whoever stands behind), nobody in between. None = no such view."""
+    global B
+    B = ns
+    before = set(B.SHOTS[si - 1].get("fire") or []) if si else set()
+    found = next((f for n in B.SHOTS[si].get("fire") or [] if n not in before for f, _ in [_burning(n, B.EP.get("cast") or {})] if f), None)
+    if not found:
+        return None
+    f0 = B.shot_info[si]["f0"]
+    lo, hi = _box(bpy.data.objects[found], f0)
+    wide = max(hi.x - lo.x, hi.y - lo.y)
+    tall = hi.z - lo.z + max(0.4, min(1.8, 0.5 * min(wide, 2.0) + 0.3))      # (its flames: _lying)
+    at, dist, up = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0.0)), max(1.8, wide * 1.3 / 0.63, tall * 1.5 / 1.12), max(1.5, hi.z + 0.3)
+    folk = [Vector((q.x, q.y, 0.0)) for t in [*B.TRACKS.values(), *B.CAST_TRACKS.values()] for q in [t["loc"].get(f0)] if q is not None and q.z > -10]
+    for turn in (0.3, -0.3, 0.0, 0.7, -0.7, 1.1, -1.1):
+        off = Vector((math.sin(turn) * dist, -math.cos(turn) * dist, up))
+        way = Vector((off.x, off.y, 0.0))
+        beside = [(at + way * max(0.3, min(1.0, (q - at).dot(way) / dist ** 2)) - q).length for q in folk]
+        if min(beside, default=9.0) > CLEAR and not (B.ROOM_HW and abs(at.x + off.x) > B.ROOM_HW - 0.4) and not B._view_blocked(at + off, at, f0):
+            return {"center": at, "off": off, "lens": 32, "target": B.empty(f"see_fire{si}", None, (at.x, at.y, lo.z + 0.45 * tall))}
+    return None
+
+
 def build(ns):
     global B
     B = ns
@@ -219,14 +267,7 @@ def build(ns):
                     _burn(root, patch, arr, seed)
                 print(f"[fire] {who}: a fire thing")
             continue
-        said = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")
-        slug = re.sub(r"^(?:the|an?|my|your|our|his|her|their|whole)_", "", said)
-        last = slug.split("_")[-1]
-        last = last if (cast.get(last) or {}).get("type") != "person" else slug      # ("my snow man" is nobody's man)
-        # "the chocolate cake" is the cast's "cake": a fire of its own burned on the floor beside it (2027-01-01)
-        found = next((c for c in (f"cast_{said}", f"cast_{slug}", f"cast_{last}") if c in bpy.data.objects), None)
-        roots = [bpy.data.objects[found]] if found else []
-        roots = roots or (_props_named(slug) if slug and slug != "here" else [])
+        found, roots = _burning(name, cast)
         where = "cast thing" if roots and roots[0].name.startswith("cast_") else f"{len(roots)} set prop(s)"
         if not roots:
             roots, where = [_ground_spot(first)], "a ground fire beside her"

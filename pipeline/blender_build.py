@@ -5873,6 +5873,7 @@ for who, tr in TRACKS.items():
                 tr.setdefault("fall", {})[fr] = p["fall"]
 blender_keys.flush()
 char_loc = TRACKS[PRIMARY]["loc"]
+import blender_fire  # noqa: E402  (flames; the cameras ask it what burns)
 import blender_void  # noqa: E402  (the Void: the frame the place goes on a fake-out's turn word, None = never)
 VOID_F = blender_void.void_frame(SHOTS, shot_info, FPS)
 FX_FROM = {blender_void.SPECKS: VOID_F} if VOID_F else {}
@@ -6312,7 +6313,11 @@ for si, shot, f0, n in cam_spans():
             center, off = frame_all(off, lens, pts)
             aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
     cut = blender_cast.CUT.get(si) if EP.get("cast") else None
-    if cut:                    # cutaway: frame the subject, three-quarter and a little low; follow it if it moves
+    near_fire = blender_fire.close_up(types.SimpleNamespace(**globals()), si) if shot.get("see_fire") == name and not cut else None
+    if near_fire:              # what just caught fire, near (no clear view of it: the wide shot)
+        cut = near_fire
+        center, off, aim_obj, lens = (cut[k] for k in ("center", "off", "target", "lens"))
+    elif cut:                    # cutaway: frame the subject, three-quarter and a little low; follow it if it moves
         # a 9:16 frame at ~32 mm sees about 0.63 x distance across and 1.12 x distance up
         w, h = cut.get("w", cut["r"] * 2), cut["h"]
         dist = max(0.8 if cut.get("part") else 1.4, w * 0.8 / 0.63, h * 1.5 / 1.12)   # wide things run off the sides
@@ -6616,7 +6621,7 @@ import blender_fx
 blender_fx.build(_types.SimpleNamespace(**globals()))
 import blender_opart   # a pattern set's moving pattern (keyed per frame, now the frames are known)
 blender_opart.animate(_types.SimpleNamespace(**globals()))
-import blender_fire    # flames on things (shot "fire", fire-named cast things) - after the set and the cast exist
+# flames on things (shot "fire", fire-named cast things) - after the set and the cast exist
 blender_fire.build(_types.SimpleNamespace(**globals()))
 import blender_puff    # cartoon smoke puffs (shot "puff")
 blender_puff.build(_types.SimpleNamespace(**globals()))
