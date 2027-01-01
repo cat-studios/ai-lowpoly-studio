@@ -6076,8 +6076,8 @@ behind, or behind the sofa's arm (her face up to 141 degrees away). The cause go
 - The lower skirt bones come *connected* out of a .vrm: Blender then ignores their location without a word. `loosen` unties them.
 - Tried and dropped: turning the lower bones (too little weight on a short skirt, and it gets shorter), rolling the panels down between her legs (more clipping than it hid), moving the whole panel
   forward (an apron and the skirt under it cut through each other; the scale doesn't), 2 mm instead of 12 (stockings came through).
-- **What counts** stands in `Now.seen` only. Settled by the user the same day ("showing thighs is okay", "swimwear is fine"): shorts or underwear under a skirt, a bare bottom, bare skin between the legs, from any lens. Legs never
-  count, also from below, and no swimsuit. (For some hours a thigh seen from under the edge counted too: gone, don't build it again.)
+- **What counts** (`looks_up`), settled by the user the same day: "it's really just the upskirt angles that were a bit of a problem", "it's okay to show skin!". Only a lens that is lower than the skirt's edge at the place it looks in through,
+  and sees shorts, underwear or a bare bottom. Skin, legs, swimsuits, and shorts seen from above, in front or beside her are fine. (Three stricter rules were built and taken out within hours: don't build them again.)
 - `_hide`: higher, at most 29 degrees aside, nearer or a little further. Who is filmed keeps their whole head in the picture, their face within 35 degrees of the lens (or 15 more than before) and nothing new in front
   of them, asked with rays. No such place: the one with the least of those that keep the faces, or it stays, and the log says STILL.
 - Time: a lens asks first for the place that was seen last, and the slow questions come last. The same video on the same busy PC: 173 -> 11 s.
@@ -6143,10 +6143,8 @@ Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on 
 - **Ducking**: both thighs come up 42 degrees within a picture or two, the cloth followed a tenth of a second later. With both lifted the front lies down from 27 degrees on (`DUCKS`; no step lifts both), and a thigh that comes up takes
   the cloth on it along at once. Cloth on a leg doesn't swing, in a fall hardly (`trips`). Idle, walk, jog, spin, dance: still 0.0 mm.
 - **Lying on furniture**: after the cut she turned over and round on the bed for a third of a second, feet to the lens. She lies there from the first picture now (`a_lie_down`, `Smoother`), and the `low` camera stays low.
-- `look_under` and `lift` overlooked three things: a lens over the edge that sees shorts on a leg in front of the cloth (`LIFTED`: then every picture is looked at), rays stopped by the back of a one-sided wall the picture doesn't show
-  (`in_the_way`), and a second try further round or from higher up for who ducks, falls or lies (`FURTHER`).
+- Rays were stopped by the back of a one-sided wall the picture doesn't show (`in_the_way`). When nothing near is free of it there is a second try further round (`FURTHER`).
 - A camera that moves keeps the face at 80 % of its size (`SMALLER`), every head that was whole stays whole, and the thing the shot is about (`FOCUS`) stays in the picture.
 - Swimwear under a frill or a wrap is made to be seen: cloth named Tops, Bottoms or Bow never counts as shorts (`OUTSIDE`), any other name does. Of 104 dressed models with a skirt 98 have a mesh named Shorts, the other six wear
   swimwear or trousers. The edge of a frill is a hem like any other: 8 degrees.
-- Time: what costs is who floats or ducks, not the length. Skeletons are read once a picture (`pose`).
-- A camera that goes down with somebody who falls eases into it and out of it (`calm`: nowhere lower than it has to be), it had started and stopped within one picture.
+- Time: a camera that is never lower than an edge costs nothing now. Skeletons are read once a picture (`pose`).

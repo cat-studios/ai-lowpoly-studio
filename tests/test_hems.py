@@ -70,14 +70,6 @@ class Floor(unittest.TestCase):
         self.assertEqual(H.floor(path, [[self.HEM, up_there]] * 3, [1.0] * 3), [want] * 3)
         self.assertEqual(H.floor(path, [[self.HEM], [self.HEM], [up_there]], [1.4, 1.0, 0.2]), [want] * 3)      # she falls, the other floats
 
-    def test_it_goes_down_without_a_jolt_and_nowhere_lower(self):
-        was = [1.06] * 12 + [0.9] * 12
-        now = H.calm(was, 4)
-        self.assertTrue(all(b >= a - 1e-9 for a, b in zip(was, now)))
-        self.assertLess(max(a - b for a, b in zip(now, now[1:])), 0.02)
-        self.assertEqual((now[0], round(now[-1], 9)), (1.06, 0.9))
-        self.assertIs(H.calm([1.0] * 5, 4)[0], 1.0)
-
     def test_nobody_in_the_picture(self):
         self.assertEqual(H.floor([(0, -2, 0.3)], [[]], [1.4]), [-math.inf])
 
@@ -114,25 +106,20 @@ def skirt(lean=0.0, high=0.8, wide=0.2):
 
 
 class Under(unittest.TestCase):
-    """What a straight look reaches under a skirt (bare skin at 0.83 m, its edge at 0.8)."""
-    SKIN = (0.05, -0.05, 0.83)
+    """What a straight look reaches under a skirt (shorts at 0.83 m, its edge at 0.8)."""
+    SHORTS = (0.05, -0.05, 0.83)
 
-    def enters(self, lens, point=SKIN, **k):
-        hole = H.opening(skirt(**k))
-        return H.below(lens, hole) and H.enters(lens, point, hole)
-
-    def test_from_below_the_edge(self):
+    def test_only_from_lower_than_the_edge(self):
         for y in (-2, 2):
-            self.assertTrue(self.enters((0.1, y, 0.2)))
-        self.assertFalse(self.enters((0, -2, 0.85)))                      # from further up than the edge
-        self.assertFalse(self.enters((0, -2, 0.6), (0.05, -0.05, 0.75)))      # a leg below it
-        self.assertFalse(self.enters((0, -2, 0.79), self.SKIN))            # so flat that the cloth in front is in the way
+            self.assertTrue(H.looks_up((0.1, y, 0.2), self.SHORTS, skirt()))
+        self.assertTrue(H.looks_up((0.06, -0.05, 0.2), self.SHORTS, skirt()))         # right under her
+        for z in (0.81, 1.5):                                               # level with it, from above: no fault
+            self.assertFalse(H.looks_up((0, -2, z), self.SHORTS, skirt()))
 
-    def test_eight_degrees_do_not_say_it_all(self):
-        lens = (0, -2, 1.0)                                                # a jump: the camera is over the edge, she leans back
-        self.assertLess(up(lens, (0, 0, 0.8)), H.TILT_DEG)
-        self.assertFalse(self.enters(lens))
-        self.assertTrue(self.enters(lens, (0, 0.06, 0.88), lean=0.7))
+    def test_the_edge_where_it_looks_in(self):
+        lens = (0, -2, 0.85)                                                # she leans back: in front the edge is up at 0.93, behind her down at 0.67
+        self.assertTrue(H.looks_up(lens, (0, 0.06, 0.9), skirt(0.7)))
+        self.assertFalse(H.looks_up((0, 2, 0.85), (0, 0.06, 0.9), skirt(0.7)))
 
     def test_what_is_in_the_picture(self):
         inside = lambda p, edges=(-0.3, 0.3, -0.5, 0.5): all(H._dot(n, p) >= far for n, far in H.picture((0, -2, 1), (0, 2, 0), edges))        # noqa: E731
@@ -217,16 +204,16 @@ class Lift(unittest.TestCase):
         self.assertEqual((pos[1], cams[0].location), ([1.3, -4.4, 1.4], None))
 
     def wearing(self, cams, **k):
-        """Somebody in a skirt (pretend bones and rays, the real sum): in frames 4 to 6 she leans back, and the camera at 1 m sees up it."""
-        skin_, asked = (0.0, 0.06, 0.88), []
+        """Somebody in a skirt (pretend bones and rays, the real sum): in frames 4 to 6 she leans back, and the camera at 0.85 m sees up it, though it is within the 8 degrees."""
+        shorts, asked = (0.0, 0.06, 0.88), []
 
         class Now:
             def __init__(self, ring):
-                self.hole = H.opening(ring)
+                self.ring = ring
 
             def seen(self, lens, inside=None, rough=1):
                 asked.append(tuple(lens))
-                return [V(skin_)] if H.below(lens, self.hole) and all(H._dot(n, skin_) >= far for n, far in inside) and H.enters(lens, skin_, self.hole) else []
+                return [V(shorts)] if all(H._dot(n, shorts) >= far for n, far in inside) and H.looks_up(lens, shorts, self.ring) else []
 
         class Wearer:
             def __init__(self, track):
@@ -237,23 +224,23 @@ class Lift(unittest.TestCase):
             ring = lambda self: skirt(0.7 if self.scene.frame_current in (4, 5, 6) else 0.0)
 
             def now(self, scene):
-                return [(*p, 0.0) for p in self.ring()], (0, 0, 1.6, 1.0), 0.8, 1.0, 0.0, H.ROOM, self.ring()
+                return [(*p, 0.0) for p in self.ring()], (0, 0, 1.6, 1.0), 0.8, 1.0, 0.0, self.ring()
         with mock.patch.object(H, "Person", Wearer), mock.patch.object(H, "Under", lambda *a: types.SimpleNamespace(now=Now)), \
                 mock.patch.object(H, "look_under", return_value=["something"]):
-            return *self.film(cams, **k), skin_, asked
+            return *self.film(cams, **k), shorts, asked
 
     def test_it_leaves_no_look_under_a_skirt(self):
-        pos, cams, skin_, asked = self.wearing([(1.15, "her", False), (2.6, "her", False)])
-        self.assertGreater(pos[5][2], 1.15)
+        pos, cams, shorts, asked = self.wearing([(0.85, "her", False), (2.6, "her", False)])
+        self.assertGreater(pos[5][2], 0.85)
         self.assertEqual({tuple(pos[f]) for f in range(1, 11)}, {tuple(pos[5])})                       # one height for the whole shot
-        self.assertFalse(H.below(pos[5], H.opening(skirt(0.7))) and H.enters(pos[5], skin_, H.opening(skirt(0.7))))
+        self.assertFalse(H.looks_up(pos[5], shorts, skirt(0.7)))
         self.assertEqual((pos[15], cams[1].location), ([0, -4.4, 2.6], None))                          # the other one never could
         self.assertTrue(all(p[2] < 2.6 for p in asked))                                                # and nobody looked at it with rays
 
     def test_nobody_is_hidden_or_turned_away_for_it(self):
-        pos, cams, *_ = self.wearing([(1.15, "her", False)], wall=lambda p: p[2] > 1.16 or abs(p[0]) > 0.1 or p[1] > -4.3, still=True)
-        self.assertEqual((pos[5], cams[0].location), ([0, -4.4, 1.15], None))                            # no better place: it stays, and the log says so
-        pos, *_ = self.wearing([(1.15, "her", False)], wall=lambda p: p[2] > 1.16 and abs(p[0]) < 0.1)
+        pos, cams, *_ = self.wearing([(0.85, "her", False)], wall=lambda p: p[2] > 0.86 or abs(p[0]) > 0.1 or p[1] > -4.3, still=True)
+        self.assertEqual((pos[5], cams[0].location), ([0, -4.4, 0.85], None))                            # no better place: it stays, and the log says so
+        pos, *_ = self.wearing([(0.85, "her", False)], wall=lambda p: p[2] > 0.86 and abs(p[0]) < 0.1)
         self.assertLess(abs(math.atan2(pos[5][0], -pos[5][1])), H.FACING)                               # round the post, her face still to the lens
         self.assertGreater(abs(pos[5][0]), 0.1)
 
