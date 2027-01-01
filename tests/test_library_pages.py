@@ -75,5 +75,14 @@ class Assets(unittest.TestCase):
                          [["🗑 Delete", "Rename", "It looks right, use it", "Close"], ["Close"]])
 
 
+class Menu(unittest.TestCase):
+    def test_the_bar_with_the_menus_never_scrolls(self):
+        """An iPhone cut the dropdowns off in a bar that scrolls sideways (the user, 2027-01-01)."""
+        css = (Path(__file__).resolve().parent.parent / "web" / "style.css").read_text(encoding="utf-8")
+        rules = re.findall(r"(?m)^\s*(?:\.top )?nav \{([^}]*)\}", css)
+        self.assertEqual(len(rules), 2)                      # for the computer, for phones
+        self.assertFalse([r for r in rules if "overflow" in r])
+
+
 if __name__ == "__main__":
     unittest.main()

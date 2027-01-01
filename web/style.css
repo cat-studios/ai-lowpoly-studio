@@ -206,11 +206,9 @@ button, .btn, select, input { touch-action: manipulation; }
   .top { gap: 6px 10px; padding-bottom: 6px; padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right)); }
   .brand-text { font-size: 15px; }
-  nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; margin: 0 -4px; }
-  nav::-webkit-scrollbar { display: none; }
+  nav { order: 3; width: 100%; flex-wrap: wrap; margin: 0 -4px; }      /* never a row that scrolls: an iPhone cut the menus off in it */
   nav a, .top nav summary { white-space: nowrap; padding: 8px 12px; }
-  .top nav details { position: static; }      /* the row scrolls: the menu belongs to the whole bar, so the row can't cut it off */
+  .top nav details { position: static; }      /* the menu is as wide as the whole bar */
   .top nav details > div { top: auto; margin-top: 6px; left: 12px; right: 12px; }
   .top nav :focus-visible { outline-offset: -2px; }
   .top nav details a { padding: 12px; }
