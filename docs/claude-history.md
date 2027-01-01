@@ -5896,3 +5896,7 @@ The user picked "one-person skit" for the new She talks videos. A story with one
 - `told` keeps each kind's own last 30 stories, or solos would have pushed the two-person ones out of the writer's memory.
 - Two characters: 9,000 random stories, and 271 scenes in Blender, identical before and after. Framing of 350 solo scenes: at most a third of a thing is covered.
 - Learned from the first film, "The museum of tomorrow": "running shoes" is one shoe, a letter "nobody has opened" was an open sheet (`envelope` is the closed one), a mirror is a white area.
+
+## 2027-01-01: floors, sofas and rugs in their own colour in the 3D view (Pixel)
+Real frames laid beside the 3D view (the user's yes) showed a blue sofa beige, a brown floor pale and a rug gone: `blender_detail.material` is a grey pattern times the thing's colour, and `shot_read.look_of`
+took the pattern and dropped the colour. It multiplies what stands between picture and light now; `shot_measure.py` (`--truth`) says "not exact" when a pattern isn't in its own colour. Places had been exact all along.

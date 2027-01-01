@@ -227,6 +227,12 @@ def look_of(m):
         out["col"] = list(ramp[:3]) if ramp else list(m.diffuse_color[:3])
     if tex:
         out.update(img=image_no(tex.image), near=tex.interpolation == "Closest")
+        for n in fed:                             # a pattern in the thing's own colour (blender_detail.material: floors, sofas, rugs)
+            if n.type in ("MATH", "VECT_MATH") and n.operation == "MULTIPLY":
+                for s in n.inputs[:2]:
+                    if not s.is_linked:
+                        by = s.default_value
+                        out["col"] = [a * b for a, b in zip(out["col"], by if n.type == "VECT_MATH" else (by,) * 3)]
     if paint:
         out["paint"] = paint.layer_name
     if lit and lit.type == "BSDF_PRINCIPLED":
@@ -426,6 +432,10 @@ if any(i.is_instance and not (i.parent and i.parent.type == "FONT") for i in bpy
     wrong["copies"] = "copies Blender makes by itself"         # (a text makes its letters that way: those are in its shape)
 if any(o.particle_systems for o in objs if hasattr(o, "particle_systems")):
     wrong["particles"] = "particles"
+if "--truth" in args:         # every pattern in its own colour: blender_detail keeps it beside the nodes (its picture is stored at 1 / 1.15)
+    for name, x in looks.items():
+        if name.startswith("detail_") and max(abs(a / 1.15 - b) for a, b in zip(x["col"], bpy.data.materials[name].diffuse_color)) > 0.005:
+            wrong[name] = f"shown in {x['col']}"
 if "--truth" in args:         # ten moments for pipeline/shot_measure.py, which asks the browser
     json.dump(compare(sorted({round(x * (N - 1) / 9) for x in range(10)}), (3, 160)),
               open(os.path.join(OUT, "truth.json"), "w"))
