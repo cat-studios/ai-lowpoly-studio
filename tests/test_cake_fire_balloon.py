@@ -29,10 +29,10 @@ class Size(unittest.TestCase):
         self.assertEqual(BC.thing_size("it", {"scale": 2.0}, 0.1, 0.5, False), 2.0)
 
 
-def track(events, people=(), name="cake", height=0.1, radius=0.14):
-    """Where a thing is, frame by frame: shots of two seconds, one event each (None = nothing)."""
+def track(events, people=(), name="cake", height=0.1, radius=0.14, what=0, **shot):
+    """Where a thing is (what 2: how big), frame by frame: shots of two seconds, one event each (None = nothing), shot = what each also has."""
     ep = {"cast": {name: {"type": "thing", "def": {"kind": name, "name": name, "height": height, "radius": radius}}},
-          "shots": [{"events": [dict(e, who=name)] if e else []} for e in events]}
+          "shots": [{**shot, "events": [dict(e, who=name)] if e else []} for e in events]}
     bc, total = blender_cast(), 60 * len(events)
     bc.B = mock.MagicMock(TOTAL=total, FPS=30, SHOTS=ep["shots"], MARKS={"front": (0.0, 0.0), "back": (0.0, 3.0)}, OBST=[], BOARD=None, TRACKS={},
                           LENS_LOOK={}, EP=ep, char_loc={f: Vec() for f in range(1, total + 1)}, smooth=lambda u: u * u * (3 - 2 * u),
@@ -41,7 +41,7 @@ def track(events, people=(), name="cake", height=0.1, radius=0.14):
     bc.TAKEN[:] = [(Vec(p), 0.35) for p in people]
     with mock.patch.dict(sys.modules, {"blender_physics": mock.MagicMock(LAUNCH=3)}):
         bc.animate_thing(name, ep["cast"][name], 1)
-    return bc.STOOD[name][0]
+    return bc.STOOD[name][what]
 
 
 class TipOver(unittest.TestCase):
@@ -59,6 +59,23 @@ class TipOver(unittest.TestCase):
 
     def test_a_big_one_stays_where_it_was(self):
         self.assertGreaterEqual(track([None, {"do": "tip_over"}], name="tree", height=2.0, radius=0.9)[30].y, 0.0)
+
+
+class CloseUp(unittest.TestCase):
+    """The stairs of a scary story (2027-01-01) popped up tiny on their own close-up."""
+
+    def size(self, **shot):
+        return track([{"do": "appear", "cutaway": True}], name="stairs", height=1.6, radius=1.1, what=2, **shot)
+
+    def test_a_mysterys_object_stands_there_from_the_cut_on(self):
+        size = self.size(cut_close=True)
+        self.assertEqual({round(size[f], 3) for f in range(1, 50)}, {round(size[40], 3)})
+        self.assertGreater(size[1], 0.5)
+
+    def test_any_other_cutaway_still_pops_in(self):
+        size = self.size()
+        self.assertLess(size[1], 0.1)
+        self.assertGreater(size[40], 0.5)
 
 
 class Rise(unittest.TestCase):

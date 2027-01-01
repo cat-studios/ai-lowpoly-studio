@@ -1159,6 +1159,7 @@ def animate_thing(who, info, side):
     # build a per-frame track: (loc, yaw, tilt, scale)
     cur = 1
     plan, cut_plan, holds, drops, took = [], [], [], set(), {}       # took: the frames it takes off at -> its yaw, how grown
+    there = set()                         # the frames a mystery's object has its close-up from: it stands there, no pop-in
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
@@ -1219,6 +1220,8 @@ def animate_thing(who, info, side):
             n = 1
         if e.get("cutaway") and verb in ("appear", "show"):
             n = max(1, round(0.3 * B.FPS))
+            if B.SHOTS[e["_si"]].get("cut_close"):
+                there.add(f)
         if e.get("cutaway") and verb == "fly_by":       # take the whole shot to cross
             n = max(n, e["_end"] - f + 1)
         plan.append((f, n, verb, p0, p1))
@@ -1291,7 +1294,7 @@ def animate_thing(who, info, side):
                 tilt = 0.15 * math.sin(u * math.pi * 2)
             elif verb == "appear":
                 loc = p1.copy()
-                sc = B.smooth(u) * (1 + 0.3 * math.sin(math.pi * u))
+                sc = 1.0 if f in there else B.smooth(u) * (1 + 0.3 * math.sin(math.pi * u))
             elif verb == "vanish":      # counted from 1: a one-frame vanish (a cutaway's end) is gone on that frame,
                 sc = 1 - B.smooth(min(1.0, (fr - f + 1) / n))      # not drawn full size inside her for one frame
             elif verb == "bounce":
