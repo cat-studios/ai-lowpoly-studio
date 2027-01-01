@@ -60,15 +60,15 @@ def _video(ep):
     return [t for v in lines.values() if (t := " ".join(v).strip())], seen
 
 
-def themes(ep, today=None):
-    """{theme: how much of it is in this video}"""
+def themes(ep, today=None, indoor=lambda place: False):
+    """{theme: how much of it is in this video}. indoor(place) = no weather is shown there, whatever the shot says."""
     said, seen = _video(ep)
     said, n, got = [w for x in said if not (w := _words(x)) & DOUBT], max(1, len(seen)), {}
 
     def share(test):
         return sum(1 for x in seen if test(x)) / n
     for name, (_, weather, places, lines, _why) in THEMES.items():
-        sky = share(lambda x: weather in x[0]) if weather else 0
+        sky = share(lambda x: weather in x[0] and not indoor(x[1])) if weather else 0
         score = (6 if sky >= 0.25 else 2 if sky else 0) + min(4, 2 * sum(1 for x in said if x & set(lines.split())))
         if score:                                # the place only adds to it, and the time of year only tips the scale
             at = share(lambda x: _place(x[1]) in places.split())
@@ -76,9 +76,9 @@ def themes(ep, today=None):
     return got
 
 
-def propose(ep, outfits, worn=None, today=None):
+def propose(ep, outfits, worn=None, today=None, indoor=lambda place: False):
     """{"outfit": id, "why": "It rains in this story"} or None. `outfits` = what this character can wear, `worn` = what they wear anyway."""
-    there, best = themes(ep, today), []
+    there, best = themes(ep, today, indoor), []
     for o in outfits:
         words = _words(" ".join(o.get("words") or []))
         fits = {t: there[t] for t in there if words & set(THEMES[t][0].split())}

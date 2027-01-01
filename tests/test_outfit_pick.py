@@ -54,6 +54,13 @@ class Pick(unittest.TestCase):
         ep["shots"][0]["particles"] = "rain"
         self.assertIsNone(pick(ep))
 
+    def test_no_raincoat_for_rain_nobody_sees(self):
+        inside = {"cafe": True, "park": False}.get                         # (a mystery has rain on every shot, in a dungeon too)
+        self.assertIsNone(pick(video(particles=["rain"], set="cafe"), indoor=inside))
+        self.assertEqual(pick(video(particles=["rain"], set="park"), indoor=inside)[0], "test_rain")
+        self.assertEqual(pick(video(particles=["rain"], set="new:somewhere"), indoor=inside)[0], "test_rain")          # not known
+        self.assertEqual(pick(video("It was raining.", "My umbrella broke.", "Bye.", set="cafe"), indoor=inside)[0], "test_rain")
+
     def test_beats_of_one_line_count_once(self):
         ep = video("When it", "rains the rain", "is rain", "Bye.")
         for s in ep["shots"][:3]:

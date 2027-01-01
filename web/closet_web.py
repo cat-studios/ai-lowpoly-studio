@@ -168,10 +168,13 @@ def fit(c, cid, oid):
 
 def propose(c, cid, ep):
     """What fits this video (pipeline/outfit_pick.py, no AI), only from what was tried on them: {"outfit", "name", "why"}; outfit None = nothing clear."""
+    import catalog
     import outfit_pick
+    from direct_places import _indoor
     _base(cid)
     can = {o["id"]: o for o in c.outfits() if pictures(o["id"], cid)}
-    got = outfit_pick.propose(ep, list(can.values()), worn=default_for(cid))
+    sets = catalog.all_sets()
+    got = outfit_pick.propose(ep, list(can.values()), worn=default_for(cid), indoor=lambda place: _indoor(place, sets))
     return {**got, "name": can[got["outfit"]].get("name") or got["outfit"]} if got else {"outfit": None, "name": "", "why": ""}
 
 
