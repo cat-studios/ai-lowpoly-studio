@@ -395,7 +395,7 @@ class Pictures(unittest.TestCase):
     def test_where_a_named_thing_goes(self):
         """The user's skit: BLAHAJ is in the pudding, and the pudding stands on the counter, not on the floor."""
         def models(name, looks=""):
-            return {"hold": name != "bike"} if name in ("pudding", "blahaj", "mug", "bike") else None
+            return {"hold": name != "bike"} if name in ("pudding", "blahaj", "mug", "bike", "milk", "fridge", "cake", "box", "hole", "sock", "cookie", "cushion") else None
 
         def things(place, line, prop=""):
             rows = W.parse(f"[{place}, day]\nb: Hello!\na: {line}\nb: Well.")
@@ -405,8 +405,13 @@ class Pictures(unittest.TestCase):
         self.assertEqual(things("kitchen", "Who ate the pudding?", "pudding"), [("pudding", "table")])
         self.assertEqual(things("garden", "Who ate the pudding?", "pudding"), [("pudding", "floor")])
         self.assertEqual(things("hallway", "My bike!", "bike"), [("bike", "floor")])
-        for line in ("The mug is in the kitchen.", "We live in a pudding.", "The mug is in the mug.", "Put it in the mug!"):
+        for line in ("The mug is in the kitchen.", "We live in a pudding.", "The mug is in the mug.", "Put it in the mug!", "The milk is in the fridge.", "There is no cake in the box.",
+                     "The cake isn't in the box.", "There is a hole in my box."):
             self.assertNotIn("in", [at for _, at in things("kitchen", line)], line)
+        for event in ("look", "vanish"):                     # the one the joke is about stays, and what happens happens to it
+            rows = W.parse(f"[living room, day]\na: It's alive.\n({event})\nb: The cookie is in the box!\na: Well.")
+            scene = next(s for s in W.pictures(rows, "cushion", True, "small", {}, {}, models) if s["things"] and (event == "look" or s["event"] == event))
+            self.assertEqual(scene["things"][0]["name"], "cushion")
 
 
 class With(unittest.TestCase):

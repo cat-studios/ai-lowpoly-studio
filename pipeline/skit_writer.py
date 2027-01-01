@@ -19,6 +19,7 @@ import random
 import re
 
 import llm
+import propwords as PW
 import skit_story as S
 import story_editor
 from persona import names_kin
@@ -1588,6 +1589,8 @@ AT = {"hand": "table", "small": "table", "normal": "between", "big": "beside", "
 FACE_ACTS = [x for x in S.ACTS if x not in ("hold", "walk_in", "walk_off", "text")]        # these need more than a face
 ROOM = {"door", "window", "floor", "wall", "table", "bed", "couch", "house", "street", "light", "sun"}      # the places have their own
 COMES, GOES = ("appear", "pop_up", "roll_in", "drop"), ("vanish", "fly_off")
+OPEN = set("pudding cake pie soup salad jelly box carton basket bucket bowl cup mug pot pan bathtub tub sink nest bin crate bag hat boot shoe".split())      # one sees what is in it
+NO = re.compile(r"\b(?:no|not|never|nobody|nothing|without)\b|n['’]t\b", re.I)
 IN_IT = re.compile(r"([^\W_]+)(?:['’]s| is| are| was| were)?(?: \w+ing| stuck)? (?:in|inside|into) (?:the|our|my|your|his|her|their|an?) ([^\W_]+)", re.I)
 
 
@@ -1598,10 +1601,10 @@ def _sized(name):
 
 
 def _in_it(say, find):
-    """("shark", "pudding") of "The shark is in the pudding!", when there are models of both; else None."""
+    """("shark", "pudding") of "The shark is in the pudding!", when there are models of both and the one is soft or open at the top; else None."""
     for m in IN_IT.finditer(say):
         guest, host = m[1].lower(), m[2].lower()
-        if guest != host and not {guest, host} & (ROOM | ORDINARY) and find(guest, "") and find(host, ""):
+        if PW.singular(host) in OPEN and guest not in {host, "hole"} | ROOM | ORDINARY and not NO.search(say[:m.end()]) and find(guest, "") and find(host, ""):
             return guest, host
 
 
@@ -1660,7 +1663,8 @@ def pictures(rows, thing, alive, size, faces, props, find, before=0):
             at = "beside" if happens & {"grow", "shrink"} and size != "giant" else "between" if "swallow" in happens and AT[size] == "table" else AT[size]
             scene["things"].append({"name": thing, "size": size, "alive": alive, "at": at})
         prop = S._thing({"name": props.get(str(count))})["name"] if row[0] != "see" else ""
-        if row[0] != "see" and (pair := _in_it(row[1], find)):
+        pair = row[0] != "see" and _in_it(row[1], find)
+        if pair and (thing in pair or not scene["things"] and scene["event"] == "none"):           # what the joke is about, or what happens to it, goes first
             guest, host = pair
             scene["things"] = [{"name": host, "size": "small", "at": "table" if S.PLACES[place]["inside"] else "between"},
                                {"name": guest, "size": "small", "alive": alive and guest == thing, "at": "in"}]

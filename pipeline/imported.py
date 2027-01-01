@@ -1327,7 +1327,7 @@ def match(kind, looks="", setting=""):
 
     def several(text):
         return any(t != head and words(t) == {head} for t in re.findall(r"[a-z]+", text))
-    toy = stock_props.STOCK.get(stock_props.match(kind), {}).get("category") == "Toys"     # "toy shark", "stuffed bear": not a real one
+    toy = bool(asked & {"toy", "plush", "plushie", "stuffed"}) or stock_props.STOCK.get(stock_props.match(kind), {}).get("category") == "Toys"     # "toy shark": not a real one
     best, best_key = None, None
     for pack in packs():
         for m in pack.get("models", []):
