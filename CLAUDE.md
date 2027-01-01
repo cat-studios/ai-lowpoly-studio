@@ -227,7 +227,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `CAMS` offsets are world space (right for her); anyone else's camera is turned by their facing. `_clear_view` / `_wall_clear`
   swing or pull in round props (`OBST`), trees, people, map and room walls.
   A `side` shot where one hides another turns to a front view of all (`turned_apart`). Two-shots turn so everyone is seen; a seated shot never goes behind the seat.
-- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`, `SIT_KNEES_IN`; `blender_hems`: never over 8° up at a hem. `HEADROOM`: close shots.
+- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`, `SIT_KNEES_IN`; `blender_hems`: never over 8° up at a hem.
 - Close cameras (`CLOSE_CAMS`) never film a walk; gestures that need width stay medium (`ROOMY`); hand gestures have one camera they
   read in (`FRAMED`); a held thing needs waist or wider (`frame_holds`).
 - A cutaway hides her; a thing she isn't in must set `cutaway`.
@@ -458,7 +458,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 - AI parts are at least 2 cm thick (stock 1.5 mm): text or pictures on a face sit further out.
 - A generated image: colour space BEFORE pixels (after = black).
 - Transparency: dithered alpha at 1-4 samples = speckles: hard cut-out for hair / clothes, `BLENDED` for glass, ghosts, shadows.
-- One key a frame: `blender_keys.key`, then `flush` (`keyframe_insert` gets slower with every key). Key BOTH ends of an on / off span; Blender eases between keys (it ignores the constant-keys setting). A fresh bmesh mesh has no material slot.
+- One key a frame: `blender_keys.key`, then `flush` (`keyframe_insert` gets slower with every key). Key BOTH ends of an on / off span; Blender always eases between keys. A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.

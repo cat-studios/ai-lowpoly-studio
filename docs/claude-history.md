@@ -5958,11 +5958,19 @@ fringe hides them: what reads is the mouth. Also: `llm` was half loaded when `ll
 
 ## 2027-01-01: no camera looks up a skirt (Sprinkle)
 `low` and `worm` looked 14 to 23 degrees up at the hem of somebody standing (shortest skirts, base models; a pull-out was the worst: it starts nearest).
-- The limit, 8 degrees with the hem 0.2 m out, stands in `blender_hems.py` alone. `CAMS`: `low` 0.35 -> 0.75, `worm` 0.4 -> 0.7 (x camera scale), within it for anybody standing still.
-- `blender_hems.lift` runs after the last camera: for every shot and everybody in its picture it looks at the real hem (the sewn cloth, 12 ways round her), and raises the camera for the
-  whole shot to one height, never above what it looks at. It also catches steps, puffs, push-ins, somebody lifted into the air, a guest who grew.
+- The limit, 8 degrees, stands in `blender_hems.py` alone. `CAMS`: `low` 0.35 -> 0.75, `worm` 0.4 -> 0.7 (x camera scale), within it for anybody standing still.
+- `blender_hems.lift` runs after the last camera: for every shot and everybody in its picture it looks at the real hem (every point of the sewn edge, from its own place), and raises the
+  camera for the whole shot to one height. It goes down with somebody who falls. It also catches steps, puffs, push-ins, somebody lifted into the air, a guest who grew.
 - Why the cloth and not the bones: sewn outfits' skirt bones don't say where the hem is (their ends get lost in the .vrm). Without a skirt: half way from hips to knee, where the shortest skirts end too.
-- Three looks a shot first, every frame only when a camera is low: 2 s for 17 ordinary shots, about 0.5 s more for a low one. Ordinary cameras: 17 kinds, every curve and object in the scene the same as before.
+- Tofu's check found what was left: somebody floats and another one is in the shot (17 degrees in a plain script with balloons, up to 35 by hand), because a camera never went above what it
+  looks at. Now it does, and a two-shot then looks between them, from further back when they don't fit: the one in the air was often cut off before. Somebody who floats so far over the
+  picture that not even their feet are in it doesn't count, except in two-shots. Single frames at 8.1 to 8.8 came from the 0.2 m rule of thumb: each point of the edge
+  counts from its own place now, and the 0.2 m are left for people without a skirt.
+- Who was in the picture stays in it: when a camera on one of them had to go so high that the face of the one in the air was lost, it becomes a shot of both.
+- The edge against the cloth as Blender bends it (standing, walking, marching, a kick, a spin, a dance; both bases; the shortest skirt, a long one, one made longer behind for the test): 0.0 cm
+  off. The first version, the lowest point in each of 24 ways, was up to 4 cm too low. `blender_hems.Edge` can be used by anybody (`byhand`).
+- Time: the hem is worked out from the bones, the meshes stay out of it. 62 s of video with two people: 23.1 -> 6.5 s (busy PC, one after the other). Three looks a shot first, then only frames in which it could be too low.
+- Cameras within the limit keep their exact place. `tests/test_hems.py` runs `lift` on pretend things: emptied, it fails.
 - Nothing was rendered. Not built: a guest with an imported skeleton (that pack is only in production).
 
 ## 2027-01-01: the spotlight stays on the empty stage (Sprinkle)
