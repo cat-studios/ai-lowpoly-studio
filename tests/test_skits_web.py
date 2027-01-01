@@ -29,7 +29,7 @@ class Api(unittest.TestCase):
         self.root, self.up, self.missing, self.logged = Path(tmp.name), True, {}, []
         (self.root / "output").mkdir()
 
-        def player(id, cfg):
+        def player(id, cfg, outfits=None):
             if id in self.missing or id not in "one two":
                 raise SystemExit(self.missing.get(id, "There is no such character."))
             return {"id": id, "name": id.title()}

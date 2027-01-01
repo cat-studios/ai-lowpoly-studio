@@ -1,8 +1,10 @@
 """
 Which outfit fits a video, by code and no AI: the words of an outfit ("rain", "cosy") against the video's weather, places,
 what is said, and a little the time of year. One plain reason with it, and nothing when in doubt: a place alone is never enough.
+For auto-make's skits an everyday outfit when nothing fits (`for_story`).
 """
 import datetime
+import random
 import re
 
 CLEAR = 4                   # what the best outfit needs. Weather that is there = 6, a place = 4, a line that says it = 2 (at most 4)
@@ -36,7 +38,9 @@ def _place(name):
 
 
 def _video(ep):
-    """(the lines, [(weather, place) a shot])"""
+    """(the lines, [(weather, place) a shot]). A skit's story has scenes instead of shots, and its weather is an event."""
+    if scenes := ep.get("scenes"):
+        return [x["say"] for s in scenes for x in s["lines"]], [(_words(s["event"]), s["place"]) for s in scenes]
     shots = [s for s in ep.get("shots") or [] if isinstance(s, dict)]
     if not shots:                                # not directed yet: the script and its brackets
         script = str(ep.get("script") or "")
@@ -69,7 +73,8 @@ def themes(ep, today=None, indoor=lambda place: False):
         return sum(1 for x in seen if test(x)) / n
     for name, (_, weather, places, lines, _why) in THEMES.items():
         sky = share(lambda x: weather in x[0] and not indoor(x[1])) if weather else 0
-        score = (6 if sky >= 0.25 else 2 if sky else 0) + min(4, 2 * sum(1 for x in said if x & set(lines.split())))
+        often = sky * n > 1.5 if ep.get("scenes") else sky >= 0.25      # (a skit in and out of the rain: two scenes of twelve are enough)
+        score = (6 if often else 2 if sky else 0) + min(4, 2 * sum(1 for x in said if x & set(lines.split())))
         if score:                                # the place only adds to it, and the time of year only tips the scale
             at = share(lambda x: _place(x[1]) in places.split())
             got[name] = score + (4 if at >= 0.5 else 2 if at else 0) + (SEASON.get((today or datetime.date.today()).month) == name)
@@ -92,3 +97,12 @@ def propose(ep, outfits, worn=None, today=None, indoor=lambda place: False):
         return None                              # too little, or two different things say as much
     _, theme, oid = next((b for b in first if b[2] == worn), min(first, key=lambda b: b[2]))
     return {"outfit": oid, "why": THEMES[theme][4]}
+
+
+def for_story(story, outfits, worn, usual, today=None, indoor=lambda place: False, rng=random):
+    """What a character wears in a skit nobody picked clothes for: what the story clearly calls for (propose), else the outfit with the word
+    "everyday" that wasn't worn for longest; only those take turns. None = what is usual. worn: what they wore lately, the newest first."""
+    if got := propose(story, outfits, usual, today, indoor):
+        return got["outfit"]
+    everyday = [o["id"] for o in outfits if "everyday" in (o.get("words") or [])]
+    return max(everyday, key=lambda o: (worn.index(o) if o in worn else len(worn), rng.random()), default=None)

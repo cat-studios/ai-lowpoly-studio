@@ -86,5 +86,38 @@ class Pick(unittest.TestCase):
         self.assertEqual(pick(ep)[0], "test_rain")
 
 
+
+class ForStory(unittest.TestCase):
+    """A skit of auto-make's: what the story calls for, else the everyday ones in turn."""
+    OUTFITS = [{"id": f"test_{n}", "words": w.split()} for n, w in
+               {"a": "everyday", "b": "everyday summer", "c": "cute everyday", "costume": "jungle", "swim": "swimming", "rain": "rain", "night": "sleep"}.items()]
+
+    def story(self, *events, place="garden", says=("Hello.", "Listen.")):
+        return {"scenes": [{"place": place, "event": e, "lines": [{"who": "a", "say": x} for x in says]} for e in [*events, *["none"] * (12 - len(events))]]}
+
+    def wear(self, story=None, worn=(), outfits=None, seed=1, **more):
+        import random
+        return P.for_story(story or self.story(), self.OUTFITS if outfits is None else outfits, list(worn), "test_a", today=SPRING, rng=random.Random(seed), **more)
+
+    def test_the_everyday_ones_take_turns(self):
+        worn = []
+        for n in range(30):
+            worn.insert(0, self.wear(worn=worn, seed=n))
+        self.assertEqual({x: worn.count(x) for x in worn}, {"test_a": 10, "test_b": 10, "test_c": 10})
+        self.assertTrue(all(len(set(worn[n:n + 3])) == 3 for n in range(28)))
+
+    def test_two_wet_scenes_make_a_rain_story(self):
+        self.assertEqual(self.wear(self.story("rain", "rain", "snow")), "test_rain")
+        self.assertNotEqual(self.wear(self.story("rain")), "test_rain")
+        short = {"scenes": self.story("rain")["scenes"][:3]}                 # one of three: still one alone
+        self.assertNotEqual(self.wear(short), "test_rain")
+        self.assertNotEqual(self.wear(self.story("rain", "rain", place="kitchen"), indoor=lambda p: p == "kitchen"), "test_rain")
+        self.assertEqual(self.wear(self.story(says=("Time to sleep.", "Good night.", "I was asleep."), place="bedroom")), "test_night")
+
+    def test_nothing_everyday_is_no_choice(self):
+        self.assertIsNone(self.wear(outfits=[o for o in self.OUTFITS if "everyday" not in o["words"]]))
+        self.assertIsNone(self.wear(outfits=[]))
+
+
 if __name__ == "__main__":
     unittest.main()

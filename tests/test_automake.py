@@ -49,7 +49,7 @@ class Base(unittest.TestCase):
         self.videos, self.co, self.regs = [], ["rat"], []            # videos made without you: (kind, Big sentence text), newest first
         self.people, self.missing = {"catgirl": False, "pup": True, "rat": True}, {}      # may they kiss her; why somebody (or "tools") can't play
 
-        def player(c, cfg):
+        def player(c, cfg, outfits=None):
             if c in self.missing:
                 raise self.missing[c]
 
@@ -242,10 +242,10 @@ class Stale(Base):
             automake.FILE.write_text(text, encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
                 st = automake.load()
-                self.assertEqual(st, {"next": [], "now": None, "turns": []}, text)
+                self.assertEqual(st, {"share": None, "next": [], "now": None, "turns": []}, text)
                 self.assertEqual(len(self.fill(many(), st)["next"]), 3)
         automake.FILE.write_text(json.dumps({"next": [slot], "turns": ["old", "gone"]}), encoding="utf-8")
-        self.assertEqual(automake.load(), {"next": [slot], "now": None, "turns": ["old"]})      # what is whole stays
+        self.assertEqual(automake.load(), {"share": None, "next": [slot], "now": None, "turns": ["old"]})      # what is whole stays
 
 
 class Why(Base):
@@ -334,13 +334,26 @@ class Skits(Base):
     def test_a_moved_slider(self):
         st = self.rounds(3, 50)[1]
         before = json.loads(json.dumps(st["next"]))
-        self.fill((), st, skits=30)
-        self.assertEqual([(s["id"], s["style"], s["items"]) for s in st["next"]], [(s["id"], s["style"], s["items"]) for s in before])
         self.fill((), st, skits=0)
         self.assertNotIn("skit", [s["style"] for s in st["next"]])
         self.assertTrue({s["id"] for s in before if s["style"] != "skit"} <= {s["id"] for s in st["next"]})
         self.fill((), st, skits=100)
         self.assertEqual([s["style"] for s in st["next"]], ["skit"] * 3)
+        self.fill(many(), st, skits=50)                              # made at 100 %: at once as 50 % has them
+        self.assertEqual(([s["style"] for s in st["next"]], automake.load()["share"]), (["skit", "method", "skit"], 50))
+        kept = json.loads(json.dumps(st))
+        for _ in range(3):
+            self.assertEqual(self.fill(many(), automake.load(), skits=50), kept)      # and not again at every look
+        st["share"] = None                                           # from before the share was kept: what fits its turns stays
+        self.assertEqual(self.fill(many(), st, skits=50), kept)
+        mine = idea("mine", source="mine", template="pov")
+        st = self.fill([*many(), mine], {"next": [], "now": None, "turns": ["method"]}, skits=0)
+        self.assertEqual(st["next"][0]["items"][0]["id"], "mine")
+        st = self.fill([*many(), mine], st, skits=100)
+        st = self.fill([*many(), mine], automake.load(), skits=10)   # your idea comes back by itself
+        self.assertEqual([i["id"] for i in self.items(st) if i.get("id") == "mine"], ["mine"])
+        st = {"share": 0, "next": [{**automake._empty("skit"), "items": [{"with": "pup", "texts": False, "touch": ""}]}], "now": None, "turns": ["old"]}
+        self.assertNotIn("skit", [s["style"] for s in self.fill(many(), st, skits=0)["next"]])
         for a, b in ((10, 50), (90, 50), (0, 50)):                   # nothing is caught up
             turns = []
             for n in range(66):
@@ -402,7 +415,7 @@ class Skits(Base):
                                               [{**good["items"][0], "touch": ["hug"]}], [{**good["items"][0], "touch": "bite"}], [{**good["items"][0], "texts": "no"}])]
         for slot in bad:
             automake.FILE.write_text(json.dumps({"next": [slot], "now": slot, "turns": ["skit"]}), encoding="utf-8")
-            self.assertEqual(automake.load(), {"next": [], "now": None, "turns": ["skit"]}, slot)
+            self.assertEqual(automake.load(), {"share": None, "next": [], "now": None, "turns": ["skit"]}, slot)
         automake.FILE.write_text(json.dumps({"next": [good], "now": good, "turns": ["skit", "old"]}), encoding="utf-8")
         st = automake.load()
         self.assertEqual((st["next"], st["now"]), ([good], good))

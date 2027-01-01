@@ -368,7 +368,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `ideas.py`: free sources (Trends, News, Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube with a key, Reddit via the user's
   Redlib or Arctic Shift) -> `BLOCK` words -> AI picks -> `assets/ideas/ideas.json`. `name_problem` drops brands.
   NSFW Reddit posts stay (the user's choice; `BLOCK` minus `ADULT_OK`). Never their Redlib address in the repo. Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
-- 🌙 `server.idle_loop`: `automake.py` plans three videos ahead (`build/automake.json`), one a round: skits (`idle.skits` %, hand-built jokes only,
+- 🌙 `server.idle_loop`: `automake.py` plans three videos ahead (`build/automake.json`), one a round: skits (`idle.skits` %, `outfits_for`, hand-built jokes only,
   a weak one isn't filmed), between them method and old kinds in turn. She talks and the weekly `plan_loop` (method after 3 approvals) -> `batch.py`.
 - `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
   TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (then `ideas.invent`): a new picky kind

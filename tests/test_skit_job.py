@@ -84,7 +84,8 @@ class Job(unittest.TestCase):
 
         def who(ep, cfg):
             id = ep["character"]
-            return {"id": id, "name": id.title(), "model": self.model, "voice": {"engine": "local", "ref": f"{id}.wav"}}
+            self.asked_to_wear[id] = (ep.get("outfits") or {}).get(id)
+            return {"id": id, "name": id.title(), "model": self.model, "voice": {"engine": "local", "ref": f"{id}.wav"}, **self.dressed(id, self.asked_to_wear[id])}
 
         def tts(text, wav, voice, *_, **__):
             self.said.append((text, voice))
@@ -106,6 +107,7 @@ class Job(unittest.TestCase):
                 return work / name
             return make
         self.model, self.take, self.drawn = "her.blend", b"first", {}
+        self.asked_to_wear, self.dressed = {}, lambda id, outfit: {"outfit": outfit or "usual", "dressed": True}
         cfg = {"active_character": "catgirl", "voice": {"engine": "local", "shift": 1.2}, "branding": {"watermark": "@me"}}
         for thing, name, new in ((K.S, "load_settings", lambda: cfg), (K.S, "character_ids", lambda: ["catgirl", "puppygirl"]),
                                  (K.R, "resolve_character", who), (K.R, "prefetch_local", lambda *a: None), (K.R, "tts", tts),
@@ -358,12 +360,31 @@ class Pieces(unittest.TestCase):
             Path(args[-1]).write_bytes(b"blend")
             return subprocess.CompletedProcess(args, 0, "", "")
         her = {"id": "her", "name": "Her", "model": str(self.root / "her.blend")}
-        with mock.patch.object(K.awake, "run", run), mock.patch.object(K.R, "tool", lambda *a: "blender"):
+        with mock.patch.object(K.awake, "run", run), mock.patch.object(K.R, "tool", lambda *a: "blender"), mock.patch.object(K.closet, "bare", lambda f: f.read_bytes() == b"bare"):
             vrm.write_bytes(b"one")
             first = K.fetch(her, self.root)
             self.assertEqual((K.fetch(her, self.root), len(made)), (first, 1))
             vrm.write_bytes(b"other")
             self.assertNotEqual(K.fetch(her, self.root), first)
+            dressed = []
+            for outfit in ("test_a-v1", "test_b-v1"):           # as big, sewn in the same second
+                file = self.root / f"{outfit}.vrm"
+                file.write_bytes(b"12345")
+                os.utime(file, (10 ** 9,) * 2)
+                dressed.append(K.fetch({**her, "model": str(file.with_suffix(".blend"))}, self.root))
+            self.assertNotEqual(*dressed)
+            keys = []
+            for blend in dressed:                               # other clothes, other pictures: the old ones go
+                (self.root / "frames").mkdir(exist_ok=True)
+                (self.root / "frames" / "0000.png").write_bytes(b"")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    K.fresh(self.root, {"people": [str(blend)]})
+                keys.append((self.root / "film.key").read_text())
+                self.assertFalse((self.root / "frames").exists())
+            self.assertNotEqual(*keys)
+            vrm.write_bytes(b"bare")                            # nobody is ever drawn without clothes, not out of the kept ones either
+            with mock.patch.object(Path, "exists", lambda p: True), self.assertRaisesRegex(SystemExit, "nothing on"):
+                K.fetch(her, self.root)
         self.assertEqual([f.name for f in first.parent.glob("*.part*")], [])
 
     def test_only_a_jump_that_is_not_a_cut_is_reported(self):
@@ -432,6 +453,7 @@ class Story(unittest.TestCase):
         self.told = json.loads((Path(__file__).parent / "data" / "skits" / "the_brave_umbrella.json").read_text(encoding="utf-8"))
         self.asked, self.up, self.long = [], True, 1.2
         K.S.write_json(self.file, {"title": "", "idea": "a secret idea", "characters": ["catgirl", "puppygirl"], "seed": -77, "read": True})
+        self.closet()                                       # (not this PC's)
 
         def write(idea, people, avoid, find, log, couple, texts, end):
             log(f"premise: {idea}")
@@ -512,6 +534,68 @@ class Story(unittest.TestCase):
         self.assertTrue((self.root / "output" / f"{self.KEY}.mp4").exists())
         self.whole_way()                                # made again: the same story
         self.assertEqual((len(self.asked), self.story()["auto"]), (1, True))
+
+    def closet(self, *outfits, base=True, tried=("catgirl", "puppygirl")):
+        """Made-up clothes."""
+        for name, new in (("outfits", lambda: [{"id": o, "words": w.split(), "tried": list(tried)} for o, w in outfits]),
+                          ("is_base", lambda id: base), ("default_for", lambda id: "test_usual")):
+            p = mock.patch.object(K.closet, name, new)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_auto_make_picks_clothes_and_keeps_them(self):
+        self.closet(("test_a", "everyday"), ("test_b", "everyday"), ("test_costume", "jungle"))
+        K.S.write_json(self.file.with_name("skit_1.json"), {"characters": ["catgirl", "puppygirl"], "title": "", "outfits": {"catgirl": "test_a"}, "scenes": [1]})
+        K.S.write_json(self.file.with_name("skit_2.json"), {"characters": ["puppygirl"], "title": "", "outfits": {"puppygirl": "test_b"}, "scenes": [1]})
+        self.auto()
+        want = {"catgirl": "test_b", "puppygirl": "test_a"}
+        self.assertEqual((self.story()["outfits"], self.asked_to_wear), (want, want))
+        with mock.patch.object(K.outfit_pick, "for_story", side_effect=AssertionError("picked again")):
+            self.whole_way()
+        self.assertEqual((self.story()["outfits"], self.asked_to_wear), (want, want))
+
+    def test_clothes_are_kept_before_anything_slow(self):
+        self.closet(("test_a", "everyday"))
+        with mock.patch.object(K, "fetch", side_effect=KeyboardInterrupt), self.assertRaises(SystemExit):
+            self.auto()
+        self.assertEqual(self.story()["outfits"], {"catgirl": "test_a", "puppygirl": "test_a"})
+
+    def test_clothes_are_kept_before_sewing(self):
+        self.closet(("test_a", "everyday"))
+        story = {**self.told, "auto": True, "characters": ["catgirl"], "seed": 7}
+        with mock.patch.object(K, "players", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            K.make(self.KEY, story=story, root=self.root)
+        self.assertEqual(self.story()["outfits"], {"catgirl": "test_a"})
+
+    def test_one_that_cant_be_worn_isnt_claimed(self):
+        self.closet(("test_a", "everyday"))
+        self.dressed = lambda id, outfit: {"outfit": "usual"} if id == "catgirl" else {"outfit": outfit, "dressed": True}
+        self.auto()
+        self.assertEqual(self.story()["outfits"], {"puppygirl": "test_a"})
+
+    def test_one_alone_gets_clothes_too(self):
+        self.closet(("test_a", "everyday"))
+        self.assertEqual(K.outfits_for(self.KEY, {"auto": True, "characters": ["catgirl"], "scenes": self.told["scenes"]}, self.root), {"catgirl": "test_a"})
+
+    def test_the_users_own_wear_what_is_usual(self):
+        self.closet(("test_a", "everyday"), ("test_rain", "rain"))
+        self.whole_way()
+        self.assertEqual((self.asked_to_wear, "outfits" in self.story()), ({"catgirl": None, "puppygirl": None}, False))
+        alone = {"characters": ["catgirl"], "scenes": self.told["scenes"], "engine": "x"}                 # (a solo written by hand)
+        self.assertEqual(K.outfits_for(self.KEY, alone, self.root), {})
+        K.S.write_json(self.file, {**self.story(), "characters": ["catgirl"], "outfits": {"catgirl": "test_a"}})
+        self.assertEqual(K.outfits_for(self.KEY, self.story(), self.root), {})
+
+    def test_no_closet_no_base_or_an_error_is_what_is_usual(self):
+        story = {"auto": True, "characters": ["catgirl"], "scenes": self.told["scenes"]}
+        for what in ({"base": False}, {"base": None}, {"tried": ()}, {}):           # the last one: only the grey one for when another fails
+            self.closet(("test_a", "everyday") if what else (K.closet.PLAIN, "everyday"), **what)
+            self.assertEqual(K.outfits_for(self.KEY, story, self.root), {}, what)
+        with mock.patch.object(K.closet, "outfits", side_effect=OSError("gone")), contextlib.redirect_stdout(self.out):
+            self.assertEqual(K.outfits_for(self.KEY, story, self.root), {})
+            self.auto()
+        self.assertEqual(self.story()["outfits"], {})
+        self.assertTrue((self.root / "output" / f"{self.KEY}.mp4").exists())
 
     def test_a_weak_one_of_auto_make_isnt_filmed(self):
         self.auto(title="Zebra", weak=True, why="zebra")

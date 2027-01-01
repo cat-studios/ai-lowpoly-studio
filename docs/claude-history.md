@@ -6001,3 +6001,11 @@ rain, wind in the snow.
 ## 2027-01-01: real knocks in scary stories (Chime, from Ginger's knocking story)
 `run_episode.knocks`: in a mystery that is about knocking, a recorded knock (`knock`, four takes, the user: "Yes, real knocks") after each number when she counts "One... two... three...", else once after
 the last line that says it. Always in a pause, never over a sound that was chosen. `[sfx: knock]` works everywhere.
+
+## 2027-01-01: clothes for auto-made skits, and the slider works at once (Nougat; step 3 of the auto-make design)
+- `outfit_pick.for_story`: what the story clearly calls for (`propose`), else the outfit with the word "everyday" not worn for longest (Velvet's rule: more of them = only the word in the
+  catalogue). `skit.outfits_for` writes them into the story before anything slow; one that can't be worn isn't claimed. Only stories with `auto`.
+- A skit's weather is an event of single scenes: a story that is rained on twice in twelve scenes was no rain story by the share of shots, so two scenes are enough there and one never is.
+- `build/skit_people` was named by size and second: two outfits sewn together could have shared a file. The path of the .vrm is in the name now.
+- `skit.fetch` asks `closet.bare` once more about the very file that is drawn.
+- The plan keeps the share it was made with; another one = the turns are worked out again and only slots they still have stay.

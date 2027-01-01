@@ -1,6 +1,6 @@
 """Auto-make's plan: the next three videos, each with a reason, in build/automake.json (docs/superpowers/specs/2026-12-31-automake-design.md).
 
-{next: [slot, ...], now: the slot taken last + its job, turns: the styles tried, newest first}. A slot is ONE video: {id, style, why,
+{share: percent of skits it was made with, next: [slot, ...], now: the slot taken last + its job, turns: the styles tried, newest first}. A slot is ONE video: {id, style, why,
 items}. Skits come in the share the user set (idle.skits), the two She talks styles, the new one ("method") and the old kinds, take turns
 in between; all counted when a slot is TAKEN: a round whose scripts were all weak doesn't keep the others waiting.
 - She talks: batch.py writes a script for each item and renders the best. Which ideas and kinds: weekly.pick.
@@ -46,7 +46,7 @@ def load():
     """The plan on disk; whatever can't be read of it is left out, and fill() plans it anew."""
     st = S.read_json(FILE, {})
     rows = {k: st.get(k) if isinstance(st.get(k), list) else [] for k in ("next", "turns")}
-    return {"next": [s for s in rows["next"] if _whole(s)][:SLOTS], "now": st.get("now") if _whole(st.get("now")) else None,
+    return {"share": st.get("share"), "next": [s for s in rows["next"] if _whole(s)][:SLOTS], "now": st.get("now") if _whole(st.get("now")) else None,
             "turns": [t for t in rows["turns"] if isinstance(t, str) and (t in STYLES or t == "skit")][:KEPT]}
 
 
@@ -166,6 +166,10 @@ def why(slot, lately, seq=()):
     return f"She talks has two styles that take turns: this is {STYLES[slot['style']]}"
 
 
+def _empty(style):
+    return {"id": uuid.uuid4().hex[:10], "style": style, "why": "", "items": []}
+
+
 def fill(st, db, plan, broken=""):
     """Three slots that hold today, saved. What no longer does goes and something else takes its place, in the slot's style, so the
     turns stay. A new idea of yours doesn't wait behind the plan: the first old slot without one is planned again.
@@ -174,9 +178,14 @@ def fill(st, db, plan, broken=""):
     share = max(0, min(100, int(plan.get("skits") or 0)))
     players, no_skits = ({}, broken) if broken or not share else cast()
     share = share if players else 0
-    st["next"] = [s for s in st["next"] if (share > 0 if s["style"] == "skit" else share < 100)]
     recent, (regs, ids, alone) = autopick.recent_kinds(), weekly.company(plan)
     st["turns"] = st["turns"] or ["method" if k == "method" else "old" for k, _ in autopick.recent_videos(auto=True)]
+    if st.get("share") != share or not share and any(s["style"] == "skit" for s in st["next"]):              # the slider was moved (or skits can't be made now, or can again): only what its turns still have stays
+        old, st["next"], st["share"] = st["next"], [], share
+        for _ in range(SLOTS):
+            style = next_style(st, share)
+            at = next((n for n, s in enumerate(old) if s["style"] == style), None)
+            st["next"].append(_empty(style) if at is None else old.pop(at))
     ideas = {i.get("id"): i for i in db.get("ideas", [])}
     off = [k for k, chance in (("random", "random_chance"), ("brainrot", "brainrot_chance"), ("regulars", "guest_chance")) if not plan.get(chance)]
     used = set(autopick.used_topics(n=10))     # made since (only the last ones: a topic comes back when a kind has no new ones)
@@ -186,7 +195,7 @@ def fill(st, db, plan, broken=""):
             continue
         s["items"] = [t for i in s["items"] if (t := _today(i, s["style"], ideas, regs, ids, alone, off, used))]
     while len(st["next"]) < SLOTS:
-        st["next"].append({"id": uuid.uuid4().hex[:10], "style": next_style(st, share), "why": "", "items": []})
+        st["next"].append(_empty(next_style(st, share)))
     waiting, talks = [i for i in weekly.unused(db) if _yours(i)], [s for s in [st["now"], *st["next"]] if s and s["style"] != "skit"]
     for s in st["next"]:
         if s["style"] == "old" and not any(map(_yours, s["items"])):

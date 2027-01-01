@@ -43,7 +43,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import awake  # noqa: E402
+import closet  # noqa: E402
 import model3d  # noqa: E402
+import outfit_pick  # noqa: E402
 import persona  # noqa: E402
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
@@ -89,11 +91,11 @@ def vrm_of(profile):
     return vrm
 
 
-def player(id, cfg):
-    """The character's profile, after everything about it that would stop the job later was looked at (also for the page)."""
+def player(id, cfg, outfits=None):
+    """The character's profile (outfits {id: outfit id}: what they wear, else what is usual), after everything about it that would stop the job later was looked at (also for the page)."""
     if id not in S.character_ids():             # (resolve_character would give a stand-in)
         sys.exit(f"There is no character called '{id}'. There are: {', '.join(S.character_ids()) or 'none'}.")
-    p = R.resolve_character({"character": id}, cfg)
+    p = R.resolve_character({"character": id, "outfits": outfits}, cfg)
     if p["model"] == "placeholder":
         sys.exit(f"{p['name']} can't play in a skit: this character has no model. Import one on the Characters page.")
     vrm_of(p)
@@ -111,20 +113,23 @@ def tools():
         R.tool(*args)
 
 
-def players(ids, cfg):
+def players(ids, cfg, outfits=None):
     """Who plays: two different ones, or one alone."""
     if len(ids) not in (1, 2) or len(set(ids)) < len(ids):
         sys.exit(f"A skit needs two characters: pick another one than '{ids[0]}' as the second.")
-    people = [player(id, cfg) for id in ids]
+    people = [player(id, cfg, outfits) for id in ids]
     tools()
     return people
 
 
 def fetch(profile, root=ROOT):
-    """The character as a .blend for skit_people, made from its .vrm once, and again when that file changes."""
+    """The character as a .blend for skit_people, made from its .vrm once, and again when that file changes. Another outfit is another .vrm,
+    and its path is in the name: two never share one."""
     vrm = vrm_of(profile)
+    if closet.bare(vrm):                        # (closet.dress never lets one through; this is what is drawn, so it's asked once more)
+        sys.exit(f"{profile['name']} has nothing on that works, so this skit isn't made.")
     st, folder = vrm.stat(), Path(root) / "build" / "skit_people"
-    blend = folder / f"{profile['id']}-{st.st_size}-{time.strftime('%Y%m%d%H%M%S', time.localtime(st.st_mtime))}.blend"
+    blend = folder / f"{profile['id']}-{st.st_size}-{time.strftime('%Y%m%d%H%M%S', time.localtime(st.st_mtime))}-{hashlib.sha1(str(vrm).encode()).hexdigest()[:8]}.blend"
     if blend.exists():
         return blend
     folder.mkdir(parents=True, exist_ok=True)
@@ -240,6 +245,34 @@ def thrown_out(key, story, root=ROOT):
     trash.mkdir(exist_ok=True)
     os.replace(file, trash / f"{key}-{time.strftime('%Y%m%d-%H%M%S')}.json")
     return True
+
+
+# ---- what they wear
+def _wore(story):
+    """(settings.glance)"""
+    return list(story.get("characters") or []), dict(story.get("outfits") or {})
+
+
+def outfits_for(key, story, root=ROOT):
+    """{character: outfit} of a skit auto-make asked for, out of what was tried on them; kept in its story, so making it again changes nothing.
+    Who isn't in it wears what is usual, as everybody does in the user's own skits. Nothing that fails here stops a skit."""
+    if not story.get("auto"):
+        return {}
+    if isinstance(story.get("outfits"), dict):
+        return story["outfits"]
+    out = {}
+    try:
+        files = sorted((f for f in (Path(root) / "skits").glob("skit_*.json") if f.stem != key), key=lambda f: -f.stat().st_mtime)
+        before, every = [x for f in files if (x := S.glance(f, _wore))], closet.outfits()
+        for id in story["characters"]:
+            if closet.is_base(id) and (can := [o for o in every if id in o["tried"] and o["id"] != closet.PLAIN]):
+                usual = closet.default_for(id)
+                pick = outfit_pick.for_story(story, can, [on.get(id, usual) for who, on in before if id in who], usual,
+                                             indoor=lambda place: Y.PLACES[place]["inside"])
+                out |= {id: pick} if pick else {}
+    except Exception as exc:
+        print(f"  (no clothes were picked, they wear what is usual: {type(exc).__name__})")
+    return out
 
 
 # ---- what they say
@@ -594,13 +627,22 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     if not story and shape not in B.SHAPES:
         sys.exit(f"There is no story called '{shape}'. There are: {', '.join(B.SHAPES)}.")
     root, cfg = Path(root).resolve(), S.load_settings()
-    people = players(story["characters"] if story else [cfg["active_character"], other], cfg)
-    names, find, found = dict(zip("ab", (p["name"] for p in people))), None, {}
+    found, outfits = {}, {}
     if story:
         find, found = finder()
         story = mended(story, find)
         if solo(story) and not any(s["lines"] for s in story["scenes"]):
             sys.exit("Nobody says anything in this story. Write at least one line, then start it again.")
+        outfits = outfits_for(key, story, root)
+
+    def keep(worn):                             # (before anything slow)
+        if story and story.get("auto") and story.get("outfits") != worn:
+            story["outfits"] = worn
+            S.write_json(root / "skits" / f"{key}.json", story)
+    keep(outfits)
+    people = players(story["characters"] if story else [cfg["active_character"], other], cfg, outfits)
+    keep({p["id"]: p["outfit"] for p in people if p["id"] in outfits and p.get("dressed")})      # one that can't be worn isn't claimed
+    names = dict(zip("ab", (p["name"] for p in people)))
     work = root / "build" / key
     work.mkdir(parents=True, exist_ok=True)
     play = B.filled(Y.shape_of(story) if story else B.SHAPES[shape], names)

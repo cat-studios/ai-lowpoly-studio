@@ -23,7 +23,7 @@ second main character, none is a skit, none uses the method and none has clothes
 - **She talks**: `weekly.pick`'s ideas and kinds stay, also three scripts for one video. Method and old kinds in turn.
 - **Skits**: a story marked weak isn't filmed, auto-make goes on (the jokes written by hand hardly ever are: nobody judges them). Only surprise stories (the jokes written by hand, best in the trials), now and then
   texting. From ideas: later, when invented stories are better. The second character and the touch take turns. Idea and lines never in commands, logs or trace.
-- **Clothes**: `outfit_pick` when something clearly fits, else a favourite not worn lately, only outfits already fitted on that character.
+- **Clothes**: `outfit_pick` when something clearly fits, else an outfit with the word "everyday" not worn for longest, only ones already tried on that character.
 - **Company and places**: a second main character in about half of the old kinds; the place used least lately among those that fit; a new one only when none does.
 - **Looks**: only the ones ticked in Settings. The local crew works along when it's switched on.
 - **Made**: ready to look at / the check found something / posted. A story that was thrown out is one quiet line.
@@ -39,7 +39,7 @@ Gameplay, posting, learning from skits, a daily limit, new kinds of video.
 1. **The plan**: `automake.py`, turns, reasons, the next three, one video a round, method without approvals. Old settings still there.
 2. **Skits by themselves**: written, weak ones skipped, filmed; second character, touches, kisses for the two pairs, texting. Skits from ideas wait
    until invented stories are better.
-3. **Clothes, company, places** in turn, for She talks and skits.
+3. **Clothes, company, places** in turn. Clothes: done for skits; She talks gets them with its new kind (Toffee). Places: done (Sherbet).
 4. **The page** (agreed with Pixel first): Now, Next, Made, Swap, slider; the moon in the top bar opens it.
 5. **Tidy up and the rule**: weekly plan, percent rows and calendar rows go; one line in CLAUDE.md: anything new is built into auto-make, or it says why not.
    A test keeps the list: a new kind, staging or touch that is neither used nor excused fails. CLAUDE.md under 50,000 characters.
