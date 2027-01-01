@@ -5796,3 +5796,11 @@ envelope), so the kind has topics of its own, as the picky kinds have.
 - `propgen.only_ready_shows` takes `[show: x]` without a model out of the AI's script, right after writing. One the user typed stays, and the render tries to make it as before.
 - No `[show:]` left: `make_web.topic_picture` puts the title's picture there (`visuals.topic`).
 - Known: a line may still point at what went ("this little cog"); a picture the user removed comes back when the script is directed again.
+
+## 2027-01-01: one or two more home places a kind (Sherbet; checked by Pickles)
+61 of 118 ready places had never been in a video. 11 kinds of `templates.HOMES` got one or two more (the user saw all of them and agreed; the decision of 2026-12-10 was 1 to 3).
+- `direct_places.homes_used`: a kind goes round its own places, the one it hasn't had for longest comes next. Before, `recent_sets` counted the newest 30 videos of all kinds together and a tie went
+  to the front of the list: the harbour, the campsite and even her room (Deep theory, POV) would hardly ever have come.
+- Deep theory brings rain wherever it is outdoors: not on the moon or on the campsite's fire (`NO_RAIN`). No giant wave on the moon either (`NO_WAVE`).
+- Pictures of every place with two people, from the front mark where videos start. A place's own particles (dust, sparkles, leaves, fireflies) are half as many now: all video long they flew across
+  her face in the dungeon and the crystal cave. Asked-for ones and far stars stay as thick.

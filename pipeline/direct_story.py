@@ -158,6 +158,10 @@ def fire_pass(shots):
 CALM_MOVES = {"shake": "static", "orbit": "push_in"}     # a calm video never shakes; orbits read as busy
 
 
+NO_WAVE = {"r_moon"}
+NO_RAIN = {"r_moon", "r_campsite"}         # a kind's rain (Deep theory): none on the moon, nor on a burning campfire
+
+
 def set_mood(shots, set_name, weather=None, light=None, line_voice=None, loop_end=False, calm=False):
     """A template's mood over the whole video (after the director's own choices; the script's brackets win):
     weather = particles on every shot without any (blender_fx drops weather indoors at render);
@@ -169,7 +173,7 @@ def set_mood(shots, set_name, weather=None, light=None, line_voice=None, loop_en
     if light and not shots[0].get("light"):
         shots[0]["light"] = light
     for s in shots:
-        if weather and "particles" not in s and not s.get("cutaway"):
+        if weather and "particles" not in s and not s.get("cutaway") and (s.get("set") or set_name) not in NO_RAIN:
             s["particles"] = list(weather)
         if line_voice and s.get("line") and not s.get("voice"):
             s["voice"] = dict(line_voice)
@@ -2711,8 +2715,8 @@ def big_events(shots, cast=None, set_name="", title="", calm=False):
         seen.add(g)
         line = [x for x in shots if x.get("beat_group") == g] if g is not None else [s]
         sky = _indoor(s.get("set") or set_name, sets) is False             # (no "set" = the video's own)
-        found = _event_of(" ".join(str(x.get("line") or "") for x in line),
-                          {"blackout"} if quiet else {k for k, _ in BIG_EVENTS if sky or k not in UNDER_THE_SKY})
+        here = {k for k, _ in BIG_EVENTS if sky or k not in UNDER_THE_SKY} - ({"wave"} if (s.get("set") or set_name) in NO_WAVE else set())
+        found = _event_of(" ".join(str(x.get("line") or "") for x in line), {"blackout"} if quiet else here)
         if not found:
             continue
         kind, end = found

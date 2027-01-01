@@ -490,21 +490,22 @@ def wants_facts(tid):
 
 
 # Home places per kind (the user, 2026-12-10: "same few places, one look per kind" - a recognisable channel): when
-# the set is "auto", one of these (the one used least lately) is where the video starts. Ready place ids.
+# the set is "auto", one of these (the one used least lately) is where the video starts. Ready place ids. One or two more each since
+# 2027-01-01: 61 of 118 ready places had never been in a video.
 HOMES = {
-    "quick_facts": ["r_lab", "r_classroom", "r_museum"],
-    "how_it_works": ["r_garage_workshop", "r_lab"],
-    "top_five": ["r_museum", "r_library"],
-    "myth_or_fact": ["r_library", "r_courtroom"],
-    "this_or_that": ["r_gaming_room", "r_living_room"],
-    "guess_what": ["r_museum", "r_classroom"],
-    "deep_theory": ["home", "r_study", "r_attic"],
+    "quick_facts": ["r_lab", "r_classroom", "r_museum", "r_newsroom", "r_jungle"],
+    "how_it_works": ["r_garage_workshop", "r_lab", "r_art_studio"],
+    "top_five": ["r_museum", "r_library", "r_crystal_cave", "r_amusement_park"],
+    "myth_or_fact": ["r_library", "r_courtroom", "r_dungeon", "r_graveyard"],
+    "this_or_that": ["r_gaming_room", "r_living_room", "r_pizzeria", "r_candy_land"],
+    "guess_what": ["r_museum", "r_classroom", "r_pet_shop", "r_post_office"],
+    "deep_theory": ["home", "r_study", "r_attic", "r_moon", "r_campsite"],
     "talk_show": ["r_talk_show"],
     "talk_to_you": ["home"],
-    "pov": ["home", "r_living_room"],
-    "conversation": ["cafe", "r_living_room"],
-    "gadget_story": ["r_garage_workshop", "r_lab"],
-    "walk_talk": ["park", "r_city_street", "r_suburb_street"],
+    "pov": ["home", "r_living_room", "r_hotel_room", "r_airplane"],
+    "conversation": ["cafe", "r_living_room", "r_pub", "r_bookstore"],
+    "gadget_story": ["r_garage_workshop", "r_lab", "r_art_studio"],
+    "walk_talk": ["park", "r_city_street", "r_suburb_street", "r_night_market", "r_harbour"],
 }
 
 

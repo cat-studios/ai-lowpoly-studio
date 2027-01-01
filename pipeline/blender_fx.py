@@ -246,6 +246,8 @@ def build(ns):
     ov = overrides()
     for name in used:
         spec = effective(name, ov)
+        if not any(name in norm(s.get("particles")) for s in B.SHOTS) and name not in starts and not spec.get("depth"):
+            spec["n"] = max(4, spec["n"] // 2)      # the place's own, there all video long: as thick as asked-for ones it flew across her face
         rng = random.Random(sum(map(ord, name)) * 7)
         if spec["shape"] not in meshes:
             meshes[spec["shape"]] = _mesh(spec["shape"])

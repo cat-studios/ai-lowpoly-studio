@@ -285,6 +285,30 @@ def recent_sets(n=RECENT_SETS):
     return out
 
 
+def _kind_and_start(ep):
+    return ep.get("template"), ep.get("set")
+
+
+def homes_used(kind, homes, folder=None):
+    """Where the kind's own newest videos started, newest first, back to the one that saw the last of its homes; [] under unittest.
+    (recent_sets counts all kinds together: the end of a kind's list never came, others used the same places.)"""
+    import os
+    import sys
+    from pathlib import Path
+    import autopick
+    import settings as S
+    if folder is None and "unittest" in sys.modules and not os.environ.get("STUDIO_RECENT_TESTS"):
+        return []
+    out = []
+    for f in sorted((folder or Path(__file__).resolve().parent.parent / "episodes").glob("*.json"), key=autopick._made, reverse=True):
+        template, place = S.glance(f, _kind_and_start) or (None, None)
+        if template == kind and place:
+            out.append(place)
+            if set(homes) <= set(out):
+                break
+    return out
+
+
 FIRST_KINDS = ("ready", "map")      # picked before any made set (the user, 2026-12-05: "premade sets take priority")
 READY_FIT = 0.34                    # how well a ready place / map must fit (a 3-word place sharing one word does)
 
@@ -362,9 +386,9 @@ def auto_set(title, policy="reuse", ollama=None, log=print, template=None):
     import templates
     sets = catalog.all_sets()
     homes = [h for h in templates.HOMES.get(str(template or ""), []) if h in sets]
-    if homes:                          # the kind's own few places, the one used least lately
-        used = recent_sets()
-        home = min(homes, key=lambda sid: (used.count(sid), homes.index(sid)))
+    if homes:                          # the kind's own few places, the one it hasn't had for longest
+        used = homes_used(template, homes)
+        home = max(homes, key=lambda sid: (used.index(sid) if sid in used else len(used), -homes.index(sid)))
         return home, sets[home].get("name", home)
     own = templates.TEMPLATES.get(str(template or ""), {}).get("place")
     if own:
