@@ -21,7 +21,7 @@ class PreviewSets(unittest.TestCase):
         for sid in [ep["set"]] + [s["set"] for s in ep["shots"] if s.get("set")]:
             self.assertTrue(R.set_exists(sid), sid)
         self.assertEqual(ep["shots"][2]["set"], "park")          # a real set stays
-        self.assertNotIn("want", ep["shots"][0])                 # no animation making in a preview
+        self.assertEqual(ep["shots"][0]["want"], "salute")      # (resolve_animations uses what is there and makes nothing: test_shot3d.Preview)
 
 
 class Storyboard(unittest.TestCase):

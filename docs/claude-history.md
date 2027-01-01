@@ -5762,8 +5762,10 @@ it needed the scene rebuilt first (materials, parents, names), and it silently d
   Blender, made a white pool on the floor (left out in the browser: three.js has no such lights).
 - Nor this: an imported .glb brings a ball as the shape of its bones, in a collection a render leaves out. Hidden isn't only `hide_render`: `shot_read.drawn` asks the collections too.
 - Every read-out checks itself in Blender at three moments; a thing over 2 px off is named in `wrong` and the page says the shot can't be shown exactly.
-- Which scene: the render's own `scene.blend` while the video, the code and the models are older than it. Else `run_episode --preview 3d` builds the shot's place in `build/<name>__3d`: no voice (timing guessed), no AI.
+- Which scene: the render's own `scene.blend` when the key beside it (`video.key`) is this video's as it is now; videos from before have none and are built once. Else `run_episode --preview 3d` builds the shot's place in `build/<name>__3d`: no voice (timing guessed), no AI.
 - `--preview` made a missing animation with AI when a shot's action had a name nobody knows: previews skip that now, as their description always said.
 - Looking around, the 8 degree limit at the hem was not enough close by: beside her the lens stays 35 cm above it, less and less up to 2.4 m away.
 - On a phone the menu grows while a job runs and covered the view's own buttons: that row is at the bottom there.
+- After Waffle's check: the key knew the model file but not the profile, so a base model first answered "has clothes" and then corrected opened bare from the kept read-out. Profiles, actors, outfits with their version,
+  settings, places and movements are in `video_key` now, and who is in a read-out (`people.json`, never served) is asked again at every request (`usable`). A preview uses a made movement that is there and says when one isn't.
 - `blender_build.py` is untouched, and the new files aren't named `blender_*`: no old video is drawn again because of this.

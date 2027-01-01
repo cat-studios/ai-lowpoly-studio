@@ -10,6 +10,7 @@ ElevenLabs / Windows, cached) -> shot timing -> Blender render (headless, one pa
 import argparse
 import array
 import contextlib
+import copy
 import hashlib
 import io
 import json
@@ -2244,10 +2245,15 @@ def resolve_animations(ep, log=print):
             if isinstance(a, dict) and a.get("anim") in animlib.NOT_ACTIONS:
                 a["anim"] = "idle"
     wants = {s["want"] for s in ep["shots"] if s.get("want")}
-    if not wants or os.environ.get("STUDIO_PREVIEW"):       # (a preview makes nothing new: she stands)
+    if not wants:
         return
     import animgen
     made = {}
+    if os.environ.get("STUDIO_PREVIEW"):          # makes nothing new: what is there plays, else the shot's own action
+        made = {w: animgen.have(w) for w in sorted(wants)}
+        for w in [w for w, name in made.items() if name is None]:
+            log(f"  preview: the movement '{w}' isn't made yet")
+        wants = ()
     for w in sorted(wants):
         report(0.03, f"Making the animation '{w}'")
         line = next((s.get("line", "") for s in ep["shots"] if s.get("want") == w), "")
@@ -3100,7 +3106,6 @@ def preview_sets(ep, log=print):
     for shot in ep["shots"]:
         if shot.get("set"):
             shot["set"] = pick(shot["set"])
-        shot.pop("want", None)               # no new animations in a preview: the shot's own action plays
 
 
 def write_storyboard(ep, timing, frames_dir, out_dir):
@@ -3782,6 +3787,7 @@ def main():
         propgen.MAKING.update(off="this pass only repeats a finished render", repeat=True)      # repeat: visuals.draw
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
     ep = json.loads(args.episode.read_text(encoding="utf-8-sig"))
+    asked = copy.deepcopy(ep)
     name = slug(args.episode.stem)
     if args.preview:
         os.environ["STUDIO_PREVIEW"] = "1"        # propgen: stand-in props, no look checks or drawings
@@ -4012,6 +4018,15 @@ def main():
         pkey = picture_key(ep)
     resolved.write_text(json.dumps(ep, indent=2), encoding="utf-8")
 
+    # which video the scene is of, for the editor's 3D view (shot_export.py): kept beside it once it's rendered
+    vkey_file, vkey = build / "video.key", ""
+    if not (args.preview or args.no_keyword or args.no_render or ep.get("_no_render")):
+        import shot_export
+        try:
+            vkey = shot_export.key_at_render(args.episode, asked, ep)
+        except (SystemExit, Exception) as exc:    # never stops a render: the view builds its own scene then
+            print(f"  (no key for the 3D view: {exc.__class__.__name__}: {str(exc)[:120]})")
+
     # 2. Blender
     expected = sum(round(float(s.get("duration", 2.0)) * int(ep.get("fps", 24))) for s in ep["shots"])
     # the picture unchanged since the last render (only sound / text changed): its frames are reused, no Blender
@@ -4023,9 +4038,12 @@ def main():
         print("The picture is the same as the last render (only sound or text changed) - reusing its frames, "
               "Blender skipped (--full-render renders them again)")
         report(0.88, "Reusing the last render's frames")
+        if vkey:
+            vkey_file.write_text(vkey, encoding="utf-8")
         args.no_render = True
     if not args.no_render:
         key_file.unlink(missing_ok=True)          # a render that fails half-way never leaves a matching key
+        vkey_file.unlink(missing_ok=True)
         # 🔁 an interrupted render of this same picture (a reboot, a stop): its frames are kept and Blender renders
         # only the missing ones (partial.key = the picture being rendered; a scene that finished has done.key)
         part_file, wkey = build / "partial.key", picture_key(ep, steady=False)    # (her shelf as it is right now)
@@ -4123,6 +4141,8 @@ def main():
                 S.write_json(redo_file, {"key": asked_key, "shots": redo})
             key_file.write_text(pkey, encoding="utf-8")
         part_file.unlink(missing_ok=True)
+        if vkey:
+            vkey_file.write_text(vkey, encoding="utf-8")
         _forget_redo(build)
         for old in build.glob("scene*/done.key"):
             old.unlink(missing_ok=True)

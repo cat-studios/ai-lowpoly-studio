@@ -417,9 +417,9 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Shots' words: `names.js`; cut / move / join: `vzKeep`.
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
-- **3D view** (`shot3d.js`, `shot3d_web.py`): `shot_export.py` opens one shot (the render's `scene.blend` when nothing changed since, else
-  `--preview 3d`), `shot_read.py` writes every place at every frame to `build/shot3d/` and checks itself: over 2 px off = never shown.
-  The browser works out no movement. After a change: `shot_measure.py` (no render). Next: the 2027-01-01 design.
+- **3D view** (`shot3d.js`, `shot3d_web.py`): `shot_export.py` opens one shot (the render's `scene.blend` while its `video.key` fits, else
+  `--preview 3d`), `shot_read.py` writes every place at every frame to `build/shot3d/`, over 2 px off = never shown; nor is
+  anyone undressed (`usable`). After a change: `shot_measure.py`. Next: the 2027-01-01 design.
 - **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`, gzip + ETag.
 - The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber

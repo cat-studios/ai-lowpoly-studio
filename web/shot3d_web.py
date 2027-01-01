@@ -28,7 +28,7 @@ def _open(job):
 
 
 def _ready(key):
-    return (X.folder() / key / "shot.json").is_file()
+    return X.usable(key)                 # (asked at every request: somebody in it may have turned out to be without clothes)
 
 
 def _watch(key):
@@ -113,7 +113,7 @@ def handle(h, method, parts):
         return h.fail("not found", 404)
     if method == "GET" and not sub:
         return h.send_json(state(arg, (parse_qs(urlparse(h.path).query).get("who") or [""])[0][:40]))
-    if method == "GET" and sub in ("shot.json", "shot.bin"):
+    if method == "GET" and sub in ("shot.json", "shot.bin") and _ready(arg):
         return h.send_file(X.folder() / arg / sub)
     if method == "POST" and sub == "close":
         close(arg, str((h.body_json() or {}).get("who") or "")[:40])

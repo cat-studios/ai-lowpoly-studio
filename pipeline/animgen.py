@@ -352,6 +352,24 @@ def make(name, description="", ollama=None, log=print, tries=2, check=True):
     return dict(saved, checked=best.get("checked"), problem=best.get("problem", ""))
 
 
+def have(word):
+    """The animation's name if it is there already, "" = it will never be one, None = it isn't made yet. Makes nothing."""
+    import catalog
+    name = animlib.slug(word)
+    name = animlib.aliases().get(name, name)
+    if not name or name in animlib.NOT_ACTIONS:
+        return ""
+    got, lib = catalog.builtin_for(name), animlib.library()
+    if got or name in catalog.ANIMS:
+        return got or name
+    if name in lib:
+        return "" if lib[name].get("checked") is False and (lib[name].get("score") or 0) < 5 else name
+    try:
+        return "" if name in json.loads((animlib.LIB / ".not_actions.json").read_text(encoding="utf-8")) else None
+    except (OSError, ValueError):
+        return None
+
+
 def ensure(word, line="", log=print):
     """For a script: the animation's name if it exists or could be made, else None (not a body action / no AI)."""
     name = animlib.slug(word)

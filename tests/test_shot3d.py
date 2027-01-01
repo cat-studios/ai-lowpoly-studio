@@ -3,6 +3,7 @@ read-out is out of date, who waits for it, that three.js is the original. That i
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -14,8 +15,11 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web")]
 
+import actors  # noqa: E402
+import closet  # noqa: E402
 import run_episode as R  # noqa: E402
 import server as SV  # noqa: E402
+import settings as S  # noqa: E402
 import shot3d_web as W  # noqa: E402
 import shot_export as X  # noqa: E402
 import storage_web  # noqa: E402
@@ -47,11 +51,15 @@ class Files(unittest.TestCase):
         self.root = Path(tmp.name)
         for d in ("episodes", "output", "build/a_test"):
             (self.root / d).mkdir(parents=True)
-        for what in (mock.patch.object(X, "ROOT", self.root), mock.patch.object(X, "_code", lambda: self.code),
-                     mock.patch.object(X, "_models", lambda ep: [])):
+        self.profiles, self.actors, self.closet = {"cat": dict(S.CHARACTER_DEFAULTS, id="cat", name="Cat")}, [], {}
+        for what in (mock.patch.object(X, "ROOT", self.root), mock.patch.object(closet, "CLOSET", self.root / "closet"),
+                     mock.patch.object(S, "load_character", lambda cid: self.profiles.get(cid) or dict(S.CHARACTER_DEFAULTS, id=cid, name=cid)),
+                     mock.patch.object(S, "load_settings", lambda: self.cfg), mock.patch.object(actors, "all_actors", lambda: self.actors),
+                     mock.patch.object(closet, "_catalogue", lambda: self.closet), mock.patch.object(closet, "base_of", lambda p: (self.base(p), None))):
             what.start()
             self.addCleanup(what.stop)
-        self.code = []
+        self.cfg = json.loads(json.dumps(S.DEFAULTS))
+        self.base = lambda profile: False
         self.p = self.root / "episodes" / "a_test.json"
         self.save(video())
 
@@ -73,10 +81,15 @@ class Files(unittest.TestCase):
 class Scene(Files):
     PLAIN = ([{}, {}], [{"f0": 1, "n": 60}, {"f0": 61, "n": 30}])
 
+    def render(self, shots, timing, key=None):
+        super().render(shots, timing)
+        (self.root / "build" / "a_test" / "video.key").write_text(key or X.video_key(video()))
+
     def test_the_finished_video_s_own_scene(self):
         self.render(*self.PLAIN)
         blend, f0, n, number, fps = X.rendered(self.p, video(), 1)
         self.assertEqual((blend.name, f0, n, number, fps), ("scene.blend", 61, 30, 1, 30))
+        self.assertTrue(X.rendered(self.p, video(captions={"style": "boxed"}), 1))         # (not in the picture)
 
     def test_her_room_at_the_ends_and_several_places(self):
         self.render([{"bookend": True}, {}, {}], [{"f0": 1, "n": 9, "scene": 0, "lf0": 1}, {"f0": 10, "n": 60, "scene": 1, "lf0": 1},
@@ -84,18 +97,113 @@ class Scene(Files):
         blend, f0, n, number, _ = X.rendered(self.p, video(), 1)
         self.assertEqual((blend.parent.name, f0, n, number), ("scene1", 61, 30, 1))
 
-    def test_not_when_something_changed_since(self):
+    def test_only_with_the_same_key(self):
         self.render(*self.PLAIN)
-        self.save(video(), when=200)
-        self.assertIsNone(X.rendered(self.p, video(), 0))
-        self.save(video())
-        self.code = [self.root / "blender_new.py"]
-        self.code[0].write_text("")
-        os.utime(self.code[0], (time.time() + 60,) * 2)
+        ep = video(character=None)
+        (self.root / "build/a_test/video.key").write_text(X.video_key(ep))
+        self.assertTrue(X.rendered(self.p, ep, 0))
+        self.cfg["active_character"] = "cat"
+        self.assertIsNone(X.rendered(self.p, ep, 0))
+        (self.root / "build/a_test/video.key").write_text(X.video_key(ep))
+        with mock.patch.object(R, "place_recipe", lambda ep, sid: {"props": ["a new lamp"]}):       # the place was edited
+            self.assertIsNone(X.rendered(self.p, ep, 0))
+        with mock.patch.object(R, "_anim_files", lambda data, code: {Path(__file__)}):               # a made movement was changed
+            self.assertIsNone(X.rendered(self.p, ep, 0))
+        self.assertTrue(X.rendered(self.p, ep, 0))
+
+    def test_a_scene_from_before_the_keys(self):
+        self.render(*self.PLAIN)
+        (self.root / "build/a_test/video.key").unlink()
         self.assertIsNone(X.rendered(self.p, video(), 0))
 
     def test_never_rendered(self):
         self.assertIsNone(X.rendered(self.p, video(), 0))
+
+    def test_the_key_a_render_leaves(self):
+        asked = video(set="new:moon")
+        done = {**json.loads(json.dumps(asked)), "set": "park", "outfits": {"cat": "dress"}}
+        self.save(video(set="park", outfits={"cat": "dress"}))      # what the render itself wrote into the file
+        self.assertEqual(X.key_at_render(self.p, asked, done), X.video_key(json.loads(self.p.read_text())))
+        self.save(video(set="beach", outfits={"cat": "dress"}))     # somebody picked another place meanwhile
+        self.assertEqual(X.key_at_render(self.p, asked, done), "")
+        late = video(set="park")
+        late["shots"][0]["camera"] = "closeup"
+        self.save(late)                                             # ... or another camera
+        self.assertEqual(X.key_at_render(self.p, asked, done), "")
+
+
+class Clothes(Files):
+    """A base model is never shown, also when the answer came after the read-out."""
+
+    def setUp(self):
+        super().setUp()
+        self.model = self.root / "cat.blend"
+        self.model.write_bytes(b"x")
+        self.profiles["cat"] |= {"model": str(self.model), "clothes": True}
+        self.base = lambda p: not p["clothes"] if isinstance(p.get("clothes"), bool) else None
+        self.who = [{"model": str(self.model), "id": "cat"}]
+
+    def test_every_answer_is_in_the_key(self):
+        ep = video(character="cat", cast={"clerk": {"type": "person"}})
+        seen = {X.video_key(ep)}
+
+        def differs(what):
+            k = X.video_key(ep)
+            self.assertNotIn(k, seen, what)
+            seen.add(k)
+        self.profiles["cat"]["clothes"] = False
+        differs("corrected to a base model")
+        self.profiles["cat"]["camera_scale"] = 0.9
+        differs("camera_scale")
+        self.closet.update(dress={"version": 1}, plain={"version": 1})
+        self.profiles["cat"]["outfit"] = "dress"
+        differs("the usual outfit")
+        self.closet["dress"]["version"] = 2
+        differs("the outfit's version")
+        self.actors.append({"id": "clerk", "name": "Clerk", "kind": "rigged", "model": "x/clerk.blend", "clothes": True})
+        differs("an actor")
+        self.actors[0]["clothes"] = False
+        differs("an actor's answer")
+        self.profiles["cat"]["about"] = self.actors[0]["history"] = "not in the picture"
+        self.assertIn(X.video_key(ep), seen)
+
+    def test_who_may_be_shown(self):
+        self.assertIsNone(X.undressed(self.who))
+        self.profiles["cat"]["clothes"] = False
+        self.assertEqual(X.undressed(self.who), "Cat")
+        del self.profiles["cat"]["clothes"]                         # nobody can tell
+        self.assertEqual(X.undressed(self.who), "Cat")
+        self.assertIsNone(X.undressed([{"model": str(self.root / "closet/fitted/ab/dress-v1.blend"), "id": "cat"}, {"model": "placeholder", "id": "cat"}]))
+        self.actors.append({"id": "clerk", "name": "Clerk", "clothes": False})
+        self.assertEqual(X.undressed([{"model": str(self.model), "actor": "clerk"}]), "Clerk")
+
+    def test_a_kept_read_out_is_asked_again(self):
+        key = "a" * 20
+        d = X.folder() / key
+        d.mkdir(parents=True)
+        (d / "shot.json").write_text("{}")
+        self.assertFalse(X.usable(key))                             # (nobody knows who is in it)
+        (d / "people.json").write_text(json.dumps(self.who))
+        said = []
+        h = types.SimpleNamespace(path="/", fail=lambda m, c=400: said.append(c), send_file=lambda f: said.append(f.name))
+        W.handle(h, "GET", ["shot3d", key, "shot.bin"])
+        self.profiles["cat"]["clothes"] = False
+        for f in ("shot.bin", "shot.json"):
+            W.handle(h, "GET", ["shot3d", key, f])
+        self.assertEqual(said, ["shot.bin", 404, 404])
+
+    def test_the_export_refuses(self):
+        self.save(video(character="cat"))
+        self.profiles["cat"]["clothes"] = False
+        at = self.root / "build" / "a_test__3d"
+        at.mkdir()
+        (at / "resolved.json").write_text(json.dumps({"character": {"model": str(self.model), "id": "cat"}, "shots": [{}, {}]}))
+        ran = []
+        with mock.patch.object(R, "tool", lambda *a: "blender"), mock.patch.object(X, "built", lambda *a: ((at / "scene.blend", 1, 9, 0, 30), [])), \
+                mock.patch.object(X, "run", lambda *a: ran.append(a)), mock.patch.object(X, "report", lambda *a: None):
+            with self.assertRaisesRegex(X.Sorry, "Cat has no clothes"):
+                X.export(self.p, 0)
+        self.assertFalse(ran)
 
 
 class Key(Files):
@@ -109,6 +217,9 @@ class Key(Files):
         self.assertEqual(self.key(video(captions={"style": "boxed"}, music="x")), same)        # not in the picture
         for ep in (video(set="park"), video(set="new:moon"), video(look={"dof": True})):
             self.assertNotEqual(self.key(ep), same)
+        self.cfg["render"]["fps"] = 24
+        self.assertNotEqual(self.key(video()), same)
+        self.cfg["render"]["fps"] = 30
         ep = video()
         ep["shots"][1]["camera"] = "closeup"                    # (another shot: what comes before or after moves with it)
         self.assertNotEqual(self.key(ep), same)
@@ -153,6 +264,7 @@ class Waiting(Files):
         key = X.key_of(self.p, 0)
         (X.folder() / key).mkdir(parents=True)
         (X.folder() / key / "shot.json").write_text("{}")
+        (X.folder() / key / "people.json").write_text("[]")
         self.assertEqual(W.start(self.p, 0, "a"), {"key": key, "ready": True})
         self.assertFalse(self.sent)
         self.assertEqual(W.state(key, "a"), {"ready": True})
@@ -170,8 +282,11 @@ class Waiting(Files):
 
     def test_only_its_two_files_are_served(self):
         said = []
+        (X.folder() / ("0" * 20)).mkdir(parents=True)
+        for f in ("shot.json", "people.json"):
+            (X.folder() / ("0" * 20) / f).write_text("[]")
         h = types.SimpleNamespace(path="/", fail=lambda m, c=400: said.append(c), send_file=lambda f: said.append(f.name), send_json=said.append)
-        for parts in (["shot3d", "0" * 20, "shot.bin"], ["shot3d", "0" * 20, "truth.json"], ["shot3d", "..", "shot.bin"], ["shot3d", "x" * 20, "shot.json"]):
+        for parts in (["shot3d", "0" * 20, "shot.bin"], ["shot3d", "0" * 20, "people.json"], ["shot3d", "..", "shot.bin"], ["shot3d", "x" * 20, "shot.json"]):
             W.handle(h, "GET", parts)
         self.assertEqual(said, ["shot.bin", 404, 404, 404])
 
@@ -208,16 +323,52 @@ class Space(Files):
             d = X.folder() / f"{i:020x}"
             d.mkdir(parents=True)
             os.utime(d, (1000 + i,) * 2)
+        for i in range(5):
+            d = self.root / "build" / f"v{i}__3d"
+            d.mkdir()
+            (d / "scene.blend").write_bytes(b"x")
+            os.utime(d, (1000 + i,) * 2)
         X.tidy()
+        self.assertEqual(sorted(p.name for p in (self.root / "build").glob("*__3d")), ["v2__3d", "v3__3d", "v4__3d"])
+        self.assertTrue((self.root / "build" / "a_test").is_dir())        # (a render's own folder is never touched)
         self.assertEqual(sorted(p.name for p in X.folder().iterdir())[0], f"{3:020x}")
 
 
 class Preview(unittest.TestCase):
-    def test_makes_no_animation(self):
-        ep = {"shots": [{"action": "no_such_movement"}]}
-        with mock.patch.dict(os.environ, STUDIO_PREVIEW="1"), mock.patch.dict(sys.modules, animgen=None):
-            R.resolve_animations(ep, log=lambda m: None)
-        self.assertEqual(ep["shots"][0]["action"], "idle")
+    def test_makes_no_animation_and_says_so(self):
+        import animgen
+        ep = {"shots": [{"action": "no_such_movement"}, {"action": "idle", "want": "salute"}, {"action": "idle", "want": "my_own"}]}
+        said = []
+        lib = {"my_own": {"checked": True}}
+        with mock.patch.dict(os.environ, STUDIO_PREVIEW="1"), mock.patch.object(animgen, "ensure", side_effect=AssertionError("made one")), \
+                mock.patch("animlib.library", lambda: lib), mock.patch("animlib.aliases", lambda: {}):
+            R.resolve_animations(ep, log=said.append)
+        self.assertEqual([s["action"] for s in ep["shots"]], ["idle", "salute", "my_own"])       # (what is there plays)
+        notes = [note for words, note in X.NOTES if X.re.search(words, "\n".join(said))]
+        self.assertEqual(notes, ["This movement isn't made yet: the video will show it."])
+
+    def test_a_stand_in_never_says_everything_is_the_same(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(X, "ROOT", Path(tmp)), mock.patch.object(X, "_where", lambda b, s: (b / "x", 1, 1, 0, 30)):
+            at = Path(tmp) / "build" / "a__3d"
+            at.mkdir(parents=True)
+            for line, same in (("fine", True), ("  preview: the movement 'hug' isn't made yet", False)):
+                with mock.patch.object(X, "run", lambda cmd, said, line=line: said.append(line) or 0):
+                    notes = X.built(Path("a.json"), {}, 0, line)[1]
+                self.assertEqual(X.SAME in notes, same)
+                self.assertIn(X.GUESS, notes)
+
+
+class DoubleClick(unittest.TestCase):
+    def test_one_view(self):
+        """in3d of vtimeline.js, run in node with a save that takes a while."""
+        src = (ROOT / "web/js/vtimeline.js").read_text(encoding="utf-8")
+        a = src.index("  const in3d = async")
+        code = """const ep = {shots: [{}]}, T = {m: 1}, c = {id: "x", TL: {}, tile: () => "", save: () => new Promise((r) => setTimeout(r, 30))};
+          let views = 0; const play = () => {}, unsaved = () => true, vtPicture = () => "", narrow = () => false, $ = () => 0, openShot3d = () => { views++; return {close() {}}; };
+          """ + src[a:src.index("  const reload = async", a)] + """
+          Promise.all([in3d(0), in3d(0)]).then(async () => { const first = views; c.save = () => Promise.reject(Error("no")); await in3d(0).catch(() => 0); c.save = () => 0; await in3d(0); console.log(first, views); });"""
+        out = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.stdout.split(), ["1", "2"], out.stderr)       # (a save that fails doesn't lock it for good)
 
 
 if __name__ == "__main__":

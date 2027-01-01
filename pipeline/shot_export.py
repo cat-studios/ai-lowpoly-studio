@@ -20,17 +20,24 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import actors  # noqa: E402
+import closet  # noqa: E402
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
 from progress import report  # noqa: E402
 
 ROOT = R.ROOT
 KEEP = 40                 # read-outs kept (about 4 MB each); the ones not opened for the longest time go
+KEEP_BUILT = 3            # videos built again only for this view (build/<name>__3d, a scene.blend each)
 NOTES = ((r"isn't made yet - showing it in", "This place isn't made yet, so a similar one is shown."),
+         (r"the movement '.*' isn't made yet", "This movement isn't made yet: the video will show it."),
          (r"a simple stand-in|simple stand-in shape", "Something isn't made yet, so a simple shape stands in for it."),
          (r"the placeholder plays|a stand-in plays|using the placeholder", "A character has no clothes that work, so a stand-in plays."))
-QUIET = threading.Lock()  # print is silenced for the whole server: two at once could leave it silent for good
 GUESS = "The timing is a guess until the video is rendered."
+SAME = "Everything stands where it stands in the video."
+LIGHT = "Light and colours are simpler here."
+SAVING = ("render", "sets", "home", "pet")         # Settings that change what is built
+QUIET = threading.Lock()  # print is silenced for the whole server: two at once could leave it silent for good
 
 
 class Sorry(Exception):
@@ -45,61 +52,118 @@ def _read(p):
     return json.loads(Path(p).read_text(encoding="utf-8-sig"))
 
 
-def _code():
-    names = [p for p in (ROOT / "pipeline").glob("blender_*.py")] + [ROOT / "pipeline" / f for f in R.PICTURE_CODE]
-    return [p for p in names if p.exists()]
+def _worn(cid, prof, ep):
+    """What closet.dress would try on them, in its order, each with its version."""
+    oids = ((ep.get("outfits") or {}).get(cid), prof.get("outfit"), closet._own(cid), closet.PLAIN)
+    return [[oid, o.get("pattern"), o.get("version")] if (o := closet.get(oid)) else [oid] for oid in dict.fromkeys(oids) if oid]
 
 
-def _models(ep):
-    """The model files of everyone in it, as the profiles name them."""
+def _people(ep):
+    """Everyone who can be in it as their files are now: profiles, actors, what they wear, their models."""
     cfg, over = S.load_settings(), ep.get("character")
     who = [over if isinstance(over, str) else (over or {}).get("id") or cfg["active_character"]]
     who += [c if isinstance(c, str) else c.get("id") for c in ep.get("co_stars") or []]
-    out = []
+    out, files = [], []
     for cid in who:
-        with contextlib.suppress(SystemExit, Exception):
-            f = ROOT / (S.load_character(cid).get("model") or "")
-            if f.is_file():
-                out.append(f)
+        prof = {k: v for k, v in S.load_character(cid).items() if k not in ("voice", "about")}
+        out.append([prof, _worn(cid, prof, ep)])
+        files.append(prof.get("model"))
+    if ep.get("cast"):                            # (who of them plays is decided by name and role: all of them count)
+        for a in actors.all_actors():
+            model = a.get("model") or ""
+            out.append([{k: a.get(k) for k in ("id", "name", "role", "kind", "look", "height", "model", "model_id", "clothes")},
+                        _worn(Path(model).stem, {}, ep) if model else []])
+            files.append(model)
+    for f in [ROOT / f for f in files if f and f != "placeholder"]:
+        out += [str(x) for x in (f, f.with_suffix(".vrm")) if x.is_file()]      # (picture_key adds their dates)
     return out
 
 
-def rendered(p, ep, shot):
-    """The finished video's scene for this shot: (scene.blend, first frame, frames, camera's number there, fps), None = there is
-    none, or something of the picture changed since."""
-    build = ROOT / "build" / R.slug(p.stem)
-    try:
-        tm, done = _read(build / "timing.json"), _read(build / "resolved.json")
-        own = [i for i, s in enumerate(done["shots"]) if not s.get("bookend")]
-        i = own[shot]
-        t = tm["shots"][i]
-        blend = build / f"scene{t['scene']}" / "scene.blend" if "scene" in t else build / "scene.blend"
-        made = blend.stat().st_mtime
-        if len(own) != len(ep["shots"]) or (ROOT / "output" / f"{R.slug(p.stem)}.mp4").stat().st_mtime < p.stat().st_mtime - 5 \
-                or any(f.stat().st_mtime > made for f in _code() + _models(ep)):
-            return None
-        first = tm["shots"].index(next(x for x in tm["shots"] if x.get("scene") == t.get("scene")))
-        return blend, t.get("lf0", t["f0"]), t["n"], i - first, tm["fps"]
-    except (OSError, ValueError, KeyError, IndexError, TypeError, StopIteration):
-        return None
-
-
 def video_key(ep):
-    """What the picture of this video depends on, before anything is worked out (run_episode.picture_key of the saved file)."""
+    """What the picture of this video depends on, before anything is worked out: run_episode.picture_key of the saved file, with
+    everything it only names (places, people and their clothes, the settings a scene is built by)."""
     cfg, data = S.load_settings(), dict(ep)
     look = S.deep_merge(S.deep_merge(cfg["look"], S.LOOK_PRESETS.get(ep.get("look_preset") or "", {})), ep.get("look") or {})
-    data["_look"] = [bool(look.get(k)) for k in ("dof", "glide", "soft_light")]
-    data["_models"] = [str(f) for f in _models(ep)]
-    data["_who"] = cfg["active_character"]
+    audio, story = cfg.get("audio") or {}, cfg.get("story") or {}
+    data["_set_by"] = [[bool(look.get(k)) for k in ("dof", "glide", "soft_light")], bool(R.pickup_rings_on(ep, cfg)), [cfg.get(k) for k in SAVING],
+                       [audio.get(k) for k in ("lead", "tail_pad", "intro", "outro", "reactions")], story.get("simple", True)]
+    data["_people"] = _people(ep)
     places = {}
     for sid in {s.get("set") or ep.get("set", "cafe") for s in ep["shots"]}:
         with QUIET, contextlib.redirect_stdout(io.StringIO()):
             try:
-                places[sid] = R.place_recipe(ep, sid)
+                places[sid] = R._steady(R.place_recipe(ep, sid))      # (her room gets a souvenir after every video)
             except (SystemExit, Exception):       # not made yet: its name is all there is
                 places[sid] = None
     data["_place"] = places
     return R.picture_key({**data, "set": "cafe", "_set": ep.get("set"), "shots": [{**s, "set": "cafe", "_set": s.get("set")} for s in ep["shots"]]})
+
+
+def key_at_render(path, asked, ep):
+    """video_key for a render that is about to start: `asked` = the file as the render read it, `ep` = what it worked out. "" when the
+    file was changed since by somebody else than the render itself (outfits, places and pictures it found): the scene isn't that video's."""
+    def own(x):
+        x = R.picture_data(x)
+        x = {k: v for k, v in x.items() if k not in ("outfits", "set")}
+        for s in x["shots"]:
+            s.pop("set", None)
+            if isinstance(s.get("visual"), dict):
+                s["visual"] = {k: v for k, v in s["visual"].items() if k not in ("kind", "file")}
+        return x
+    now = _read(path)
+    shots = [s for s in ep["shots"] if not s.get("bookend")]
+    if own(now) != own(asked) or len(shots) != len(now["shots"]) or now.get("set", "cafe") != ep.get("set", "cafe") \
+            or any((ep.get("outfits") or {}).get(cid) != o for cid, o in (now.get("outfits") or {}).items() if cid in (ep.get("outfits") or {})):
+        return ""
+    for a, b in zip(now["shots"], shots):
+        if a.get("set") and a["set"] != b.get("set") or isinstance(a.get("visual"), dict) and a["visual"].get("file") != (b.get("visual") or {}).get("file"):
+            return ""
+    return video_key(now)
+
+
+def rendered(p, ep, shot):
+    """The finished video's scene for this shot: (scene.blend, first frame, frames, camera's number there, fps), None = there is
+    none, or it isn't this video's as it is now (run_episode keeps the key beside it; a scene without one is from before that)."""
+    build = ROOT / "build" / R.slug(p.stem)
+    try:
+        if (build / "video.key").read_text(encoding="utf-8").strip() != video_key(ep):
+            return None
+        have = _where(build, shot)
+        return have if have[0].is_file() else None
+    except (OSError, ValueError, KeyError, IndexError, TypeError, StopIteration):
+        return None
+
+
+# ---- nobody without clothes: what the scene holds is asked again, with today's answers (the user may have corrected one since)
+def people_in(build):
+    """[{model, id | actor}] of everyone with a model of their own in a built scene."""
+    done = _read(build / "resolved.json")
+    out = [{"model": c.get("model"), "id": c.get("id")} for c in [done.get("character") or {}, *(done.get("co_stars") or [])]]
+    for c in (done.get("cast") or {}).values():
+        if isinstance(c, dict) and c.get("actor_model"):
+            out.append({"model": c["actor_model"], "id": out[0]["id"]} if c.get("self_of") else {"model": c["actor_model"], "actor": c.get("actor")})
+    return out
+
+
+def undressed(people):
+    """The name of the first one who may not be shown: a base model, or nobody can tell. None = all fine."""
+    for x in people:
+        model = x.get("model") or "placeholder"
+        if model == "placeholder" or Path(model).is_relative_to(closet.CLOSET / "fitted"):      # (the closet dressed it)
+            continue
+        prof = (actors.get(x["actor"]) or {}) if x.get("actor") else S.load_character(x.get("id") or "")
+        if closet.base_of({"model": model, "clothes": prof.get("clothes")})[0] is not False or not Path(model).is_file():
+            return prof.get("name") or "Somebody"
+    return None
+
+
+def usable(key):
+    """This read-out is there and may still be shown."""
+    try:
+        d = folder() / key
+        return (d / "shot.json").is_file() and undressed(_read(d / "people.json")) is None
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
 
 
 def key_of(p, shot):
@@ -145,7 +209,9 @@ def built(p, ep, shot, key):
         with contextlib.suppress(OSError):
             text += " a simple stand-in" if '"preview": true' in (build / "resolved.json").read_text(encoding="utf-8") else ""      # (propgen says nothing)
         mine = [GUESS] + [note for words, note in NOTES if re.search(words, text)]
+        mine = ([SAME, LIGHT] if len(mine) == 1 else [LIGHT]) + mine      # (not with a stand-in in it)
         S.write_json(mark, {"key": key, "notes": mine})
+    build.touch()                                 # (tidy keeps the last ones used)
     return _where(build, shot), mine
 
 
@@ -160,9 +226,10 @@ def _where(build, shot):
 
 
 def tidy():
-    """Only the KEEP last opened stay, and nothing half-made."""
+    """Only the KEEP last opened stay, the KEEP_BUILT last built, and nothing half-made."""
     all_ = sorted((d for d in folder().iterdir() if d.is_dir()), key=lambda d: d.stat().st_mtime, reverse=True)
-    for d in [d for d in all_ if d.name.endswith(".part") and d.stat().st_mtime < time.time() - 3600] + \
+    built_ = sorted((d for d in (ROOT / "build").glob("*__3d") if d.is_dir()), key=lambda d: d.stat().st_mtime, reverse=True)
+    for d in built_[KEEP_BUILT:] + [d for d in all_ if d.name.endswith(".part") and d.stat().st_mtime < time.time() - 3600] + \
             [d for d in all_ if not d.name.endswith(".part")][KEEP:]:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -171,16 +238,20 @@ def export(p, shot, truth=False):
     p, ep = Path(p), _read(p)
     key = key_of(p, shot)
     out = folder() / key
-    if (out / "shot.json").exists() and not truth:
+    if usable(key) and not truth:
         return out
     try:
         blender = R.tool("blender", "BLENDER", R.BLENDER_DEFAULT)
     except SystemExit:
         raise Sorry("Blender isn't found on the studio's computer. The 3D view needs it, like every render.") from None
     report(0.05, "Building the place")
-    have, notes = rendered(p, ep, shot), []
-    if not have:
+    have, notes, build = rendered(p, ep, shot), [SAME, LIGHT], ROOT / "build" / R.slug(p.stem)
+    if not have or undressed(people_in(build)):
+        build = ROOT / "build" / f"{R.slug(p.stem)}__3d"
         have, notes = built(p, ep, shot, video_key(ep))
+    people = people_in(build)
+    if who := undressed(people):
+        raise Sorry(f"{who} has no clothes that work, so this shot isn't shown. Choose clothes for them on the Characters page, then open it again.")
     blend, f0, n, number, _fps = have
     report(0.75, "Reading out the shot")
     part = folder() / f"{key}.part"
@@ -195,6 +266,7 @@ def export(p, shot, truth=False):
     if ep["shots"][shot].get("camera") == "fisheye":
         notes.append("The video bends this picture like a fisheye. Here it's straight.")
     S.write_json(part / "shot.json", {**meta, "notes": notes})
+    S.write_json(part / "people.json", people)
     shutil.rmtree(out, ignore_errors=True)
     part.replace(out)
     tidy()

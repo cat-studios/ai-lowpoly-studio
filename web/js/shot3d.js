@@ -350,8 +350,7 @@ function openShot3d(o) {
     at(".s3-strip").innerHTML = Array.from({ length: n }, (_, i) => Math.round(i / Math.max(1, n - 1) * (S.frames - 1)))
       .map((f) => `<button data-k="${f}" aria-label="At ${(f / S.fps).toFixed(1)} seconds"><canvas width="96" height="96"></canvas></button>`).join("");
     strip = n;
-    const notes = ["Everything stands where it stands in the video. Light and colours are simpler here.", ...(meta.notes || [])];
-    at(".s3-notes ul").innerHTML = notes.map((t) => `<li>${esc(t)}</li>`).join("");
+    at(".s3-notes ul").innerHTML = (meta.notes || []).map((t) => `<li>${esc(t)}</li>`).join("");
     at(".s3-notes").hidden = false;
     check();
   };

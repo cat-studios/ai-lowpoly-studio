@@ -470,10 +470,11 @@ function veTimeline(c) {
   };
   const in3d = async (i) => {              // 🧊 the shot in the big middle place (shot3d.js)
     const s = ep.shots[i];
-    if (!s) return;
+    if (!s || T.opening) return;           // (a double click while it saves: one view, not two)
     play(false);
     T.d3?.close();
-    if (!c.id || unsaved()) await c.save(T.m);
+    T.opening = true;
+    try { if (!c.id || unsaved()) await c.save(T.m); } finally { T.opening = false; }
     const was = vtPicture(ep), p = s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
     const d3 = T.d3 = openShot3d({ host: $(".vt-stage", T.m), id: c.id, shot: i, picture: p ? `background-image:url('${p}')` : s._tl ? c.tile(s._tl.tile) : "",
       changed: () => vtPicture(ep) !== was, again: () => in3d(Math.max(0, ep.shots.indexOf(s))).catch((err) => toast(err.message, true)),
