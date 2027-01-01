@@ -715,6 +715,7 @@ def convert_text_fbx(log=print):
 
 
 MADE_PACK = "made_3d"          # models the studio made itself (model3d.py: a drawing -> TRELLIS 2 -> GLB)
+HANDMADE = "handmade_videos"                         # the things of the handmade story videos: a cartoon bear is no answer to "a bear"
 
 
 def add_made(kind, glb, looks="", log=print, **extra):
@@ -1356,7 +1357,7 @@ def match(kind, looks="", setting=""):
                 own = set(_ordered_words(re.split(r"\s+with\s+", m["name"], flags=re.I)[0]))
                 if _word_score(head, own) <= 0:
                     continue
-            if pack["id"] == MADE_PACK and any(_word_score(t, set(kw)) <= 0 for t in tags if len(t) > 2):
+            if pack["id"] in (MADE_PACK, HANDMADE) and any(_word_score(t, set(kw)) <= 0 for t in tags if len(t) > 2):
                 continue                    # a model made for another name is no stand-in: "figurines cat dog melt"
                 #                             played a cat, "ink dot" a dot, "desktop screenshot" a desktop (2026-12-11)
             if head == "chicken" and mcat == "Food" and not meal:
