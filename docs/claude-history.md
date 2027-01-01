@@ -5760,6 +5760,7 @@ it needed the scene rebuilt first (materials, parents, names), and it silently d
   casts one over a made-up person), so the numbers were right and proved nothing. It now stops when the box person isn't in the scene.
 - What the numbers couldn't show either: fog worked out per corner turned the park's one big ground into sky (it's per pixel now), and a place's fill and rim lights, which fall on the characters alone in
   Blender, made a white pool on the floor (left out in the browser: three.js has no such lights).
+- Nor this: an imported .glb brings a ball as the shape of its bones, in a collection a render leaves out. Hidden isn't only `hide_render`: `shot_read.drawn` asks the collections too.
 - Every read-out checks itself in Blender at three moments; a thing over 2 px off is named in `wrong` and the page says the shot can't be shown exactly.
 - Which scene: the render's own `scene.blend` while the video, the code and the models are older than it. Else `run_episode --preview 3d` builds the shot's place in `build/<name>__3d`: no voice (timing guessed), no AI.
 - `--preview` made a missing animation with AI when a shot's action had a name nobody knows: previews skip that now, as their description always said.

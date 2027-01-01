@@ -62,11 +62,19 @@ def bends(o):
     return o.type == "MESH" and (armature_of(o) is not None or bool(keys and keys.use_relative and not o.modifiers))
 
 
-objs = [o for o in scene.objects if o.type in ("MESH", "FONT", "CURVE", "SURFACE", "META")]
+def drawn(layer):
+    """Objects a render draws by their collection (an import's helper shapes lie in one that is left out)."""
+    if layer.exclude or layer.collection.hide_render:
+        return set()
+    return {o.name for o in layer.collection.objects}.union(*(drawn(c) for c in layer.children))
+
+
+DRAWN = drawn(bpy.context.view_layer.layer_collection)
+objs = [o for o in scene.objects if o.type in ("MESH", "FONT", "CURVE", "SURFACE", "META") and o.name in DRAWN and o.visible_camera]
 rigs = list(dict.fromkeys(armature_of(o) for o in objs if bends(o) and armature_of(o)))
 keyed = [o for o in objs if bends(o) and o.data.shape_keys]
 # (a place's fill and rim light fall on the characters alone, which three.js can't do: left out)
-lamps = [o for o in scene.objects if o.type == "LIGHT" and not o.hide_render and not o.light_linking.receiver_collection]
+lamps = [o for o in scene.objects if o.type == "LIGHT" and o.name in DRAWN and not o.hide_render and not o.light_linking.receiver_collection]
 aim = next((c.target for c in cam.constraints if c.type in ("TRACK_TO", "DAMPED_TRACK") and c.target), None)
 
 
