@@ -1,4 +1,4 @@
-"""The Library pages, Sets and Assets, run in Node with a stand-in page (skipped without it): every button there was is still
+"""The Library pages, Sets, Assets and Sound, run in Node with a stand-in page (skipped without it): every button there was is still
 there, and long lists are drawn a page at a time. python -m unittest discover tests"""
 import json
 import re
@@ -25,7 +25,7 @@ POST /api/sets/pattern POST /api/sets/starter POST /api/sets/trash_made POST /ap
 
 class Calls(unittest.TestCase):
     def test_nothing_the_pages_could_do_is_gone(self):
-        text = "".join((JS / f"{f}.js").read_text(encoding="utf-8") for f in ("sets", "assets", "imported", "actors"))
+        text = "".join((JS / f"{f}.js").read_text(encoding="utf-8") for f in ("sets", "assets", "imported", "actors", "sound"))
         now = {f"{m} {re.sub(r'[$][{][^}]*[}]?', '*', u).split('?')[0]}" for m, u in re.findall(r'api\("(\w+)",\s*[`"]([^`"]+)', text)}
         was = set(re.findall(r"(?:GET|PUT|POST|DELETE) \S+", CALLS))
         self.assertEqual(sorted(was - now), [])
@@ -62,11 +62,11 @@ class Assets(unittest.TestCase):
         self.assertEqual(got, [60, 1, True, "1 of 1000"])
 
     def test_what_a_sound_offers(self):
-        sound = {"slot": "boom", "label": "Boom", "kind": "oneshot", "words": "bang", "builtin": True, "has_builtin": True, "custom": False}
+        sound = {"slot": "boom", "label": "Boom", "kind": "oneshot", "words": "bang", "builtin": True, "has_builtin": True, "custom": False, "group": "effects"}
         for more, words in (({}, ["Make a new one", "Use my own file"]), ({"custom": True}, ["Make a new one", "Use my own file", "Back to the built-in one"]),
-                            ({"builtin": False, "has_builtin": False, "custom": True}, ["Make a new one", "Use my own file", "Delete"])):
+                            ({"builtin": False, "has_builtin": False, "custom": True}, ["Make a new one", "Use my own file", "Move to another group", "Delete"])):
             got = page(f"""let got; globalThis.openModal = async (o) => {{ got = o.body; }}; await soundMore({json.dumps({**sound, **more})}, (s) => s.label, () => {{}});
-              return [...got.matchAll(/data-word="\\d+" class="\\w*">([^<]*)/g)].map((m) => m[1]);""", "sets.js", "assets.js")
+              return [...got.matchAll(/data-word="\\d+" class="\\w*">([^<]*)/g)].map((m) => m[1]);""", "sets.js", "assets.js", "sound.js")
             self.assertEqual(got, words)
 
     def test_a_made_animation_keeps_its_buttons(self):

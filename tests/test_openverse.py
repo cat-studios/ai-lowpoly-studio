@@ -1,5 +1,6 @@
 """Real recorded sounds from Openverse (openverse.py, sfx.fetch_real, run_episode.real_sounds) - no network."""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -9,6 +10,14 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 import openverse  # noqa: E402
 import run_episode  # noqa: E402
 import sfx  # noqa: E402
+
+
+def setUpModule():
+    tmp = tempfile.TemporaryDirectory()                  # the kept answers: never this PC's own
+    unittest.addModuleCleanup(tmp.cleanup)
+    kept = mock.patch.object(openverse, "KEPT", Path(tmp.name))
+    kept.start()
+    unittest.addModuleCleanup(kept.stop)
 
 
 def hit(title, secs, lic="cc0"):

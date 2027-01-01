@@ -46,7 +46,7 @@ def warm_up():
     todo += [(SV.OUTPUT / n, _issues, st) for n, st in _files(SV.OUTPUT, "_check.json").items()]
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(lambda t: S.glance(*t), todo))
-    for slow in (_warm_sets, _warm_stock):          # Sets and Assets: 5 to 14 s at the first look, too
+    for slow in (_warm_sets, _warm_stock, _warm_sound):          # Sets and Assets: 5 to 14 s at the first look, too
         with contextlib.suppress(Exception):
             slow()
 
@@ -59,6 +59,11 @@ def _warm_sets():
 def _warm_stock():
     import assets_web
     assets_web.stock_list()
+
+
+def _warm_sound():
+    import assets_web
+    assets_web.sound_uses()
 
 
 def list_episodes():

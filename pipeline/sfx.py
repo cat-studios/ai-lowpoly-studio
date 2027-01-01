@@ -8,12 +8,15 @@ your own file in the web app (assets/sfx/custom/<slot>.<ext>). You can also add 
 Slots have trigger words (used by the auto-director: a line saying "BOOM" gets the boom effect) and
 "ambience" slots are quiet background loops chosen per set theme.
 """
+import array
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import wave
 from pathlib import Path
@@ -102,6 +105,20 @@ SLOTS = {
                    "+0.3*(random(0)*2-1)*(0.5+0.5*sin(2*PI*0.05*t))", "lowpass=f=600"),
 }
 
+# sounds that exist only as a recording the user kept (REAL): name: (label, group). Several takes: <name>_1.wav, _2...
+KEPT = {
+    "step_wood": ("Steps on wood", "people"), "step_grass": ("Steps on grass", "people"),
+    "step_stone": ("Steps on stone", "people"), "step_gravel": ("Steps on gravel", "people"),
+    "meow_short": ("Short meow", "people"), "meow_long": ("Long meow", "people"),
+    "cup_down": ("Cup put down", "things"), "book_down": ("Book put down", "things"), "page_turn": ("Page turned", "things"),
+    "amb_cafe": ("Ambience: caf\u00e9", "places"), "amb_kitchen": ("Ambience: kitchen", "places"),
+    "amb_rain": ("Ambience: rain", "places"), "amb_trees": ("Ambience: wind in the trees", "places"),
+    "amb_crickets": ("Ambience: crickets", "places"), "amb_underwater": ("Ambience: under water", "places"),
+}
+# the Sound page's groups (music has files of its own). A background is a place; an effect not named here is in "effects"
+GROUPS = ("places", "people", "things", "effects")
+GROUP_OF = {"meow": "people", "hiss": "people", "thud": "people", "stomp": "people", "click": "things"}
+
 THEME_AMBIENCE = {
     "arcade": "amb_arcade", "beach": "amb_waves", "forest": "amb_birds", "candyland": "amb_birds",
     "park": "amb_birds", "snow": "amb_wind", "desert": "amb_wind", "graveyard": "amb_spooky",
@@ -121,21 +138,43 @@ def custom_slots():
     return {}
 
 
-def add_custom_slot(name, label, words, kind="oneshot"):
+def _save_slots(data):
+    import settings
+    settings.write_json(CUSTOM_SLOTS, data)
+
+
+def add_custom_slot(name, label, words, kind="oneshot", group=None):
     if not re.fullmatch(r"[a-z0-9_]{2,30}", name or ""):
         raise ValueError("slot name: 2-30 lowercase letters, numbers or _")
-    if name in SLOTS:
+    if name in SLOTS or name in KEPT:
         raise ValueError("that slot already exists")
     data = custom_slots()
-    data[name] = {"label": label or name, "kind": kind, "words": words or ""}
+    data[name] = {"label": label or name, "kind": kind, "words": words or "", **({"group": group} if group else {})}
     SFX_DIR.mkdir(parents=True, exist_ok=True)
-    CUSTOM_SLOTS.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    _save_slots(data)
+
+
+def set_group(slot, group):
+    """One of the user's own effects to another group of the Sound page. (A background stays a place.)"""
+    data = custom_slots()
+    if slot not in data or data[slot].get("kind") == "ambience" or group not in GROUPS[1:]:
+        raise ValueError("this sound can't be moved there")
+    data[slot]["group"] = group
+    _save_slots(data)
+
+
+def _group(name, kind, own=None):
+    return "places" if kind == "ambience" else own if own in GROUPS[1:] else GROUP_OF.get(name, "effects")
 
 
 def all_slots():
-    out = {k: {"label": v[0], "kind": v[1], "words": v[2], "builtin": True} for k, v in SLOTS.items()}
+    out = {k: {"label": v[0], "kind": v[1], "words": v[2], "builtin": True, "group": _group(k, v[1])} for k, v in SLOTS.items()}
+    for k, (label, group) in KEPT.items():
+        out[k] = {"label": label, "kind": "ambience" if group == "places" else "oneshot", "words": "", "builtin": True, "group": group}
     for k, v in custom_slots().items():
-        out[k] = {"label": v.get("label", k), "kind": v.get("kind", "oneshot"), "words": v.get("words", ""), "builtin": False}
+        kind = v.get("kind", "oneshot")
+        out[k] = {"label": v.get("label", k), "kind": kind, "words": v.get("words", ""), "builtin": False,
+                  "group": _group(k, kind, v.get("group"))}
     return out
 
 
@@ -152,10 +191,17 @@ def path_for(slot):
 
 
 def builtin_file(slot):
-    return next((p for p in (REAL / f"{slot}.wav", REAL / f"{slot}.ogg", BUILTIN / f"{slot}.wav") if p.exists()), None)
+    """shortcut: of several takes always the first, until something plays them in turn (steps that follow the picture)."""
+    return next(iter(builtin_takes(slot)), None)
+
+
+def builtin_takes(slot):
+    one = next((p for p in (REAL / f"{slot}.wav", REAL / f"{slot}.ogg", BUILTIN / f"{slot}.wav") if p.exists()), None)
+    return [one] if one else sorted(REAL.glob(f"{slot}_[0-9].wav"))
 
 
 LOOPS = ROOT / "build" / "loops"
+WAVES = ROOT / "build" / "waves"
 
 
 def seamless(path, ffmpeg="ffmpeg"):
@@ -192,6 +238,35 @@ def seamless(path, ffmpeg="ffmpeg"):
     finally:
         if new:
             new.unlink(missing_ok=True)
+
+
+def wave_svg(files, ffmpeg="ffmpeg", bars=48):
+    """The sound's wave as a picture, its takes side by side: made once into build/waves/, again when a file changed."""
+    marks = [(p, p.stat()) for p in map(Path, files)]
+    out = WAVES / (hashlib.sha1(repr([(str(p), st.st_mtime_ns, st.st_size) for p, st in marks]).encode()).hexdigest() + ".svg")
+    if out.exists():
+        return out
+    tops = []
+    for p, _ in marks:
+        raw = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(p), "-vn", "-ac", "1", "-ar", "8000",
+                              "-f", "s16le", "-"], capture_output=True, timeout=60, check=True,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+        pcm, n = array.array("h", raw[:len(raw) // 2 * 2]), bars // len(marks)
+        step = len(pcm) / n
+        parts = [pcm[int(i * step):max(int(i * step) + 1, int((i + 1) * step))] for i in range(n)]
+        tops += [max(max(x), -min(x)) if x else 0 for x in parts]
+    top = max(tops, default=0) or 1
+    draw = "".join(f'<rect x="{i * 4}" y="{16 - h:.1f}" width="2" height="{2 * h:.1f}" rx="1"/>'
+                   for i, h in enumerate(max(1, 15 * t / top) for t in tops))
+    WAVES.mkdir(parents=True, exist_ok=True)
+    new = out.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
+    new.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {len(tops) * 4 - 2} 32" preserveAspectRatio="none">{draw}</svg>',
+                   encoding="utf-8")
+    try:
+        new.replace(out)
+    except PermissionError:                      # another window asked at the same time and is being sent it
+        new.unlink(missing_ok=True)
+    return out
 
 
 LEVEL = -9.0                     # LUFS at an effect's loudest moment, before its volume (-16 was lost under her voice)
@@ -468,17 +543,69 @@ def openverse_on():
         return True
 
 
+def to_trash(slot, whole=False):
+    """The slot's own sound and its record go to .trash (`whole`: one of the user's slots goes with them) -> what put_back
+    finds them by."""
+    at, trash = f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() // 100 % 10**6:06d}", CUSTOM / ".trash"
+    trash.mkdir(parents=True, exist_ok=True)
+    for f in CUSTOM.glob(f"{slot}.*"):
+        f.replace(trash / f"{at}-{f.name}")
+    if whole:
+        data = custom_slots()
+        (trash / f"{at}-{slot}.slot").write_text(json.dumps(data.pop(slot, None)), encoding="utf-8")
+        _save_slots(data)
+    return at
+
+
+def put_back(slot, at):
+    """Undo: the slot is again as it was before to_trash answered `at`; what plays now goes to .trash."""
+    if not re.fullmatch(r"[a-z0-9_]{2,30}", slot) or not re.fullmatch(r"\d{8}-\d{6}-\d{6}", at):
+        raise ValueError("nothing to put back")
+    kept = list((CUSTOM / ".trash").glob(f"{at}-{slot}.*"))
+    gone = next((f for f in kept if f.suffix == ".slot"), None)
+    data = custom_slots()
+    if gone and slot in data:
+        raise ValueError("There is a sound with that name again, so this one stays in the trash.")
+    to_trash(slot)
+    if gone:
+        data[slot] = json.loads(gone.read_text(encoding="utf-8"))
+        _save_slots(data)
+        gone.unlink()
+    for f in kept:
+        if f != gone:
+            f.replace(CUSTOM / f.name[len(at) + 1:])
+
+
 def _install(slot, new, meta):
-    """`new` becomes the slot's sound (the old one to .trash) with its record beside it."""
-    old = custom_file(slot)
-    if old:
-        (CUSTOM / ".trash").mkdir(exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        old.replace(CUSTOM / ".trash" / f"{stamp}-{old.name}")
+    """`new` becomes the slot's sound (the old one to .trash) with its record beside it, "was" = for put_back."""
+    was = to_trash(slot)
     out = CUSTOM / f"{slot}.wav"
     new.replace(out)
-    (CUSTOM / f"{slot}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    (CUSTOM / f"{slot}.json").write_text(json.dumps({**meta, "was": was}, indent=1), encoding="utf-8")
     return out
+
+
+def keep_recording(query, rid, label, group, words="", ffmpeg="ffmpeg", log=print):
+    """One of the free recordings found for `query` (openverse.search) becomes a sound of the user's -> its slot."""
+    import openverse
+    rec = openverse.recorded(query, rid)
+    if not rec or group not in GROUPS:
+        raise ValueError("That recording isn't in the list any more. Look for it again.")
+    place, label = group == "places", label.strip()[:60] or str(rec.get("title") or "Sound")[:60]
+    base = ("amb_" if place else "") + (re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:22].strip("_") or "sound")
+    base = base if len(base) > 1 else f"sound_{base}"
+    slot, n, taken = base, 2, all_slots()
+    while slot in taken or path_for(slot):
+        slot, n = f"{base}_{n}", n + 1
+    CUSTOM.mkdir(parents=True, exist_ok=True)
+    new = CUSTOM / f".{slot}.new.wav"
+    credit = openverse.take(rec, new, ffmpeg, place, query, log)
+    if not credit:
+        new.unlink(missing_ok=True)
+        raise ValueError("This recording couldn't be loaded. Try another one.")
+    _install(slot, new, credit)
+    add_custom_slot(slot, ("Ambience: " if place else "") + label, "" if place else words, "ambience" if place else "oneshot", group)
+    return slot
 
 
 def fetch_real(slot, description, ambience=False, ffmpeg="ffmpeg", log=print):
@@ -532,7 +659,9 @@ def list_library():
     out = []
     for name, s in all_slots().items():
         c = custom_file(name)
-        b = builtin_file(name)
+        real = builtin_takes(name)
+        b = real[0] if real else None
+        takes = [c] if c else real
         meta = {}
         if c and (CUSTOM / f"{name}.json").exists():
             try:
@@ -542,9 +671,10 @@ def list_library():
         out.append({"slot": name, **s, "custom": c.name if c else None, "has_builtin": b is not None,
                     "generated": meta.get("source") == "generated" and c is not None and c.suffix == ".wav",
                     "description": meta.get("description", ""),
-                    "credit": ({k: meta.get(k) for k in ("title", "creator", "license", "provider", "page")}
+                    "credit": ({k: meta.get(k) for k in ("id", "title", "creator", "license", "provider", "page")}
                                if meta.get("source") == "openverse" and c is not None else None),
-                    "url": f"/sfx/{(c or b).parent.name}/{(c or b).name}" if (c or b) else None})
+                    "url": f"/sfx/{(c or b).parent.name}/{(c or b).name}" if (c or b) else None,
+                    "takes": [f"/sfx/{t.parent.name}/{t.name}?v={t.stat().st_mtime_ns // 10**6}" for t in takes]})
     return out
 
 

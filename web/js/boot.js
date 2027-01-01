@@ -2,10 +2,10 @@
 /* Low Poly Studio - The router and the start-up (loaded last), and the status dot. */
 
 /* ------------------------------------------------------------------ router */
-Object.assign(PAGES, { create: pageCreate, ideas: pageIdeas, sets: pageSets, assets: () => pageAssets(), audio: pageAudio, videos: pageVideos, stats: pageStats, characters: pageCharacters, settings: pageSettings });
+Object.assign(PAGES, { create: pageCreate, ideas: pageIdeas, sets: pageSets, assets: () => pageAssets(), sound: () => pageSound(), audio: () => { history.replaceState(null, "", "#sound"); return pageSound("music"); }, videos: pageVideos, stats: pageStats, characters: pageCharacters, settings: pageSettings });
 async function route() {
   const at = location.hash, page = (location.hash || "#create").slice(1).split("/")[0];     // "#logs/job/<id>" -> logs
-  const item = page === "audio" ? "assets" : ["skits", "gameplay", "ideas"].includes(page) ? "create" : page;      // the menu item it belongs to
+  const item = page === "audio" ? "sound" : ["skits", "gameplay", "ideas"].includes(page) ? "create" : page;      // the menu item it belongs to
   $$(".top nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === item));
   $$(".top nav details").forEach((d) => { d.open = false; d.classList.toggle("on", !!$("a.on", d)); });
   try { startRoute(page); makingRow(makingNow()); await (PAGES[page] || pageCreate)(); } catch (e) { if (location.hash === at) app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }      // (else another page is open by now)

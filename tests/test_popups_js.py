@@ -190,7 +190,7 @@ class Calendar(unittest.TestCase):
 
 class Words(unittest.TestCase):
     def test_no_folder_names_and_no_see_the_log(self):
-        for f in ("actors", "assets", "calendar", "core", "gameplay", "gif", "ideas", "imported", "mappick", "sets", "stats"):
+        for f in ("actors", "assets", "calendar", "core", "gameplay", "gif", "ideas", "imported", "mappick", "sets", "sound", "stats"):
             text = re.sub(r"(?m)^\s*//.*$", "", (JS / f"{f}.js").read_text(encoding="utf-8"))
             self.assertNotRegex(text, r"\.trash|trash folder|see (the|its) log", f)
 

@@ -1140,19 +1140,30 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
 .asset-toolbar { margin-bottom: 8px; } .asset-toolbar > select { width: auto; max-width: 220px; }
 .imp-bar { flex-wrap: wrap; } .imp-bar select { width: auto; }
 .asset-card[data-card] .asset-thumb > svg { max-height: 92%; }
-.snd-list { display: grid; }
-.snd-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px) auto; gap: 12px; align-items: center; min-height: 64px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.snd-row b { font-weight: 500; overflow-wrap: anywhere; } .snd-row audio { width: 100%; height: 40px; }
 .as-seg { margin: 0; } .as-seg .seg-btn { padding: 6px 10px; }
 .asset-card[data-card] { cursor: pointer; } .asset-card[data-card] .asset-info { gap: 2px; }
 .asset-card[data-card] .asset-name::first-letter { text-transform: uppercase; }
 @media (max-width: 760px) {
-  .snd-row { grid-template-columns: minmax(0, 1fr) auto; } .snd-row audio { grid-row: 2; grid-column: 1 / -1; }
   .as-tabs .seg { display: none; } #as-pick { display: block; }
   .asset-toolbar > select { max-width: none; flex: 1; } .as-seg { flex: 1 1 100%; } .as-seg .seg-btn { flex: 1; justify-content: center; }
   .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .lib-bar .seg { flex: 1; } .lib-bar .seg-btn { flex: 1 0 auto; justify-content: center; padding: 8px 6px; } .lib-bar .seg-n { display: none; }
   .setcard .btns button { padding: 8px; }
+}
+
+/* Sound: a row is play, name, wave and one button; the wave is a mask (sfx.wave_svg), lavender as far as it has played (web/js/sound.js) */
+.snd-list { display: grid; }
+.snd-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 240px) 72px; gap: 4px 12px; align-items: center; min-height: 64px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.snd-row b { font-weight: 500; overflow-wrap: anywhere; } .snd-row > :last-child { justify-self: end; }
+.snd-play { width: 40px; height: 40px; padding: 0; color: var(--accent-ink); }
+.snd-wave { height: 32px; }
+.snd-wave[style] { background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--muted) var(--p, 0%)); -webkit-mask: var(--w) 0 / 100% 100% no-repeat; mask: var(--w) 0 / 100% 100% no-repeat; }
+.snd-loud { margin-left: auto; font-size: 13px; }
+#snd-tabs { margin: 8px 0; }
+#snd-free { margin-top: 24px; } #snd-free h3 { margin: 0 0 8px; } #snd-free .snd-list { margin-top: 8px; }
+@media (max-width: 760px) {
+  .snd-row { grid-template-columns: 40px minmax(0, 1fr) auto; } .snd-wave { grid-row: 2; grid-column: 2; height: 24px; } .snd-wave:not([style]) { display: none; }
+  .snd-row > :last-child { grid-row: 1; grid-column: 3; } .snd-loud { margin: 4px 0; }
 }
 
 /* Videos: the bar on top, and a card's lines in words (web/js/videos.js) */

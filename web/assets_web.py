@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote
 import json
 import re
+import subprocess
 import sys
 
 import catalog
@@ -93,6 +94,94 @@ def edge_voices():
         except Exception:
             return []
     return EDGE_VOICES
+
+
+# ------------------------------------------------------------------ Sound page
+def _ep_sounds(ep):
+    """What an episode file says about its sound (settings.glance)."""
+    shots = ep.get("shots") or []
+    named = {n for s in shots for n in (s.get("sfx") if isinstance(s.get("sfx"), list) else [s.get("sfx")])}
+    for e in (e for s in shots for e in s.get("events") or []):
+        named.add(e.get("sfx", (catalog.CAST_VERBS.get(e.get("do", "enter")) or [None])[-1]))
+    return {"sfx": [n for n in named if isinstance(n, str) and n], "ambience": ep.get("ambience"), "music": ep.get("music"),
+            "sets": list(dict.fromkeys([s.get("set") or ep.get("set", "cafe") for s in shots]))}
+
+
+def _set_ambience(rec):
+    return rec.get("ambience") or sfxlib.ambience_for(rec.get("theme"))
+
+
+def sound_uses():
+    """{slot or music path: in how many finished videos it is}, from the episode files. Not counted: what a render adds by
+    itself (the cues, the thud of a fall) and skits, which bring their own sounds."""
+    import setgen
+    import videos_web
+    cfg, out = S.load_settings(), {}
+    for e in videos_web.list_episodes():
+        ep = S.glance(SV.EPISODES / f"{e['id']}.json", _ep_sounds) if e["video"] else None
+        if not ep:
+            continue
+        amb = cfg["sfx"].get("ambience", "auto") if ep["ambience"] is None else ep["ambience"]
+        places = [amb]
+        if amb == "auto":
+            files = [(i, setgen.recipe_path(i)) for i in ep["sets"]]
+            places = [(S.glance(f, _set_ambience) if f else None) or sfxlib.ambience_for(i) for i, f in files]
+        music = cfg["audio"].get("default_music") if ep["music"] is None else ep["music"]
+        for k in {*ep["sfx"], *(sfxlib.OLD_AMBIENCE.get(a, a) for a in places), music} - {None, ""}:
+            out[k] = out.get(k, 0) + 1
+    return out
+
+
+def sounds():
+    uses = sound_uses()
+    return [{**s, "used": uses.get(s["slot"], 0)} for s in sfxlib.list_library()]
+
+
+def wave(h, files):
+    """The picture of a sound's wave (sfx.wave_svg); the page asks for those on screen only."""
+    try:
+        return h.send_file(sfxlib.wave_svg(files, SV.FFMPEG), cache=True) if files else h.fail("not found", 404)
+    except (OSError, subprocess.SubprocessError):
+        return h.fail("not found", 404)
+
+
+def free_recordings(h, method, rest):
+    """Openverse, only ever asked by a tap on the page: POST {q, place} -> {results, closed}; /listen {q, id} -> {url};
+    /keep {q, id, label, group, words} -> {slot}; GET /<file>[/wave]."""
+    import openverse
+    sub = rest[0] if rest else ""
+    if method == "GET" and re.fullmatch(r"[0-9a-f-]{8,40}\.(mp3|wav|ogg|m4a|flac)", sub):
+        return wave(h, [openverse.KEPT / sub]) if rest[1:] == ["wave"] else h.send_file(openverse.KEPT / sub)
+    if method != "POST":
+        return h.fail("not found", 404)
+    b = h.body_json()
+    q = str(b.get("q") or "")[:100]
+    if not openverse.words(q):
+        raise ValueError("Say it in an English word or two, like \"door creak\".")
+    if not sub:
+        if not sfxlib.openverse_on():
+            raise ValueError("Free recordings are switched off in Settings, under Sound & voice.")
+        try:
+            found = openverse.search(q)
+        except openverse.Closed as exc:
+            return h.send_json({"results": [], "closed": exc.until})
+        except Exception as exc:
+            SV.logs.event(f"OPENVERSE: no answer ({exc.__class__.__name__})")
+            raise ValueError("The site with the free recordings doesn't answer. Try again later.") from None
+        want = openverse.words(q)
+        found = sorted(found, key=lambda r: -openverse.score(r, want, bool(b.get("place"))))
+        return h.send_json({"closed": 0, "results": [{"id": r["id"], "title": r.get("title") or "Without a name",
+                                                      "seconds": round((r.get("duration") or 0) / 1000, 1)} for r in found]})
+    rec = openverse.recorded(q, str(b.get("id")))
+    if sub == "listen" and rec:
+        try:
+            return h.send_json({"url": f"/api/sfx/free-recordings/{openverse.listened(rec).name}"})
+        except Exception:
+            raise ValueError("This recording couldn't be loaded. Try another one.") from None
+    if sub == "keep":
+        return h.send_json({"slot": sfxlib.keep_recording(q, str(b.get("id")), str(b.get("label") or ""), b.get("group"),
+                                                          str(b.get("words") or ""), SV.FFMPEG)})
+    return h.fail("not found", 404)
 
 
 # ------------------------------------------------------------------ Assets page
@@ -221,15 +310,29 @@ def handle(h, method, parts):
             return h.send_json({"ok": True})
 
     if head == "music":
+        if method == "GET" and arg and sub == "wave":
+            return wave(h, [p for p in [SV.MUSIC / Path(arg).name] if p.is_file()])
+        if method == "POST" and arg == "restore":      # Undo of a delete: {file, default} as it answered
+            b = h.body_json()
+            f = SV.MUSIC / ".trash" / Path(str(b.get("file") or "x")).name
+            back = SV.MUSIC / f.name[len(SV.stamp()) + 1:]
+            if not f.is_file() or back.exists():
+                raise ValueError("It can't be put back: there is a track with that name again." if f.is_file() else "It isn't in the trash any more.")
+            f.replace(back)
+            if b.get("default"):
+                cfg = S.load_settings()
+                cfg["audio"]["default_music"] = f"assets/music/{back.name}"
+                S.save_settings(cfg)
+            return h.send_json({"ok": True})
         if method == "GET":
             SV.MUSIC.mkdir(parents=True, exist_ok=True)
             default = S.load_settings()["audio"].get("default_music", "")
-            out = []
+            out, uses = [], sound_uses()
             for p in sorted(SV.MUSIC.iterdir(), key=lambda p: p.name.lower()):
                 if p.is_file() and p.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a", ".flac"):
                     rel = f"assets/music/{p.name}"
                     out.append({"name": p.name, "path": rel, "url": f"/music/{p.name}", "size": p.stat().st_size,
-                                "default": rel == default})
+                                "default": rel == default, "used": uses.get(rel, 0)})
             return h.send_json(out)
         if method == "POST" and arg == "generate":
             b = h.body_json()
@@ -256,71 +359,73 @@ def handle(h, method, parts):
             return h.send_json({"name": fname, "path": f"assets/music/{fname}", "url": f"/music/{fname}"})
         if method == "DELETE" and arg:     # moves to assets/music/.trash
             f = SV.MUSIC / Path(arg).name
-            if f.exists():
+            gone = f"{SV.stamp()}-{f.name}" if f.exists() else ""
+            if gone:
                 (SV.MUSIC / ".trash").mkdir(exist_ok=True)
-                f.replace(SV.MUSIC / ".trash" / f"{SV.stamp()}-{f.name}")
+                f.replace(SV.MUSIC / ".trash" / gone)
             cfg = S.load_settings()
-            if cfg["audio"].get("default_music") == f"assets/music/{f.name}":
+            default = cfg["audio"].get("default_music") == f"assets/music/{f.name}"
+            if default:
                 cfg["audio"]["default_music"] = ""
                 S.save_settings(cfg)
-            return h.send_json({"ok": True})
+            return h.send_json({"ok": True, "undo": {"file": gone, "default": default} if gone else None})
 
     # ---- sound effects library
     if head == "sfx":
         if method == "GET" and not arg:
-            return h.send_json(sfxlib.list_library())
+            return h.send_json(sounds())
+        if arg == "free-recordings":
+            return free_recordings(h, method, parts[2:])
+        if method == "POST" and sub == "restore":          # Undo: {at} as the change answered
+            sfxlib.put_back(arg, str(h.body_json().get("at")))
+            return h.send_json({"ok": True})
         if method == "POST" and arg == "regenerate":
             cmd = [sys.executable, "-u", str(SV.PIPE / "sfx.py")]
             return h.send_json(SV.submit(SV.Job("sfx", "Regenerate built-in sound effects", cmd)).to_dict())
         if method == "POST" and arg == "slots":
             b = h.body_json()
             name = re.sub(r"[^a-z0-9_]+", "_", (b.get("name") or b.get("label") or "").strip().lower()).strip("_")
-            kind = "ambience" if b.get("kind") == "ambience" else "oneshot"
+            group = b.get("group") if b.get("group") in sfxlib.GROUPS else None
+            kind = "ambience" if group == "places" or b.get("kind") == "ambience" else "oneshot"
             if kind == "ambience" and not name.startswith("amb_"):
                 name = "amb_" + name
-            sfxlib.add_custom_slot(name, b.get("label", ""), b.get("words", ""), kind)
+            if name in sfxlib.all_slots() and sfxlib.path_for(name):
+                raise ValueError("There is a sound with that name already. Give it another one.")
+            sfxlib.add_custom_slot(name, b.get("label", ""), b.get("words", ""), kind, group)
             if b.get("generate"):       # make the sound right away from the description
                 cfg = S.load_settings()
                 sfxlib.generate_sound(name, b.get("description") or b.get("label") or name, kind == "ambience",
                                       SV.FFMPEG, cfg["ollama"] if cfg["sets"]["use_ollama"] else None)
-            return h.send_json({"slot": name, "library": sfxlib.list_library()})
+            return h.send_json({"slot": name})
         if arg not in sfxlib.all_slots():
             raise ValueError("unknown sound effect slot")
+        if method == "GET" and sub == "wave":
+            own = sfxlib.custom_file(arg)
+            return wave(h, [own] if own else sfxlib.builtin_takes(arg))
+        if method == "PUT" and not sub:                    # one of your own effects to another group
+            sfxlib.set_group(arg, h.body_json().get("group"))
+            return h.send_json({"ok": True})
         if method == "POST" and sub == "generate":
             b, cfg = h.body_json(), S.load_settings()
             s = sfxlib.all_slots()[arg]
             desc = (b.get("description") or "").strip() or f"{s['label']} ({s['words']})"
-            sfxlib.generate_sound(arg, desc, s["kind"] == "ambience", SV.FFMPEG,
-                                  cfg["ollama"] if cfg["sets"]["use_ollama"] else None)
-            return h.send_json(sfxlib.list_library())
+            out = sfxlib.generate_sound(arg, desc, s["kind"] == "ambience", SV.FFMPEG,
+                                        cfg["ollama"] if cfg["sets"]["use_ollama"] else None)
+            return h.send_json({"undo": json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))["was"]})
         if method == "POST" and not sub:    # upload your own sound for this slot
             ext = Path(unquote(h.headers.get("X-Filename") or "x.wav")).suffix.lower()
             if ext not in sfxlib.AUDIO_EXT:
                 raise ValueError("sound must be wav, mp3, ogg, m4a or flac")
-            old = sfxlib.custom_file(arg)
-            if old:
-                (sfxlib.CUSTOM / ".trash").mkdir(parents=True, exist_ok=True)
-                old.replace(sfxlib.CUSTOM / ".trash" / f"{SV.stamp()}-{old.name}")
-            (sfxlib.CUSTOM / f"{arg}.json").unlink(missing_ok=True)   # it's an upload now, not generated
-            h.body_to_file(sfxlib.CUSTOM / f"{arg}{ext}")
-            return h.send_json(sfxlib.list_library())
+            new = h.body_to_file(sfxlib.CUSTOM / f".{arg}.upload{ext}")     # (the old one only goes when the new one is here)
+            at = sfxlib.to_trash(arg)
+            new.replace(sfxlib.CUSTOM / f"{arg}{ext}")
+            return h.send_json({"undo": at})
         if method == "DELETE" and not sub:     # remove one of YOUR slots entirely (files go to .trash)
-            if arg in sfxlib.SLOTS:
+            if sfxlib.all_slots()[arg]["builtin"]:
                 raise ValueError("built-in sounds can't be removed - upload or generate a replacement instead")
-            data = sfxlib.custom_slots()
-            data.pop(arg, None)
-            sfxlib.CUSTOM_SLOTS.write_text(json.dumps(data, indent=1), encoding="utf-8")
-            (sfxlib.CUSTOM / ".trash").mkdir(parents=True, exist_ok=True)
-            for f in sfxlib.CUSTOM.glob(f"{arg}.*"):
-                f.replace(sfxlib.CUSTOM / ".trash" / f"{SV.stamp()}-{f.name}")
-            return h.send_json(sfxlib.list_library())
+            return h.send_json({"undo": sfxlib.to_trash(arg, whole=True)})
         if method == "DELETE" and sub == "custom":   # back to the built-in sound (upload kept in .trash)
-            old = sfxlib.custom_file(arg)
-            (sfxlib.CUSTOM / f"{arg}.json").unlink(missing_ok=True)
-            if old:
-                (sfxlib.CUSTOM / ".trash").mkdir(parents=True, exist_ok=True)
-                old.replace(sfxlib.CUSTOM / ".trash" / f"{SV.stamp()}-{old.name}")
-            return h.send_json(sfxlib.list_library())
+            return h.send_json({"undo": sfxlib.to_trash(arg)})
 
     if head == "voices" and arg == "edge":
         return h.send_json(edge_voices())

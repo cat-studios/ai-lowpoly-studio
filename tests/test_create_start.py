@@ -238,7 +238,7 @@ class Start(unittest.TestCase):
             self.assertEqual(h.send_json.call_args[0][0]["ideas"], [])
 
     def test_a_slow_page_isnt_drawn_over_another(self):
-        for page, name in (("Ideas", "ideas"), ("Sets", "sets"), ("Videos", "videos"), ("Assets", "assets"), ("Tiktok", "tiktok"), ("Gif", "gif"),
+        for page, name in (("Ideas", "ideas"), ("Sets", "sets"), ("Videos", "videos"), ("Assets", "assets"), ("Sound", "sound"), ("Tiktok", "tiktok"), ("Gif", "gif"),
                            ("Logs", "logs"), ("Calendar", "calendar")):
             with self.subTest(page):
                 files = ["videos.js"] * (name == "calendar") + [f"{name}.js"]

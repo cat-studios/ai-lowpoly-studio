@@ -106,12 +106,12 @@ const S_TABS = {
       ["audio.tail_pad", "Pause after each line (s)", "range", { min: 0, max: 2, step: 0.05 }],
     ]],
     ["Music", [
-      ["audio.default_music", "Default music", "music", {}, "Used when an episode doesn't pick its own. Manage tracks on Assets → Music."],
+      ["audio.default_music", "Default music", "music", {}, "Used when an episode doesn't pick its own. Your tracks are in Library → Sound."],
       ["audio.music_volume", "Music volume", "range", { min: 0, max: 0.5, step: 0.01 }, "0.05 = 5%."],
       ["audio.music_fade", "Music fade in/out (s)", "range", { min: 0, max: 4, step: 0.1 }],
     ]],
     ["Sound effects & ambience", [
-      ["sfx.auto", "Automatic sound effects", "bool", {}, "Effects from trigger words and actions. Manage sounds on Assets → Sounds."],
+      ["sfx.auto", "Automatic sound effects", "bool", {}, "Effects from trigger words and actions. Your sounds are in Library → Sound."],
       ["sfx.volume", "Sound effects volume", "range", { min: 0, max: 1, step: 0.05 }],
       ["sfx.ambience_volume", "Ambience volume", "range", { min: 0, max: 1, step: 0.05 }],
       ["sfx.openverse", "🎧 Real recorded sounds from Openverse", "bool", {}, "A new sound effect or ambience (and one a script asks for that you don't have, like [sfx: purr]) is a CC0 recording from Openverse - free to use, no credit needed. Off, or nothing found: the studio synthesises one."],

@@ -1,179 +1,22 @@
 "use strict";
-/* Low Poly Studio - Assets page: props, sprites, animations, effects, music and sounds. */
-
-/* ------------------------------------------------------------------ AUDIO (music + sound effects) */
-let A_TAB = "music";
-async function pageAudio() {
-  return pageAssets(A_TAB === "sfx" ? "sfx" : "music");
-}
-
-async function saveSettingsPatch(patch) {
-  META.settings = await api("PUT", "/api/settings", patch);
-}
-// the Assets page is open on this tab
-const assetsOpen = (tab) => (pageOpen("assets") || pageOpen("audio")) && AS_TAB === tab;
-
-const kebab = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-// a sound to play, its name and one button for the rest
-const soundRow = (id, name, note, url) => `<div class="snd-row" data-snd="${esc(id)}"><div class="snd-name"><b>${esc(name)}</b>${note ? `<div class="muted small">${esc(note)}</div>` : ""}</div>
-    ${url ? `<audio controls preload="none" src="${esc(url)}" aria-label="${esc(name)}"></audio>` : '<span class="muted small">Nothing to play yet</span>'}<button data-sndmore aria-label="More about ${esc(name)}">More</button></div>`;
-const SND = { cls: "snd-list", size: 40 };
-
-async function audioMusic(box) {
-  const music = await api("GET", "/api/music");
-  if (!box.isConnected) return;
-  const again = () => (box.isConnected ? audioMusic(box) : undefined);
-  box.innerHTML = `${asSearch("music")}${howHtml(`<p>A video has no music unless you pick some, or make a track the default. It lies quietly under the voice and fades in and out. <a href="#settings" data-goset="sound" data-gokey="audio.music_volume">How loud it is</a> is in Settings.</p><p>Only add music you may use: royalty-free, or licensed for social media.</p>`)}<div id="as-list"></div>`;
-  const draw = () => asGrid("music", music.filter((m) => asHas(m.name)), music.length, (m) => soundRow(m.path, m.name.replace(/\.\w+$/, ""), m.default ? "The default: plays when a video doesn't pick its own" : "", m.url), "No music yet.</p><p><button data-asnew>Add music</button>", (el) => $$("[data-snd]", el).forEach((row) => {
-    const m = music.find((x) => x.path === row.dataset.snd);
-    $("[data-sndmore]", row).onclick = () => wordMenu(m.name, [
-      m.default ? ["Not the default any more", async () => { await saveSettingsPatch({ audio: { default_music: "" } }); toast("No default music"); again(); }]
-        : ["Make it the default", async () => { await saveSettingsPatch({ audio: { default_music: m.path } }); toast(`${m.name} is the default`); again(); }, { note: "It plays when a video doesn't pick its own" }],
-      ["Delete", async () => {
-        if (!(await uiConfirm("It goes to the trash.", { title: `Delete ${m.name}?`, ok: "🗑 Delete", danger: true }))) return;
-        await api("DELETE", `/api/music/${encodeURIComponent(m.name)}`);
-        toast(`${m.name} is in the trash`);
-        again();
-      }, { danger: true }],
-    ], `<p class="muted small">${(m.size / 1048576).toFixed(1)} MB</p>`);
-  }), SND);
-  $("#as-q").oninput = (e) => { AS_Q = e.target.value; delete PAGER.music; draw(); };
-  draw();
-  asDo([], ["Add music", () => wordMenu("Add music", [
-    ["From a file", () => pickFile(".mp3,.wav,.ogg,.m4a,.flac,audio/*", async (first, all) => {
-      for (const f of all) {
-        toast(`Uploading ${f.name}…`);
-        await api("POST", "/api/music", undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-      }
-      toast(all.length > 1 ? `${all.length} tracks added` : `${first.name} is added`);
-      again();
-    }, true), { note: "One or more: mp3, wav, ogg, m4a or flac" }],
-    ["Make a new track", () => makeMusic(again), { note: "Say the style, the studio composes it" }],
-  ])]);
-}
-
-const MUSIC_STYLES = ["cheerful retro chiptune, video game, cute, upbeat", "lofi chill hip hop, soft piano, relaxed", "spooky halloween, music box, eerie", "epic orchestral adventure, heroic", "cute kawaii pop, bubbly synths", "funky bass groove, comedic", "dreamy ambient synth pads, calm", "fast 8-bit boss battle, intense"];
-function makeMusic(again) {
-  return openModal({ title: "Make a new track", body: `
-      <label class="modal-field">How does it sound?<input type="text" id="mg-style" autofocus value="${MUSIC_STYLES[0]}"></label>
-      <div class="chips" id="mg-chips">${MUSIC_STYLES.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("")}</div>
-      <details class="how"><summary>More</summary><div><div class="row"><label>Length in seconds<input type="number" id="mg-sec" min="10" max="240" step="5" value="60"></label>
-          <label>Made by<select id="mg-engine">${options(["auto", "ace", "synth"], "auto", { auto: "The best there is now", ace: "ComfyUI, real instruments", synth: "A simple 8-bit loop, at once" })}</select></label></div>
-        <label class="modal-field">Name<input type="text" id="mg-name" placeholder="Empty = from the style"></label></div></details>`,
-    buttons: [{ label: "Cancel", value: null }, { label: "Make it", primary: true, onClick: async (m) => {
-      const v = (id) => $(`#${id}`, m).value;
-      const job = await api("POST", "/api/music/generate", { style: v("mg-style"), seconds: Number(v("mg-sec")) || 60, engine: v("mg-engine"), name: v("mg-name") });
-      watchJob(job, $("#as-job"), (j) => { if (j.status === "done") { toast("The new track is ready"); setTimeout(again, 600); } else jobFailed(j, "The music couldn't be made"); });
-    } }],
-    onOpen: (m) => $$("#mg-chips .chip", m).forEach((c) => c.onclick = () => { const i = $("#mg-style", m); i.value = c.textContent; i.dispatchEvent(new Event("input", { bubbles: true })); }) });
-}
-
-let SND_KIND = "all";
-async function audioSfx(box) {
-  const lib = await api("GET", "/api/sfx");
-  if (!box.isConnected) return;
-  const again = () => (box.isConnected ? audioSfx(box) : undefined), ambs = lib.filter((s) => s.kind === "ambience");
-  const name = (s) => s.label.replace(/^Ambience: /, "");
-  const from = (s) => (s.credit ? `Recorded by ${s.credit.creator || "somebody"}` : s.generated ? "Made here" : s.custom ? "Your own" : s.has_builtin ? "" : "Empty");
-  box.innerHTML = `${asSearch("sounds", `<select id="snd-kind" aria-label="Which ones">${options(["all", "oneshot", "ambience"], SND_KIND, { all: "All of them", oneshot: "Sound effects", ambience: "Background sounds" })}</select>`)}
-    ${howHtml(`<p>A sound effect plays when a line has one of its words, when somebody jumps or cheers, or where a script says <code>[boom]</code>. You can pick or remove them for each shot in the editor.</p><p>A background sound is a quiet loop under the whole video that fits the place. <a href="#settings" data-goset="sound" data-gokey="sfx.auto">Volumes and automatic effects</a> are in Settings.</p><p>A new sound is a free recording when there is a good one, else the studio makes it.</p>`)}
-    <div id="as-list"></div>`;
-  const draw = () => asGrid("sfx", lib.filter((s) => (SND_KIND === "all" || (s.kind === "ambience") === (SND_KIND === "ambience")) && asHas(`${s.label} ${s.slot} ${s.words || ""}`)), lib.length,
-    (s) => soundRow(s.slot, name(s), [s.kind === "ambience" ? "Background" : "", from(s)].filter(Boolean).join(", "), s.url && `${s.url}?v=${Date.now()}`), "", (el) => $$("[data-snd]", el).forEach((row) => {
-      $("[data-sndmore]", row).onclick = () => soundMore(lib.find((s) => s.slot === row.dataset.snd), name, again);
-    }), SND);
-  const restart = () => { delete PAGER.sfx; draw(); };
-  $("#as-q").oninput = (e) => { AS_Q = e.target.value; restart(); };
-  $("#snd-kind").onchange = (e) => { SND_KIND = e.target.value; restart(); };
-  draw();
-  asDo([
-    ["What plays under new videos", () => pickAmbience(ambs, name)],
-    ["A new background sound", () => newAmbience(again)],
-    ["Make the built-in sounds again", async () => watchJob(await api("POST", "/api/sfx/regenerate"), $("#as-job"), again)],
-  ], ["Add a sound", () => addSound(again)]);
-}
-
-function soundMore(s, name, again) {
-  const c = s.credit, link = c?.page && /^https:\/\//.test(c.page);
-  const about = [s.words ? `Plays at the words: ${esc(s.words)}` : "", `In a script: <code>[${esc(s.slot)}]</code>`, s.description ? esc(s.description) : "",
-    c ? `“${esc(c.title || "")}” by ${esc(c.creator || "?")}, ${esc(c.license || "CC0")}, ${link ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.provider || "source")}</a>` : esc(c.provider || "")}` : ""].filter(Boolean);
-  return wordMenu(name(s), [
-    ["Make a new one", async () => {
-      const desc = await uiPrompt("Make a new one", { label: "What should it sound like? The one there now goes to the trash.", value: s.description || name(s), multiline: true, ok: "Make it" });
-      if (desc === null) return;
-      toast("Making it…");
-      await api("POST", `/api/sfx/${s.slot}/generate`, { description: desc });
-      toast("The new sound is there"); again();
-    }],
-    ["Use my own file", () => pickFile("audio/*", async (f) => {
-      await api("POST", `/api/sfx/${s.slot}`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-      toast(`${name(s)} plays your file now`); again();
-    })],
-    s.custom && s.has_builtin && ["Back to the built-in one", async () => { await api("DELETE", `/api/sfx/${s.slot}/custom`); toast("The built-in sound is back"); again(); }],
-    !s.builtin && ["Delete", async () => {
-      if (!(await uiConfirm("It goes to the trash.", { title: `Delete ${name(s)}?`, ok: "🗑 Delete", danger: true }))) return;
-      await api("DELETE", `/api/sfx/${s.slot}`); await refreshMeta(); toast(`${name(s)} is in the trash`); again();
-    }, { danger: true }],
-  ], `<p class="muted small">${about.join("<br>")}</p>`);
-}
-
-function pickAmbience(ambs, name) {
-  const cur = META.settings.sfx.ambience;
-  return openModal({ title: "What plays under new videos", body: `<label class="modal-field">Background sound<select id="x-amb">${options(["", "auto", ...ambs.map((a) => a.slot)], cur, { "": "Nothing", auto: "What fits the place", ...Object.fromEntries(ambs.map((a) => [a.slot, `Always: ${name(a)}`])) })}</select></label>`,
-    buttons: [{ label: "Cancel", value: null }, { label: "💾 Save", primary: true, onClick: async (m) => { await saveSettingsPatch({ sfx: { ambience: $("#x-amb", m).value } }); toast("Saved"); } }] });
-}
-
-async function newAmbience(again) {
-  const desc = await uiPrompt("A new background sound", { label: "What should it sound like?", placeholder: "e.g. busy café chatter, rain on a tin roof, spaceship engine hum", ok: "Make it" });
-  if (!desc) return;
-  toast("Making it…");
-  await api("POST", "/api/sfx/slots", { name: kebab(desc).slice(0, 22) || "ambience", label: "Ambience: " + desc.slice(0, 40), words: "", kind: "ambience", description: desc, generate: true });
-  await refreshMeta(); toast("The new background sound is there"); again();
-}
-
-function addSound(again) {
-  const slot = (m, generate) => {
-    const v = (id) => $(`#${id}`, m).value;
-    return { name: v("n-label"), label: v("n-label"), words: v("n-words"), kind: v("n-kind"), description: v("n-desc") || v("n-label"), generate };
-  };
-  return openModal({ title: "Add a sound", body: `
-      <label class="modal-field">What is it called?<input type="text" id="n-label" autofocus placeholder="e.g. Fireworks"></label>
-      <label class="modal-field">What should it sound like? <span class="muted">(when the studio makes it)</span><input type="text" id="n-desc" placeholder="fireworks whistling up, then crackling"></label>
-      <label class="modal-field">It plays at these words in a line<input type="text" id="n-words" placeholder="fireworks sparkler celebration"></label>
-      <label class="modal-field">It is<select id="n-kind"><option value="oneshot">A sound effect</option><option value="ambience">A background sound, a loop</option></select></label>`,
-    buttons: [{ label: "Cancel", value: null },
-      { label: "Use my own file", closes: false, onClick: (m, close) => {
-        pickFile("audio/*", async (f) => {
-          if (!$("#n-label", m).value.trim()) $("#n-label", m).value = f.name.replace(/\.[^.]+$/, "");
-          const r = await api("POST", "/api/sfx/slots", slot(m, false));
-          await api("POST", `/api/sfx/${r.slot}`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-          close(null);
-          await refreshMeta(); toast("The sound is added"); again();
-        });
-        return false;
-      } },
-      { label: "Make it", primary: true, onClick: async (m) => {
-        if (!$("#n-label", m).value.trim()) throw new Error("Give it a name first");
-        const r = await busy(m.querySelector(".modal-foot .primary"), "Making it…", () => api("POST", "/api/sfx/slots", slot(m, true)));
-        await refreshMeta(); toast(`${r.slot.replace(/_/g, " ")} is there: press play to hear it`); again();
-      } }] });
-}
+/* Low Poly Studio - Assets page: props, sprites, animations and effects. */
 
 /* ------------------------------------------------------------------ ASSETS */
+// the Assets page is open on this tab
+const assetsOpen = (tab) => pageOpen("assets") && AS_TAB === tab;
 let AS_TAB = "stock", AS_Q = "", AS_FILTER = "all";      // the open tab, its search, and "not in a set" on Props
 const ON_ICON = { floor: "🧍 floor", table: "🍽 table", wall: "🖼 wall" };
 
 async function pageAssets(tab) {
   if (tab) AS_TAB = tab;
-  const [props, fx, music, imp, actors, anims, stock] = await Promise.all([api("GET", "/api/assets/props"), api("GET", "/api/assets/fx"), api("GET", "/api/music"), api("GET", "/api/imported"), api("GET", "/api/actors"), api("GET", "/api/anims"), api("GET", "/api/assets/stock")]);
-  if (!pageOpen("assets") && !pageOpen("audio")) return;
-  const nSfx = Object.keys(META.sfx || {}).length;
+  const [props, fx, imp, actors, anims, stock] = await Promise.all([api("GET", "/api/assets/props"), api("GET", "/api/assets/fx"), api("GET", "/api/imported"), api("GET", "/api/actors"), api("GET", "/api/anims"), api("GET", "/api/assets/stock")]);
+  if (!pageOpen("assets")) return;
   const nImp = imp.packs.reduce((n, p) => n + p.models.length, 0);
   // a made prop is a 3D model OR a 2D sprite, never both (propgen.shown_as_sprite): two tabs
   const props3d = props.filter((p) => p.form === "3d"), sprites = props.filter((p) => p.form === "sprite");
   const tabs = [["stock", "Stock props", stock.length], ["props", "Props", props3d.length], ["sprites", "Sprites", sprites.length], ["imported", "Imported", nImp],
     ["actors", "Actors", actors.actors.length], ["anims", "Animations", anims.filter((a) => !a.builtin).length + ((META.catalog && META.catalog.builtin_anims) || 0)],
-    ["fx", "Effects", fx.length], ["music", "Music", music.length], ["sfx", "Sounds", nSfx]]
+    ["fx", "Effects", fx.length]]
     .filter(([k, , n]) => k !== "sprites" || n || AS_TAB === "sprites");      // sprites are phased out
   const job = $("#as-job");                                 // a job's line stays when the page is drawn again
   app.innerHTML = `
@@ -182,7 +25,7 @@ async function pageAssets(tab) {
       <select id="as-pick" aria-label="Kind of asset">${tabs.map(([k, label, n]) => `<option value="${k}" ${k === AS_TAB ? "selected" : ""}>${label} (${n})</option>`).join("")}</select></div>
     <div id="as-job" class="inline-job"></div><div id="as-body"></div>`;
   if (job) $("#as-job").replaceWith(job);
-  const open = (k) => { if (k !== AS_TAB) AS_Q = ""; AS_TAB = k; if (location.hash !== "#assets") history.replaceState(null, "", "#assets"); pageAssets(); };
+  const open = (k) => { if (k !== AS_TAB) AS_Q = ""; AS_TAB = k; pageAssets(); };
   $$("[data-astab]").forEach((x) => x.onclick = () => open(x.dataset.astab));
   $("#as-pick").onchange = (e) => open(e.target.value);
   const body = $("#as-body");
@@ -192,9 +35,7 @@ async function pageAssets(tab) {
   if (AS_TAB === "imported") return assetsImported(body);
   if (AS_TAB === "actors") return assetsActors(body, actors);
   if (AS_TAB === "anims") return assetsAnims(body, anims);
-  if (AS_TAB === "fx") return assetsFx(body, fx);
-  A_TAB = AS_TAB === "sfx" ? "sfx" : "music";
-  return A_TAB === "music" ? audioMusic(body) : audioSfx(body);
+  return assetsFx(body, fx);
 }
 
 // the page's buttons, top right: More (a list of words, [label, run, {note, danger}]) and the one thing to do on this tab, [label, run]
