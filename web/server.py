@@ -118,6 +118,7 @@ def look_first(job):
 
 
 JOBS, JOB_ORDER = {}, []
+ASKED = {}                                           # {request: since when} of the pages' POSTs: writing a script takes minutes and is no job
 # Four lanes, each one job at a time (posting has its own: a job frozen by gaming mode must not hold up a post). Videos queue behind each other; a scene build starts at once even while a
 # video renders; everything else (music, sounds, props, previews, Postiz...) has its own lane. Each lane is a list of
 # the jobs waiting, in order, so the job panel can move one up / to the front or take it out (LANE_LOCK guards them).
@@ -1123,7 +1124,11 @@ class Handler(BaseHTTPRequestHandler):
         self.route("GET")
 
     def do_POST(self):
-        self.route("POST")
+        ASKED[id(self)] = time.monotonic()
+        try:
+            self.route("POST")
+        finally:
+            ASKED.pop(id(self), None)
 
     def do_PUT(self):
         self.route("PUT")
@@ -1201,7 +1206,8 @@ class Handler(BaseHTTPRequestHandler):
             import update_web
 
             def open_jobs():
-                return [] if b.get("force") else [j for j in list(JOBS.values()) if j.status in ("queued", "running")]
+                slow = [x for x, since in list(ASKED.items()) if x != id(self) and time.monotonic() - since > 2]
+                return [] if b.get("force") else [j for j in list(JOBS.values()) if j.status in ("queued", "running")] + slow
             updated = 0
             try:
                 if arg == "update":                   # a refusal or a failed pull raises: no restart
@@ -1209,7 +1215,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif open_jobs():
                     raise update_web.JobsOpen(len(open_jobs()))
             except update_web.JobsOpen as exc:
-                return self.fail(f"{exc} job(s) are still running - restarting stops them. Restart anyway?", 409)
+                return self.fail(f"{exc} job(s) are still running, or a script is being written - restarting stops them. Restart anyway?", 409)
             if arg == "update":
                 if not updated:
                     return self.send_json({"ok": True, "updated": 0, "restarting": updated is None})

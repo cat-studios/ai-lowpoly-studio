@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 from pathlib import Path
@@ -135,6 +136,8 @@ class Update(unittest.TestCase):
 
     def test_jobs_running_need_force(self):
         self.publish("second")
+        with mock.patch.dict(server.ASKED, {1: time.monotonic() - 60}):     # somebody has a script written: no job
+            self.assertEqual(self.call()[0], 409)
         server.JOBS["x"] = types.SimpleNamespace(status="running")
         status, answer = self.call()
         self.assertEqual(status, 409)
