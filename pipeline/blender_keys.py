@@ -18,6 +18,8 @@ def key(thing, path, fr):
 
 def flush():
     """Writes what waits. The first key is Blender's own (it makes the curves), the others are added to it."""
+    if not WAITING:
+        return
     from bpy_extras.anim_utils import action_get_channelbag_for_slot
     bags = {}                     # thing with the action -> {(path, index): curve}
     for thing, path, keys in WAITING.values():
