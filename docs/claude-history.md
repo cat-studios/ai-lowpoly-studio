@@ -6105,3 +6105,16 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
     Nobody saw it because only the changed shot was measured: `shot_measure.py --others` compares all the others with the same video without changes.
   - "In the next shot too" counted whole-video furniture twice; a save that took something out also took what was moved meanwhile.
 - Not in the page: smoke, sparkles and pictures on cue stay where they were (they go along in the video), and hair and skirts don't swing from a walk made by hand.
+
+## 2027-01-01: the camera by hand, step 7c (Bonbon)
+`hand.camera` = where it starts and ends; `byhand.way` works out every frame, in Blender and in the page alike. `shot_measure.py --camera`: sixteen kinds of shot, NUMBERS.
+- **The way** goes round what the camera looks at when both ends look at about the same spot (a straight line from her front to her side passed her at 1.7 m instead of 2.4), straight when they don't.
+- **Limits at every frame**, asked in Blender after the build: walls, floor, hem, seated, in the air. First out of bodies and walls, then up, the hem last. Somebody who jumps would have made the camera
+  jump too: the lift begins 0.6 s before. A room is the inside of its four walls (the old box counted the walls' thickness: 10 cm off instead of 30); a game map's walls are its triangles, and the side they show is the inside.
+- **The hem is the cloth now**: the skirt's bones end 5 to 10 cm below the real hem, so 8 degrees were really 10 and more. One sewn point for each of 12 ways round her, the highest counts. Somebody without a VRoid skeleton counts too.
+- **Ceiling lamps and the things along the other walls** go by where this camera stands (`ceiling`, `blender_rooms.hide`), in the page too: the read-out has them even when the studio's camera hides them. Measuring also
+  compares what is seen at all: a thing only one of the two shows is a fault now.
+- **Follow** stores the places relative to who it follows, so it survives a cut and her being moved.
+- **Looking around** has the shot's own lens now, so the bright middle is the picture. In a full room every drag grabbed an armchair: a drag turns the view, a tap picks.
+- A wrong measure: two points that lie in one place at first but hang on different bones were mixed up (18 px). All of them are followed until they part.
+- Picking another camera for the clip takes the one by hand off. The check's second try leaves it alone and says so.

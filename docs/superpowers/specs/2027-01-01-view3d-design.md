@@ -33,7 +33,9 @@ and both sides add the changes with the same small sum. So:
 - `at`: the moment as a share of the shot (0 to 1), so a longer or shorter voice doesn't break it. `s`: how far "softly" reaches, in seconds.
 - `how`: `now` = this frame; `soft` = fades in and out around it; `on` = eases in for 0.3 s and stays to the end.
 - Several changes add up, in the order made. Undo takes the last one off. "Back to the studio's own" removes `hand`.
-- `camera` replaces the studio's camera move in that shot; without it the studio's own way stays.
+- `camera` replaces the studio's camera move in that shot; without it the studio's own way stays. No `to` = it stands still.
+  Built with three more fields: `follow` (who it goes along with; `pos` and `look` then count from where they are), `place` (the set it was put in: in another
+  one it's removed) and `part` (`[0.4, 1]`: a shot that was cut has this share of the way, so the cut is exact).
 
 ## Measured
 Test video: living room, 4 shots, 440 frames, the clothed catgirl, a drawn guest, a held mug. 10 moments a shot, 3,350 to 5,137 points each
@@ -108,7 +110,8 @@ Checked: any change to `blender_build.py` changes every video's key, so an old v
 `byhand.py` isn't called `blender_*` and is counted only when a shot has `hand`. One change by hand renders that whole video again (today's rule).
 
 ## The steps
-**7a and 7b are built** (`docs/claude-history.md`, 2027-01-01). Whole-video furniture is kept in the video's own `hand.places`, by place.
+**7a, 7b and 7c are built** (`docs/claude-history.md`, 2027-01-01). Different from this page in 7c: between two places that look at about the same spot the camera goes
+round it, not straight past it; a limit that comes up in the middle of a shot lifts it softly from 0.6 s before; while looking around a drag only turns the view, a tap picks. Whole-video furniture is kept in the video's own `hand.places`, by place.
 
 **All**: at most 2 px on the test shots, saving and opening gives the same shot, Undo gives back exactly what was there, an untouched shot has the same key,
 mouse and finger, 375 px wide. The comparison of both sums runs in the unit tests with stored numbers, and once for real in Blender before each push.

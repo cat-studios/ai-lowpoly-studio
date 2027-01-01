@@ -138,12 +138,15 @@ returns that one to your usual setting.
 - **👀 Preview**: **Storyboard** (stills, no voice) and **Rough preview** (a small moving video) show it without a full render, **Choose pictures** adds [pictures](#pictures-on-cue).
 - **🧊 3D** opens the picked shot in 3D, in the place of the video: everybody and everything stands where it stands in the video.
   - **▶** (or Space) plays it, the arrow keys go picture by picture, the small pictures jump. **👀 Look around** lets you walk round in it (drag; scroll or pinch
-    to come nearer; two fingers or the right mouse button to slide), **🎥 Through the camera** goes back. **✕** or Escape closes it.
+    to come nearer; two fingers or the right mouse button to slide; a tap picks somebody or something), **🎥 Through the camera** goes back. **✕** or Escape closes it.
   - **Move somebody or something**: drag the name, or the figure itself, over the floor. Tap one to pick it: **↻** beside the name turns it (drag sideways), **↕** lifts it (**Put down**
     sets it back on the floor), and the arrow keys move it in small steps. Nobody ends up inside furniture, a wall or somebody else. What stands on a table goes along with the table,
     and whoever sits on a sofa with the sofa. What somebody holds follows their hand.
   - **The change counts for**: *The whole shot* (the usual), *This moment* (a blink), *Softly around it*, or *From here to the end*. The line under the small pictures shows where it counts.
     Further than 30 cm in the middle of a shot, a person walks there.
+  - **The camera**: tap **👀 Look around** and go where it should stand; the bright middle is what the video shows. Tap **Starts here**, look around for the end and tap **Ends here**
+    (or leave it out: the camera stands still). **Play** shows its way. **Nearer** and **Further** change the whole way, **Follow** goes along with somebody who walks, and
+    **The studio's own** takes your camera off again, like picking another camera for the clip. It stays 35 cm off the walls and never looks up a skirt, at any moment of the shot; when something holds it, the page says what.
   - The first piece of **furniture** you move asks: only this shot, or the whole video? You can change that later in the same list.
   - **Undo** takes back one change, **Back to the studio's own** everything about the one you picked, **This shot as the studio made it** the whole shot. **In the next shot too** moves them there as well.
     Your changes are saved with the video (**Save**), and you see them in the video after the next **Render**. Making the shots again from the script asks first, because it removes them.
