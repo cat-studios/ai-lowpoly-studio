@@ -1666,8 +1666,8 @@ def pictures(rows, thing, alive, size, faces, props, find, before=0):
         pair = row[0] != "see" and _in_it(row[1], find)
         if pair and (thing in pair or not scene["things"] and scene["event"] == "none"):           # what the joke is about, or what happens to it, goes first
             guest, host = pair
-            scene["things"] = [{"name": host, "size": "small", "at": "table" if S.PLACES[place]["inside"] else "between"},
-                               {"name": guest, "size": "small", "alive": alive and guest == thing, "at": "in"}]
+            scene["things"] = [{"name": x, "size": size if x == thing else "small", "alive": alive and x == thing, "at": at}
+                               for x, at in ((host, "table" if S.PLACES[place]["inside"] else "between"), (guest, "in"))]
         elif prop and prop not in ROOM and len(scene["things"]) < 2 and prop != thing and set(_words(prop)) <= set(_words(row[1])) and find(prop, ""):
             on_it = S.PLACES[place]["inside"] and find(prop, "").get("hold") and all(x["at"] != "table" for x in scene["things"])
             scene["things"].append({"name": prop, "size": "small", "at": "table" if on_it else "floor"})

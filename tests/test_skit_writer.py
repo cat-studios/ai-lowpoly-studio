@@ -412,6 +412,9 @@ class Pictures(unittest.TestCase):
             rows = W.parse(f"[living room, day]\na: It's alive.\n({event})\nb: The cookie is in the box!\na: Well.")
             scene = next(s for s in W.pictures(rows, "cushion", True, "small", {}, {}, models) if s["things"] and (event == "look" or s["event"] == event))
             self.assertEqual(scene["things"][0]["name"], "cushion")
+        rows = W.parse("[living room, day]\na: It's alive.\nb: The cookie is in the box!\na: Well.")
+        scene = next(s for s in W.pictures(rows, "box", True, "normal", {}, {}, models) if len(s["things"]) == 2)
+        self.assertEqual([(t["name"], t["size"], t["alive"]) for t in scene["things"]], [("box", "normal", True), ("cookie", "small", False)])        # it keeps its face and its size
 
 
 class With(unittest.TestCase):

@@ -20,6 +20,13 @@ class Handmade(unittest.TestCase):
         self.assertEqual(got, {"a man": None, "evil man": None, "tax man": "tax_man", "moon": None, "cartoon moon": "cartoon_moon", "sticky note": None, "music note": "music_note",
                                "carrots": None, "bucket of carrots": "bucket_of_carrots"})
 
+    def test_a_toy_is_no_real_animal(self):
+        pack = {"id": "farm", "name": "Farm", "models": [model("horse", "Animals"), model("dog", "Animals")]}
+        with mock.patch.object(I, "packs", lambda: [pack]), mock.patch.object(I, "category_map", lambda: {m["id"]: m["category"] for m in pack["models"]}):
+            for name in ("toy horse", "toy dog", "plush dog", "stuffed horse"):
+                self.assertIsNone(I.match(name), name)
+            self.assertEqual(I.match("horse")["model"]["id"], "horse")
+
 
 if __name__ == "__main__":
     unittest.main()
