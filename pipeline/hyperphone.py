@@ -18,6 +18,8 @@ import phone
 
 VERSION = "0.10.44"            # pinned: a new HyperFrames release can't change old videos' look
 W, H = 1080, 1920
+# a setting of this PC could hand HyperFrames an installed browser: it takes its own small one only (Edge is never started)
+BROWSERS = ("HYPERFRAMES_BROWSER_PATH", "PRODUCER_HEADLESS_SHELL_PATH", "PUPPETEER_EXECUTABLE_PATH")
 TIMEOUT = 900                  # s: the first run downloads HyperFrames + a headless browser
 SLIDE_S = 0.45
 
@@ -100,6 +102,8 @@ def render(page_html, folder, fps, log=print):
     proj.mkdir(parents=True)
     (proj / "index.html").write_text(page_html, encoding="utf-8")
     env = dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1", DO_NOT_TRACK="1")
+    for name in BROWSERS:
+        env.pop(name, None)
     try:
         r = awake.run([npx, "-y", f"hyperframes@{VERSION}", "render", "--format", "png-sequence",
                             "--fps", str(fps), "--quiet", "--output", "frames/"], cwd=proj, env=env,
