@@ -700,6 +700,8 @@ def tidy_glitches(lines, her="", people=()):
     - "Name:" / "+name" left in from the writer's instructions ("[+name enter] Name: Director! ...") -> the line goes
     - "nya" glued to a word ("cold doornya!") -> "door, nya"
     - someone brought on, then "Barnaby bark One, two!" (their name, a verb, their words) -> "Barnaby: One, two!"."""
+    nested = re.compile(r"\[([^\[\]]*)\[([^\[\]]*)\]([^\[\]]*)\]")       # "[show: toaster [hold: bread] ]": its last "]" was spoken
+    lines = [nested.sub(lambda m: f"[{', '.join(x.strip(' ,') for x in m.groups() if x.strip(' ,'))}]", ln) for ln in lines]
     lines = own_words(lines, her, people)
     cast = set()
     for ln in lines:

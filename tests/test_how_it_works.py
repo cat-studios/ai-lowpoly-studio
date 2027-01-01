@@ -107,5 +107,22 @@ class WithoutAModel(unittest.TestCase):
             self.assertFalse([s for s in self.direct("Okay!\nA glacier is ice.", "How do glaciers move?", found)["shots"] if s.get("visual")])
 
 
+class SlipsOfTheFirstRealOne(unittest.TestCase):
+    """The first script after the repair, about a hot air balloon (2027-01-01)."""
+    def test_brackets_in_brackets(self):
+        import llm_lines
+        for line, want in (("[show: toaster [hold: bread] ] So all I needed was heat?", "[show: toaster, hold: bread] So all I needed was heat?"),
+                           ("[happy [wave]] Hi there.", "[happy, wave] Hi there."), ("[+mom enter] [wide] Oh!", "[+mom enter, wide] Oh!")):
+            got = llm_lines.tidy_writer_lines([line])[0][0]
+            self.assertEqual(got.replace("] [", ", "), want)
+
+    def test_a_hot_air_balloon_is_none_to_hold(self):
+        import autodirect
+        held = lambda line: [e for s in autodirect.direct(f"Okay.\n{line}", "park", title="t", simple=True)["shots"] for e in s.get("events") or []  # noqa: E731
+                             if e["who"] == "balloons"]
+        self.assertFalse(held("Hot air balloons float because of heat."))
+        self.assertTrue(held("Look at all my balloons!"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -94,6 +94,7 @@ FLOAT_UP = re.compile(   # about HER going up - not "the floating latte" or a ti
 LANDING = re.compile(r"\b(land(?:s|ed|ing)?|back down|com(?:e|ing) down|came down|touch(?:ed)? (?:the )?ground|"
                      r"pop(?:s|ped)?|fell down|crash(?:ed)? down|back on the ground)\b", re.I)
 BALLOONS = re.compile(r"\bballoons?\b", re.I)
+HOT_AIR = re.compile(r"\b(?:hot[ _-]air|weather)[ _-]balloons?\b", re.I)      # none she could hold
 GROUND_ONLY = {"walk_to", "run_to", "sneak_to", "sit", "jump", "stretch", "lie_down", "kneel", "kneel_place", "trip"}
 JUMPS = {"jump", "bunny_hop", "jumping_jacks", "jump_rope", "kick"}
 FLOAT_LINES = 2       # script lines she floats with nothing holding her up (the lift-off line + one), then lands
@@ -464,7 +465,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             if fx:
                 shot["particles"] = fx
         # balloons + floating: she gets the balloons, lifts off, stays up, comes down
-        if BALLOONS.search(text) and not holding and not any(e["who"] == "balloons" for e in shot.get("events", [])):
+        if BALLOONS.search(text) and not HOT_AIR.search(f"{title} {script}") and not holding and not any(e["who"] == "balloons" for e in shot.get("events", [])):
             shot.setdefault("events", []).append({"who": "balloons", "do": "hold"})
             holding = True
         if any(e["who"] == "balloons" and e["do"] == "hold" for e in shot.get("events", [])):
