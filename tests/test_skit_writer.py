@@ -55,13 +55,13 @@ class AI:
     """Answers by the rule it is given. Every answer can be replaced."""
 
     def __init__(self, **answers):
-        self.answers = {"fill": {}, "choose": {}, "fit": {"it": "bank", "alive": False, "choose": [1, "2", 99, None]}, "faces": {}, "sketch": bank, "steps": {}, "plan": {}, "tell": {}, "last": {},
+        self.answers = {"fill": {}, "choose": {}, "fit": {"it": "bank", "alive": False, "choose": [1, "2", 99, None]}, "faces": {}, "sketch": bank, "steps": {}, "plan": {}, "tell": {}, "spoken": {}, "last": {},
                         "judge": {"better": 1}, "read": {"about": "They rob a bank, but they are too polite.", "problem": "x", "ending": "x", "lines": [1] * 14}, **answers}
         self.asked = []
 
     def __call__(self, url, model, system, user, temperature=.8, images=None, max_tokens=None):
         kind = next(k for k, start in {"fill": W.FILL[:60], "choose": W.CHOOSE[:60], "fit": W.FIT[:60], "faces": W.FACES[:40], "sketch": W.RETELL[:55],
-                                       "steps": W.STEPS[:40], "plan": W.PLAN[:30], "tell": W.TELL[:60], "last": W.LAST[:60],
+                                       "steps": W.STEPS[:40], "plan": W.PLAN[:30], "tell": W.TELL[:60], "spoken": W.SPOKEN[:60], "last": W.LAST[:60],
                                        "judge": "You pick which", "read": "You are a strict"}.items() if system.startswith(start))
         self.asked.append((kind, user))
         answer = self.answers[kind]
@@ -605,10 +605,30 @@ class Own(unittest.TestCase):
             self.assertEqual(story["engine"], "own")
             self.assertEqual(any(x["name"] == it for s in story["scenes"] for x in s["things"]), there, it)
 
+    def test_what_somebody_does_is_said_or_left_out(self):
+        own, place = {"a": "Poppy", "b": "Basil"}, ("place", "kitchen", "day")
+        rows = [place, ("b", "The landlord wants rent!"), ("a", "Basil propped the letter with a pillow."), ("b", "Poppy, look at this!"), ("a", "Poppy hugged Basil tightly."),
+                (*place, "a"), ("a", "Basil ate my soup."), ("a", "Poppy sings loudly.")]
+        ai = AI(spoken={"lines": {"2": "Is that my pillow?", "4": "Basil takes a bow.", "6": "Too many words for one single line in such a little sketch."}})
+        with mock.patch.object(llm, "chat_json", ai):
+            got = W._spoken(rows, own, lambda text: None)
+        self.assertEqual(W.said(got), [("b", "The landlord wants rent!"), ("a", "Is that my pillow?"), ("b", "Poppy, look at this!"), ("a", "Basil ate my soup.")])
+        self.assertIn("Not spoken: 2, 4, 6", ai.asked[0][1])
+        with mock.patch.object(llm, "chat_json", AI()) as quiet:                # nothing to ask when everybody talks
+            self.assertEqual(W._spoken(got, own, lambda text: None), got)
+        self.assertEqual(quiet.asked, [])
+
+    def test_a_sound_is_heard_twice_at_most(self):
+        sounds = {"meep"}, {"zup"}
+        rows = [("a", "Hello, meep."), ("b", "We're doomed, zup!"), ("a", "Sell something, meep."), ("see", "hearts"), ("a", "Meep!"), ("a", "Meep is a good word."), ("a", "Very official, meep!")]
+        got = W._rare(rows, sounds)
+        self.assertEqual(got, [("a", "Hello."), ("b", "We're doomed, zup!"), ("a", "Sell something, meep."), ("see", "hearts"), ("a", "Meep!"), ("a", "Meep is a good word."),
+                               ("a", "Very official, meep!")])
+
     def test_what_people_say_is_no_telling(self):
         for x in ("I'm the king.", "I am nothing.", "I'm bringing cake!", "I'm going home.", "I'm a king.", "I like singing.", "I said, nothing.", "I'm still coming."):
             self.assertFalse(W._tells(x, "Poppy"), x)
-        for x in ("I'm softly humming.", "I am brushing my teeth.", "Poppy looks at the lamp.", "Poppy is bored."):
+        for x in ("I'm softly humming.", "I am brushing my teeth.", "Poppy looks at the lamp.", "Poppy is bored.", "Poppy hugged the lamp tightly.", "Poppy took it."):
             self.assertTrue(W._tells(x, "Poppy"), x)
         for x, name in (("Will you talk?", "Will"), ("Will this work?", "Will"), ("The lamp will not answer.", "Will"), ("May I come in?", "May"), ("Hope so.", "Hope")):
             self.assertFalse(W._tells(x, name), x)

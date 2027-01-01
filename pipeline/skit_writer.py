@@ -1318,10 +1318,60 @@ SPEAKS, ALONE = 12, 6                                       # lines of such a st
 LONELY = re.compile(r"(?<!not )\b(?:alone|lonel\w+|lonesome|solo|(?:by|to) (?:her|him|them|my)sel(?:f|ves)|on (?:her|his|their|my) own|only one (?:awake|home|there|left)|nobody (?:else )?is home)\b", re.I)
 
 
+DID = r"\w{2,}ed|put|took|ran|sat|made|went|held|gave|got|saw|stood|fell|threw|found|brought|told|said|hid|ate|kept|left|lit|hung|built|sang|stuck"
+
+
 def _tells(say, name):
     """Does somebody tell what they do, "I'm humming" or "Poppy looks at the lamp"? A name may be an ordinary word: "Will this work?" doesn't."""
     each = "|".join(map(re.escape, _words(name)))
-    return bool(DOING.match(say) or each and re.search(rf"\b(?:{each})(?: (?:{each}))* (?:is|was|has|\w+[^\Wis]s)\b", say, re.I))
+    return bool(DOING.match(say) or each and re.search(rf"\b(?:{each})(?: (?:{each}))* (?:is|was|has|had|{DID}|\w+[^\Wis]s)\b", say, re.I))
+
+
+SPOKEN = """Some lines of a tiny comedy sketch aren't spoken lines: they tell what somebody does, as a storyteller would. You get the sketch with numbers, and the \
+numbers of those lines. Write for each what that person SAYS out loud to the other one at that moment instead: a question, an order, an answer, some news. 3 to 8 words of \
+natural spoken English, no names, no sounds.
+Reply with JSON only: {"lines": {"3": "..."}}"""
+
+
+def _spoken(rows, own, log):
+    """The rows, and where somebody tells what one of those who are there does ("Poppy hugged Basil tightly"), what is said instead; else the line is out.
+    Alone one may talk about the other one. own: {"a": name, "b": name}"""
+    def wrong(who, say, here):
+        return any(_tells(say, own[p]) for p in (here if here != who else who))
+    here, bad, n, out = "ab", {}, 0, []
+    for i, r in enumerate(rows):
+        if r[0] == "place":
+            here = "".join(r[3:]) or "ab"
+        elif r[0] in own:
+            n += 1
+            if wrong(*r, here):
+                bad[i] = n, here
+    if bad:
+        new = _get(_ask(llm.chat_json, SPOKEN, "\n".join(f"{k}. {who}: {say}" for k, (who, say) in enumerate(said(rows), 1))
+                        + "\n\nNot spoken: " + ", ".join(str(k) for k, _ in bad.values()), .7, max_tokens=300), "lines", dict)
+        log(f"  [skit] {len(bad)} lines told a story instead of talking")
+    for i, r in enumerate(rows):
+        if i in bad:
+            k, here = bad[i]
+            say = S.clean(str(new.get(str(k)) or "")).replace('"', "")
+            if not say or not S._short(say) or wrong(r[0], say, here):
+                continue
+            r = r[0], say
+        out.append(r)
+    return out
+
+
+def _rare(rows, sounds):
+    """A sound somebody makes is funny twice: the last two stay, out of the other lines it goes where a comma parts it."""
+    left, out = {"a": 2, "b": 2}, []
+    for r in reversed(rows):
+        if r[0] in left:
+            quiet = _silent(r[1], sounds["ab".index(r[0])])
+            if quiet != r[1] and quiet:
+                left[r[0]] -= 1
+                r = (r[0], r[1] if left[r[0]] >= 0 else quiet)
+        out.append(r)
+    return out[::-1]
 
 
 def _here(value, who, before):
@@ -1451,7 +1501,7 @@ def _told(idea, english, people, about, steps, thing, names, sounds, find, log, 
     out, own = [], {k: p.get("name") or "" for k, p in zip("ab", people)}
     for _ in range(OWN):
         new = _get(_ask(llm.chat_json, TELL.format(who=who, like=talk(said(like))), f"The idea: {idea}\nThe story:\n" + "\n".join(plan.values()) + "\n\n" + "\n".join(text), .7, max_tokens=700), "lines", dict)
-        rows = _in_character(_written(frame, new), sounds)
+        rows = _spoken(_in_character(_written(frame, new), sounds), own, log)
         why = problem(rows, like, words, names, sounds, 1)      # (its scenes are the idea's own)
         why = why or ("they tell what they do" if sum(_tells(say, own[k]) for k, say in said(rows)) > 2 else "")
         log("  [skit] its own story " + (f"- out: {why}" if why else f"with {len(said(rows))} lines"))
@@ -1758,6 +1808,7 @@ def write(idea, people, avoid, find, log=print, couple=False, texts=False):
     (engine, thing, premise, rows), why = _follows(sketches, best, english, names, log) if idea else (sketches[best], "")       # the hand-built ones follow
     if engine == "own":
         engine, thing, premise, rows = _landed((engine, thing, premise, rows), sounds, log)
+        rows = _rare(rows, sounds)
     if rows[-1][0] == "touch":
         *rows, (_, *touch) = rows
 
