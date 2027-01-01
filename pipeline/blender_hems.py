@@ -377,6 +377,24 @@ class Now:
         return out
 
 
+def in_the_way(scene, now, lens, p):
+    """Does anything the picture shows stand between the lens and the point p? Not what a ray hits and no render draws: the back of a one-sided wall (the
+    camera looks in through it), a room's other walls (hidden shot by shot, blender_rooms, often only later), whatever is hidden from the render."""
+    way, at = (p - lens).normalized(), lens
+    for _ in range(40):
+        left = (p - at).dot(way) - 0.01
+        hit = scene.ray_cast(now, at, way, distance=left) if left > 0 else (False,)
+        if not hit[0]:
+            return False
+        o = hit[4].evaluated_get(now)
+        looks, faces = o.data.materials, o.data.polygons
+        look = looks[faces[hit[3]].material_index] if len(looks) and 0 <= hit[3] < len(faces) else None
+        if not (o.hide_render or o.name.startswith("around_") or look and look.use_backface_culling and hit[2].dot(way) > 0):
+            return True
+        at = hit[1] + way * 0.001
+    return False
+
+
 def look_under(scene, camera, people=None, made=None, video=(1080, 1920)):
     """What a camera sees under skirts in the frame the scene is at, with everything in the scene that stands in the way. The one answer for
     everybody: the videos (`lift`), cameras and people moved by hand, the skits. Nothing may be seen: [] is the only good answer.
@@ -422,8 +440,7 @@ def look_under(scene, camera, people=None, made=None, video=(1080, 1920)):
         for p, worn, n in zip(map(Vector, body.goals[1].tolist()), body.goals[2].tolist(), body.goals[3].tolist()) if seen else ():
             if tuple(p) not in seen:
                 continue
-            hit = scene.ray_cast(now, lens, p - lens)
-            if hit[0] and (hit[1] - lens).length < (p - lens).length - 0.01:
+            if in_the_way(scene, now, lens, p):
                 continue                                        # (a bench, an arm, somebody else)
             first = int(under.sizes[:n].sum())
             rim = [flat(Vector(q)) for q in body._place(under.goals[first:first + under.sizes[n]])]
