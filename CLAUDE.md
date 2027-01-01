@@ -409,17 +409,17 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   API areas in `*_web.py` (`AREAS` / `ROUTES`; `import server as SV`). PIN cookie (`config/cookie.key`), not on localhost, foreign Origin / Host refused.
 - Job control: `proctree`. Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. Open jobs are offered again after a restart (`jobsave`, posts unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`, never the browser's. Long lists: `pageSlice`; rare things: `wordMenu`. Nothing scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, old episode save = 409. Copy: `copyText` (no clipboard on http).
+  `uiPrompt`, never the browser's. Long lists: `pageSlice`; rare things: `wordMenu`. No sideways scroll at 375 px. `UNSAVED`, `redrawOpen`, old episode save = 409. Copy: `copyText` (no clipboard on http).
 - Settings: 6 sections (`S_NAV`) of parts (`S_TABS`; `room` = Characters). Jumps: `openSettings`.
 - **Closet** (`closet_web.py`, `outfit_pick.py`): VRoid models' pictures only as `shown.py` allows.
 - Create: `#create` = box, 4 cards, ideas (`look=1`: no job); `~talk`, `~empty`, `<id>` = `editorPage`, `veTimeline`, `scriptPanel`; no shots = `ve-start`. Shots' words: `names.js`; cut / move / join: `vzKeep`.
-- The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
+- The Method box (`method.js`) also changes or removes the prop and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **3D view** (`shot3d.js`, `shot3d_web.py`): `shot_export.py` opens one shot (the render's `scene.blend` while its `video.key` fits, else
   `--preview 3d`), `shot_read.py` writes `build/shot3d/`; over 2 px off or undressed = never shown.
-  By hand (`hand`, camera too): `byhand.py` = `byhand.js`; then `shot_measure.py --by-hand`, `--camera`.
-- **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`, gzip + ETag.
-- The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).
+  By hand (`hand`, camera too): `byhand.py` = `byhand.js`, rays only in Blender (`higher`); then `shot_measure.py --by-hand`, `--camera`.
+- **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`.
+- The server writes episode files under `igreply.EP_LOCK`, like the auto-reply.
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
   (`--accent2`) for warnings and running jobs, no gradients / glows / uppercase, weights 400 / 500. A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: `look_previews.py` after changing a preset;

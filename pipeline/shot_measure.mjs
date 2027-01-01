@@ -18,7 +18,7 @@ const compare = async (at) => {
   const meta = await (await get("shot.json")).json(), hand = await get("hand.json").then((r) => (r.ok ? r.json() : null)), truth = await (await get(hand ? "truth_hand.json" : "truth.json")).json(), S = shot3dScene(THREE, meta, await (await get("shot.bin")).arrayBuffer());
   const by = new Map(S.things.map((t) => [t.j, t])), out = { points: 0, most: 0, over: 0, lost: 0, worst: "", mm: 0, other: new Set(), things: new Set(), wrong: meta.wrong, frames: meta.frames }, v = new THREE.Vector3(), t = new THREE.Vector3(), M = new THREE.Matrix4();
   if (hand) {                                                // (and how far Blender itself moved something: 0 would prove nothing)
-    S.setHand(hand.moves, hand.whole, hand.camera); const was = new Map((await (await get("truth.json")).json()).map((p) => [`${p.k} ${meta.objs[p.o]} ${p.i}`, p.w])), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    meta.found = hand.found; S.setHand(hand.moves, hand.whole, hand.camera); const was = new Map((await (await get("truth.json")).json()).map((p) => [`${p.k} ${meta.objs[p.o]} ${p.i}`, p.w])), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     out.cm = hand.cam_cm || 0; for (const p of truth) { p.o = meta.objs.indexOf(p.name); out.cm = Math.max(out.cm, 100 * far(p.w, was.get(`${p.k} ${p.name} ${p.i}`) || p.w)); } }
   // truth names Blender's vertex; the nearest of ours is the same one (a vertex is several corners here, all in one place)
   for (const k of new Set(truth.map((p) => p.k))) {

@@ -3437,7 +3437,7 @@ def place_void(shots):
 
 def measured(tm):
     """What Blender measured in a shot (relative frames: no offset), for the timing.json of several scenes."""
-    return {h: tm[h] for h in ("head", "face", "land", "visual", "act", "act_box") if h in tm}
+    return {h: tm[h] for h in ("head", "face", "land", "visual", "act", "act_box", "hand_up", "camera_lost") if h in tm}
 
 
 def make_visuals(ep, ep_path=None, log=print, title=(0, 0)):

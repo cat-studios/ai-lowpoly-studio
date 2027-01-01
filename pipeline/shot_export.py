@@ -317,14 +317,17 @@ def export(p, shot, truth=False):
         notes.append("The video bends this picture like a fisheye. Here it's straight.")
     if any(ep["shots"][shot].get(k) for k in ("particles", "visual", "fire", "puff", "big")):
         notes.append("Smoke, sparkles and pictures find their place round who you move, and for your own camera, only in the video, not here.")
+    notes.append("After a change the camera can stand a little higher in the video than here, so that nothing under a skirt shows. Once the video is made, you see it here too.")
     done = _read(build / "resolved.json")["shots"]           # the place's shots, by their number in the video (None = her room at the ends)
     numbers, scenes = [], [i.get("scene") if i else None for i in _read(build / "timing.json")["shots"]] if (build / "timing.json").exists() else []
     own = [i for i, s in enumerate(done) if not s.get("bookend")]
     for i in range(len(done)):
         if len(scenes) != len(done) or scenes[i] == scenes[own[shot]]:
             numbers.append(own.index(i) if i in own else None)
+    timed = _read(build / "timing.json")["shots"] if (build / "timing.json").exists() else []        # (a camera the last render had to lift in this shot: byhand.higher)
+    found = timed[own[shot]].get("hand_up") if len(timed) == len(done) and timed[own[shot]] else None
     told = (ep["shots"][shot].get("set") or ep.get("set", "cafe")) == (meta.get("place") or {}).get("place")
-    S.write_json(part / "shot.json", {**meta, "notes": notes, "numbers": numbers, "own_place": told,
+    S.write_json(part / "shot.json", {**meta, "notes": notes, "numbers": numbers, "own_place": told, "found": found,
                                        "who": [{**w, "known": w["kind"] == "set" or byhand.known(ep, w["who"])} for w in meta.get("who") or []]})
     S.write_json(part / "people.json", people)
     put(part, out)

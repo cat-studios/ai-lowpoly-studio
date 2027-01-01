@@ -1119,9 +1119,112 @@ def build(B):
             if f0 + k in B.CAM_POS:
                 B.CAM_POS[f0 + k] = loc.copy()
     _write()
+    views = {si: (read[si]["cams"], [(x["pos"], x["look"], None) for x in WAYS[si]] if si in WAYS else
+                  [(list(B.CAM_POS[B.shot_info[si]["f0"] + k]), list(M @ Vector((0, 0, -(looked - M.translation).length))), list(M.translation)) if M and looked else None for k, (_, M, looked) in enumerate(read[si]["cams"])]) for si in read}
+    for si, (up, aside) in higher(B, views, [(p[0], p[1], p[2]) for _, p in below_.values() if not isinstance(p, Plain) and p[2]], walls_of(scene.objects)[0], near or near_in(tris)).items():
+        for k, (cam, _, _) in enumerate(read[si]["cams"]):
+            if views[si][1][k]:
+                pos, turn = lifted(*views[si][1][k], up, aside)
+                fr = B.shot_info[si]["f0"] + k
+                q = _mat([*facing(pos, views[si][1][k][1]), *pos]) if si in WAYS else _mat([*turn, 0, 0, 0]) @ read[si]["cams"][k][1]
+                _key(cam, "location", pos, fr)
+                _key(cam, "rotation_quaternion", q.to_quaternion(), fr)
+                B.CAM_POS[fr] = Vector(pos)
+                if si in WAYS:
+                    WAYS[si][k]["pos"] = pos
+        held_ = B.SHOTS[si]["hand"]             # for the 3D view, which can't shoot rays: what was found, and for which changes
+        B.shot_info[si]["hand_up"] = {"up": up, "aside": aside, "for": {"moves": held_.get("moves") or [], "whole": held_in(B.EP, "places").get(place) or [], "camera": held_.get("camera")}}
+    _write()
     scene.frame_set(1)
     B.bpy.context.view_layer.update()
     print(f"[hand] changed by hand: {len(whole)} thing(s) in the whole video, {sum(map(len, shots.values()))} change(s) in {len(shots)} shot(s), {len(cams)} camera(s)")
+
+
+def higher(B, views, skirts, room, near):
+    """The last word on the cameras of the shots changed by hand: {shot: (how many m higher all the way, how far (rad) round what it looks at)}, only where shorts would be seen else. The
+    angle to a hem doesn't say that for somebody who spins or falls, so rays do (blender_hems: the same rule as for the studio's own cameras, which
+    blender_hems.lift saw to before anything was moved). Higher, and only when no height helps a little aside too: how near and who it follows stay.
+    views = {shot: (its cameras as build() read them, [(pos, look, the studio's own place or None)] a frame)}, skirts = [(armature, hips, Hem)]."""
+    H, out, made = blender_hems, {}, {}
+    from mathutils import Vector
+    for si, (cams, way_) in views.items():
+        f0, nows, edges = B.shot_info[si]["f0"], [], []
+        for k, (cam, _, _) in enumerate(cams):
+            B.scene.frame_set(f0 + k)
+            now = B.bpy.context.evaluated_depsgraph_get()
+            nows.append([])
+            edges.append(None)
+            if not (cam and way_[k] and skirts):
+                continue
+            d = cam.evaluated_get(now).data
+            roll = 0.3 * 18 / d.lens if any(c.type == "DAMPED_TRACK" for c in cam.constraints) and si not in WAYS else 0.0
+            wide, tall, shift = 10.125 / d.lens + 0.01 + roll, 18 / d.lens + 0.01 + roll, d.shift_y * 36 / d.lens
+            edges[k] = -wide, wide, shift - tall, shift + tall
+            for arm, hips, hem in skirts:
+                at = arm.evaluated_get(now).matrix_world
+                if at.translation.z > -10 and at.to_scale().x > 0.01:
+                    if arm.name not in made:
+                        made[arm.name] = H.Under(arm, hips, hem)
+                    nows[k].append(made[arm.name].now(arm.evaluated_get(now)))
+        order = [k for k, x in enumerate(nows) if x]
+
+        def view(k, up, aside=0.0):
+            """(where, which way, the picture's edges) as look_under takes it. (Not the camera itself: the scene's picture size isn't set yet.)"""
+            pos, turn = lifted(*way_[k], up, aside)
+            return Vector(pos), Vector(add(way_[k][1], pos, -1.0) if way_[k][2] is None else rot(turn, add(way_[k][1], way_[k][2], -1.0))), edges[k]      # noqa: B023
+
+        def seen(k, up, aside=0.0, rough=1):
+            at = view(k, up, aside)
+            return sum(len(x.seen(at[0], H.picture(*at), rough)) for x in nows[k])      # noqa: B023
+
+        def shows(up, aside=0.0):
+            for rough in (7, 1):
+                for n, k in enumerate(order):
+                    if seen(k, up, aside, rough):
+                        order.insert(0, order.pop(n))               # (asked first the next time)
+                        return True
+            return False
+
+        def really():
+            """With everything that stands in the way there."""
+            for k in [k for k in sorted(order) if seen(k, 0.0)]:
+                B.scene.frame_set(f0 + k)
+                if H.look_under(B.scene, view(k, 0.0), [s[0] for s in skirts], made):
+                    return True
+            return False
+        if not shows(0.0) or not really():
+            continue
+        steep_ = lambda up: max(math.atan2(p[2] + up - look[2], math.hypot(p[0] - look[0], p[1] - look[1])) for p, look, _ in filter(None, way_))        # noqa: B023, E731
+        top = min([3.0] + [room[1][2] - WALL_OFF - p[2] for p, *_ in filter(None, way_)] if room else [3.0])
+        if B.MAP_BVH:
+            top = min([top] + [hit[3] - WALL_OFF for p, *_ in filter(None, way_) for hit in [B.MAP_BVH.ray_cast(Vector(p), Vector((0, 0, 1)), top + WALL_OFF)] if hit[0]])
+        ways = [(u, a) for u, a, *_ in sorted(H.ways_out(3.0, far=(1.0,), still=(False,)), key=lambda x: x[1] != 0) if u <= top and steep_(u) <= max(H.DOWN, steep_(0.0))]
+        some = [k for k in (0, len(way_) // 2, len(way_) - 1) if way_[k]]
+
+        def stands(up, aside):
+            """Is there room for it a little aside, and nothing in front?"""
+            for k in some if aside else ():
+                p, now = lifted(*way_[k], up, aside)[0], lifted(*way_[k], up)[0]       # noqa: B023
+                if math.dist(clear(p, [], room, near)[0], p) > 0.01 or B._view_blocked(Vector(p), Vector(way_[k][1]), f0 + k) and not B._view_blocked(Vector(now), Vector(way_[k][1]), f0 + k):      # noqa: B023
+                    return False
+            return True
+        best = next(((u, a) for u, a in ways if not shows(u - H.SPARE, a) and not shows(u, a) and stands(u, a)), None)
+        if best is None:
+            many = {(u, a): sum(seen(k, u, a) for k in order) for u, a in ways if (u, a) == (0.0, 0.0) or round(u, 2) in (0.2, 0.4, 0.8, 1.2, 2.0) and stands(u, a)}
+            best = min(many, key=lambda w: (many[w], w[0] + abs(w[1])))
+            print(f"[hand] shot {si + 1}: STILL shows something under a skirt: {many[best]} places instead of {many[0.0, 0.0]}")
+        if best != (0.0, 0.0):
+            out[si] = round(best[0], 4), best[1]
+            print(f"[hand] shot {si + 1}: {best[0] * 100:.0f} cm higher, {math.degrees(best[1]):.0f} degrees aside, or something under a skirt would be seen")
+    return out
+
+
+def lifted(pos, look, own, up, aside=0.0):
+    """A camera `up` m higher and `aside` (rad) round what it looks at, still looking at the same point: (where, its turn on top of the one it had). own = where the studio's own camera was
+    before it went up for somebody who was moved: it kept its direction then, so what it looks at went up with it. None = it looks at `look`."""
+    was = add(look, pos if own is None else own, -1.0)
+    to = add(add(add(pos, was), rot(rot_z(aside), was), -1.0), [0.0, 0.0, up])
+    return to, arc(was, add(add(pos, was), to, -1.0))
 
 
 WAYS = {}                  # shot -> way() of its camera by hand

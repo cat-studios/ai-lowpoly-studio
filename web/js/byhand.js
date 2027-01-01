@@ -271,6 +271,13 @@ const byhand = (() => {
     });
     return out;
   };
+  // a camera `up` m higher that still looks at the same point and `aside` round it (own = the studio's own place before it went up for somebody who was moved) -> [where, its turn on top]
+  const lifted = (pos, look, own, up, aside = 0) => { const was = add(look, own || pos, -1), to = add(add(add(pos, was), rot(rotZ(aside), was), -1), [0, 0, up]); return [to, arc(was, add(add(pos, was), to, -1))]; };
+  // do two changes say the same? (whatever order their fields are in)
+  const same = (a, b) => {
+    if (typeof a !== "object" || typeof b !== "object" || !a || !b) return (a ?? null) === (b ?? null);
+    return Array.isArray(a) === Array.isArray(b) && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => same(a[k], b[k]));
+  };
   // can this be filmed? (byhand.py sound_camera: what can't be read, the studio's own camera films)
   const okCamera = (C) => {
     const view = (x) => ["pos", "look"].every((k) => Array.isArray(x?.[k]) && x[k].length === 3 && x[k].every(Number.isFinite)) && far3(x.pos, x.look) >= 0.05;
@@ -354,5 +361,5 @@ const byhand = (() => {
   // where something is (at) without its change for the whole video, which counts in every shot by itself
   const shotOnly = (at, all) => (at && all ? { by: add(at.by, all.by, -1), turn: at.turn - (all.turn || 0) } : at);
   const unpin = (ep) => { for (const sid of Object.keys(ep.set_variants || {})) pin(ep, sid); };      // (its last changed shot may be gone)
-  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, rimNow, rimOf, least, raised, lifts };
+  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, rimNow, rimOf, least, raised, lifts, lifted, same };
 })();

@@ -105,7 +105,7 @@ function shot3dScene(THREE, meta, bin) {
     return p;
   });
   const STAYS = { all: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
-  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null, rise = null, told = [];      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
+  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null, rise = null, told = [], found = null;      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
   const change = new THREE.Matrix4(), put2 = (X, a, at, M) => {        // a place with the change M on top
     put(X, a, at);
     return M ? X.premultiply(change.set(M[0], M[1], M[2], M[9], M[3], M[4], M[5], M[10], M[6], M[7], M[8], M[11], 0, 0, 0, 1)) : X;
@@ -141,6 +141,7 @@ function shot3dScene(THREE, meta, bin) {
     const all = Array.from({ length: N }, (_, k) => everyone(k)), i = goes();
     path = byhand.way(lens, N, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
       all.map((now, k) => people(k, now)), meta.room, near, told);
+    if (found) for (const x of path) { x.pos = byhand.lifted(x.pos, x.look, null, found.up, found.aside)[0]; x.up += found.up; }
     // (blender_rooms.hide: nearer than what it looks at, at the start, in the middle or at the end = not there)
     const views = [0, (N - 1) >> 1, N - 1].map((k) => { const { pos, look } = path[k], d = byhand.add(look, pos, -1), far = Math.hypot(...d); return [pos, d.map((x) => x / far), far]; });
     shown = { lamps: !meta.cut && byhand.lampsSeen(path), around: (meta.around || []).map((a) => !views.some(([p, d, far]) => a.corners.some((c) => byhand.add(c, p, -1).reduce((s, x, n) => s + x * d[n], 0) < far))) };
@@ -157,6 +158,7 @@ function shot3dScene(THREE, meta, bin) {
     setHand: (moves = [], whole = [], camera_ = null) => {
       lens = camera_;
       path = rise = null;
+      found = meta.found && byhand.same(meta.found.for, { moves, whole, camera: camera_ }) ? meta.found : null;      // (what Blender's rays found for exactly these changes)
       own = who.map((x) => moves.filter((m) => m.who === x.who));
       always = who.map((x) => whole.find((m) => m.who === x.who));
       plans = who.map((x, i) => (x.kind === "person" ? byhand.plan(P[i], own[i]) : []));
@@ -166,6 +168,7 @@ function shot3dScene(THREE, meta, bin) {
     get way() { return filmed(); },
     get told() { filmed(); return told; },
     get lost() { return lost(); },
+    get found() { return lost() ? null : found; },
     // where the camera stands at frame k and what it looks at (on the line through the middle, as far off as what it aims at)
     view: (k) => {
       const w = filmed()?.[k], c = T.cam.subarray(k * 32, k * 32 + 12), pos = studio(k), far = Math.hypot(...byhand.add(row(T.aim, k * 3, 3), pos, -1));
@@ -186,10 +189,14 @@ function shot3dScene(THREE, meta, bin) {
       S.k = k;
       const now = S.now = everyone(k), c = T.cam.subarray(k * 32, k * 32 + 32), w = filmed()?.[k];
       const own_ = new THREE.Matrix4().set(...c.subarray(0, 16)), R = w && byhand.facing(w.pos, w.look);      // (the studio's own way doesn't swing along with who was moved)
-      S.up = w ? w.up : risen();
+      S.up = w ? w.up : risen() + (found?.up || 0);
       if (w) camera.matrixWorld.set(R[0], R[1], R[2], w.pos[0], R[3], R[4], R[5], w.pos[1], R[6], R[7], R[8], w.pos[2], 0, 0, 0, 1);
-      else { camera.matrixWorld.copy(own_); camera.matrixWorld.elements[14] += S.up; }
-      const along = w || S.up ? camera.matrixWorld.clone().multiply(own_.clone().invert()) : null, eye = camera.matrixWorld.elements;
+      else {
+        const o = studio(k), up = [o[0], o[1], o[2] + risen()], [to, R] = byhand.lifted(up, S.view(k).look, o, found?.up || 0, found?.aside);
+        camera.matrixWorld.copy(own_);
+        if (S.up || found) { const M = byhand.about(R, o, to); camera.matrixWorld.premultiply(change.set(M[0], M[1], M[2], M[9], M[3], M[4], M[5], M[10], M[6], M[7], M[8], M[11], 0, 0, 0, 1)); }
+      }
+      const along = w || S.up || found ? camera.matrixWorld.clone().multiply(own_.clone().invert()) : null, eye = camera.matrixWorld.elements;
       for (const { j, g, o } of things) {
         const b = w ? byCamera.get(j) : undefined;
         o.visible = (b === undefined ? T.vis[k * many + j] : T.could[k * many + j] && (b < 0 ? shown.lamps : shown.around[b])) > 0;

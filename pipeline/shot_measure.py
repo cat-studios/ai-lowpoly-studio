@@ -258,7 +258,7 @@ def changed(name, out, cases):
     vis = raw[meta["parts"]["vis"][0]:][:meta["frames"] * len(names)]
     seen = {k: [n for j, n in enumerate(names) if j in shown and vis[k * len(names) + j]] for k in sorted({round(x * (n - 1) / 9) for x in range(10)})}
     (out / "truth_hand.json").write_text(json.dumps([{**p, "name": names[p["o"]]} for p in json.loads((there / "truth.json").read_text())]), encoding="utf-8")
-    (out / "hand.json").write_text(json.dumps({"moves": moves, "whole": whole, "camera": camera, "seen": seen,
+    (out / "hand.json").write_text(json.dumps({"moves": moves, "whole": whole, "camera": camera, "seen": seen, "found": X._read(at / "timing.json")["shots"][shot].get("hand_up"),
                                                   **({"cam_cm": 100 * max(math.dist(a[0], b[0]) for a, b in zip(_rows(out)[2], _rows(there)[2]))} if camera else {})}), encoding="utf-8")
 
 

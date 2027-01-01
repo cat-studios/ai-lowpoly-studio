@@ -1,5 +1,6 @@
 """What the page does with a camera placed by hand (web/js/shot3d_cam.js, byhand.js, vtimeline.js, method.js), in node, without a browser."""
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,27 @@ class Page(unittest.TestCase):
         code = """S.meta.below = [0]; globalThis.people = [[0.01, 0, 0.66, 0]]; const tap = (x, y) => { v.around = () => ({ to: { toArray: () => [0, 9, 1] } }); v.cam = () => ({ matrixWorld: { elements: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, x, y, 1.2] } }); };
           tap(0, -1.5); cam.act("cam-from"); const one = mine; tap(0, 1.5); cam.act("cam-to"); const two = mine, no = said.at(-1); tap(1.5, 1.5); cam.act("cam-to"); console.log(JSON.stringify([one === two, no, !!mine.to]));"""
         self.assertEqual(self.cam(None, code), [True, "Tom is in between: the camera would have to jump round them", True])
+
+    def test_it_says_when_the_video_s_camera_had_to_go_higher(self):
+        """Blender's rays found it, for exactly these changes (shot3d.js: S.found)."""
+        self.assertIn("In the video it stands 12 cm higher here", self.cam({"from": VIEW}, "S.found = { up: 0.12, aside: 0 }; console.log(JSON.stringify(cam.html()));"))
+        self.assertNotIn("higher here", self.cam({"from": VIEW}, "S.found = null; console.log(JSON.stringify(cam.html()));"))
+
+    def test_higher_is_the_same_in_the_page_and_in_blender(self):
+        views = [[[0.5, -2.5, 0.6], [0, 0, 1], None, 0.3], [[1, -2, 0.9], [0.2, 0.1, 1.1], [1, -2, 0.7], 0.5, -0.3], [[1, -2, 0.9], [0.2, 0.1, 1.1], [1, -2, 0.7], 0]]
+        got = self.cam(None, f"console.log(JSON.stringify({json.dumps(views)}.map((v) => byhand.lifted(...v))));")
+        for v, (at, turn) in zip(views, got, strict=True):
+            pos, mine = H.lifted(*v)
+            self.near([at, turn[:3], turn[3:6], turn[6:]], [pos, mine[:3], mine[3:6], mine[6:]], 1e-9)
+        self.near([got[0][1][:3]], [H.arc([-0.5, 2.5, 0.4], [-0.5, 2.5, 0.1])[:3]], 1e-9)         # (still at the same point)
+        self.assertAlmostEqual(math.dist(got[1][0][:2], [0.2, 0.1]), math.dist([1, -2], [0.2, 0.1]))            # (aside = as far off)
+        self.near([got[2][1]], [[1, 0, 0, 0, 1, 0, 0, 0, 1]], 1e-9)                                     # (not higher = not turned)
+
+    def test_only_for_the_changes_it_was_found_for(self):
+        a = {"moves": [{"who": "main", "by": [0, 0.5, 0], "at": 0}], "whole": [], "camera": {"from": VIEW}}
+        b = {"camera": {"from": {"look": VIEW["look"], "pos": VIEW["pos"]}}, "whole": [], "moves": [{"at": 0.0, "who": "main", "by": [0, 0.5, 0]}]}
+        c = {**a, "moves": [{**a["moves"][0], "by": [0, 0.51, 0]}]}
+        self.assertEqual(self.cam(None, f"console.log(JSON.stringify([byhand.same({json.dumps(a)}, {json.dumps(b)}), byhand.same({json.dumps(a)}, {json.dumps(c)}), byhand.same({json.dumps(a)}, {json.dumps({**a, 'camera': None})})]));"), [True, False, False])
 
     def test_who_it_follows_is_not_here(self):
         html, was, now, kept = self.cam({"from": VIEW, "follow": "rosie"}, 'const was = ends(), html = cam.html(); cam.act("cam-nearer"); console.log(JSON.stringify([html, was, ends(), mine]));')

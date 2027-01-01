@@ -6128,3 +6128,12 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
 - **Through somebody** it had to jump round them (0.35 m in one picture): the page doesn't take that way and says who is in between, also when somebody is moved into it.
 - **Undo on a phone**: the message "Undone" lay over the button, so every second tap was lost: messages let taps through. The popup of a shot made no undo point; now every field does (`fields` in `vtimeline.js`), typed words as one.
 - **Who it follows isn't in the shot**: page, timeline and check say that the studio's own camera films it. A camera nobody can read is removed with a word. Follow off in a cut shot keeps the shot's own ends.
+
+## 2027-01-01: cameras and people moved by hand keep the same rule (Cupcake)
+Bonbon had measured what the angle to a hem misses: a spin with a low camera 1 m away showed 67 x 67 px of shorts for three pictures, a fall from the feet end 16 x 16.
+- **Who moves which camera**: `blender_hems.lift` sees to the studio's cameras before anything is moved, and that is the scene the 3D view opens and counts from. `byhand.build` then moves people and cameras, and for the
+  shots changed by hand `byhand.higher` has the last word, over everybody where they are now. It leaves all other shots alone.
+- `higher` goes up, the same height for the whole shot, and only when no height helps a little aside too; it keeps looking at the same point: how near the camera is and whom it follows stay. Rays as in `blender_hems`, so the rule stands in one place.
+- **The page can't shoot these rays.** What Blender found goes into `timing.json` (`hand_up`: how much, and for exactly which changes), from there into the read-out (`found`). The view stands that much higher and says so, as long as
+  the changes are still the same; after another change it doesn't know until the video is made again, and "Good to know" says that.
+- Found on the way: with a drawn guest in the picture a camera looking for a better place stopped the whole build (`clear` asked everybody for a skeleton). `hand_up` and `camera_lost` get through a video of several places now.
