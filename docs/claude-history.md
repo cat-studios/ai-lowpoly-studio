@@ -5917,3 +5917,9 @@ new profile (the lock: 10 wrong ones in 10 minutes). Likely the cause, not prove
 - `pipeline/test_browser.mjs` starts HyperFrames' small chrome-headless-shell instead, with one fixed profile (`build/test_browser`), over a pipe: killed script = closed browser. `tests/test_browser_start.py` fails
   when any file starts Edge or a second browser.
 - Tested one start at a time, reading Windows' count of wrong passwords before and after: 0 at six starts. The measured numbers are the same as with Edge (a real shot: at most 0.249 px, 0.38 mm).
+
+## 2027-01-01: no bar at the top (Ginger)
+The user on a mystery: "the graphics on the screen kinda suck", most of all "the bar at the top" (LAVENDER'S CASE FILE, CASE 4, chapter, 06 / 08, progress line). Shown today's bar, none, a small paper tab
+and one short line on the same picture, they chose "A, no bar". Out with it: the case number (`next_no`, `output/case_files.json` stays on disk, unread), the chapters, their fields in the editor, and what
+made room for the bar (title card, watermark, Big sentence text, status tag, headers). A mystery has the same text on screen as any video, letter for letter (`test_case_file.NoBar`).
+Mystery rules, dark places, scare endings and a claim's two signs stay. An older video loses the bar when it is rendered again; quick while its pictures are still there, else in full.

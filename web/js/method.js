@@ -3,8 +3,8 @@
    (shot.job: yours to change when it's a number, comparison, thing, feeling or her), the video's staging (changing it directs
    the script again) and shape, the Void's quiet captions, and the "Good method video" button (3 approved: auto-make may use it).
    A Desk video also shows her mood (calm / gossip: the acting planned again), the ticker (as you type it), her label and
-   the clip's fact card (Remove takes it off). A Case File (part 6: a mystery story or a yes-or-no question on the Stage)
-   shows its number, the clip's chapter and a claim's two sign words; one that may be a Case File offers to make it one.
+   the clip's fact card (Remove takes it off). A Case File (part 6) is a scary
+   story or a yes-or-no question on the Stage: switched on or off here, and the question's two sign words.
    Part 7: a prop that acts (pipeline/act.py: its cast member with "act", shot.act = what it shows on which word) and the things
    the room was dressed with (ep.dress): change what the prop shows, or remove either. First their plain functions
    (tests/test_act_edit.py runs them in Node); a save takes out what the render can't show (act.mend, dress.mend).
@@ -14,7 +14,6 @@ const MP_STAGING = { stage: "Stage", on_location: "On location", face_to_face: "
 const MP_SHAPE = { story: "a little story", explainer: "an explainer", list: "a list", conversation: "a chat between two", fakeout: "a fake-out" };
 // the set the method picked itself (not yours): it goes when the staging changes, so the new staging picks its own place
 const mpOwnSet = (ep, stagings) => !!ep.set && ep.staging !== "on_location" && !(stagings[ep.staging] || []).includes(ep.set);
-const MP_CASE = { mystery: "a mystery story", claim: "a yes-or-no question" };
 const MP_MOOD = { calm: "Calm, deadpan", gossip: "Gossipy: leans in, side-eye" };
 const mpShots = (ep) => ep.shots.map(({ _tl, _k, ...x }) => vzShot(x));
 
@@ -175,7 +174,7 @@ function methodPanel(o) {
       ${f && (f.values || []).length ? `<div class="mp-desk"><span>Fact card: <b>${esc(f.values.join(" / ") + unit)}</b>${f.means ? ` <span class="muted">${esc(f.means)}</span>` : ""}</span>
         <button class="danger" data-mp="fact" title="No fact card on this shot">🗑 Remove</button></div>` : ""}`;
   };
-  let kase = { key: null, r: null };                 // POST /api/method/case for the video as it is now: {can, lines, choices}
+  let kase = { key: null, r: null };                 // POST /api/method/case for the video as it is now: {can}
   const caseAsk = (more) => api("POST", "/api/method/case", { shots: mpShots(ep), title: ep.title || "", shape: ep.shape || "",
     staging: ep.staging || "", idea: ep.idea || "", cta: ep.cta || null, case_file: ep.case_file || null, ...more });
   const caseNow = () => {
@@ -186,18 +185,15 @@ function methodPanel(o) {
     }
     return kase.r;
   };
-  const caseHtml = (i) => {
+  const caseHtml = () => {
     if (ep.staging === "desk") return "";
-    const r = caseNow(), cf = ep.case_file;
-    if (!cf) return r && r.can ? `<div class="mp-desk"><span>📁 Case File: off <span class="muted small">it may have one, as ${esc(MP_CASE[r.can])}</span></span>
-      <button data-mp="case-on">📁 Make it a Case File</button></div>` : "";
-    const line = r ? r.lines[i] : null, signs = cf.signs || [];
-    return `<div class="mp-desk"><span>📁 Case File: ${esc(MP_CASE[cf.kind] || cf.kind)}</span><button data-mp="case-off">Take it off</button></div>
-      <div class="row"><label>Case number<input type="number" data-mp="case-no" min="1" max="9999" step="1" value="${cf.no ?? ""}" placeholder="the next free one"></label>
-        ${r && line !== null && line !== undefined ? `<label>Chapter of this line<select data-mp="case-chapter">${options(r.choices, (cf.chapters || [])[line] || r.choices[0])}</select></label>` : ""}</div>
-      ${cf.kind === "claim" ? `<div class="mp-desk"><span>🪧 Signs: ${signs.length ? esc(signs.join(" / ")) : '<span class="muted">none, the question offers no two answers</span>'}${cf.ending === "keyword" ? ' <span class="muted small">(only in the copy without the keyword)</span>' : ""}</span>
-        <button data-mp="case-signs">✏ Signs</button></div>` : ""}
-      <p class="muted small mp-note">The band at the top: her name and case number, the chapter, the line count. ${cf.no ? "" : "An empty number gets the next free one at the first full render. "}Text only: quick.</p>`;
+    const r = caseNow(), cf = ep.case_file, mystery = (cf?.kind || r?.can) === "mystery";
+    if (!cf) return r && r.can ? `<div class="mp-desk"><span>${mystery ? "👻 Scary story: off" : "🪧 Two answer signs: off"}</span>
+      <button data-mp="case-on">${mystery ? "Make it scary" : "Show the signs"}</button></div>` : "";
+    const signs = cf.signs || [];
+    return mystery ? `<div class="mp-desk"><span>👻 Scary story <span class="muted small">dark, and a scare or an open end</span></span><button data-mp="case-off">Not scary</button></div>`
+      : `<div class="mp-desk"><span>🪧 Signs: ${signs.length ? esc(signs.join(" / ")) : '<span class="muted">none, the question offers no two answers</span>'}${cf.ending === "keyword" ? ' <span class="muted small">(only in the copy without the keyword)</span>' : ""}</span>
+        <button data-mp="case-signs">✏ Signs</button><button data-mp="case-off">No signs</button></div>`;
   };
   const setCase = async (more, el, said) => {
     const before = ep.shots.slice();
@@ -210,6 +206,10 @@ function methodPanel(o) {
       o.redraw();
       toast(said(r.case_file));
     } catch (e) { paint(); throw e; } finally { if (el) el.disabled = false; }
+  };
+  const caseSaid = () => {                            // (asked before the change: afterwards nobody knows what it was)
+    const scary = (ep.case_file?.kind || kase.r?.can) === "mystery";
+    return (cf) => (scary ? "It counts when you make the shots again" : cf ? "Signs on: quick" : "No signs: quick");
   };
   const editSigns = async () => {
     const [a = "", b = ""] = ep.case_file.signs || [];
@@ -266,7 +266,7 @@ function methodPanel(o) {
         <label>Staging<select data-mp="staging">${options(Object.keys(MP_STAGING), ep.staging || "", MP_STAGING)}${ep.staging in MP_STAGING ? "" : '<option value="" selected>not picked yet</option>'}</select></label></div>
       <p class="muted small mp-note">${ep.shape ? `Told as ${esc(MP_SHAPE[ep.shape] || ep.shape)}. ` : ""}A new staging makes the shots again: full re-render.${free ? " A new job changes this shot only." : ""}</p>
       ${deskHtml(i)}
-      ${caseHtml(i)}
+      ${caseHtml()}
       ${actHtml(i)}
       ${dressHtml(i)}
       ${quiet ? '<p class="muted small">The Void: this video is quiet, with plain white captions and no pictures or extras. You can tick Big sentence text again in Text.</p>' : ""}
@@ -347,11 +347,6 @@ function methodPanel(o) {
     toast(info.ok ? `Approved: ${info.approved} of ${info.needed}` : "Taken back");
   }).finally(paint);
 
-  const pickCase = (i, el) => {
-    if (el.dataset.mp === "case-chapter") return setCase({ chapter: { line: kase.r.lines[i], word: el.value } }, el, () => `Shot ${i + 1}: ${el.value}`);
-    const no = el.value.trim() === "" ? null : Number(el.value);
-    return setCase({ no }, el, (cf) => (cf.no ? `Case ${cf.no}: quick` : "The number is given at the first full render"));
-  };
   const setAct = (i, el) => {
     const s = ep.shots[i];
     if (el.dataset.mp === "act-word" && !el.value) return;
@@ -367,8 +362,7 @@ function methodPanel(o) {
     working = true;
     try { await fn(i, el); } finally { working = false; }
   });
-  const pick = oneAtATime(async (i, el) => (el.dataset.mp.startsWith("act-") ? setAct(i, el) : el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el)
-    : el.dataset.mp.startsWith("case-") ? pickCase(i, el) : setStaging(el)));
+  const pick = oneAtATime(async (i, el) => (el.dataset.mp.startsWith("act-") ? setAct(i, el) : el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el) : setStaging(el)));
   const click = oneAtATime(async (i, b) => {
     if (b.dataset.mp === "good") await good(b);
     else if (b.dataset.mp === "act-off") {
@@ -384,8 +378,8 @@ function methodPanel(o) {
       toast(`${titleCase(b.dataset.kind)}: out of the room, full re-render (↩ Undo brings it back)`);
     }
     else if (b.dataset.mp === "ticker") await editTicker();
-    else if (b.dataset.mp === "case-on") await setCase({ on: true }, b, (cf) => `A Case File${cf.no ? ` (case ${cf.no})` : ""}: quick`);
-    else if (b.dataset.mp === "case-off") await setCase({ on: false }, b, () => "No Case File: quick (↩ Undo brings it back)");
+    else if (b.dataset.mp === "case-on") await setCase({ on: true }, b, caseSaid());
+    else if (b.dataset.mp === "case-off") await setCase({ on: false }, b, caseSaid());
     else if (b.dataset.mp === "case-signs") await editSigns();
     else if (b.dataset.mp === "fact" && ep.shots[i]) { o.undoPoint(); delete ep.shots[i].fact; o.redraw(); toast(`Shot ${i + 1}: no fact card`); }
   });

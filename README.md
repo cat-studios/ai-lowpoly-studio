@@ -536,8 +536,8 @@ Each video gets one **staging**, not the same as the method video before it:
   with the source's name, a ticker runs along the bottom, and her label is at the top (all three are left out when you tick Big sentence text). Her mood is calm or gossipy; serious topics are always calm.
 
 And some special touches:
-- **Case File**: a band at the top with a case number, chapter and progress line, for made-up **mystery stories** (told by her alone, in the dark;
-  a scary ending closes in on her frightened face) and for **yes-or-no questions** on the Stage. Those end with her verdict and then a question to
+- **Scary stories**: made-up mysteries are told by her alone, in the dark; a scary ending closes in on her frightened face.
+- **Yes-or-no questions** on the Stage end with her verdict and then a question to
   the viewers, with two signs and a comment box (with a comment keyword only the copy for the other platforms gets them).
 - **A prop that acts** (Stage and On location): when her lines fit, one big prop stands beside her and moves on the word she says. A scale tips, a
   gauge's needle turns, a thermometer rises, a globe spins, or a numbered row lights up (T-shirts in the Laundromat). At most one a video, and
@@ -546,7 +546,7 @@ And some special touches:
 - **Neon nights**: 12 shops, cafés and streets can be at night with a neon sign with a made-up cat pun.
 - **The Void**: on the twist of a fake-out everything goes black, with one spotlight on her. `[walk_off]` makes her leave the picture and come back.
 
-In the editor each clip says its job, and you can change that, the staging, the Desk's mood, ticker (✏ Ticker) and cards, the Case File's number, chapter and signs,
+In the editor each clip says its job, and you can change that, the staging, the Desk's mood, ticker (✏ Ticker) and cards, whether a story is scary, the two answer signs,
 the prop that acts (what it shows, its word, 🗑 Remove) and the things in the room. If your change leaves a prop nothing to do, saving takes it out and tells you.
 **Good method video** (editor, or **This is a good method video** under More on the Videos page) says you like it: after 3, the weekly plan uses the method for about half of its videos. Auto-make uses it every second time anyway.
 

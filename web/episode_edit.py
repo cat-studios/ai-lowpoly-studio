@@ -78,10 +78,6 @@ def catch_up(base, disk, ep, sets):
         if k not in base and set(disk.get(k) or ()) >= set(S.DEFAULTS[k]):
             base[k] = disk[k]
             ep[k] = S.deep_merge(disk[k], ep.get(k) or {})
-    no = (disk.get("case_file") or {}).get("no") if isinstance(disk.get("case_file"), dict) else None
-    for x in (base, ep):                        # a Case File's number (server.remember_look); directing again keeps it
-        if no is not None and isinstance(x.get("case_file"), dict) and x["case_file"].get("no") is None:
-            x["case_file"]["no"] = no
     b, d, mine = (x.get("cta") if isinstance(x.get("cta"), dict) else {} for x in (base, disk, ep))
     if b and d.get("message") and not b.get("message") and not mine.get("message"):     # the secret igreply wrote at the first comment
         wrote = {k: d[k] for k in ("message", "ai") if k in d}

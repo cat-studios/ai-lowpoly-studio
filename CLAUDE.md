@@ -247,7 +247,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   blind, two tries; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
   cutaway, no big word or card beside it; Desk: a cut from her at its word. Board or screen in the set: camera `screen`, she points. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
 - Phone (`phone.py`, lock screens: `hyperphone.py`), desktop (`desktop.py`): made-up apps, no real logos. The watermark moves on call screens.
-- **Case File** (`case_file.py`, method, no Desk): top band 0.03-0.127 H minus rows a face reaches; top overlays from 0.14. A
+- **Case File** (`case_file.py`, method, no Desk): a mystery or a claim, no bar on screen (the user). A
   claim's signs + comment box on its question line, captions under them (keyword video: only `_nokw`).
 
 ## Cast and actors

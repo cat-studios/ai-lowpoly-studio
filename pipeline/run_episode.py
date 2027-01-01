@@ -1392,15 +1392,6 @@ def _steps(boxes, fps):
     return steps, max([y - x for x, y in zip(steps, steps[1:])], default=0) + 1 / fps
 
 
-def shot_top(s, tm):
-    """The highest face on a shot (share of the height): Blender's measured faces (hair and ears included), else by its
-    camera (FACE_AT, a seated drop as shot_chin's)."""
-    if "face" in tm:
-        return min((min(box[1], box[2]) for pts in tm["face"].values() for _fr, *box in pts), default=1.0)
-    ears = FACE_AT.get(s.get("camera"), FACE_AT["closeup"])[0]
-    return ears + (0.27 if (s.get("action") in SITS or s.get("seat")) and s.get("camera") not in DESK_CAMS else 0)
-
-
 def text_boxes(ep, shots, timing, pictures=None):
     """What the "build" words keep clear of: [(from, to, left, ear top, forehead top, right, chin)] in seconds and shares
     of the frame. Every face Blender measured; the shots of an older render go by their camera (FACE_AT). A picture on
@@ -1479,13 +1470,11 @@ def sentence_words(ep, shots, timing, res, cap, brand):
     if not sentence_text.is_on(cap) or cap["mode"] == "off":
         return []
     import case_file
-    band = [(0.0, timing["total_frames"] / timing["fps"], 0.0, 0.0, 0.0, 1.0, case_file.TOP_WITH_BAND)] \
-        if case_file.on(ep) else []                         # a Case File's band: the words start under it
-    sign = case_signs(ep, shots, timing, res, cap, brand, lambda *_: None)[0] if band else None
-    if sign:                                                # and keep off a claim's two signs and comment box
-        band.append((sign["a"], sign["b"], 0.0, *[case_file.SIGNS_AT[0] - 0.01] * 2, 1.0, case_file.BOX_AT[1] + 0.01))
+    sign = case_signs(ep, shots, timing, res, cap, brand, lambda *_: None)[0]
+    off = [(sign["a"], sign["b"], 0.0, *[case_file.SIGNS_AT[0] - 0.01] * 2, 1.0, case_file.BOX_AT[1] + 0.01)] \
+        if sign else []                                     # the words keep off a claim's two signs and comment box
     words = sentence_text.plan(shots, timing, res, cap["font"].replace(",", " "), FILLER, AUDIO_LEAD,
-                               text_boxes(ep, hud_shots(shots, cap), timing) + band,
+                               text_boxes(ep, hud_shots(shots, cap), timing) + off,
                                lambda w: cap_word(w, cap.get("clean_punct", True)))
     card = float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else 0
     stop = timing["total_frames"] / timing["fps"] - card
@@ -1614,11 +1603,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     build = sentence_text.is_on(cap)
     desk_on = cap.get("style") == "desk"                     # part 5 Desk: its label, cards and ticker (desk.ass_lines)
     import case_file
-    case_on = case_file.on(ep) and not desk_on               # part 6 Case File: its band at the top (case_file.ass_lines)
-    if case_on:                                              # what else sits at the top gives way: no header, search box
-        cap = {**cap, "hud_kinds": {**(cap.get("hud_kinds") or {}), "header": False, "search": False, "pov": False}}
-        shots = [dict(s, hud=[{k: v for k, v in h.items() if k != "look"} if h.get("look") == "battery" else h
-                              for h in s["hud"]]) if s.get("hud") else s for s in shots]     # or POV card; a battery = a meter
+    case_on = case_file.on(ep) and not desk_on               # part 6 Case File: a claim's two signs (case_file.sign_lines)
     if build or desk_on:
         stickers = ()                                        # no comic sound words beside whole sentences
     sign, sign_why = case_signs(ep, shots, timing, res, cap, brand) if case_on else (None, None)
@@ -1650,7 +1635,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
          f"Style: Caption,{font},{max(4, round(res[1] * cap['size']))},{col},{col},{shadow},{shadow},"
          f"-1,0,0,0,100,100,1,0,1,{border},2,{cap.get('side', 6)},{cap.get('side', 6)},{round(res[1] * cap['position'])},1"),
         f"Style: Title,{font},{max(4, round(res[1] * cap['title_size']))},{tcol},{tcol},{shadow},{shadow},"
-        f"-1,0,0,0,100,100,1,0,1,{tborder},8,8,8,{round(res[1] * (case_file.TOP_WITH_BAND if case_on else 0.06))},1",
+        f"-1,0,0,0,100,100,1,0,1,{tborder},8,8,8,{round(res[1] * 0.06)},1",
         f"Style: Mark,{font},{small},&H40FFFFFF,&H40FFFFFF,&H80000000,&H80000000,-1,0,0,0,100,100,0,0,1,0,1,"
         f"{3 if brand.get('watermark_corner', 'bottom-right').endswith('right') else 1},5,5,{round(res[1] * 0.03)},1",
         f"Style: End,{font},{max(4, round(res[1] * cap['size']))},{tcol2},{tcol2},{shadow},{shadow},"
@@ -1831,8 +1816,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                                  header_colors=(cap.get("title_color") or "#f0f0f0",
                                                 cap.get("title_color2") or "#f0e060"),
                                  text_low=text_low, no_tag=no_tag, font=font,
-                                 faces=faces if build else (), pictures=pictures,
-                                 band=case_file.TOP_WITH_BAND if case_on else 0.0)
+                                 faces=faces if build else (), pictures=pictures)
     report = path.with_name("desk.json")                      # what the Desk drew, for the check (review.desk_issues)
     if desk_on:
         import desk
@@ -1843,18 +1827,10 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         report.write_text(json.dumps(got), encoding="utf-8")
     else:
         report.unlink(missing_ok=True)
-    if case_on:                                              # the band gives way to her phone and the desktop window
-        busy = [(t, t + phone.BANNER_S) for t, _ in phone.text_times(shots, timing["shots"], fps)]
-        busy += [(sp["a"], sp["b"]) for sp in phone.spans(shots, timing["shots"], fps) + desk_spans(ep, shots, timing)]
-        end = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
-        tops = [shot_top(s, tm) for s, tm in zip(shots, timing["shots"])]
-        lines += case_file.ass_lines(ep, shots, timing, res, (0.0, end), tops, busy, font)
-        lines += case_file.sign_lines(sign, res, font)
-    report = path.with_name("case.json")       # the band's reach a shot, a claim's planned signs: the check (review.case_issues)
-    if case_on:
-        report.write_text(json.dumps({"band": [case_file.band_bottom(t) for t in tops],
-                                      **({"signs": "shown" if sign else sign_why} if sign or sign_why else {})}),
-                          encoding="utf-8")
+    lines += case_file.sign_lines(sign, res, font)
+    report = path.with_name("case.json")       # a claim's planned signs, for the check (review.case_issues)
+    if sign or sign_why:
+        report.write_text(json.dumps({"signs": "shown" if sign else sign_why}), encoding="utf-8")
     else:
         report.unlink(missing_ok=True)
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
@@ -1863,8 +1839,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             lines.append(f"Dialogue: 2,{ass_time(sp['a'])},{ass_time(sp['b'])},Mark,,0,0,0,,"
                          f"{{\\an5\\pos({res[0] // 2},{round(res[1] * CALL_MARK_Y)})}}{ass_text(brand['watermark'])}")
         top = brand.get("watermark_corner", "bottom-right").startswith("top")
-        moved = top and case_on                              # the band is there: the bottom corner on the same side
-        tag = "" if moved else "{\\an9}" if top and brand["watermark_corner"].endswith("right") else "{\\an7}" if top else ""
+        tag = "{\\an9}" if top and brand["watermark_corner"].endswith("right") else "{\\an7}" if top else ""
         if brand.get("watermark_corner") == "under-captions" or (cap.get("mark_under") and not top):
             # centred just under the captions (the game caption style, or picked in Settings) - shot by shot, as
             # close shots put the captions lower
