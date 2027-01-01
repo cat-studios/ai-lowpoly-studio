@@ -1,28 +1,16 @@
 // The browser's half of shot_measure.py: opens each read-out with the page's own code (web/js/shot3d.js) and compares it with truth.json.
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { open } from "./test_browser.mjs";
 
 const [url, work, ...cases] = process.argv.slice(2), MOST = 2, nap = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const home = mkdtempSync(join(tmpdir(), "studio-3d-")), port = 9300 + Math.floor(Math.random() * 600);
-const edge = spawn(process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${home}`, "--no-first-run", "--ignore-gpu-blocklist", "about:blank"], { stdio: "ignore" });
-let tabs;
-for (let i = 0; i < 100 && !tabs; i++) { await nap(300); tabs = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => 0); }
-const ws = new WebSocket(tabs.find((t) => t.type === "page").webSocketDebuggerUrl);
-await new Promise((r) => { ws.onopen = r; });
-let n = 0;
-const wait = {}, send = (method, params = {}) => new Promise((r) => { wait[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
-ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) wait[d.id](d); };
+const { send, close } = await open();
 const ev = async (f, ...a) => {
   const r = await send("Runtime.evaluate", { expression: `(${f})(${a.map((x) => JSON.stringify(x)).join()})`, awaitPromise: true, returnByValue: true });
+  if (r.error) throw new Error(r.error.message);
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || "page error");
   return r.result.result.value;
 };
-await send("Page.enable");
-await send("Page.navigate", { url });
-for (let i = 0; i < 60 && !(await ev("() => typeof shot3dScene === 'function'").catch(() => 0)); i++) await nap(200);
 
 // in the page: each point as the graphics card would place it, from the arrays three.js was given
 const compare = async (at) => {
@@ -59,15 +47,15 @@ const compare = async (at) => {
 const rows = [];
 let bad = false;
 try {
+  await send("Page.enable");
+  await send("Page.navigate", { url });
+  for (let i = 0; i < 60 && !(await ev("() => typeof shot3dScene === 'function'").catch(() => 0)); i++) await nap(200);
   for (const c of cases) {
     const [at, name] = c.split("="), r = await ev(compare.toString(), at);
     rows.push({ shot: name, points: r.points, things: r.things, "most px": +r.most.toFixed(3), "over 2 px": r.over, "not found": r.lost, mm: +r.mm.toFixed(2), worst: r.worst, "said not exact": Object.keys(r.wrong).join(", ") });
     bad ||= r.most > MOST || r.lost > 0 || r.points < 200;
   }
-} catch (e) { console.log("FAILED", e.message); bad = true; }
+} catch (e) { console.log("FAILED", e.message); bad = true; } finally { await close(); }
 console.table(rows);
 writeFileSync(join(work, "result.json"), JSON.stringify(rows, null, 1));
-await Promise.race([send("Browser.close"), nap(3000)]);
-edge.kill();
-for (let i = 0; i < 20; i++) { await nap(500); try { rmSync(home, { recursive: true, force: true }); break; } catch { /* Edge lets go of it a little later */ } }
 process.exit(bad ? 1 : 0);

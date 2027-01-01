@@ -5910,3 +5910,10 @@ A sound with several takes (`step_wood_1`, `_2`...) always played its first one.
 the same when it is rendered again. The user's own file still wins.
 - Fifteen more sounds the user heard and kept (earshot, its recorded designs: `door/opening`, not the invented `door/open` that "sounds like a creature"): doors, clothes, a curtain, falls, a bag, picking
   up, sitting down, a drawer, a busy street. The far city and the spaceship replace the synthesised `amb_city` and `amb_space`, so places that exist get them without being filmed again.
+
+## 2027-01-01: no Edge any more (Pixel; the user: "Yes, fix it")
+The user's Windows account was locked 7 times in a day and they had to reboot. 58 of the last 60 wrong passwords came from Edge, most at the moment of our checks: about 140 headless starts that day, each with a
+new profile (the lock: 10 wrong ones in 10 minutes). Likely the cause, not proven.
+- `pipeline/test_browser.mjs` starts HyperFrames' small chrome-headless-shell instead, with one fixed profile (`build/test_browser`), over a pipe: killed script = closed browser. `tests/test_browser_start.py` fails
+  when any file starts Edge or a second browser.
+- Tested one start at a time, reading Windows' count of wrong passwords before and after: 0 at six starts. The measured numbers are the same as with Edge (a real shot: at most 0.249 px, 0.38 mm).

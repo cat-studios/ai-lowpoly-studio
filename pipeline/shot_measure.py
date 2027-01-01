@@ -1,5 +1,5 @@
 """
-Does the 3D view agree with Blender? Every kind of shot is built, read out and opened in a real browser (headless Edge), and
+Does the 3D view agree with Blender? Every kind of shot is built, read out and opened in a real browser (test_browser.mjs, never Edge), and
 points of everything in it are compared at ten moments, in pixels of a 1080 x 1920 picture. At most 2 may be off.
 
     python pipeline/shot_measure.py [case ...]      (no renders, no AI; about half a minute a case)

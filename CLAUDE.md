@@ -79,8 +79,7 @@ python pipeline/ready_sets.py build|recipes|list ; python pipeline/stock_props.p
 python pipeline/feature_tests.py list  # one test video per feature, run in PRODUCTION
 python -m unittest discover tests  # before every push
 ```
-- **Restart the server after editing any `.py`** (it imports pipeline modules once; script writing runs inside it. Job processes
-  get new code at once). Web files are re-read: reload with `?v=N`. A 404 on a new route = not restarted.
+- **Restart the server after editing any `.py`** (script writing runs inside it; job processes get new code at once). Web files are re-read: reload with `?v=N`. A 404 on a new route = not restarted.
 - Blender code without rendering: an episode copy in the scratchpad with `"_no_render": true` builds every scene, writes `timing.json` + `scene.blend`, no frames.
 - `--no-render` re-encodes existing frames (not when the shots changed). Judge poses at `"render_res": [540, 960]`.
 
@@ -418,7 +417,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **3D view** (`shot3d.js`, `shot3d_web.py`): `shot_export.py` opens one shot (the render's `scene.blend` while its `video.key` fits, else
   `--preview 3d`), `shot_read.py` writes every place at every frame to `build/shot3d/`, over 2 px off = never shown; nor is
-  anyone undressed (`usable`). After a change: `shot_measure.py`. Next: the 2027-01-01 design.
+  anyone undressed (`usable`). After a change: `shot_measure.py`.
 - **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`, gzip + ETag.
 - The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
@@ -438,7 +437,8 @@ Each file's promise: the `EGM.md` files. Not named above:
 
 ## Gotchas
 **Tooling / Windows**
-- No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF.
+- **Never start Edge** or another installed browser: many starts seem to have locked the user out of Windows. Only `pipeline/test_browser.mjs`, else the Browser pane.
+- No backslashes in bash heredocs (`\n` turns real): Write or Edit. Files are CRLF.
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. No long `python -c`.
 - Windows can't replace an open file: retry (`write_json`). No shared temp file names; a broken JSON list is never read as empty.
 - Application Control can block voice-venv DLLs: report it, no workaround.
