@@ -170,8 +170,8 @@ class Furniture(unittest.TestCase):
         self.assertEqual(self.poses("sofa")["set"], R.COUCH_SET)
 
 
-# the camera tables before the desk (md5 of their other entries)
-OLD = {"CAMS": "a47b59310ec05b4ec33e0b5aab53bf7a", "HEADROOM": "b998c99ba5bb5474ed5e5ebf67787fac",
+# the camera tables before the desk (md5 of their other entries; CAMS: low and worm higher since 2027-01-01)
+OLD = {"CAMS": "5f549a7dd7afe0b82297538cdfcb4278", "HEADROOM": "b998c99ba5bb5474ed5e5ebf67787fac",
        "FACE_AT": "d67f981847ce66cd7dec130424c43b1a"}
 
 

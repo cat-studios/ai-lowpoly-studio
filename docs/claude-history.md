@@ -5955,3 +5955,12 @@ The user's "story bank yes": patterns by hand, the local AI fills the blanks. Me
 `test7_knocking_stairs`: the staircase popped up tiny on its own close-up. Every cutaway grows in over 0.3 s, on purpose; a mystery's object and a building's full-screen shot (`cut_close`) now stand there from the cut on.
 The count "One... two... three" has no number in a scare's last shot: `method.scare_end` takes pictures out there, no room beside a face that near. Her "scared" face was drawn, but it is mostly eyebrows and her
 fringe hides them: what reads is the mouth. Also: `llm` was half loaded when `llm_writer` came first, so some tests failed by how a run was split; `llm.__getattr__` looks the missing names up.
+
+## 2027-01-01: no camera looks up a skirt (Sprinkle)
+`low` and `worm` looked 14 to 23 degrees up at the hem of somebody standing (shortest skirts, base models; a pull-out was the worst: it starts nearest).
+- The limit, 8 degrees with the hem 0.2 m out, stands in `blender_hems.py` alone. `CAMS`: `low` 0.35 -> 0.75, `worm` 0.4 -> 0.7 (x camera scale), within it for anybody standing still.
+- `blender_hems.lift` runs after the last camera: for every shot and everybody in its picture it looks at the real hem (the sewn cloth, 12 ways round her), and raises the camera for the
+  whole shot to one height, never above what it looks at. It also catches steps, puffs, push-ins, somebody lifted into the air, a guest who grew.
+- Why the cloth and not the bones: sewn outfits' skirt bones don't say where the hem is (their ends get lost in the .vrm). Without a skirt: half way from hips to knee, where the shortest skirts end too.
+- Three looks a shot first, every frame only when a camera is low: 2 s for 17 ordinary shots, about 0.5 s more for a low one. Ordinary cameras: 17 kinds, every curve and object in the scene the same as before.
+- Nothing was rendered. Not built: a guest with an imported skeleton (that pack is only in production).

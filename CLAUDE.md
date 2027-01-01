@@ -227,7 +227,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `CAMS` offsets are world space (right for her); anyone else's camera is turned by their facing. `_clear_view` / `_wall_clear`
   swing or pull in round props (`OBST`), trees, people, map and room walls.
   A `side` shot where one hides another turns to a front view of all (`turned_apart`). Two-shots turn so everyone is seen; a seated shot never goes behind the seat.
-- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`, knees together (`SIT_KNEES_IN`), `worm` kept far. `HEADROOM`: close shots.
+- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`, `SIT_KNEES_IN`; `blender_hems`: never over 8° up at a hem. `HEADROOM`: close shots.
 - Close cameras (`CLOSE_CAMS`) never film a walk; gestures that need width stay medium (`ROOMY`); hand gestures have one camera they
   read in (`FRAMED`); a held thing needs waist or wider (`frame_holds`).
 - A cutaway hides her; a thing she isn't in must set `cutaway`.

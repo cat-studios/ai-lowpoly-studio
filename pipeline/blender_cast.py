@@ -124,6 +124,7 @@ ANIMAL_MIN, ANIMAL_GROW = 0.3, 1.1    # a real animal is shown about life-size (
                  # 2026-12-16), a tiny one as big as still reads on a phone
 STOOD = {}      # who -> (position, yaw and scale per frame, size): where a thing's flying copy takes off from
 ACT_R = 0.6     # a prop that acts takes no more room than this: a row of numbers slants away from her, its circle is mostly empty
+SILENT = {}     # who -> {loc, rig}: posed people without a line, not in CAST_TRACKS (blender_hems: no camera looks up their skirt)
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
 DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
 ACTS = []       # props that act: (root, first frame, the frame it's gone), for act_boxes
@@ -1366,6 +1367,8 @@ def animate_thing(who, info, side):
         B.CAST_TRACKS[who] = {"loc": seen_at, "yaw": seen_yaw, "rig": aims, "cam_scale": h_vis / 1.55,
                               "head_dist": 1.0}
         print(f"[cast] {who}: the camera frames them when they speak")
+    elif info.get("type") == "person" or (d or {}).get("person"):
+        SILENT[who] = {"loc": seen_at, "rig": B.types.SimpleNamespace(aim_body=B.empty(f"aim_body_{who}", root, (0, 0, height * 0.55)))}
     for si, verb, p0, p1 in cut_plan:
         tgt = B.empty(f"cut_target_{who}", root, (0, 0, max(0.05, vis_h / size / 2)))
         CUT[si] = {"target": tgt, "center": (p0 + p1) / 2 if verb == "fly_by" else p1.copy(),

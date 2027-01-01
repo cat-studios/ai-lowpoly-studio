@@ -5062,7 +5062,7 @@ CAMS = {
     # waist up, her face in the top third: the talking shot of the reference Reels (the user's pick, 2026-12-07)
     "waist":    ((0.0, -2.15, 1.5),          "chest", 35),
     "side":     ((5.0, -1.5, 1.6),           "body", 30),
-    "low":      ((0.8, -2.8, 0.35),          "head", 22),
+    "low":      ((0.8, -2.8, 0.75),          "head", 22),     # (worm too: as low as the limit lets it, blender_hems)
     "high":     ((0.0, -2.3, 4.3),           "body", 28),     # was 6.7 m away: two specks in the snow (2026-12-05)
     "dramatic": ((1.2, -1.6, 1.45),          "head", 50),
     "back":     ((-1.2, 3.5, 2.0),           "head", 30),
@@ -5078,9 +5078,8 @@ CAMS = {
     "face_off": ((3.0, -0.4, 1.45),          "head", 35),
     # from a cosy life-sim Reel (2026-12-05): tilted, from the floor, and close from right above her
     "dutch":    ((0.9, -2.4, 1.3),           "head", 32),     # tilted (CAM_ROLL), off to her side
-    "worm":     ((0.35, -3.2, 0.4),          "head", 26),     # from near the floor, wide lens looking up - far enough
-    #                                                                (3.2 m) that it never looks up her skirt: from
-    #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
+    "worm":     ((0.35, -3.2, 0.7),          "head", 26),     # from below, wide lens looking up: 1.6 m / 12 cm and even
+    #                                                                3.2 m / 40 cm looked up her skirt (2027-01-01)
     "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
     # the Desk (part 5, method staging "desk"): seated behind it, never from the monitor's side (+x: it hid her face)
     "desk_front": ((0.0, -2.0, 1.4),         "head", 32),     # the same, a little wider (a second talking angle)
@@ -6586,6 +6585,8 @@ for si, shot, f0, n in cam_spans():
     SHOT_CAMS.append((cam, f0, f1))
     first_cam = first_cam or cam
 scene.camera = first_cam
+import blender_hems
+blender_hems.lift(types.SimpleNamespace(**globals()))
 
 # drawn props (sprites) turn to face whichever camera is live: one locked-track per shot camera, switched on
 # only during its shot (constant keys so there's no in-between)
