@@ -141,6 +141,7 @@ def main():
             done.pop(name, None)
             print(f"FAILED {name}: {exc}")
         known.write_text(json.dumps(done, indent=1))
+    (ROOT / "sets" / "zz_3d_check_map.json").unlink(missing_ok=True)      # (or it would be a place in the studio)
     served = {"/case/" + R.slug(n): Path(d) for n, d in done.items()}
 
     class Files(http.server.BaseHTTPRequestHandler):
