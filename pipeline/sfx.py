@@ -149,7 +149,7 @@ def path_for(slot):
     return b if b.exists() else None
 
 
-LEVEL = -16.0                    # LUFS at an effect's loudest moment, before its volume
+LEVEL = -9.0                     # LUFS at an effect's loudest moment, before its volume (-16 was lost under her voice)
 _LEVELS = {}
 
 

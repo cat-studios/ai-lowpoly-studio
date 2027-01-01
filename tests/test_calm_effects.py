@@ -129,8 +129,8 @@ class EquallyLoud(unittest.TestCase):
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", source, str(p)], check=True)
                 return sfx.level_gain(p)
             tone = "aevalsrc='{}*sin(2*PI*1000*t)':s=44100:d={}"
-            loud, quiet = gain("loud", tone.format(0.8, 1)), gain("quiet", tone.format(0.1, 1))
-            self.assertAlmostEqual(quiet - loud, 18.06, delta=0.3)                       # both come out the same
+            loud, quiet = gain("loud", tone.format(0.8, 1)), gain("quiet", tone.format(0.2, 1))
+            self.assertAlmostEqual(quiet - loud, 12.04, delta=0.3)                       # both come out the same
             self.assertEqual(gain("faint", tone.format(0.01, 1)), 12.0)                  # no more than that
             self.assertLess(gain("short", tone.format(0.8, 0.08)), loud + 10)
             self.assertAlmostEqual(gain("click", tone.format(0.5, 0.02)), 5.0, delta=0.3)     # its peak stays under -1 dBFS

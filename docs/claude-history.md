@@ -5727,7 +5727,7 @@ it. Nothing is called that, so the render showed nothing.
   when its line says such a word and it isn't her cat's (`word_meow`); scripts from before 16 December 2026 have no `sfx_auto`, so theirs stay.
 - One sparkle a video (`run_episode.one_sparkle`): pictures, sentence text and trigger words together. From the turn on, a picture or big word first; no turn = the last
   one. One the script or user chose is kept, then the studio adds none. `sfx.sparkle`: `all`, `big`, `off` mean once, once on a big word or picture, none.
-- `sfx.level_gain`: each file to -16 LUFS at its loudest moment, -18 to +12 dB, never pushed over -1 dBFS true peak (so pop, thud and click stay as they were).
+- `sfx.level_gain`: each file to -9 LUFS at its loudest moment (first -16: the user missed sounds, the jump and the ta-da were 5 and 10 dB under her voice), -18 to +12 dB, never pushed over -1 dBFS true peak (so pop, thud and click stay as they were).
 - `off_first_letters`, over the finished list: the studio's own sounds from 0.10 s before to 0.15 s after a line's start move to 0.15 s after it. Chosen or timed ones stay.
 - One that would be moved onto another sound (0.35 s) goes instead. The comic sound words follow `episode_sounds`, so no word without its sound; `review.py` still reads `sfx_events`.
 - Checked by Fennel on 200 finished videos, then on 146 after the fixes: no automatic meow, no second sparkle, no two effects within 0.35 s.
