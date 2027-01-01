@@ -6147,5 +6147,7 @@ Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on 
   (`in_the_way`), and a second try further round or from higher up for who ducks, falls or lies (`FURTHER`).
 - A camera that moves keeps the face at 80 % of its size (`SMALLER`), every head that was whole stays whole, and the thing the shot is about (`FOCUS`) stays in the picture.
 - "A wide skirt in a spin shows 77 x 77 px of thigh": that leg is at most 1.1 cm above the edge as it flies in that picture. Measured against the edge of somebody who stands it looks like more. Nothing was under it.
+- Swimwear under a frill or a wrap is made to be seen: cloth named Tops, Bottoms or Bow never counts as shorts (`OUTSIDE`), any other name does. Of 104 dressed models with a skirt 98 have a mesh named Shorts, the other six wear
+  swimwear or trousers. The edge of a frill is a hem like any other: 8 degrees.
 - Time: what costs is who floats or ducks, not the length. Skeletons are read once a picture (`pose`).
 - A camera that goes down with somebody who falls eases into it and out of it (`calm`: nowhere lower than it has to be), it had started and stopped within one picture.

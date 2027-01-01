@@ -230,7 +230,7 @@ class Lift(unittest.TestCase):
 
         class Wearer:
             def __init__(self, track):
-                self.loc, self.rig, self.under = track["loc"], types.SimpleNamespace(arm=None, pb={"hips": types.SimpleNamespace(name="hips")}, aim_body=track["rig"].aim_body), None
+                self.loc, self.rig, self.under = track["loc"], types.SimpleNamespace(arm=None, pb={"hips": types.SimpleNamespace(name="hips"), "head": None}, aim_body=track["rig"].aim_body), None
                 self.rig.arm = types.SimpleNamespace(name="arm", evaluated_get=lambda now: self.ring())
                 self.edge, self.scene = types.SimpleNamespace(bones=["hips"], ring=range(24)), track["rig"].aim_body.scene
             face = lambda self, scene, kept=None: (V((0, 0, 1.4)), V((0, -1, 0)))

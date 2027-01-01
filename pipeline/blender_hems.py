@@ -13,6 +13,7 @@ LOWER = 0.73              # somebody without a skeleton: a hem is this share of 
 WAYS = 72                 # round her: a coat may be longer behind than the skirt in front, and a lifted leg takes one side of it up
 EDGE = 0.005              # m: what still counts as the edge in each of them
 ROOM = 0.15               # m: how much higher a step or a puff may take it between the frames looked at first
+OUTSIDE = "Tops", "Bottoms", "Bow"     # cloth made to be seen, by its material: a swimsuit under its frill or wrap, a shirt tucked in, a bow. Any other name counts as shorts
 LIFTED = 0.5              # the sine between a thigh and straight down (30 degrees): a big step, a trip, somebody who ducks
 LEGGED = 0.4              # m: more room than that and every picture is looked at, not ten a second
 WIDE = 0.3                # m: a skirt and a bit, from somebody's middle
@@ -295,6 +296,8 @@ class Under:
                     if edge_z - 0.015 < z < high:
                         cell = tuple(round(q / GRAIN) for q in (x, y, z))
                         look = o.data.materials[f.material_index] if o.data.materials else None
+                        if look and any(k in look.name for k in OUTSIDE):
+                            continue
                         if cell not in goals or z < goals[cell][0]:
                             goals[cell] = z, ks, bool(look) and "SKIN" not in look.name and ends[f.material_index] > short + EDGE     # (the lowest one of each is seen first)
         used = sorted({n for ws in on for _, n in ws})
@@ -526,7 +529,7 @@ class Person:
         """(the middle of their head, which way their face looks) in this frame. kept = their now()'s pose: then the scene can be at any other."""
         from mathutils import Matrix, Vector
         rig, head = self.rig, getattr(self.rig, "aim_head", None)
-        if kept:
+        if kept and "head" in rig.pb:
             bone, (at, now) = rig.pb["head"], kept
             k = rig.arm.pose.bones.find(bone.name) * 16
             turn = at @ now[k:k + 16].reshape(4, 4).T.astype(float)
@@ -665,7 +668,7 @@ def _lift(B, Vector, people, cam, frames, hidden, made):
         """Of everybody whose head is in the picture from p in the shot's frame k: {number: (how much of it, how far it is turned away from p, how far off)}."""
         here, at = look(k)
         if k not in heads:
-            if not all(n[6] for n in here.values()):
+            if not all(n[6] and "head" in people[i].rig.pb for i, n in here.items()):
                 B.scene.frame_set(frames[k])
             scene = B.bpy.context.evaluated_depsgraph_get()
             heads[k] = {i: people[i].face(scene, n[6]) for i, n in here.items()}
@@ -936,6 +939,9 @@ if __name__ == "__main__":        # blender -b --factory-startup --python-exit-c
     before, pixels = shows(), told()
     print("pixels of the shorts, from look_under:", list(pixels.values()))
     assert all(bool(pixels[k]) == bool(n) for k, n in before.items()), (pixels, before)
+    shorts.data.materials[0].name, made = "N00_Bottoms_01_CLOTH", {}
+    assert not any(told().values()), "a swimsuit counts"
+    shorts.data.materials[0].name, made = "cloth", {}
     lift(types.SimpleNamespace(bpy=bpy, scene=scene, TRACKS={"her": {"rig": who, "loc": loc}}, CAST_TRACKS={}, SHOT_CAMS=cams, CAM_POS=pos, MAP_BVH=None,
                                empty=lambda name, parent, where: thing(name, None, parent, where), _view_blocked=lambda *a: False))
     after = shows()
