@@ -472,7 +472,7 @@ class Scenes(unittest.TestCase):
         self.check(self.poses)
 
     def test_every_event(self):
-        self.assertEqual(len(self.events), 3 * len(T.EVENTS) - 2)
+        self.assertEqual(len(self.events), 3 * len(T.EVENTS) - 2 + len(T.EVENTS) - 6)            # + the pairs
         self.check(self.events)
 
     def test_who_sits_is_all_there(self):
