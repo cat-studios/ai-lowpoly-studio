@@ -6066,3 +6066,19 @@ Tofu shot rays from the lens: in a jump `low` showed the shorts, though the hem 
 - Short skirts sitting down are open to the front at every height: those shots are filmed from the side now.
 - Only cameras that are below an edge somewhere, or people who lean, are looked at with rays.
 - `python pipeline/blender_hems.py` in Blender is the self-check: a pretend figure jumps, kicks, crouches and floats, Blender's own rays count before and after.
+
+## 2027-01-01: a skirt lies on her lap, and cameras keep the face (Cupcake)
+Seated, the front of a skirt stood 2 to 4 cm above her thighs, so from in front something white showed at every height, and the cameras of the part above answered by filming from the side, from
+behind, or behind the sofa's arm (her face up to 141 degrees away). The cause goes first now, the cameras last and gently.
+- **Why it stood open** (Velvet): `lap_room` is right for a panel that turns as a whole, but a hem hangs only about 70 % on its own bone, and the lower bone of each panel wasn't used at all.
+- `blender_springs`: once a thigh is more than 37 degrees from straight down (`LAP`; no step goes that far), the front panels get up to 10 cm longer towards her knees (`FORWARD`, a bone's scale: nothing at the
+  fold, all at the hem) and the lower bones go down until the hem is 12 mm off her legs (`lap_drop`, measured once in the T-pose). `lap_room` is as it was, the skits use it. Standing, walking, jogging, spinning, dancing: every point where it was (0.0 mm).
+- The lower skirt bones come *connected* out of a .vrm: Blender then ignores their location without a word. `loosen` unties them.
+- Tried and dropped: turning the lower bones (too little weight on a short skirt, and it gets shorter), rolling the panels down between her legs (more clipping than it hid), moving the whole panel
+  forward (an apron and the skirt under it cut through each other; the scale doesn't), 2 mm instead of 12 (stockings came through).
+- **The rule, more exactly**, in `Now.seen` only: shorts never, skin that shorts would cover never, a thigh only for a lens that looks up at it from under the edge. Shorts = cloth that ends above the edge; stockings
+  and trousers under a coat are like a leg (they had counted as underwear).
+- `_hide`: higher, at most 29 degrees aside, nearer or a little further. Who is filmed keeps their whole head in the picture, their face within 35 degrees of the lens (or 10 more than before) and nothing new in front
+  of them, asked with rays. No such place: the one with the least of those that keep the faces, or it stays, and the log says STILL.
+- Time: a lens asks first for the place that was seen last, and the slow questions come last. The same video on the same busy PC: 173 -> 11 s.
+- `python pipeline/blender_springs.py` in Blender is a self-check now (stands, sits, stands again).

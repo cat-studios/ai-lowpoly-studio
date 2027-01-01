@@ -227,7 +227,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `CAMS` offsets are world space (right for her); anyone else's camera is turned by their facing. `_clear_view` / `_wall_clear`
   swing or pull in round props (`OBST`), trees, people, map and room walls.
   A `side` shot where one hides another turns to a front view of all (`turned_apart`). Two-shots turn so everyone is seen; a seated shot never goes behind the seat.
-- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`, `SIT_KNEES_IN`; `blender_hems`: 8° up at a hem at most, and no ray under it.
+- Modesty: `SEAT_CAM_Z`, `LEGS_UP`, `JUMP_CAM_Z`; `blender_hems`: 8° up at a hem, shorts never seen (`look_under`), faces kept.
 - Close cameras (`CLOSE_CAMS`) never film a walk; gestures that need width stay medium (`ROOMY`); hand gestures have one camera they
   read in (`FRAMED`); a held thing needs waist or wider (`frame_holds`).
 - A cutaway hides her; a thing she isn't in must set `cutaway`.
@@ -268,7 +268,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Main characters = **base models without clothes, never drawn as they are**: `resolve_character` -> `closet.dress` (episode `outfits` >
   profile `outfit` > default > `plain`).
 - **Clothing is private, never in the repo**: `assets/closet/patterns/`. New pattern = new `version`. Nothing explicit.
-- Skirts hang and puff (`blender_springs`; skits `Person.skirt`); limbs keep clear (`arm_room`, `knee_room`).
+- Skirts hang, puff, lie on a lap (`blender_springs`; skits `Person.skirt`); limbs clear (`arm_room`, `knee_room`).
 
 ## Props and models
 - **Stock props**: 1,112 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
