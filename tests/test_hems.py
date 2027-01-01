@@ -229,7 +229,7 @@ class Lift(unittest.TestCase):
             ring = lambda self: skirt(0.7 if self.scene.frame_current in (4, 5, 6) else 0.0)
 
             def now(self, scene):
-                return [(*p, 0.0) for p in self.ring()], (0, 0, 1.6, 1.0), 0.8, 1.0, 0.0
+                return [(*p, 0.0) for p in self.ring()], (0, 0, 1.6, 1.0), 0.8, 1.0, 0.0, H.ROOM, self.ring()
         with mock.patch.object(H, "Person", Wearer), mock.patch.object(H, "Under", lambda *a: types.SimpleNamespace(now=Now)), \
                 mock.patch.object(H, "look_under", return_value=["something"]):
             return *self.film(cams, **k), thigh, asked

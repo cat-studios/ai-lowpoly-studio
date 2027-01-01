@@ -6078,7 +6078,7 @@ behind, or behind the sofa's arm (her face up to 141 degrees away). The cause go
   forward (an apron and the skirt under it cut through each other; the scale doesn't), 2 mm instead of 12 (stockings came through).
 - **The rule, more exactly**, in `Now.seen` only: shorts never, skin that shorts would cover never, a thigh only for a lens that looks up at it from under the edge. Shorts = cloth that ends above the edge; stockings
   and trousers under a coat are like a leg (they had counted as underwear).
-- `_hide`: higher, at most 29 degrees aside, nearer or a little further. Who is filmed keeps their whole head in the picture, their face within 35 degrees of the lens (or 10 more than before) and nothing new in front
+- `_hide`: higher, at most 29 degrees aside, nearer or a little further. Who is filmed keeps their whole head in the picture, their face within 35 degrees of the lens (or 15 more than before) and nothing new in front
   of them, asked with rays. No such place: the one with the least of those that keep the faces, or it stays, and the log says STILL.
 - Time: a lens asks first for the place that was seen last, and the slow questions come last. The same video on the same busy PC: 173 -> 11 s.
 - `python pipeline/blender_springs.py` in Blender is a self-check now (stands, sits, stands again).
@@ -6137,3 +6137,14 @@ Bonbon had measured what the angle to a hem misses: a spin with a low camera 1 m
 - **The page can't shoot these rays.** What Blender found goes into `timing.json` (`hand_up`: how much, and for exactly which changes), from there into the read-out (`found`). The view stands that much higher and says so, as long as
   the changes are still the same; after another change it doesn't know until the video is made again, and "Good to know" says that.
 - Found on the way: with a drawn guest in the picture a camera looking for a better place stopped the whole build (`clear` asked everybody for a skeleton). `hand_up` and `camera_lost` get through a video of several places now.
+
+## 2027-01-01: the last single pictures (Cupcake; found by Tofu)
+Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on the bed 21, `trip` 12. Causes first again:
+- **Ducking**: both thighs come up 42 degrees within a picture or two, the cloth followed a tenth of a second later. With both lifted the front lies down from 27 degrees on (`DUCKS`; no step lifts both), and a thigh that comes up takes
+  the cloth on it along at once. Cloth on a leg doesn't swing, in a fall hardly (`trips`). Idle, walk, jog, spin, dance: still 0.0 mm.
+- **Lying on furniture**: after the cut she turned over and round on the bed for a third of a second, feet to the lens. She lies there from the first picture now (`a_lie_down`, `Smoother`), and the `low` camera stays low.
+- `look_under` and `lift` overlooked three things: a lens over the edge that sees shorts on a leg in front of the cloth (`LIFTED`: then every picture is looked at), rays stopped by the back of a one-sided wall the picture doesn't show
+  (`in_the_way`), and a second try further round or from higher up for who ducks, falls or lies (`FURTHER`).
+- A camera that moves keeps the face at 80 % of its size (`SMALLER`), every head that was whole stays whole, and the thing the shot is about (`FOCUS`) stays in the picture.
+- "A wide skirt in a spin shows 77 x 77 px of thigh": that leg is at most 1.1 cm above the edge as it flies in that picture. Measured against the edge of somebody who stands it looks like more. Nothing was under it.
+- Time: what costs is who floats or ducks, not the length. Skeletons are read once a picture (`pose`).
