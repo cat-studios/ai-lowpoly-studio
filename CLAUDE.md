@@ -458,7 +458,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 - AI parts are at least 2 cm thick (stock 1.5 mm): text or pictures on a face sit further out.
 - A generated image: colour space BEFORE pixels (after = black).
 - Transparency: dithered alpha at 1-4 samples = speckles: hard cut-out for hair / clothes, `BLENDED` for glass, ghosts, shadows.
-- One key a frame: `blender_keys.key`, then `flush` (`keyframe_insert` gets slower with every key). Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
+- One key a frame: `blender_keys.key`, then `flush` (`keyframe_insert` gets slower with every key). Key BOTH ends of an on / off span; Blender eases between keys (it ignores the constant-keys setting). A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.

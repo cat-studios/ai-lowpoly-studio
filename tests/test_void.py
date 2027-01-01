@@ -3,6 +3,7 @@ place_void), stays quiet, and a [walk_off] line walks her off, shows the empty s
 run_episode hold_walks; Blender: blender_void).
 python -m unittest discover tests"""
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -258,6 +259,49 @@ class Checked(unittest.TestCase):
         shots = [{"events": [{"who": "cake", "do": "appear"}, {"who": "cup", "do": "hold"}]}, {"void_t": 1.0},
                  {}, {"events": [{"who": "box", "do": "appear"}]}]
         self.assertEqual(BV.thing_plan(shots, cast, 1), {"cake": None, "box": 3})
+
+
+class Keyed:
+    """A Blender thing that remembers its keys; at() = its value there, eased in between like Blender does (or anything else would)."""
+    def __init__(self, **k):
+        self.__dict__.update(k, keys={})
+
+    def keyframe_insert(self, path, frame):
+        self.keys.setdefault(path, {})[frame] = getattr(self, path)
+
+    def at(self, path, frame):
+        k = self.keys[path]
+        a, b = max(f for f in k if f <= frame), min((f for f in k if f >= frame), default=max(k))
+        return k[a] if a == b or k[a] == k[b] else k[a] + (k[b] - k[a]) * (frame - a) / (b - a)
+
+
+class Spotlight(unittest.TestCase):
+    """blender_void.apply on a light that already goes with her (blender_lights.build)."""
+    INFO = [{"f0": 1, "n": 200}, {"f0": 201, "n": 72}, {"f0": 273, "n": 30}, {"f0": 303, "n": 90}]
+    HOME = types.SimpleNamespace(x=0.5, y=1.0)
+
+    def setUp(self):
+        self.con = Keyed()
+        self.light = Keyed(name="stage_light0", type="LIGHT", constraints=types.SimpleNamespace(new=lambda kind: self.con))
+        self.her = lambda f: (self.HOME.x + 3.2 * max(0, min(1, (f - 200) / 72)), self.HOME.y, 0)       # she walks off in shot 2
+        for f in range(1, 393):
+            self.light.location = self.her(f)
+            self.light.keyframe_insert("location", f)
+        bpy = types.SimpleNamespace(data=types.SimpleNamespace(objects=[self.light]))
+        BV.apply(types.SimpleNamespace(bpy=bpy, EP={}, VOID_F=None, SHOTS=[{}, {"walk_off": True}, {"empty": True}, {"walk_in": True}], shot_info=self.INFO,
+                                       WALK_OFF={"home": self.HOME, "ok": True}, empty=lambda *a: a, Vector=lambda v: types.SimpleNamespace(x=0, y=0, z=5)))
+
+    def test_over_her_while_she_walks_off_and_back(self):
+        for f in (*range(1, 273), *range(303, 393)):
+            self.assertEqual((self.con.at("influence", f), self.light.at("location", f)), (0, self.her(f)), f)
+
+    def test_still_on_the_empty_stage(self):
+        for f in range(273, 303):
+            self.assertEqual((self.con.at("influence", f), self.light.at("location", f)), (1, (0.5, 1.0, 5)), f)
+
+    def test_empty_shots_in_a_row_and_at_the_start(self):
+        self.assertEqual(BV.stage_keys([(1, 10), (11, 20)]), {1: 1, 10: 1, 11: 1, 20: 1, 21: 0})
+        self.assertEqual(BV.stage_keys([(5, 5)]), {1: 0, 4: 0, 5: 1, 6: 0})
 
 
 class NoCat(unittest.TestCase):

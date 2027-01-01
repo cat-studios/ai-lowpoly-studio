@@ -22,6 +22,15 @@ def void_frame(shots, info, fps):
     return None
 
 
+def stage_keys(spans):
+    """{frame: 1 = the spotlight is held on the empty stage, 0 = it's on her}, spans = the empty shots' (first, last frame). A key on both sides
+    of every switch: Blender eases from key to key, whatever its preferences say, and the light slid after her."""
+    keys = {1: 0.0}
+    for f0, f1 in spans:
+        keys |= {f0 - 1: keys.get(f0 - 1, 0.0), f0: 1.0, f1: 1.0, f1 + 1: 0.0}
+    return {f: v for f, v in sorted(keys.items()) if f > 0}
+
+
 def in_wide(dx, dy=0.0):
     """Is a point dx to her side (dy behind her) still in the wide shot (with her body)?"""
     return abs(dx) < WIDE_K * (dy + WIDE_D) + BODY
@@ -200,13 +209,11 @@ def apply(B):
         off = B.Vector(stage[min(n, len(stage) - 1)][3])
         con = o.constraints.new("TRACK_TO")
         con.target, con.track_axis, con.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
-        con.influence = 0.0
-        con.keyframe_insert("influence", frame=1)
-        for i in empty:
-            f0, f1 = i["f0"], i["f0"] + i["n"] - 1
-            for f, v in ((f0, 1.0), (f1 + 1, 0.0)):
-                con.influence = v
-                con.keyframe_insert("influence", frame=f)
+        spans = [(i["f0"], i["f0"] + i["n"] - 1) for i in empty]
+        for f, v in stage_keys(spans).items():
+            con.influence = v
+            con.keyframe_insert("influence", frame=f)
+        for f0, f1 in spans:
             for f in range(f0, f1 + 1):
                 o.location = (home.x + off.x, home.y + off.y, off.z)
                 o.keyframe_insert("location", frame=f)

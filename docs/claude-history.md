@@ -5964,3 +5964,11 @@ fringe hides them: what reads is the mouth. Also: `llm` was half loaded when `ll
 - Why the cloth and not the bones: sewn outfits' skirt bones don't say where the hem is (their ends get lost in the .vrm). Without a skirt: half way from hips to knee, where the shortest skirts end too.
 - Three looks a shot first, every frame only when a camera is low: 2 s for 17 ordinary shots, about 0.5 s more for a low one. Ordinary cameras: 17 kinds, every curve and object in the scene the same as before.
 - Nothing was rendered. Not built: a guest with an imported skeleton (that pack is only in production).
+
+## 2027-01-01: the spotlight stays on the empty stage (Sprinkle)
+Pancake saw it: on a walk-off the light slid after her. Measured here at 30 fps: up to 3.2 m off her as she walked off, 2.7 m off the stage at the end of the empty shot; now 0.1 and 0.0.
+- Blender 5.3 ignores `keyframe_new_interpolation_type` when a script runs it: every key eases. `blender_void` keyed the switches only. `stage_keys` has the frame before each one too.
+- Everything else that is keyed was looked at: every curve of three built videos (void, a room and a park with all mood lights, held and growing things, hat, puff, fire, wave, blast)
+  for a value that changes between two keys further apart than a frame. Left over: the flood and the blast's light, which should, and flames and specks that turn while they're hidden. The Void's `energy` was right.
+  Skit files set no keys at all. Pictures on cue and explainers key both sides (read, not built with a moving one).
+- `blender_keys.flush` holds what is made to hold already; its self-check has two such curves now.
