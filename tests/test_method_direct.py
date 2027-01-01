@@ -19,6 +19,7 @@ import method  # noqa: E402
 import run_episode  # noqa: E402
 import templates  # noqa: E402
 import visuals  # noqa: E402
+import sfx  # noqa: E402
 
 OLD_SCRIPT = """Did you know my cat sleeps 16 hours a day?
 [closeup] That is more than I sleep.
@@ -37,9 +38,15 @@ def old_direct(kind, simple):
     return hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()[:16]
 
 
+@contextlib.contextmanager
 def moods_as_before():
-    """Each mood its one move and face, as before 2026-12-28 (direct_story.vary_moves): the snapshots pin everything else."""
-    return mock.patch("direct_story.vary_moves", lambda shots, *a, **k: [s.pop("_auto", None) for s in shots])
+    """Each mood its one move and face, as before 2026-12-28 (direct_story.vary_moves), and a meow for a word, as before
+    2027-01-01: the snapshots pin everything else."""
+    meow = list(sfx.SLOTS["meow"])
+    meow[2] = "meow mew nya nyaa"
+    with mock.patch("direct_story.vary_moves", lambda shots, *a, **k: [s.pop("_auto", None) for s in shots]), \
+            mock.patch.dict(sfx.SLOTS, meow=tuple(meow)):
+        yield
 
 
 class OldKinds(unittest.TestCase):
