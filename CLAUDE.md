@@ -271,7 +271,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Skirts hang and puff (`blender_springs`; skits `Person.skirt`); limbs keep clear (`arm_room`, `knee_room`).
 
 ## Props and models
-- **Stock props**: 1,074 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
+- **Stock props**: 1,112 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
   palette `PAL`, variants, words; rebuilt from today's code at render (`fix_def`). Never AI-checked or redesigned. Words: the longest
   phrase wins, a phrase belongs to one prop, hyphenated phrases never match; check a place's variant names.
   Round open things: boxes (a cylinder is a filled disc).

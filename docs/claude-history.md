@@ -6027,3 +6027,10 @@ The user's fixed rule, measured with rays from the lens in the shortest skirts, 
 - Left: 12 px in one picture of `pounce` (a hairline between triangles; one pixel of ours is 25). In one outfit the shorts stick out at the back of the waist in a standing hug: the garment.
 - `tests/test_skit_skirts.py` asks with rays on made-up bodies, 80 s (four minutes on a busy PC); it fails on the `laser` and the couch `high_five` from before, but not on the old `pounce`.
 - To know: at the top of her jump in `laser`, the beam she jumps over is below the picture now.
+
+## 2027-01-01: a plush shark, a real pudding, more of the story videos' models (Matcha)
+"Look! BLAHAJ is in the pudding!": nobody saw a shark (no model had that name), and the pudding looked like a bell.
+- `stock_story2.py`: 39 stock props (1,112 in all), the plush shark first. A bare "shark" stays the real one. `bl haj` is among its words: what a file name leaves of it.
+- `propwords.words` takes accents off ("Blåhaj", "crème"). `imported.match`: what the stock knows as a toy is never an imported animal ("toy shark" was the 1.2 m Shark).
+- `stock_def`: a prop whose own name says "toy", "little" or "giant" keeps its size. The list of its words was never read right: "toy dinosaur" was 9 cm, "giant mushroom" 2.2 m. Some 55 names change.
+- The pudding is ribbed and wide, caramel runs down it. In normal videos the user's own imported pudding still comes first; skits skip that pack.

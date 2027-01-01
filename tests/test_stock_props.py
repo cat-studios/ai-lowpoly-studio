@@ -50,8 +50,9 @@ class Stock(unittest.TestCase):
         for k in ("bank_note", "bank_notes", "banknote", "ten_euro_note", "currency_note", "yen_notes", "cash", "money", "dollar"):
             self.assertEqual(SP.match(k), "cash", k)
         self.assertEqual(SP.match("sticky_note"), "sticky_notes")
-        for k in ("music_note", "musical_note", "post_it_note"):
-            self.assertIsNone(SP.match(k), k)
+        for k in ("music_note", "musical_note"):           # a model of its own since 2027-01-01
+            self.assertEqual(SP.match(k), "music_note", k)
+        self.assertIsNone(SP.match("post_it_note"))
         d = SP.stock_def("note", "note", "a small hand-held note")        # as she holds it: upright, its front to the camera
         self.assertGreater(d["height"], 0.18)
         self.assertGreater(d["width"], 0.12)
