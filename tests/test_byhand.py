@@ -3,6 +3,7 @@ of byhand_cases.json; after a wanted change: python tests/test_byhand.py --store
 import json
 import math
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -287,6 +288,27 @@ class Cut(unittest.TestCase):
                               str(ROOT / "web/js/byhand.js")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(got.stderr, "")
         return json.loads(got.stdout)
+
+    def test_moved_closer_the_low_camera_is_never_worse_than_unmoved(self):
+        """Somebody anywhere nearer to the studio's own `low` camera, turned, lifted or not, alone or beside another one: nobody is looked at
+        more steeply than in the same shot with nobody moved (or than 8 degrees, where that shot stays under them)."""
+        src = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+        x, y, z = map(float, re.search(r'^    "low": +\(\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)', src, re.M).groups())
+        worse_before = 0
+        for size in (0.72, 0.85, 1.0):
+            for push in (0, 0.15, 0.3):                                     # a push-in brings the lens nearer
+                at = [x * size * (1 - push), y * size * (1 - push), z * size]
+                for hem in (0.4, 0.5, 0.6, 0.72):
+                    was = [[0, 0, hem, 0], [-0.7, 0.2, hem * 0.9, 0]]
+                    worse_before += H.steep(at, was[0]) > H.HEM_TILT
+                    for near in (0.1, 0.5, 0.9, 0.97):
+                        for side in (-0.4, 0, 0.4):
+                            for lift in (0, 0.05, 0.4):
+                                now = [[at[0] * near + side, at[1] * near, hem + lift, 0], was[1]]
+                                up = [at[0], at[1], at[2] + H.raised(at, was, now)]
+                                for a, b in zip(was, now):
+                                    self.assertLessEqual(H.steep(up, b), max(H.HEM_TILT, H.steep(at, a)) + 1e-9, (at, b))
+        self.assertGreater(worse_before, 10)                                # the unmoved shots really are the steep ones
 
     def test_split(self):
         moves = [move((0.5, 0, 0)), move((0.1, 0, 0), at=0.5), move((1.2, 0, 0), at=0.72), move((0.2, 0, 0), at=0.9, how="now"), move((0.1, 0.1, 0), at=0.6, how="soft", s=0.6)]
