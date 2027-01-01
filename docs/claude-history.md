@@ -5956,8 +5956,8 @@ The user's "story bank yes": patterns by hand, the local AI fills the blanks. Me
 ## 2027-01-01: what the first scary story without the bar showed (Ginger)
 `test7_knocking_stairs`: the staircase popped up tiny on its own close-up. Every cutaway grows in over 0.3 s, on purpose; a mystery's object and a building's full-screen shot (`cut_close`) now stand there from the cut on.
 The count "One... two... three" has no number in a scare's last shot: `method.scare_end` takes pictures out there, no room beside a face that near. Her "scared" face was drawn, but it is mostly eyebrows and her
-fringe hides them: what reads is the mouth. Shown today's and three stronger ones, the user picked the gasp (eyes wide, mouth open and low), for every scared line in
-She talks videos. Low and wide open at once her lower teeth came through the chin, so `talk_mouth` takes `Fcl_MTH_Down` back as she opens her mouth. Also: `llm` was half loaded when `llm_writer` came first, so some tests failed by how a run was split; `llm.__getattr__` looks the missing names up.
+fringe hides them: what reads is the mouth. Shown today's and three stronger ones, the user picked the gasp (eyes wide, mouth open and low), for every scared line of
+a VRoid character: She talks, co-stars, her in the corner of gameplay videos (skits have their own faces). Looked at on the catgirl and the puppygirl. Low and wide open at once her lower teeth came through the chin, so `talk_mouth` takes `Fcl_MTH_Down` back as she opens her mouth. Also: `llm` was half loaded when `llm_writer` came first, so some tests failed by how a run was split; `llm.__getattr__` looks the missing names up.
 
 ## 2027-01-01: no camera looks up a skirt (Sprinkle)
 `low` and `worm` looked 14 to 23 degrees up at the hem of somebody standing (shortest skirts, base models; a pull-out was the worst: it starts nearest).
