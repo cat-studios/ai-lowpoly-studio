@@ -248,7 +248,7 @@ class AutoMake(unittest.TestCase):
 
     def test_page_and_batch_send_the_source(self):
         js = (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8")
-        start = js.index("const makeShots")
+        start = js.index("const shotsFrom")
         self.assertIn("source: source()", js[start:js.index("});", start)])
         self.assertIn('desk: "Desk"', (ROOT / "web" / "js" / "method.js").read_text(encoding="utf-8"))
         batch_src = (ROOT / "pipeline" / "batch.py").read_text(encoding="utf-8")

@@ -71,7 +71,7 @@ class Boxes(unittest.TestCase):
         self.assertEqual(got, [0, 1, 2, True, 3, None, 4, 5, "7"])
 
     def test_undoing_clothes_takes_back_nothing_else(self):
-        undo = part("  const push = (withScript) => {", "  const html = () =>")
+        undo = part("  const point = (now) =>", "  const html = () =>")
         got = js("T.undo = []; T.sel = null; const VT_DIRECTED = [\"set\"], refresh = () => {}, tag = () => {}, toast = () => {}, c = { TL: {} };" + undo + """
           const ep = { shots: [{ line: "a" }], set: "x", outfits: { a: "t1" } };
           push("wear"); ep.outfits = { a: "t2" }; ep.set = "y"; ep.shots[0].line = "b"; ep.captions = { size: 1 }; undo(); const out = [JSON.stringify(ep)];

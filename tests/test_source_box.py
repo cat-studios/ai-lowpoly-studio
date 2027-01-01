@@ -386,7 +386,7 @@ class Box(unittest.TestCase):
 
     def editor(self):                # editorPage's own save
         page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
-        return "let known = null; const preset = null, WR = { saved() {} }, castChoice = {}; " + page[page.index("  const cleanEp = "):page.index("  const savedOld = ")]
+        return "let known = null; const vtKey = (s) => s._k, preset = null, WR = { saved() {} }, castChoice = {}; " + page[page.index("  const cleanEp = "):page.index("  const savedOld = ")]
 
     def test_a_video_changed_elsewhere_is_asked_about(self):
         for pick, forced, err in (("mine", [False, True], None), ("other", [False], "the other version"), (None, [False], "Not saved")):
