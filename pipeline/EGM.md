@@ -152,7 +152,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `closet_sew.py` | Blender: measures a base, sews one private pattern on it, cuts away what nobody can see, writes the dressed `.vrm` |
 | `skit_touch.py` | Blender: `Touch` moves two people until mouth, cheek, crown, nose or palms meet (`skit_story.TOUCHES`), and blends from and back to what they did |
 | `skit_people.py`, `skit_kit.py`, `skit_import.py` | Blender: `Person` (pose, stand, walk, sit, loaf, rise, face), `measured`; simple shapes, camera, colours; `.vrm` → `.blend` |
-| `skit_sound.py` | voice-venv: `sound.json` → `mix.wav` and `sound_check.json`: music (`sneak` and five songs), effects and voices made in code [skit_sound.py:main] |
+| `skit_sound.py` | voice-venv: `sound.json` → `mix.wav` and `sound_check.json`: music (`sneak` and five songs, or none), effects made in code, the voices, and the recorded background of each place (`places`) or a soft air [skit_sound.py:main] |
 
 ### Making several videos
 

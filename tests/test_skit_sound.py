@@ -151,6 +151,47 @@ class SoundTest(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             return samples(Path(folder) / "mix.wav")
 
+    def test_places_instead_of_music(self):
+        """No song, but the sound of each place from the first to the last second: over a cut, in a very short one and in one
+        that has no recording too."""
+        places = [["amb_room", 0, 7], ["amb_room", 7, 9], ["amb_kitchen", 9, 12], ["amb_nowhere", 12, 20], ["amb_kitchen", 20, 20.2], ["amb_room", 20.2, 30]]
+        mix = self.song(None, turn=None, places=places)
+        self.assertEqual(len(mix) / 2, 30 * RATE)
+        self.assertEqual(silences(mix[:int(29.4 * RATE) * 2], floor=-52, least=.1), [])
+        self.assertGreater(level(mix, 9.5, 12), 1.1 * level(mix, 4, 8.9))          # the fridge hums louder than the quiet room
+        self.assertAlmostEqual(level(mix, 13, 19) / level(mix, 4, 8.9), 1, delta=.1)      # an unknown place sounds like that room
+
+    def test_odd_places_never_stop_the_video(self):
+        for places in ([["amb_room", -2, 3], ["amb_kitchen", -1, 9]], [["amb_room", 0, 3], ["amb_kitchen", 5, 5], ["amb_waves", 7, 9]], [["amb_kitchen", 9, 12]]):
+            with self.subTest(places):
+                self.assertEqual(silences(self.song(None, seconds=5, turn=None, places=places)[:int(4.3 * RATE) * 2], floor=-52, least=.1), [])
+
+    def test_a_broken_background_is_replaced(self):
+        code = """import sys, tempfile, pathlib
+sys.path.insert(0, sys.argv[1])
+import sfx, skit_sound as K
+bad = pathlib.Path(tempfile.mkdtemp()) / "amb_room.wav"
+bad.write_text("no sound")
+sfx.custom_file = lambda slot: bad
+assert len(K.background("amb_nowhere")) > 20 * K.SR
+sfx.builtin_file = lambda slot: None
+assert len(K.background("amb_nowhere")) == 20 * K.SR"""
+        done = subprocess.run([str(PY), "-B", "-c", code, str(ROOT / "pipeline")], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_place_stands_back_for_the_voice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            speak(Path(folder) / "a1.wav", *LINES["a1"][1:], GAP)
+            done = run(Path(folder), job(seconds=12, turn=None, song=None, cues=[], voices=[["a1", "a1.wav", .5]], places=[["amb_room", 0, 12]]))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            check, mix = json.loads((Path(folder) / "sound_check.json").read_text(encoding="utf-8")), samples(Path(folder) / "mix.wav")
+        self.assertTrue(check["lines"][0]["whole"])
+        self.assertGreater(check["lines"][0]["above_db"], 18)
+        self.assertLess(level(mix, 3.2, 4.3), .8 * level(mix, 8, 11))
+
+    def test_no_song_and_no_places_is_the_soft_air(self):
+        self.assertEqual(silences(self.song(None, turn=None)[:int(29.4 * RATE) * 2], floor=-55, least=.1), [])
+
     def test_story_songs_play_from_start_to_end(self):
         for name in skit_story.SONGS:
             with self.subTest(name):

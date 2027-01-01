@@ -5,14 +5,16 @@ Skits: all the sound of one video, made in code: music, effects, soft air and th
 
 Reads sound.json there:
     {"seconds": length of the video, "turn": second when the song gets warmer (null = never, but "sneak" needs one),
-     "song": one of SONGS (missing = "sneak"), "seed": whole number, the song's key and order (missing = 0; "sneak" has none),
+     "song": one of SONGS (missing = "sneak", null = no music), "seed": whole number, the song's key and order (missing = 0; "sneak" has none),
+     "places": [[name, start, end]] in seconds, one after the other: the recorded background of each place (sfx.py: "amb_room") instead
+               of the soft air made in code (missing = that air). A name without a sound gets amb_room,
      "cues": [{"sound" (skit_beats.SOUNDS, skit_story.STORY_SOUNDS), "t" seconds in the video, "loud", "side" -1 left to 1 right,
                "long" seconds, only for what LASTS}],
      "voices": [[key, wav file (from the work folder, or a full path), start in seconds]]}
 Writes mix.wav (48 kHz stereo, exactly `seconds` long) and, last, sound_check.json:
     {"lines": [{"key", "above_db" (the voice against everything else), "whole" (all of it is heard)}], "peak" (dBFS)}
 
-It promises: every line at the same level and dry, music and air from the first to the last second, the music steps back for a whole
+It promises: every line at the same level and dry, music (if any) and air from the first to the last second, the music steps back for a whole
 line and not word by word, the same input gives the same sound. An unknown sound or song, or a voice that can't be used, stops with
 its name. The loudness of the whole video is not made here.
 """
@@ -24,12 +26,15 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+import sfx
 from skit_beats import BEAT
 
 SR = 48000
 RNG = np.random.default_rng(5)
 VOICE = .13                 # how loud the loud part of every line is
 QUIET = .02                 # under this a voice sample is silence
+PLACE = .19                 # how loud a place's background is: 21 dB under a voice, as the user liked it in She talks
+GLIDE = .4                  # seconds in which one place's background goes over into the next one's
 
 
 # ---- small tools
@@ -541,6 +546,41 @@ def ducking(count, spans):
     return 1 - .78 * ((total[2 * w:] - total[:-2 * w]) / (2 * w))[:count, None]
 
 
+def background(name):
+    """One place's recording, mono: the user's own one first. None, or it can't be read = amb_room: theirs, the studio's, and if
+    even that is gone the soft air. It never stops a video."""
+    for path in (sfx.path_for(name), sfx.path_for("amb_room"), sfx.builtin_file("amb_room")):
+        try:
+            y, sr = sf.read(sfx.seamless(path), always_2d=True) if path else ([], SR)
+            if len(y):
+                return at_mix_rate(y.mean(1), sr)
+        except sf.LibsndfileError as e:
+            print(f"  (can't be read: {e})")
+        print(f"  (no background for {name} in {path.name if path else 'the studio'})")
+    return noise(20 * SR, 150, 900) * .018 / PLACE
+
+
+def backgrounds(count, places):
+    """Every place's background from its start to the next one's, without a hole: the same one goes on over a cut, two
+    different ones glide into each other."""
+    track, parts = np.zeros(count), []
+    for name, start, _ in sorted(places, key=lambda p: p[1]):
+        a = max(0, round(start * SR)) if parts else 0
+        if a < count and (not parts or parts[-1][0] != name):
+            parts.append((name, a))
+    for i, (name, a) in enumerate(parts):
+        b = parts[i + 1][1] if i + 1 < len(parts) else count
+        n = min(int(GLIDE * SR), count - b)
+        x = np.resize(background(name), b + n - a)
+        up = np.sin(np.linspace(0, np.pi / 2, int(GLIDE * SR)))[:len(x)]
+        if i:
+            x[:len(up)] *= up
+        if n:
+            x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n))
+        track[a:b + n] += x
+    return track[:, None] * PLACE
+
+
 def rms(x):
     return np.sqrt((x ** 2).mean())
 
@@ -568,7 +608,7 @@ def db(x):
 def main(work):
     job = json.loads((work / "sound.json").read_text(encoding="utf-8"))
     song, turn = job.get("song", "sneak"), job.get("turn")
-    if song not in SONGS:
+    if song is not None and song not in SONGS:
         sys.exit(f"Skit sound: there is no song called {song}")
     for cue in job["cues"]:
         if cue["sound"] not in SOUNDS:
@@ -580,7 +620,7 @@ def main(work):
 
     count = round(job["seconds"] * SR)
     music, effects, voice = (np.zeros((count, 2)) for _ in range(3))
-    key = SONGS[song](music, job["seconds"], turn, job.get("seed", 0)) or 0
+    key = song and SONGS[song](music, job["seconds"], turn, job.get("seed", 0)) or 0
     for cue in job["cues"]:
         maker, *numbers = SOUNDS[cue["sound"]]
         if cue["sound"] in LASTS:
@@ -588,11 +628,14 @@ def main(work):
         if maker in (chime, confetti):
             numbers[0] = key
         put(effects, maker(*numbers), cue["t"], cue["loud"], cue["side"])
-    air = noise(count, 150, 900)[:, None] * .018
+    places = job.get("places")
+    air = backgrounds(count, places) if places else noise(count, 150, 900)[:, None] * .018
     for _, y, sr, start in voices:
         put(voice, at_mix_rate(levelled(y), sr), start)
 
     duck = ducking(count, [(start, start + len(y) / sr) for _, y, sr, start in voices])
+    if places:
+        air = air * (.5 + .5 * duck)
     rest = np.tanh(effects * .9) * .5 * (.25 + .75 * duck) + air + np.tanh(music * 1.2) * .36 * duck
     mix = voice + rest
     end = int(.6 * SR)

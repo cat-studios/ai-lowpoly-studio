@@ -5838,3 +5838,8 @@ Every background loop faded out at its end and in at its start: 16-24 dB down fo
 - **Ties in auto-make**: in the newest 40 batch rounds 26 of 54 comparisons were "equally good", so the order decides about half. Kinds made equally often now go by `batch.playful`: the share of lines
   about herself, without opinions ("I bet", "my verdict"). Over 3,075 scripts in the job logs: desktop memes 0.52, mini stories 0.41, quick facts 0.15, top 5 0.09. In that first round the one taken had
   0.0, the other good one 0.17. The log line still says "its kind was made less lately" (`story_editor.best_of`).
+
+## 2027-01-01: the sound of places for one-person skits (Chime, for Toffee; checked by Fennel)
+`skit_sound.py` can leave the song out (`"song": null`) and play the recorded background of each place (`"places": [[name, start, end]]`, the names of `sfx.path_for`): from the first to the last
+second, the same one carries on over a cut, others glide into each other in 0.4 s, 21 dB under a voice (`PLACE`), as loud as the user liked it in "She talks". A place without a recording gets
+`amb_room`; a broken file never stops a video. Without `places` every sample is as before (compared on seven real skits). `skit.py` doesn't write the two fields yet.
