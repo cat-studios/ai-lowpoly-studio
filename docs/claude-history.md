@@ -5937,3 +5937,7 @@ What the first real Party chaos and How it works after the repairs showed. The u
 - **Rise**: new verb for things, `[+rocket rise]`, and by itself when a line says that a thing that flies (`FLYERS`) goes up: once a video, never out of her hand, no figures ("the price went up").
   Over all production scripts: 4 of 24 lines with such words would count, if a flyer stood there.
 - Known: a fire that starts before the thing tips still turns with it.
+
+**Skits: what a filled blank names is seen (2027-01-01).** The first auto-made skit said "Maybe it's the blankets!" and no blanket was there. In a hand-built joke a blank written
+`{x|+hint}` puts what stands in it into that line's picture, when there is a model of it. The whole filling is asked for, never its words: the last one of "hot dogs" gave a live pug.
+Only three are marked (the picnic, the glass, the old bread): most blanks name what is gone, wished for or in a close-up. The picnic's door stands open to the garden, and the basket is there.

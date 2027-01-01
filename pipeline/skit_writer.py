@@ -40,6 +40,7 @@ traffic cone, trash can, trophy, vacuum cleaner, watering can""".replace("\n", "
 # A block: engine, who it is about: what they do; then the steps, and the last line, a fact that was true all along. Who: nobody named = any of THINGS,
 # "they" = a and b, or the things it works with. {x; y} in the first line: one of these; $ = the one that was taken, or the thing.
 # A step: [place, light], lines of a (the calm one) and b (the happy one), {a blank as it stands | what may stand there instead},
+# {...|+...} = what the line names there is in the room and has to be seen, when there is a model of it,
 # (event of S.EVENTS), which comes with the next line; (drop: big piano) = with this thing, (open: office) = with this place behind the door,
 # (with: suitcase) = it is there from now on, until the place changes. An event comes after the first line that follows it when the other one answers,
 # else before it; what arrives, the door and the light always come before. The same [place, light] once more = a new picture.
@@ -357,7 +358,7 @@ small_win: has more friends than they do
 a: Are we invited? / b: I'm looking! I'm not on page one!
 a: We're on page two. / b: We're invited! / a: Page two has a title.
 [garden, night] (multiply) b: Look, they're all here!
-[garden, night] a: That's {my glass|something of a's that a guest of this thing would use}.
+[garden, night] a: That's {my glass|+something of a's that a guest of this thing would use}.
 b: It looks so much fun in there! / a: It's our kitchen. We've been in there.
 b: Somebody is waving at us! / a: They want {more ice|what a guest at the party of such a thing asks for}. / b: Why us?
 a: Page two is the staff.
@@ -388,7 +389,7 @@ a: I stand where it stood.
 small_win: got rich overnight
 [living room, day] b: It's rich now! / a: How rich? / b: It bought our street! / a: With us in it?
 [living room, evening] (roll_in) b: It only visits us on Sundays now! / a: Sit up straight. It's here.
-b: It brought us {old bread|a cheap present that a rich one of this kind would bring}! It's so generous! / a: That's from our kitchen.
+b: It brought us {old bread|+a cheap present that a rich one of this kind would bring}! It's so generous! / a: That's from our kitchen.
 b: It wants a photo with us! For charity! / a: What do we have to do? / b: Look hungry!
 [street, day] b: We're on a poster! A big one! / a: You look terrible. / b: Thank you!
 a: What does it say under the photo? (look)
@@ -769,10 +770,10 @@ belief, they: have a picnic, and it always rains on them
 [garden, day] (with: basket) b: A picnic! Not a cloud in the sky!
 (rain) a: My bread is swimming.
 [living room, day] b: The sun is out! Go, go, go! / a: I just came in.
-[garden, day] (with: basket) (rain) b: Maybe it's the {salad|something that one takes to a picnic}! / a: It's us.
-[living room, day] b: The sun again! / a: I'll put one foot out. / b: Now?
+[garden, day] (with: basket) (rain) b: Maybe it's the {salad|+something that one takes to a picnic, no meat}! / a: It's us.
+[hallway, day] (open: garden) b: The sun again! / a: I'll put one foot out. / b: Now?
 [garden, day] (snow) a: Now I've made it angry. (look)
-[hallway, day] (with: basket) b: The farmers left this at our door! / a: What's in it? (look)
+[hallway, day] (with: normal basket) (open: garden) b: The farmers left this at our door! / a: What's in it? (look)
 b: A picnic. They need rain.
 unseen, they: play hide and seek, and a doesn't hide
 [living room, day] b: I'm counting to ten! Hide! / a: Good. (look)
@@ -1185,14 +1186,15 @@ def _put(row, new):
     return line if S._short(line[3:]) == line[3:] and not S._bad(line) else ""
 
 
-def _filled(situation, log):
-    """The rows of the situation with the blanks filled for its thing. Without an answer the blanks stay as they stand."""
+def _filled(situation, log, find, shown):
+    """The rows of the situation with the blanks filled for its thing. Without an answer the blanks stay as they stand.
+    shown {line: what it names and has to be seen} gets what stands in a {...|+...} now."""
     engine, thing, premise, rows = situation
     plain = [BLANK.sub(lambda m: m[1], x) for x in rows]
     at = [i for i, x in enumerate(rows) if BLANK.search(x)]
     if at:
         def numbered(i):
-            return BLANK.sub(lambda m: f"[{at.index(i) + 1}: {m[1]}]", rows[i]) + "".join(f"     (blank {at.index(i) + 1} = {m[2]})" for m in BLANK.finditer(rows[i]))
+            return BLANK.sub(lambda m: f"[{at.index(i) + 1}: {m[1]}]", rows[i]) + "".join(f"     (blank {at.index(i) + 1} = {m[2].lstrip('+')})" for m in BLANK.finditer(rows[i]))
         sketch = "\n".join(numbered(i) for i, x in enumerate(rows) if x[:3] in ("a: ", "b: "))
         this, facts = ABOUT[not thing]
         r = _ask(llm.chat_json, FILL.format(this=this.format(thing or premise), facts=facts.format(thing)), f"The sketch: {premise}\n{sketch}", .8, max_tokens=700)
@@ -1212,6 +1214,11 @@ def _filled(situation, log):
             letter = "ABCD".find(str(best.get(str(n)))[:1].upper() or "-")
             if 0 <= letter < len(choice[n]):
                 plain[i] = choice[n][letter]
+    for i in at:
+        before, _, hint, after = BLANK.split(rows[i], maxsplit=1)
+        if hint.startswith("+"):
+            named = S._thing({"name": plain[i][len(before):len(plain[i]) - len(after)]})["name"]      # as a whole: the last word of "hot dog" is an animal
+            shown.update({plain[i]: named} if find(named, "") else {})
     log(f"  [skit] {premise} " + " | ".join(plain[i] for i in at))
     return parse("\n".join(plain))
 
@@ -1791,7 +1798,7 @@ def write(idea, people, avoid, find, log=print, couple=False, texts=False, end="
     texts: they text each other; an idea may say so too.
     end: one of S.TOUCHES that a story without an idea should end with; a joke's own goes first, and none comes after a COLD last face.
     NoStory with a sentence for the user when the AI can't be asked or writes nothing that can be used."""
-    idea, alive, models = S.clean(idea)[:300], True, find
+    idea, alive, models, shown = S.clean(idea)[:300], True, find, {}
     names = {w for p in people for w in _words(p.get("name") or "") if len(w) > 1 and w not in SMALL}
 
     def find(name, looks=""):                               # somebody's name is no thing, whatever else it means
@@ -1808,7 +1815,7 @@ def write(idea, people, avoid, find, log=print, couple=False, texts=False, end="
         if not sketches:
             sketches, alive = _told(idea, english, people, about, steps, middle, names, sounds, find, log, texts), _about_a_thing(_nameless(idea, names), find)
     else:
-        sketches = [(*x[:3], _filled(x, log)) for x in _situation_of(avoid, find, texts)]
+        sketches = [(*x[:3], _filled(x, log, find, shown)) for x in _situation_of(avoid, find, texts)]
     if not sketches:
         raise NoStory("The AI wrote nothing that makes a skit. Try again, or say your idea in other words.")
     best = _ask(story_editor.best_of, [(x[2], talk(x[3])) for x in sketches], log=log, ties=True)
@@ -1830,6 +1837,7 @@ def write(idea, people, avoid, find, log=print, couple=False, texts=False, end="
         pile = {"blanket", "blankets", "quilt", "quilts"}   # who sits has one on the lap; as a thing it is a big pile in front of them
         thing = "" if pile & set(_words(thing)) else thing
         props = {k: v for k, v in props.items() if not pile & set(_words(str(v)))}
+    props.update({str(n): shown[f"{who}: {say}"] for n, (who, say) in enumerate(said(rows), 1) if f"{who}: {say}" in shown})
     faces = _get(r, "faces", dict)
     scenes = (texted if texts else pictures)(rows, thing, alive, size, faces, props, find)
     if (may or end and not idea and not touch[0]) and _known(faces.get(str(len(said(rows)))), S.MOODS) not in COLD:

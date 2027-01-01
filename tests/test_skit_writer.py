@@ -379,6 +379,19 @@ class Pictures(unittest.TestCase):
         self.assertEqual(views("big"), ["both", "close_b", "both"])
 
 
+    def test_what_a_marked_blank_names_is_seen_in_that_picture(self):
+        picnic = next((e, "", what, rows) for e, who, what, rows in hand_built() if what.startswith("have a picnic"))
+        for filling, seen in (("blankets", "blankets"), ("hot dogs", None), ("weather", None)):
+            ai = AI(fill={"blanks": {"1": [filling, filling]}}, choose=lambda question, f=filling: {"1": next(x[0] for x in question.splitlines() if x[1:2] == ")" and f in x)})
+            models = lambda name, looks="": {"parts": []} if name in ("basket", "blankets", "dogs") else None
+            with self.subTest(filling), mock.patch.object(W, "_situation_of", lambda *_: [picnic]):
+                scenes = ai.write(find=models)["scenes"]
+                line = next(s for s in scenes if any("Maybe it's" in x["say"] for x in s["lines"]))
+                self.assertEqual([t["name"] for t in line["things"]], ["basket", *filter(None, [seen])])
+                self.assertFalse(any(t["name"] in ("blankets", "dogs") for s in scenes if s is not line for t in s["things"]))
+                self.assertNotIn("= +", next(user for kind, user in ai.asked if kind == "fill"))
+
+
 class With(unittest.TestCase):
     def test_a_story_of_the_users_idea(self):
         ai = AI(faces={"title": "Nine People", "song": "sneaky", "size": "small", "faces": {"1": "happy hop", "2": "huffy hold"}, "props": {"3": "minute", "1": "house", "2": 3}})
