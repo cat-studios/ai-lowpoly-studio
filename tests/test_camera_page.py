@@ -31,7 +31,7 @@ STAGE = """const esc = (x) => x, titleCase = (x) => x.replace(/^./, (c) => c.toU
 const N = 61, at = (k) => [OFFSET + k / 30, 0, 0], said = [];
 const S = { who: [{ who: "tom", label: "Tom" }], frames: N, fps: 30, meta: { room: [[-9, -9, 0], [9, 9, 5]], below: [] }, lens: null,
   get lost() { return !S.lens ? "" : !byhand.okCamera(S.lens) ? "broken" : S.lens.follow && S.lens.follow !== "tom" ? "gone" : ""; },
-  get way() { if (!S.lens || S.lost) return null; const own = Array(N).fill([0, -4, 1.8]), none = Array(N).fill(typeof people === "undefined" ? [] : people); return byhand.way(S.lens, N, own.map((_, k) => at(k)), own, none, none, S.meta.room, null); },
+  get way() { if (!S.lens || S.lost) return null; const own = Array(N).fill([0, -4, 1.8]), none = Array(N).fill(typeof people === "undefined" ? [] : people); return byhand.way(S.lens, N, own.map((_, k) => at(k)), own, none, S.meta.room, null); },
   view: (k) => { const w = S.way?.[k]; return w ? { pos: w.pos, look: w.look } : { pos: [0, -4.3, 1.5], look: [0, 0, 1] }; } };
 let mine = CAMERA; S.lens = mine;
 const v = { tell: (t) => said.push(t), draw: () => {}, around: () => null, o: { next: () => [] }, seek: () => {}, look: () => {} };

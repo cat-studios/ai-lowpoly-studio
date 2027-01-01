@@ -124,9 +124,8 @@ function shot3dScene(THREE, meta, bin) {
     const p = row(T.people, (k * meta.parts.people[1][1] + j) * 4, 4), m = meta.below && now[meta.below[j]];
     const hang = meta.hem_hang[j], most = meta.parts.hems[1][2], points = hang.map((_, h) => row(T.hems, ((k * meta.parts.people[1][1] + j) * most + h) * 6, 6));
     const rim = byhand.rimNow(m || STAYS, points, hang);
-    return [...(m ? byhand.atPoint(m.all, p) : p).slice(0, 2), m ? Math.max(...rim.map((h) => h[2])) : p[2], p[3], ...(meta.sewn[j] ? [rim] : [])];
+    return [...(m ? byhand.atPoint(m.all, p) : p).slice(0, 2), m ? Math.max(...rim.map((h) => h[2])) : p[2], p[3], ...(meta.stands_out[j] === null ? [] : [rim, meta.stands_out[j]])];
   });
-  const plain = [], before = (k) => (plain[k] ||= people(k, []));      // (as the studio made it: asked once)
 
   const near = T.walls ? byhand.nearIn(T.walls) : null, studio = (k) => { const c = T.cam.subarray(k * 32, k * 32 + 12); return [c[3], c[7], c[11]]; };
   const byCamera = new Map();                // what a camera by hand hides or shows by where it stands: thing -> which of meta.around, -1 = a ceiling lamp
@@ -141,7 +140,7 @@ function shot3dScene(THREE, meta, bin) {
     if (!lens || path || lost()) return path;
     const all = Array.from({ length: N }, (_, k) => everyone(k)), i = goes();
     path = byhand.way(lens, N, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
-      all.map((_, k) => before(k)), all.map((now, k) => people(k, now)), meta.room, near);
+      all.map((now, k) => people(k, now)), meta.room, near);
     // (blender_rooms.hide: nearer than what it looks at, at the start, in the middle or at the end = not there)
     const views = [0, (N - 1) >> 1, N - 1].map((k) => { const { pos, look } = path[k], d = byhand.add(look, pos, -1), far = Math.hypot(...d); return [pos, d.map((x) => x / far), far]; });
     shown = { lamps: !meta.cut && byhand.lampsSeen(path), around: (meta.around || []).map((a) => !views.some(([p, d, far]) => a.corners.some((c) => byhand.add(c, p, -1).reduce((s, x, n) => s + x * d[n], 0) < far))) };
@@ -149,7 +148,7 @@ function shot3dScene(THREE, meta, bin) {
   };
 
   // the studio's own goes up when somebody was moved so near that it would look up a skirt: one height for the whole shot
-  const risen = () => (rise ??= inShot ? byhand.lifts(Array.from({ length: N }, (_, k) => byhand.raised(studio(k), before(k), people(k, everyone(k)))))[0] : 0);
+  const risen = () => (rise ??= inShot ? byhand.lifts(Array.from({ length: N }, (_, k) => byhand.raised(studio(k), people(k, everyone(k)))))[0] : 0);
 
   const camera = still(new THREE.PerspectiveCamera());
   const S = { meta, T, scene, camera, things, rigs, frames: meta.frames, fps: meta.fps, k: -1, who, P, at, now: [], up: 0,

@@ -416,7 +416,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
   them**: `episode_edit.mend` takes out what can't be shown and says so.
 - **3D view** (`shot3d.js`, `shot3d_web.py`): `shot_export.py` opens one shot (the render's `scene.blend` while its `video.key` fits, else
-  `--preview 3d`), `shot_read.py` writes `build/shot3d/`; over 2 px off or undressed (`usable`) = never shown.
+  `--preview 3d`), `shot_read.py` writes `build/shot3d/`; over 2 px off or undressed = never shown.
   By hand (`hand`, camera too): `byhand.py` = `byhand.js`; then `shot_measure.py --by-hand`, `--camera`.
 - **Speed**: `settings.glance` (**never change what it returns**), `videos_web.warm_up`, `build/thumbs`, gzip + ETag.
 - The server writes episode files under `igreply.EP_LOCK` (the auto-reply writes there too).

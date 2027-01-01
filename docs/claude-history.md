@@ -6122,7 +6122,8 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
 ### After Pancake's and Tofu's checks
 - **Calm**: the lift went by the frame, and "feet off the floor" switched 2.2 m on and off: 0.76 m between two pictures with every hop, a still camera pumped by 46 cm. `lifts`: one height for the shot; on a way from one place to
   another one for each end, evenly between. The jump height isn't used here any more (the real hem is known in every frame); the seat height stays: a seated skirt is open to the front, so its edge says too little.
-- **The edge itself**: hips plus 0.2 m let 8.9 degrees through (10.7 in a fall), because the cloth stands out further. Each of 48 sewn points counts where it is: at most 0.05 over in 180 shots. `HEM_NEAR` is only for people without a sewn skirt.
+- **The edge itself**: hips plus 0.2 m let 8.9 degrees through (10.7 in a fall), because the cloth stands out further. Limit and edge come from `blender_hems.py` now, one truth for every camera (`byhand.Hem` parts each point
+  by the two joints that pull it, so a step moves it exactly). "Or the studio's own if steeper" is gone: over 8,000 looks at somebody by the studio's own cameras, none above 8 degrees.
 - **Through somebody** it had to jump round them (0.35 m in one picture): the page doesn't take that way and says who is in between, also when somebody is moved into it.
 - **Undo on a phone**: the message "Undone" lay over the button, so every second tap was lost: messages let taps through. The popup of a shot made no undo point; now every field does (`fields` in `vtimeline.js`), typed words as one.
 - **Who it follows isn't in the shot**: page, timeline and check say that the studio's own camera films it. A camera nobody can read is removed with a word. Follow off in a cut shot keeps the shot's own ends.

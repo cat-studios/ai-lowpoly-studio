@@ -3,7 +3,6 @@ of byhand_cases.json; after a wanted change: python tests/test_byhand.py --store
 import json
 import math
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -58,12 +57,11 @@ CASES = {
 }
 
 
-LENSES = [([0, -1.2, 0.35], [[0, 0, 0.5, 0]], [[0, -0.8, 0.5, 0]]), ([0, -4, 0.35], [[0, 0, 0.9, 0]], [[0, -2, 0.9, 1.15]]),
-          ([0, -2.5, 0.25], [[0, 0, 0.66, 0], [1, 0, 0.7, 0]], [[0, -1.6, 0.66, 0], [1, 0, 0.7, 0]]), ([0, -1.5, 1.2], [[0, 0, 0.66, 0]], [[0, -0.5, 1.86, 0]]),
-          ([0, -1, 0.3], [[0, 0, 0.66, 1.15]], [[0, -0.9, 0.66, 1.15]])]
+LENSES = [([0, -1.2, 0.35], [[0, -0.8, 0.5, 0]]), ([0, -4, 0.35], [[0, -2, 0.9, 1.15]]), ([0, -2.5, 0.25], [[0, -1.6, 0.66, 0], [1, 0, 0.7, 0]]),
+          ([0, -1.5, 1.2], [[0, -0.5, 1.86, 0]]), ([0, -1, 0.3], [[0, -0.9, 0.66, 1.15]], [0, -3, 1]), ([0, -1, 0.3], [[0, 0, 0.66, 0, [[0, -0.3, 0.66], [0, 0.3, 0.7]], 0.1]])]
 
 
-HEM = [[[0.3, -0.2, 0.7, 0.3, -0.2, 0.7], [0.5, -0.1, 0.9, 0.5, -0.4, 0.5]], [["legL", "legL"], ["all", "legR"]]]
+HEM = [[[0.3, -0.2, 0.7, 0.3, -0.2, 0.7], [0.5, -0.1, 0.9, 0.5, -0.4, 0.5]], [["legL", "legL", 1.0], ["all", "legR", 0.7]]]
 
 
 def view(pos, look=(0, 0, 1)):
@@ -72,7 +70,7 @@ def view(pos, look=(0, 0, 1)):
 
 def skirt(x, y, z, r=0.27, seat=0):
     """Somebody with a sewn skirt: [x, y, hem, the lowest a camera near them may be, the hem's points]."""
-    return [x, y, z, seat, [[x + r * math.sin(a / 2), y - r * math.cos(a / 2), z] for a in range(12)]]
+    return [x, y, z, seat, [[x + r * math.sin(a / 2), y - r * math.cos(a / 2), z] for a in range(12)], 0.0]
 
 
 def hopping(k):
@@ -90,7 +88,6 @@ LENS = {
     "past her": ({"from": view((-2, -2, 1.2), (-2, 3, 1)), "to": view((2, -2, 1.2), (2, 3, 1))}, None, LOW, lambda k: [HER], ROOM, []),
     "through her": ({"from": view((0.02, -1.2, 1.2), (0, 2.6, 1)), "to": view((0, 1.4, 1.2), (3, 2.6, 1))}, None, LOW, lambda k: [HER], ROOM, []),
     "low and nearer": ({"from": view((0, -3.4, 0.3)), "to": view((0.3, -0.8, 0.2))}, None, LOW, lambda k: [HER], ROOM, []),
-    "as low as the studio's own": ({"from": view((0, -1.5, 0.3))}, None, [0, -1.5, 0.3], lambda k: [HER], ROOM, []),
     "she hops": ({"from": view((0, -1.9, 0.5))}, None, LOW, lambda k: [hopping(k)], ROOM, []),
     "she hops, it comes nearer": ({"from": view((0, -3, 0.5)), "to": view((0.4, -1, 0.5)), "part": [0.2, 1]}, None, LOW, lambda k: [hopping(k)], ROOM, []),
     "she sits down": ({"from": view((0, -2.5, 0.8))}, None, LOW, lambda k: [skirt(0, 0, 0.5, seat=1.15 if k > 40 else 0)], ROOM, []),
@@ -105,7 +102,7 @@ LENS = {
 def filmed(name, n=80):
     """What way() is asked and what it says."""
     C, spot, own, people, room, tris = LENS[name]
-    told = [C, n, [spot(k) if spot else None for k in range(n)], [own] * n, [people(k) for k in range(n)], [people(k) for k in range(n)], room]
+    told = [C, n, [spot(k) if spot else None for k in range(n)], [own] * n, [people(k) for k in range(n)], room]
     return told, H.way(*told, near=(lambda p: H.nearest(p, tris)) if tris else None)
 
 
@@ -215,21 +212,15 @@ class Sum(unittest.TestCase):
         self.assertEqual(sum(H.weight(m, k, 90, 30) for k in range(90)), 6)
         self.assertEqual(sum(H.weight({**m, "at": 1}, k, 90, 30) for k in range(90)), 6)      # (also at the very end)
 
-    def test_the_camera_goes_up_only_for_who_was_moved(self):
-        low = [0, -1.2, 0.35]
-        self.assertEqual(H.raised(low, [[0, 0, 0.9, 0]], [[0, 0, 0.9, 0]]), 0)          # the studio's own low camera stays as it is
-        self.assertGreater(H.raised(low, [[0, 0, 0.45, 0]], [[0, -0.9, 0.45, 0]]), 0)
-
-    def test_never_steeper_than_8_degrees_or_the_studio_s_own(self):
-        r, most = random.Random(3), math.tan(math.radians(8))
+    def test_never_steeper_than_8_degrees(self):
+        r = random.Random(3)
         for _ in range(4000):
             at = [r.uniform(-1, 1), r.uniform(-5, -0.6), r.uniform(0.1, 2)]
-            was = [[r.uniform(-1, 1), r.uniform(-0.5, 2), r.uniform(0.3, 1), r.choice((0, 0, 1.15))] for _ in range(2)]
-            now = [[p[0] + r.uniform(-1, 1), p[1] + r.uniform(-4, 1), p[2] + r.uniform(0, 1.2), p[3]] for p in was]
-            up = [at[0], at[1], at[2] + H.raised(at, was, now)]
-            for a, b in zip(was, now):
-                self.assertLessEqual(H.steep(up, b), max(most, H.steep(at, a)) + 1e-4)
-            self.assertEqual(H.raised(at, was, was), 0)
+            now = [skirt(r.uniform(-1, 1), r.uniform(-4, 2), r.uniform(0.3, 2), r.uniform(0.15, 0.4), r.choice((0, 0, 1.15))) for _ in range(2)]
+            up = H.raised(at, now)
+            self.assertLessEqual(max(H.steep([at[0], at[1], at[2] + up], p) for p in now), math.tan(math.radians(8)) + 1e-4)
+            if up:                                                                  # (and no higher than that)
+                self.assertGreater(max(H.steep([at[0], at[1], at[2] + up - 0.01], p) for p in now), math.tan(math.radians(8)) - 1e-4)
 
 
 class Camera(unittest.TestCase):
@@ -242,15 +233,15 @@ class Camera(unittest.TestCase):
             C = {"from": spot(), "to": spot(), **({"follow": "main"} if no % 3 == 0 else {})}
             own, n, d = [r.uniform(-2, 2), r.uniform(-5, -1), r.uniform(0.3, 2)], 70, [r.uniform(-0.02, 0.02) for _ in range(2)]
             people = [[skirt(d[0] * k, d[1] * k, 0.66 + (0.4 if 20 < k < 35 else 0)), [1.2, 0.4, 0.5, 1.15]] for k in range(n)]
-            path = H.way(C, n, [p[0] for p in people], [own] * n, people, people, ROOM)
+            path = H.way(C, n, [p[0] for p in people], [own] * n, people, ROOM)
             for k, x in enumerate(path):
                 p = x["pos"]
                 self.assertTrue(all(ROOM[0][i] + 0.35 - 1e-9 <= p[i] <= ROOM[1][i] - 0.35 + 1e-9 for i in (0, 1)), (no, k, p))
                 self.assertTrue(0.1 - 1e-9 <= p[2] <= 4.65 + 1e-9, (no, k, p))
                 for who in people[k]:
-                    self.assertLessEqual(H.steep(p, who), max(most, H.steep(own, who)) + 1e-4)
+                    self.assertLessEqual(H.steep(p, who), most + 1e-4)
                     if math.hypot(p[0] - who[0], p[1] - who[1]) < 3.6:
-                        self.assertGreaterEqual(p[2], min(who[3], own[2] if math.hypot(own[0] - who[0], own[1] - who[1]) < 3.6 else 9) - 1e-4)
+                        self.assertGreaterEqual(p[2], min(who[3], own[2]) - 1e-4)
 
     def test_it_starts_and_ends_where_it_was_put_and_never_jumps(self):
         for name in LENS:
@@ -267,7 +258,7 @@ class Camera(unittest.TestCase):
 
     def test_it_says_what_held_it(self):
         why = lambda name: {x["why"] for x in filmed(name)[1]}        # noqa: E731
-        self.assertEqual((why("round her"), why("as low as the studio's own")), ({""}, {""}))
+        self.assertEqual(why("round her"), {""})
         self.assertEqual((why("low and nearer"), why("she hops"), why("out of the room"), why("through her")), ({"", "skirt"}, {"", "skirt"}, {"", "wall"}, {"", 0}))
 
     def test_it_never_pumps(self):
@@ -297,7 +288,7 @@ class Camera(unittest.TestCase):
         """A wide skirt comes 0.35 m towards the lens: 0.2 m was too little (up to 10.7 degrees: Tofu)."""
         wide = [skirt(0, 0, 0.8, 0.35)]
         at = [0, -1, 0.5]
-        at[2] += H.raised(at, wide, wide, [0, -4, 1.8])
+        at[2] += H.raised(at, wide, [0, -4, 1.8])
         self.assertAlmostEqual(math.degrees(math.atan((0.8 - at[2]) / 0.65)), 8, 6)
 
     def test_a_game_map_s_wall(self):
@@ -325,27 +316,6 @@ class Cut(unittest.TestCase):
         self.assertEqual(got.stderr, "")
         return json.loads(got.stdout)
 
-    def test_moved_closer_the_low_camera_is_never_worse_than_unmoved(self):
-        """Somebody anywhere nearer to the studio's own `low` camera, turned, lifted or not, alone or beside another one: nobody is looked at
-        more steeply than in the same shot with nobody moved (or than 8 degrees, where that shot stays under them)."""
-        src = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
-        x, y, z = map(float, re.search(r'^    "low": +\(\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)', src, re.M).groups())
-        worse_before = 0
-        for size in (0.72, 0.85, 1.0):
-            for push in (0, 0.15, 0.3):                                     # a push-in brings the lens nearer
-                at = [x * size * (1 - push), y * size * (1 - push), z * size]
-                for hem in (0.4, 0.5, 0.6, 0.72):
-                    was = [[0, 0, hem, 0], [-0.7, 0.2, hem * 0.9, 0]]
-                    worse_before += H.steep(at, was[0]) > H.HEM_TILT
-                    for near in (0.1, 0.5, 0.9, 0.97):
-                        for side in (-0.4, 0, 0.4):
-                            for lift in (0, 0.05, 0.4):
-                                now = [[at[0] * near + side, at[1] * near, hem + lift, 0], was[1]]
-                                up = [at[0], at[1], at[2] + H.raised(at, was, now)]
-                                for a, b in zip(was, now):
-                                    self.assertLessEqual(H.steep(up, b), max(H.HEM_TILT, H.steep(at, a)) + 1e-9, (at, b))
-        self.assertGreater(worse_before, 10)                                # the unmoved shots really are the steep ones
-
     def test_split(self):
         moves = [move((0.5, 0, 0)), move((0.1, 0, 0), at=0.5), move((1.2, 0, 0), at=0.72), move((0.2, 0, 0), at=0.9, how="now"), move((0.1, 0.1, 0), at=0.6, how="soft", s=0.6)]
         s, b = self.run_js(f"const s = {{hand: {{v: 1, moves: {json.dumps(moves)}}}}}, b = {{hand: s.hand}}; byhand.split(s, b, 2/3, 6); console.log(JSON.stringify([s, b]))")
@@ -363,7 +333,7 @@ class Cut(unittest.TestCase):
     def test_split_cuts_the_way_of_the_camera_at_the_same_point(self):
         cam = {"from": view((0, -2.5, 1.4)), "to": view((2.4, 0.3, 1.8)), "place": "den"}
         s, b = self.run_js(f"const s = {{hand: {{v: 1, camera: {json.dumps(cam)}}}}}, b = {{}}; byhand.split(s, b, 0.4, 3); console.log(JSON.stringify([s, b]))")
-        path = lambda C, n: H.way(H.sound_camera(C), n, [None] * n, [LOW] * n, [[]] * n, [[]] * n)        # noqa: E731
+        path = lambda C, n: H.way(H.sound_camera(C), n, [None] * n, [LOW] * n, [[]] * n)        # noqa: E731
         whole, left, right = path(cam, 101), path(s["hand"]["camera"], 41), path(b["hand"]["camera"], 61)
         for k, x in enumerate(whole):
             for y in ([left[k]] if k <= 40 else []) + ([right[k - 40]] if k >= 40 else []):

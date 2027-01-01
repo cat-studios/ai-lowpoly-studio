@@ -182,7 +182,8 @@ ROOT = np.zeros((N, len(WHO), 4), "f4")                  # x, y, z, which way it
 LEGS = np.zeros((N, len(walkers), 8, 3), "f4")           # byhand.person's legs (nan = no such joint)
 IN_HAND = np.zeros((N, len(WHO)), "u1")                  # 1 + who holds it, 0 = nobody
 facing = [(j, t) for j, o in enumerate(objs) if (t := turns_to_camera(o))]
-HEM = np.full((N, len(PEOPLE), max([len(byhand.hem_points(p)) for p in PEOPLE] + [1]), 6), np.nan, "f4")
+JOINT = [WHO[whose(root_of(p))][1]["joints"] if whose(root_of(p)) >= 0 else {} for p in PEOPLE]      # the joints of each of PEOPLE
+HEM = np.full((N, len(PEOPLE), max([len(byhand.hem_points(p, j)) for p, j in zip(PEOPLE, JOINT)] + [1]), 6), np.nan, "f4")
 FACING = np.zeros((N, len(facing), 2), "f4")             # where the thing that turns to the camera has its middle
 rest = [np.array([[list(row) for row in b.matrix_local.inverted()] for b in r.data.bones], "f8") for r in rigs]
 for k in range(N):
@@ -208,8 +209,8 @@ for k in range(N):
     C[k, 16:] = np.array(e.calc_matrix_camera(dg, x=1080, y=1920), "f4").ravel()
     A[k] = aim.evaluated_get(dg).matrix_world.translation if aim else e.matrix_world @ Vector((0, 0, -3))
     for j, p in enumerate(PEOPLE):
-        P[k, j] = byhand.below(p)[:4]
-        points = byhand.hem_points(p)
+        P[k, j] = byhand.below(p, JOINT[j])[:4]
+        points = byhand.hem_points(p, JOINT[j])
         HEM[k, j, :len(points)] = points
     for j, (o, _) in enumerate(WHO):
         ROOT[k, j] = byhand.root_now(o)
@@ -548,8 +549,8 @@ meta = {"v": 1, "frames": N, "fps": scene.render.fps, "parts": parts, "objs": [o
         "around": [{"objs": [j for j in part + shade if j in points], "corners": [list(o.matrix_world @ Vector(c)) for o in r.children_recursive for c in o.bound_box]}
                    for r, (part, shade) in AROUND.items()],
         "who": meta_who, "facing": [j for j, _ in facing], "lamp_of": lamp_of, "place": json.loads(scene.get("hand") or "{}"),
-        "sewn": [not isinstance(p, byhand.Plain) and bool(p[2]) for p in PEOPLE],
-        "below": [whose(root_of(p)) for p in PEOPLE], "hem_hang": [byhand.hem_hang(p, WHO[whose(root_of(p))][1]["joints"] if whose(root_of(p)) >= 0 else {}) for p in PEOPLE],
+        "stands_out": [p.out if isinstance(p, byhand.Plain) else 0.0 if p[2] else None for p in PEOPLE],      # (None = where the hem is isn't known)
+        "below": [whose(root_of(p)) for p in PEOPLE], "hem_hang": [byhand.hem_hang(p, j) for p, j in zip(PEOPLE, JOINT)],
         "cut": bool(next(iter((json.loads(scene.get("hand") or "{}").get("shots") or [])[int(CAM):]), {}).get("cut")), "wrong": wrong}
 with open(os.path.join(OUT, "shot.bin"), "wb") as fh:
     fh.write(b"".join(blob))

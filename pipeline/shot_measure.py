@@ -201,7 +201,7 @@ def _rows(d):
 
     def rim(k, j):
         points = [get("hems", ((k * many + j) * most + h) * 6, 6) for h in range(len(m["hem_hang"][j]))]
-        return [[[(a + b) / 2 for a, b in zip(p[:3], p[3:])] for p in points]] if m["sewn"][j] else []
+        return [] if m["stands_out"][j] is None else [byhand.rim_now(byhand.STILL, points, m["hem_hang"][j]), m["stands_out"][j]]
     return m, raw, [(get("cam", k * 32, 16)[3::4][:3], [[*get("people", (k * many + j) * 4, 4), *rim(k, j)] for j in range(many)]) for k in range(m["frames"])]
 
 
@@ -212,14 +212,8 @@ def bumps(before, now):
 
 
 def looks_up(before, now):
-    """In Blender itself, at every frame: how many degrees the camera looks up at a hem by more than it may (8, or the studio's own in
-    that frame), and the steepest it looks up in the changed shot."""
-    over, most = -90.0, -90.0
-    for (at0, people0), (at, people) in zip(_rows(before)[2], _rows(now)[2], strict=True):
-        for was, p in zip(people0, people, strict=True):
-            deg = math.degrees(math.atan(byhand.steep(at, p)))
-            over, most = max(over, deg - max(8.0, math.degrees(math.atan(byhand.steep(at0, was))))), max(most, deg)
-    return over, most
+    """In Blender itself, at every frame: the steepest (degrees) a camera looks up at a hem in the shot without and with the changes."""
+    return [max((math.degrees(math.atan(byhand.steep(at, p))) for at, people in _rows(d)[2] for p in people), default=-90.0) for d in (before, now)]
 
 
 def changed(name, out, cases):
@@ -249,10 +243,10 @@ def changed(name, out, cases):
     if X.run([blender, "-b", "--factory-startup", str(blend), "--python-exit-code", "1", "--python", str(ROOT / "pipeline" / "shot_read.py"), "--",
               str(f0), str(n), str(number), str(there), "--truth"]):
         raise X.Sorry("the changed shot couldn't be read")
-    over, most = looks_up(out, there)
-    print(f"[hem] {name}: the camera looks up at a hem by {most:.1f} degrees at the most", flush=True)
-    if over > 0.05:
-        raise X.Sorry(f"the camera looks up at a hem by {over:.1f} degrees more than it may")
+    own, most = looks_up(out, there)
+    print(f"[hem] {name}: the camera looks up at a hem by {most:.2f} degrees at the most, the studio's own by {own:.2f}", flush=True)
+    if most > 8.05:
+        raise X.Sorry(f"the camera looks up at a hem by {most:.1f} degrees")
     if not camera and bumps(out, there) > 0.001:
         raise X.Sorry("the studio's camera goes up and down in the changed shot")
     if camera and "to" not in camera and "follow" not in camera and max(abs(a[0][2] - b[0][2]) for a, b in zip(_rows(there)[2], _rows(there)[2][1:])) > 0.001:

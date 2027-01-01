@@ -21,13 +21,18 @@ blender_build calls build() and lamps() between two marks that run_episode.pictu
 import json
 import math
 import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import blender_hems  # noqa: E402
 
 TAGS = 4                   # what build() writes into a scene for the 3D view: a scene with another number is built again
 RAMP, BLINK, SOFT = 0.3, 0.2, 0.6        # s: how long it takes to get there, how long "this moment" is, how far "softly" reaches
 WALK, STEP, PACE, HURRY = 0.3, 0.5, 0.42, 0.24     # m: from here on they walk, one step; s: a step takes, and at the least
 # a lens never looks more than 8 degrees up at any point of a hem. HEM_NEAR: how far (m) one stands out of whom it isn't known where it is (no
-# sewn skirt). The only place: shot_read.py tells the page.
-HEM_TILT, HEM_NEAR = math.tan(math.radians(8)), 0.2     # (once blender_hems.py is on main: its TILT and NEAR)
+# sewn skirt). Both stand in blender_hems.py alone, for every camera: shot_read.py tells the page.
+HEM_TILT, HEM_NEAR = blender_hems.TILT, blender_hems.NEAR
 # m: blender_build's SEAT_CAM_Z, for cameras nearer than that (a seated skirt is open to the front, so its hem isn't enough). JUMP_CAM_Z isn't
 # needed here: the hem itself is known at every frame.
 SEAT_LOW, LOW_NEAR = 1.15, 3.6
@@ -277,8 +282,8 @@ def shadow(z, up):
 
 
 def rim_of(p):
-    """(the points of the hem of p = [x, y, hem, seat, points?], how much nearer it may be than they are)."""
-    return (p[4], 0.0) if len(p) > 4 else ([p[:3]], HEM_NEAR)
+    """(the points of the hem of p = [x, y, hem, seat] or [.., points, out], how much nearer than they are it may be)."""
+    return (p[4], p[5]) if len(p) > 4 else ([p[:3]], HEM_NEAR)
 
 
 def steep(at, p):
@@ -289,19 +294,22 @@ def steep(at, p):
 
 def rim_now(S, points, hang):
     """Where the hem's points are with the change S (what person() says)."""
-    return [[(u + v) / 2 for u, v in zip(at_point(S.get(a) or S["all"], p[:3]), at_point(S.get(b) or S["all"], p[3:]))] for p, (a, b) in zip(points, hang)]
+    return [[u * w + v * (1 - w) for u, v in zip(at_point(S.get(a) or S["all"], p[:3]), at_point(S.get(b) or S["all"], p[3:]))]
+            for p, (a, b, w) in zip(points, hang)]
 
 
-def raised(at, before, now, own=None):
-    """How much higher a camera at `at` has to be: it looks up at a hem by HEM_TILT at the most, or as steeply as the studio's own (`own`,
-    None = this is it) did at that very person in this frame. before, now = the same people in the same order, as rim_of has them."""
-    own, up = own or at, 0.0
-    for was, p in zip(before, now):
+STILL = {"all": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]}        # (nobody moved)
+
+
+def raised(at, now, own=None):
+    """How much higher a camera at `at` has to be so that it looks up at nobody's hem by more than HEM_TILT, and isn't lower than somebody seated
+    allows (or than the studio's own camera `own` is there, None = this is it). now = everybody, as rim_of has them."""
+    up = 0.0
+    for p in now:
         rim, out = rim_of(p)
-        tilt = max(HEM_TILT, steep(own, was))
-        low = max(h[2] - max(0.05, math.hypot(at[0] - h[0], at[1] - h[1]) - out) * tilt for h in rim)
+        low = max(h[2] - max(0.05, math.hypot(at[0] - h[0], at[1] - h[1]) - out) * HEM_TILT for h in rim)
         if math.hypot(at[0] - p[0], at[1] - p[1]) < LOW_NEAR:
-            low = max(low, min(p[3], own[2]) if math.hypot(own[0] - was[0], own[1] - was[1]) < LOW_NEAR else p[3])
+            low = max(low, min(p[3], (own or at)[2]))
         up = max(up, low - at[2])
     return up if up > 1e-6 else 0.0
 
@@ -416,9 +424,9 @@ def clear(p, people, room, near):
     return p, why
 
 
-def way(C, n, spots, own, before, now, room=None, near=None):
+def way(C, n, spots, own, now, room=None, near=None):
     """The camera by hand at every frame: [{pos, look, up: how much a hem lifts it, want: where it was put, why}]. spots = where the one it follows is ([x, y] a frame),
-    own = where the studio's own camera is, before / now = everybody without and with what was moved (as in raised)."""
+    own = where the studio's own camera is, now = everybody (as in raised)."""
     a, b, part = C["from"], C.get("to") or C["from"], C.get("part") or [0.0, 1.0]
     out, need, on = [], [], [smooth(part[0] + (part[1] - part[0]) * k / max(1, n - 1)) for k in range(n)]
     for k in range(n):
@@ -428,11 +436,11 @@ def way(C, n, spots, own, before, now, room=None, near=None):
         want = pos
         pos, why = clear(pos, now[k], room, near)
         out.append({"pos": pos, "look": look, "up": 0.0, "want": want, "why": why})
-        need.append(raised(pos, before[k], now[k], own[k]))
+        need.append(raised(pos, now[k], own[k]))
     for k, (x, up) in enumerate(zip(out, lifts(need, [(u - on[0]) / max(1e-9, on[-1] - on[0]) for u in on] if C.get("to") else None))):
         if up > 0:
             p, _ = clear(add(x["pos"], [0.0, 0.0, up]), now[k], room, near)
-            p = add(p, [0.0, 0.0, raised(p, before[k], now[k], own[k])])           # (the hem has the last word)
+            p = add(p, [0.0, 0.0, raised(p, now[k], own[k])])           # (the hem has the last word)
             x["up"], x["pos"] = p[2] - x["pos"][2], p
             if x["up"] > 0.02 and need[k] > 0.02:
                 x["why"] = "skirt"
@@ -609,29 +617,51 @@ def mend(ep, recipe=None):
 
 
 # ---------------------------------------------------------------------------- in Blender
-def _cloth(arm, hips):
-    """The hem as it was sewn: [(mesh, number of its lowest point)], one for each of 48 ways round her and piece of clothing."""
-    out, mid = [], arm.data.bones[hips].head_local
-    for o in arm.children_recursive:
-        skirt = {g.index for g in o.vertex_groups if "Skirt" in g.name or "TopsUpperLeg" in g.name} if o.type == "MESH" else ()
-        ways = {}
-        for v in o.data.vertices if skirt else ():
-            if sum(g.weight for g in v.groups if g.group in skirt) > 0.3:
-                k = round(math.atan2(v.co.x - mid.x, v.co.y - mid.y) / math.tau * 48) % 48
-                ways[k] = min(ways.get(k, (9e9, 0)), (v.co.z, v.index))
-        out += [(o, i) for _, i in ways.values()]
-    return out
+class Hem(blender_hems.Edge):
+    """Somebody's sewn hem (blender_hems: all its points, from the bones), each in two parts: what hangs on one joint and what hangs on another, so
+    that a step or a pose moves it as the cloth would."""
+
+    def __init__(self, arm, hips):
+        super().__init__(arm, hips)
+        self.arm, self.J, self.hang = arm, None, None
+
+    def on(self, J):
+        """What the two parts of each point hang on, and how much the first one counts: [[joint, joint, share]]."""
+        import numpy as np
+        if self.J != J:
+            of = [hangs_on(self.arm.pose.bones[n], J) for n in self.bones]
+            names = sorted(set(of))
+            each = np.array([self.share[:, [k for k, j in enumerate(of) if j == name]].sum(axis=1) for name in names]).T
+            order = np.argsort(-each, axis=1)
+            second = [names[o[1]] if len(names) > 1 and each[k, o[1]] > 1e-6 else None for k, o in enumerate(order)]
+            b = np.array([[j == two for j in of] for two in second]) * self.share
+            self.J, self.parts, rest = J, (self.share - b, b), 1 - b.sum(axis=1)
+            self.hang = [[names[o[0]], two or names[o[0]], float(w)] for o, two, w in zip(order, second, rest)]
+        return self.hang
+
+    def points(self, J):
+        """[x, y, z, x, y, z] of the two parts of every point in this frame."""
+        import bpy
+        import numpy as np
+        self.on(J)
+        arm = self.arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        moved = np.array(arm.matrix_world) @ np.array([arm.pose.bones[n].matrix for n in self.bones]) @ self.rest
+        a, b = (np.einsum("pb,bij,pj->pi", part, moved, self.co)[:, :3] / np.maximum(part.sum(axis=1), 1e-9)[:, None] for part in self.parts)
+        alone = self.parts[1].sum(axis=1) < 1e-6
+        b[alone] = a[alone]
+        return np.hstack([a, b]).tolist()
 
 
 def people_below(rigs):
-    """Skeletons with a skirt or thighs a camera could look under: [(rig, hips, the hem's points, thighs, feet, size)]."""
+    """Skeletons with a skirt or thighs a camera could look under: [(rig, hips, their Hem or None, thighs, size)]."""
     out = []
     for r in rigs:
         names = r.data.bones.keys()
         hips = next((n for n in names if n.endswith("_C_Hips")), None)
         thigh = [n for n in names if re.search(r"_[LR]_UpperLeg$", n)]
         if hips and len(thigh) == 2:
-            out.append((r, hips, _cloth(r, hips), thigh, [n for n in names if re.search(r"_[LR]_Foot$", n)], r.data.bones[hips].head_local.z / 0.915))
+            hem = Hem(r, hips)
+            out.append((r, hips, hem if hem.bones else None, thigh, r.data.bones[hips].head_local.z / 0.915))
     return out
 
 
@@ -641,12 +671,13 @@ class Plain:
     def __init__(self, root, joints, tall):
         self.root, self.J, self.tall = root, joints, tall
         self.arm = next((o for o in root.children_recursive if o.type == "ARMATURE" and joints.get("legL") in o.pose.bones), None)
-        self.hang = [["all", "leg" + s] for s in "LR"] if joints else [["all", "all"]]
+        self.hang = [["all", "leg" + s, 0.5] for s in "LR"] if joints else [["all", "all", 1.0]]
+        self.out = 0.32 if joints and not self.arm else None      # (a drawn skirt is a cone, as in blender_hems)
 
     def points(self):
         if not self.J:                          # (moves as a whole)
             p = list(self.root.matrix_world.translation)
-            return [[p[0], p[1], p[2] + 0.4 * self.tall] * 2]
+            return [[p[0], p[1], p[2] + 0.55 * blender_hems.LOWER * self.tall] * 2]
         import bpy
         L = legs_now(self.arm, self.J, bpy.data.objects)
         return [L[i] + (L[i + 1] or [a + 0.88 * (b - a) for a, b in zip(L[i], L[i + 2])]) for i in (0, 3)]      # (a drawn skirt ends 24 cm below the hips)
@@ -661,7 +692,7 @@ class Plain:
             size = leg_long(L[:3]) / 0.8
             seated = min(unit(add(p[:3], p[3:], -1.0))[2] for p in ps) < 0.6
             least = SEAT_LOW * size if seated else 0.0
-        return [hip[0], hip[1], low, least]
+        return [hip[0], hip[1], low, least, *([[[(a + b) / 2 for a, b in zip(p[:3], p[3:])] for p in ps], self.out] if self.out else [])]
 
 
 def plain_people(objects, have):
@@ -687,24 +718,15 @@ def hangs_on(bone, J):
 
 
 def hem_hang(someone, J):
-    """For each of hem_points: what its two halves hang on (some of a hem hangs on the thighs: a step lifts it)."""
+    """For each of hem_points: what its two parts hang on and how much the first counts (some of a hem hangs on the thighs: a step lifts it)."""
     if isinstance(someone, Plain):
         return someone.hang
     r, hips, hem, thigh, *_ = someone
-    at = lambda n: hangs_on(r.pose.bones[n], J)        # noqa: E731
-
-    def pulled(o, i):                       # the two joints that pull this point most
-        by = {}
-        for g in o.data.vertices[i].groups:
-            if (b := o.vertex_groups[g.group].name) in r.pose.bones:
-                by[at(b)] = by.get(at(b), 0) + g.weight
-        a, *more = sorted(by, key=by.get, reverse=True) or ["all"]
-        return [a, more[0] if more and by[more[0]] > 0.3 * sum(by.values()) else a]
-    return [pulled(o, i) for o, i in hem] or [[at(hips), at(n)] for n in thigh]
+    return hem.on(J) if hem else [[hangs_on(r.pose.bones[hips], J), hangs_on(r.pose.bones[n], J), 0.5] for n in thigh]
 
 
-def hem_points(someone):
-    """What the hem's height is worked out from: [[x, y, z, x, y, z]], the middle of the two. Without a skirt: hips and knee, where the
+def hem_points(someone, J):
+    """Where the hem is, in two parts (hem_hang): [[x, y, z, x, y, z]]. Without a skirt: hips and knee, where the
     shortest ones end."""
     from mathutils import Vector
     if isinstance(someone, Plain):
@@ -712,25 +734,23 @@ def hem_points(someone):
     r, hips, hem, thigh, *_ = someone
     at = lambda n, y=0.0: list(r.matrix_world @ (r.pose.bones[n].matrix @ Vector((0, y, 0))))        # noqa: E731
     if hem:
-        import bpy
-        now = bpy.context.evaluated_depsgraph_get()
-        on = {o: o.evaluated_get(now) for o, _ in hem}
-        return [list(on[o].matrix_world @ on[o].data.vertices[i].co) * 2 for o, i in hem]
+        return hem.points(J)
     return [at(hips) + at(n, r.pose.bones[n].length) for n in thigh]
 
 
-def below(someone):
-    """[x, y, the hem's height, the lowest a camera near them may be at this frame (seated)] and, when it's sewn, the hem's points."""
+def below(someone, J):
+    """Somebody as rim_of has them: [x, y, the hem's height, the lowest a camera near them may be at this frame (seated)] and, when it's known
+    where the hem is, its points and how far it stands out of them."""
     from mathutils import Vector
     if isinstance(someone, Plain):
         return someone.below()
-    r, hips, hem, thigh, feet, size = someone
+    r, hips, hem, thigh, size = someone
     where = lambda n: (r.matrix_world @ r.pose.bones[n].matrix).translation        # noqa: E731
     c = where(hips)
     knee = [(r.matrix_world @ r.pose.bones[n].matrix @ Vector((0, r.pose.bones[n].length, 0))) for n in thigh]
-    rim = [[(a + b) / 2 for a, b in zip(p[:3], p[3:])] for p in hem_points(someone)]
+    rim = rim_now(STILL, hem_points(someone, J), hem_hang(someone, J))
     seated = min((c - k).normalized().z for k in knee) < 0.6
-    return [c.x, c.y, max(p[2] for p in rim), SEAT_LOW * size if seated else 0.0, *([rim] if hem else [])]
+    return [c.x, c.y, max(p[2] for p in rim), SEAT_LOW * size if seated else 0.0, *([rim, 0.0] if hem else [])]
 
 
 def joints_of(rig):
@@ -941,15 +961,15 @@ def build(B):
         names = sorted(dict.fromkeys(m["who"] for m in moves), key=lambda w: w in held)       # (whoever holds it is worked out first)
         names += [t for t, (_, by) in held.items() if by in names and t not in names]
         R = read[si] = {"names": names, "root": {w: [] for w in names}, "legs": {w: [] for w in names}, "held": [], "cams": [], "below": [], "hem": [], "arm": {}, "pose": {}, "shadow": {}, "spot": []}
-        J = {w: joints_of(who[w]["rig"]) if who[w]["rig"] else {} for w in names}
+        J = {w: joints_of(who[w]["rig"]) if who[w]["rig"] else {} for w in {*names, *(w for w, _ in below_.values())}}
         for k in range(n):
             scene.frame_set(f0 + k)
             cam = next((c for c, a, b in B.SHOT_CAMS if a <= f0 + k <= b), None)
             aim = next((c.target for c in cam.constraints if c.target), None) if cam else None
             R["cams"].append((cam, cam.matrix_world.copy() if cam else None, aim.matrix_world.translation.copy() if aim else None))
-            R["below"].append([(w, below(p)) for w, p in below_.values()])
+            R["below"].append([(w, below(p, J[w])) for w, p in below_.values()])
             R["spot"].append(root_now(who[goes]["root"])[:3] if goes else None)
-            R["hem"].append({w: hem_points(p) for w, p in below_.values() if w in names})
+            R["hem"].append({w: hem_points(p, J[w]) for w, p in below_.values() if w in names})
             R["held"].append({t: (by, list(who[t]["root"].location) if c.use_offset else [0.0] * 3) for t, (c, by) in held.items() if c.influence > 0.5})
             for w in names:
                 x, arm = who[w], getattr(who[w]["rig"], "arm", None)
@@ -1030,17 +1050,17 @@ def build(B):
                 if w in now[k]:
                     b = now[k][w]
                     rim = rim_now({**S, "all": M}, R["hem"][k][w], hang[w])
-                    now[k][w] = [*at_point(M, b[:3])[:2], max(p[2] for p in rim), b[3], *([rim] if len(b) > 4 else [])]
+                    now[k][w] = [*at_point(M, b[:3])[:2], max(p[2] for p in rim), b[3], *([rim, b[5]] if len(b) > 4 else [])]
                 if "legL" in S and w not in R["held"][k]:
                     _limbs(B, x, R, w, k, S, fr)
-        last, aim, C, before = None, None, cams.get(si), [[b for _, b in row] for row in R["below"]]
+        last, aim, C = None, None, cams.get(si)
         if C and "follow" in C and min(p[2] for p in R["spot"]) <= -10:
             C = lost(si, C)                 # (they wait off stage, far below it)
         if C:
             spots = [add(p, sums[C["follow"], k]["by"]) if (C.get("follow"), k) in sums else p for k, p in enumerate(R["spot"])]
             WAYS[si] = way(C, n, spots, [list(M.translation) if M else [0.0, 0.0, 99.0] for _, M, _ in R["cams"]],
-                           before, [list(x.values()) for x in now], room, near)
-        ups = [0.0] * n if C else lifts([raised(list(M.translation), before[k], list(now[k].values())) if M else 0.0 for k, (_, M, _) in enumerate(R["cams"])])
+                           [list(x.values()) for x in now], room, near)
+        ups = [0.0] * n if C else lifts([raised(list(M.translation), list(now[k].values())) if M else 0.0 for k, (_, M, _) in enumerate(R["cams"])])
         for k, (cam, M, looked) in enumerate(R["cams"]):
             if not cam:
                 continue
