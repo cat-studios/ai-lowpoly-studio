@@ -47,6 +47,7 @@ import model3d  # noqa: E402
 import persona  # noqa: E402
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
+import skit_air  # noqa: E402
 import skit_beats as B  # noqa: E402
 import skit_story as Y  # noqa: E402
 import skit_things  # noqa: E402
@@ -56,7 +57,7 @@ from progress import report  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).resolve().parent
 # what the pictures depend on: every skit file but those that only write, import or make the sound
-PICTURE_FILES = tuple(sorted(f.name for f in HERE.glob("skit_*.py") if f.name not in ("skit_writer.py", "skit_import.py", "skit_sound.py")))
+PICTURE_FILES = tuple(sorted(f.name for f in HERE.glob("skit_*.py") if f.name not in ("skit_writer.py", "skit_air.py", "skit_import.py", "skit_sound.py")))
 COLOURS = {"a": "#d2a8ff", "b": "#ff8fd0"}
 TAIL = .14                  # seconds left after a line; the sound's check needs them
 QUIET_VOICE = .018          # so much of a line's loudest moment and less is quiet (-35 dB)
@@ -511,7 +512,7 @@ def look(work, video, shots, shape, at, lines):
         if not x["whole"]:
             issue("voice", f"“{said}” isn't whole in the finished sound.")
         elif x["above_db"] < CLEAR:
-            issue("voice", f"“{said}” is hard to hear: only {x['above_db']:.0f} dB louder than the music and effects.")
+            issue("voice", f"“{said}” is hard to hear: only {x['above_db']:.0f} dB louder than everything else.")
     lufs, peak, pictures, heard = levels(video)
     print(f"  loudness {lufs} LUFS, peak {peak} dB, picture {pictures} s, sound {heard} s")
     if abs(lufs + 14) > .5 or peak > -1:
@@ -616,6 +617,8 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
             shot["scene"] = gag["scene"]
         film = {"things": {t["name"]: found[t["name"]] for s in story["scenes"] for t in s["things"]}, "seed": story["seed"], "cover": frame}
         music = {"turn": Y.turn_of(shots), "song": story["song"], "seed": story["seed"]}
+        if solo(story):
+            music.update(turn=None, song=None, places=skit_air.backgrounds(shots))
     else:
         music["turn"] = B.turn(shots)
     total = shots[-1]["start"] + shots[-1]["dur"]
@@ -630,7 +633,8 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     starts = {k: shot["start"] + v[0] for shot in shots for k, v in zip(shot["keys"], shot["v"])}
     S.write_json(work / "sound.json", {
         "seconds": total, **music,
-        "cues": [{**c, "t": round(shot["start"] + c["t"], 3)} for shot in shots for c in (Y.scene_cues if story else B.cues)(shot, at)],
+        "cues": [{**c, "t": round(shot["start"] + c["t"], 3)} for shot in shots for c in (Y.scene_cues if story else B.cues)(shot, at)
+                 if "places" not in music or c["sound"] != "s_rain"],          # (the place has recorded rain)
         "voices": [[k, str(work / "voice" / f"{k}.wav"), round(t, 3)] for k, t in starts.items()]})
     lines = sound(work)
     report(.87, "Encoding the video")

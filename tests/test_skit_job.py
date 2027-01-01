@@ -566,6 +566,31 @@ class Story(unittest.TestCase):
         self.assertEqual({v["ref"] for _, v in self.said}, {"puppygirl.wav"})
         self.assertGreaterEqual(film["shots"][-1]["start"] + film["shots"][-1]["dur"], 30)
 
+    def sound_of(self):
+        self.whole_way()
+        return json.loads((self.work / "sound.json").read_text(encoding="utf-8"))
+
+    def rainy(self):
+        return [{**s, "place": "garden", "event": "rain", "things": []} if n in (3, 4) else s for n, s in enumerate(self.told["scenes"])]
+
+    def test_one_alone_has_the_sound_of_the_places_and_no_music(self):
+        self.solo(scenes=[{**s, "b": None, "a": s["a"] or s["b"], "lines": [{**x, "who": "a"} for x in s["lines"]]} for s in self.rainy()])
+        sound = self.sound_of()
+        self.assertEqual((sound["turn"], sound["song"]), (None, None))
+        places = sound["places"]
+        self.assertEqual((places[0][1], places[-1][2]), (0, sound["seconds"]))
+        self.assertTrue(all(a[2] == b[1] for a, b in zip(places, places[1:])))
+        self.assertIn("amb_rain", [p[0] for p in places])
+        self.assertTrue(sound["cues"])
+        self.assertNotIn("s_rain", [c["sound"] for c in sound["cues"]])         # never both
+
+    def test_two_keep_their_music(self):
+        K.S.write_json(self.file, {**self.told, "characters": ["catgirl", "puppygirl"], "seed": 7, "scenes": self.rainy()})
+        sound = self.sound_of()
+        self.assertEqual(list(sound), ["seconds", "turn", "song", "seed", "cues", "voices"])
+        self.assertEqual((sound["song"], sound["turn"] is None), (self.told["song"], False))
+        self.assertIn("s_rain", [c["sound"] for c in sound["cues"]])
+
     def test_a_story_for_one_is_not_written_yet(self):
         self.solo(scenes=[])
         with self.assertRaisesRegex(SystemExit, "one character yet"):

@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import skit_beats as B  # noqa: E402
+import skit_air
 import skit_story  # noqa: E402
 
 PY = Path(os.environ.get("STUDIO_VOICE_PY") or ROOT / "tools" / "voice-venv" / "Scripts" / "python.exe")
@@ -160,6 +161,19 @@ class SoundTest(unittest.TestCase):
         self.assertEqual(silences(mix[:int(29.4 * RATE) * 2], floor=-52, least=.1), [])
         self.assertGreater(level(mix, 9.5, 12), 1.1 * level(mix, 4, 8.9))          # the fridge hums louder than the quiet room
         self.assertAlmostEqual(level(mix, 13, 19) / level(mix, 4, 8.9), 1, delta=.1)      # an unknown place sounds like that room
+
+    def test_a_solo_is_never_silent(self):
+        """One who walks through every place, by day, at night and in the rain: as skit.make hands it over."""
+        scenes = [(p, light, "none") for p in skit_story.PLACES for light in ("day", "night")] + [("garden", "day", "rain")]
+        shots = [{"start": n, "dur": 1, "scene": dict(zip(("place", "light", "event"), s))} for n, s in enumerate(scenes)]
+        with tempfile.TemporaryDirectory() as folder:
+            speak(Path(folder) / "a1.wav", 2)
+            done = run(Path(folder), job(seconds=len(shots), turn=None, song=None, cues=[], voices=[["a1", "a1.wav", 5]], places=skit_air.backgrounds(shots)))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertNotIn("no background", done.stdout)
+            mix, check = samples(Path(folder) / "mix.wav"), json.loads((Path(folder) / "sound_check.json").read_text(encoding="utf-8"))
+        self.assertEqual(silences(mix[:int((len(shots) - .6) * RATE) * 2], floor=-52, least=.1), [])
+        self.assertTrue(check["lines"][0]["whole"])
 
     def test_odd_places_never_stop_the_video(self):
         for places in ([["amb_room", -2, 3], ["amb_kitchen", -1, 9]], [["amb_room", 0, 3], ["amb_kitchen", 5, 5], ["amb_waves", 7, 9]], [["amb_kitchen", 9, 12]]):

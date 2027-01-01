@@ -5923,3 +5923,7 @@ The user on a mystery: "the graphics on the screen kinda suck", most of all "the
 and one short line on the same picture, they chose "A, no bar". Out with it: the case number (`next_no`, `output/case_files.json` stays on disk, unread), the chapters, their fields in the editor, and what
 made room for the bar (title card, watermark, Big sentence text, status tag, headers). A mystery has the same text on screen as any video, letter for letter (`test_case_file.NoBar`).
 Mystery rules, dark places, scare endings and a claim's two signs stay. An older video loses the bar when it is rendered again; quick while its pictures are still there, else in full.
+
+## 2027-01-01: a solo sounds like its places (Toffee's step 1b, built by Nectarine, checked by Caramel)
+`skit.py` writes `song` null and `places` for a solo (Chime's half is in `skit_sound.py`). `skit_air.BACKGROUNDS` has one word per place, plus the garden at night and rain; street and space are
+`amb_room` until the user has picked theirs. An open front door keeps the hallway's sound. Rain is the recording, not the made-up `s_rain` of two-person skits, and goes on into the next scene there.

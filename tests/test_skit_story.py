@@ -11,6 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import skit_beats as B  # noqa: E402
+import skit_air as A  # noqa: E402
 import skit_story as S  # noqa: E402
 
 HAND = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "tests" / "data" / "skits").glob("*.json"))}
@@ -344,6 +345,22 @@ class Solo(unittest.TestCase):
         scenes[0].update(view="both", b=scenes[0]["a"], lines=[{"who": "b", "say": "Hello, {b}!"}])
         first = S.mend({"scenes": scenes}, ["x"], anything)[0]["scenes"][0]
         self.assertEqual((first["view"], first["b"], first["lines"]), ("one_a", None, [{"who": "a", "say": "Hello!"}]))
+
+    def test_every_place_has_a_sound(self):
+        self.assertEqual({k.removesuffix(" at night") for k in A.BACKGROUNDS}, {*S.PLACES, "rain", "snow"})
+        for name in A.BACKGROUNDS.values():
+            self.assertTrue((ROOT / "assets" / "sfx" / "real" / f"{name}.ogg").is_file(), name)
+        self.assertEqual({k for k, name in A.BACKGROUNDS.items() if name == "amb_room" and k in S.PLACES and not S.PLACES[k]["inside"]}, {"street", "space"})     # (until they have their own)
+
+    def test_the_sound_follows_the_places(self):
+        scenes = [("kitchen", "day", "none"), ("garden", "day", "none"), ("garden", "night", "none"), ("garden", "dark", "rain"), ("garden", "day", "none"),
+                  ("garden", "day", "hearts"), ("garden", "day", "none"), ("street", "day", "rain"), ("hallway", "day", "open"), ("street", "night", "none"),
+                  ("garden", "dark", "snow"), ("garden", "night", "none"), ("garden", "dark", "hearts"), ("garden", "day", "rain"), ("kitchen", "day", "none")]
+        shots = [{"start": 2.5 * n, "dur": 2.5, "scene": dict(zip(("place", "light", "event"), s))} for n, s in enumerate(scenes)]
+        got = A.backgrounds(shots)
+        self.assertEqual([x[0] for x in got], ["amb_kitchen", "amb_trees", "amb_crickets", "amb_rain", "amb_rain", "amb_trees", "amb_trees", "amb_rain", "amb_room", "amb_room",
+                                                "amb_room", "amb_room", "amb_crickets", "amb_rain", "amb_kitchen"])
+        self.assertEqual([x[1:] for x in got], [[2.5 * n, 2.5 * n + 2.5] for n in range(len(scenes))])
 
     def test_a_line_about_somebody_who_isnt_there(self):
         for line, left in {"{b}, look!": "Look!", "Good night, {b}.": "Good night.", "{b}! Come here.": "Come here.", "No name.": "No name.",
