@@ -278,7 +278,7 @@ def parse_directions(line, marks):
                     d.setdefault("particles", [])
                     if name not in d["particles"]:
                         d["particles"].append(name)
-        elif t in sfxlib.all_slots() or t.startswith("sfx:"):
+        elif t in sfxlib.all_slots() and t not in ("sit_down", "pick_up") or t.startswith("sfx:"):       # these two are moves
             d["sfx"] = t.split(":", 1)[-1]
         elif t.startswith("face:") or t in ("face_left", "face_right", "face_away"):
             d["face"] = t.split(":", 1)[-1].replace("face_", "")

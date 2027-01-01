@@ -68,6 +68,13 @@ class RealMeow(unittest.TestCase):
 
 
 class TakesGoRound(unittest.TestCase):
+    def test_a_sound_takes_no_move_away(self):
+        said = lambda word: autodirect.direct(f"[{word}] Here we go.")["shots"][0]             # noqa: E731
+        for word in ("sit_down", "pick_up"):
+            self.assertNotEqual(said(word).get("sfx"), word)
+            self.assertEqual(said(f"sfx: {word}").get("sfx"), word)
+        self.assertEqual(said("door_close").get("sfx"), "door_close")
+
     def test_in_the_order_they_play(self):
         with mock.patch.object(sfx, "custom_file", lambda slot: None):
             self.assertEqual([sfx.path_for("step_grass", n).name for n in range(4)],
