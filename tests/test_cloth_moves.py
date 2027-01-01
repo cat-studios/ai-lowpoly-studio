@@ -67,5 +67,15 @@ class Hang(unittest.TestCase):
         self.assertLessEqual(1 - math.cos(ns["PUFF"][3]), 0.1)            # a hem rises a tenth of the skirt's length at most
 
 
+class BonesAreHeldAfterwards(unittest.TestCase):
+    """loosen goes through edit mode: a bone taken before it points at freed memory (cameras looked at her feet, now and then, 2027-01-01)."""
+    def test_it_comes_before_the_first_bone(self):
+        src = (Path(__file__).resolve().parent.parent / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+        init = src[src.index("class VRoidRig"):]
+        init = init[init.index("def __init__"):init.index("self.springs = ")]
+        self.assertLess(init.index("blender_springs.loosen(self.arm)"), min(init.index(x) for x in (".data.bones", ".pose.bones", "head_local")))
+        self.assertNotIn("loosen(", SRC[SRC.index("class Springs"):])
+
+
 if __name__ == "__main__":
     unittest.main()

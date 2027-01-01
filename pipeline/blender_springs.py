@@ -154,7 +154,8 @@ def lap_drop(arm, skirt):
 
 
 def loosen(arm):
-    """The lower bones of a skirt come connected out of a .vrm, and Blender moves no connected bone: it only turns them."""
+    """The lower bones of a skirt come connected out of a .vrm, and Blender moves no connected bone: it only turns them. Call it before anything holds
+    a bone of this skeleton (also a pose bone or a head_local): edit mode makes them all anew, and the old ones point at freed memory."""
     tied = [b.name for b in arm.data.bones if b.use_connect and group_of(b.name) == "skirt"]
     if not tied:
         return
@@ -174,7 +175,6 @@ class Springs:
         self.dt, self.chains, self.prev, self.arm = 1.0 / fps, [], None, arm
         self.drop = None                                                 # lap_drop, once somebody sits
         self.puff = [0.0, 0.0]                                            # how far open, and how fast that changes
-        loosen(arm)
         bones = arm.data.bones
         for b in bones:
             g = group_of(b.name)

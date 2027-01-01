@@ -647,6 +647,8 @@ class VRoidRig:
         self.root = empty("char_root")
         self.arm.parent = self.root
         self.shadow = make_shadow(0.3)
+        import blender_springs           # hair, skirt and chest that lag, swing and settle (J_Sec_* bones)
+        blender_springs.loosen(self.arm)           # goes through edit mode, which makes every bone anew: before anybody holds one
         bones = self.arm.data.bones
         B = dict(BONES)
         B.update(self._find_ears(bones, look.get("ear_bones")))
@@ -704,7 +706,6 @@ class VRoidRig:
                         pb = self.arm.pose.bones[b.name]
                         pb.rotation_mode = "QUATERNION"
                         self.fingers[side].append((f, pb, b.matrix_local.to_quaternion(), d.cross(Vector((0, 0, -1)))))
-        import blender_springs           # hair, skirt and chest that lag, swing and settle (J_Sec_* bones)
         self.springs = blender_springs.Springs(self.arm, {k: B[k] for k in ("head", "hips", "chest") if k in B}, FPS)
         self.hand = (self.arm, B["handR"] if B["handR"] in bones else B["armR"])   # what held things follow
         self.height = head.z + 0.25
