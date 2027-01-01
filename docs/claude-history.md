@@ -5769,3 +5769,10 @@ it needed the scene rebuilt first (materials, parents, names), and it silently d
 - After Waffle's check: the key knew the model file but not the profile, so a base model first answered "has clothes" and then corrected opened bare from the kept read-out. Profiles, actors, outfits with their version,
   settings, places and movements are in `video_key` now, and who is in a read-out (`people.json`, never served) is asked again at every request (`usable`). A preview uses a made movement that is there and says when one isn't.
 - `blender_build.py` is untouched, and the new files aren't named `blender_*`: no old video is drawn again because of this.
+
+## 2027-01-01: the first real sounds (Chime; checked by Fennel)
+Ten sounds the user heard and kept: steps on wood, grass, stone and gravel (3 or 4 takes each), three meows, a cup, a book, a page. They are checked in at `assets/sfx/real/`
+(made with earshot from CC0 recordings, its README there says how); production needs nothing installed.
+- `sfx.builtin_file`: `real/<slot>.wav` plays before the synthesised one, the user's own file before both. Today only `meow` has such a slot; a script can name the others (`[sfx: page turn]`).
+- By ear: earshot's steps, meows and small things are good; its door "sounds like a creature", its rustling clothes "like chainmail". It is a tool for single sounds, no part of the studio.
+- Openverse without a key stopped after about a dozen searches with 20 results each (HTTP 429, for almost a day, for the whole PC).

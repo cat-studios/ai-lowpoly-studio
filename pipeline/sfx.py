@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SFX_DIR = ROOT / "assets" / "sfx"
 BUILTIN = SFX_DIR / "builtin"
 CUSTOM = SFX_DIR / "custom"
+REAL = SFX_DIR / "real"                # checked in, kept by ear: <slot>.wav plays instead of the synthesised one
 CUSTOM_SLOTS = SFX_DIR / "custom_slots.json"
 AUDIO_EXT = (".wav", ".mp3", ".ogg", ".m4a", ".flac")
 
@@ -59,7 +60,7 @@ SLOTS = {
     "buzz": ("Error buzzer", "oneshot", "error buzzer denied", 0.5,
              "0.35*sgn(sin(2*PI*110*t))", "lowpass=f=3000"),
     # no trigger words: it lay over her own "nya". Only [meow] in a script and her cat (pet.py) play it
-    "meow": ("Meow (synth)", "oneshot", "", 0.6,
+    "meow": ("Meow", "oneshot", "", 0.6,
              "0.45*sin(2*PI*(520+380*sin(PI*t/0.6))*t+3*sin(2*PI*5*t))*sin(PI*t/0.6)", "lowpass=f=4000"),
     "click": ("Click / blip", "oneshot", "click tap button press", 0.08,
               "0.5*sgn(sin(2*PI*1600*t))*exp(-60*t)", ""),
@@ -145,8 +146,11 @@ def path_for(slot):
     c = custom_file(slot)
     if c:
         return c
-    b = BUILTIN / f"{slot}.wav"
-    return b if b.exists() else None
+    return builtin_file(slot)
+
+
+def builtin_file(slot):
+    return next((p for p in (REAL / f"{slot}.wav", BUILTIN / f"{slot}.wav") if p.exists()), None)
 
 
 LEVEL = -9.0                     # LUFS at an effect's loudest moment, before its volume (-16 was lost under her voice)
@@ -487,19 +491,19 @@ def list_library():
     out = []
     for name, s in all_slots().items():
         c = custom_file(name)
-        b = BUILTIN / f"{name}.wav"
+        b = builtin_file(name)
         meta = {}
         if c and (CUSTOM / f"{name}.json").exists():
             try:
                 meta = json.loads((CUSTOM / f"{name}.json").read_text(encoding="utf-8-sig"))
             except Exception:
                 pass
-        out.append({"slot": name, **s, "custom": c.name if c else None, "has_builtin": b.exists(),
+        out.append({"slot": name, **s, "custom": c.name if c else None, "has_builtin": b is not None,
                     "generated": meta.get("source") == "generated" and c is not None and c.suffix == ".wav",
                     "description": meta.get("description", ""),
                     "credit": ({k: meta.get(k) for k in ("title", "creator", "license", "provider", "page")}
                                if meta.get("source") == "openverse" and c is not None else None),
-                    "url": f"/sfx/{'custom/' + c.name if c else 'builtin/' + name + '.wav'}" if (c or b.exists()) else None})
+                    "url": f"/sfx/{(c or b).parent.name}/{(c or b).name}" if (c or b) else None})
     return out
 
 

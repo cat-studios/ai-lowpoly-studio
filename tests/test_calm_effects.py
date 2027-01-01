@@ -57,6 +57,16 @@ class Meow(unittest.TestCase):
         self.assertTrue(R.word_meow(ep, {"line": "It works, nya!"}))
 
 
+class RealMeow(unittest.TestCase):
+    def test_the_kept_recording_plays_unless_the_user_has_an_own_one(self):
+        with mock.patch.object(sfx, "custom_file", lambda slot: None):
+            self.assertEqual(sfx.path_for("meow"), sfx.REAL / "meow.wav")
+            row = next(r for r in sfx.list_library() if r["slot"] == "meow")
+            self.assertEqual((row["url"], row["has_builtin"]), ("/sfx/real/meow.wav", True))
+        with mock.patch.object(sfx, "custom_file", lambda slot: Path("mine.wav")):
+            self.assertEqual(sfx.path_for("meow"), Path("mine.wav"))
+
+
 class OneSparkle(unittest.TestCase):
     def at(self, *a, **k):
         return [round(t, 2) for s, t, _ in sounds(*a, **k) if s == "sparkle"]

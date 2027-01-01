@@ -168,7 +168,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   (`READY_FIT`) > your made sets > `new:` (made at render). Among close fits the least used lately wins.
 - **Animation**: built-in by name or synonym (`catalog.builtin_for`) > one made earlier > made on demand (`animgen.ensure`).
 - **Voice**: shot > episode (her only) > actor's own > by gender and name (`actors.role_voice`).
-- **Sound**: your own / recorded slot > Openverse recording > synthesised.
+- **Sound**: your own / recorded slot > `assets/sfx/real` > Openverse > synthesised.
 - **Look**: episode `look` > `look_preset` > one of `looks_random` > Settings.
 
 ## Writer and story
@@ -336,7 +336,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   `dead_air` checks it, one redo. Never one-pass `loudnorm`.
 - Effects (`sfx_events`): trigger words (none for the meow), actions, arrivals, a fall's `thud`; `cue_events` (not in Story mode).
   `episode_sounds` decides: one sparkle a video, the studio's own off a line's first letters. `sfx.level_gain`: equally loud.
-- Openverse: only `license=cc0`, its title shares words with what was asked; source kept.
+- Openverse: only `license=cc0`, title shares words with what was asked.
 
 ## Checks after a render (`review.py`)
 - Warn: she's missing / covered, empty picture, captions over a face for 0.5 s (`caption_issues`), lost or < 1 s cutaways, huge held things, silence, contradicted facts,

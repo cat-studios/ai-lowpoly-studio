@@ -1083,10 +1083,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_file(setgen.READY_DIR / name, cache=True)     # a ready-made place's own picture
                 return self.send_file(SETS_DIR / name, cache=True)      # the URL has a version: safe to cache
             if method == "GET" and path.startswith("/sfx/"):
-                m = re.fullmatch(r"/sfx/(builtin|custom)/([\w.-]+\.(wav|mp3|ogg|m4a|flac))", path, re.I)
+                m = re.fullmatch(r"/sfx/(builtin|custom|real)/([\w.-]+\.(wav|mp3|ogg|m4a|flac))", path, re.I)
                 if not m:
                     return self.fail("not found", 404)
-                return self.send_file((sfxlib.BUILTIN if m.group(1) == "builtin" else sfxlib.CUSTOM) / m.group(2))
+                return self.send_file(sfxlib.SFX_DIR / m.group(1).lower() / m.group(2))
             if method == "GET" and path.startswith("/music/"):
                 name = path[len("/music/"):]
                 if not re.fullmatch(r"[\w .()-]+\.(mp3|wav|ogg|m4a|flac)", name, re.I):
