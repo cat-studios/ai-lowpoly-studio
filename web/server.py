@@ -377,8 +377,10 @@ def run_idle_batch(cfg):
         cfg = S.load_settings().get("idle") or {}
         if idle_ready(cfg, list(JOBS.values()), shutil.disk_usage(ROOT).free / 1e9):      # that took a while: no AI for nothing
             return None
-    plan = automake.load()
-    no_skits = automake.fill(plan, db, cfg)
+    plan, ended = automake.load(), [j for j in JOBS.values() if j.kind == "skit" and j.status in ("done", "failed") and not j.stopped]
+    broken = "the last two skits failed (Logs says why). One made on the Skits page that works, or a restart, brings them back" \
+        if [j.status for j in ended[-2:]] == ["failed"] * 2 else ""       # (else a new story and a new failed card every other round)
+    no_skits = automake.fill(plan, db, cfg, broken)
     if no_skits and no_skits != IDLE.get("no_skits"):     # (once, not every round)
         logs.event(f"IDLE AUTO-MAKE makes no skits, only She talks videos: {no_skits}")
     IDLE["no_skits"] = no_skits
@@ -397,7 +399,7 @@ def run_idle_batch(cfg):
         more = f", {sum(1 for i in items if i.get('random'))} random" + (f", guest {', '.join(guests)}" if guests else "")
     automake.take(plan, job.id)
     logs.event(f"IDLE AUTO-MAKE started: {automake.says(slot)}{more} (job {job.id}). Next: {automake.says(plan['next'][0])}")
-    automake.fill(plan, db, cfg)
+    automake.fill(plan, db, cfg, broken)
     return job
 
 

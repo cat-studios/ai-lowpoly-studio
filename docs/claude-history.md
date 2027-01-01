@@ -5825,6 +5825,8 @@ Every background loop faded out at its end and in at its start: 16-24 dB down fo
 - `skit_writer.write(end=)`: 87 of the 89 jokes have no touch of their own. The joke's own wins, none after a cold last face; a reason says "should end with".
 - The reasons count turns, not videos: a round can come out empty. They have no names, so the log can have them.
 - No voice maker, or nobody who can play: She talks has all the turns, said once in the log.
+- After Pretzel's check: skits that fail every time were tried for ever, each leaving a card. After two failed in a row She talks has the turns until
+  one works or the studio restarts. All 97 handmade jokes run through: none is ever weak, so the texts promise no check any more.
 - A weak story with `auto` goes to `skits/.trash` and the job ends well; the user's own weak ones are filmed as before.
 
 ## 2027-01-01: three faults in the first video auto-make made alone (Eclair)

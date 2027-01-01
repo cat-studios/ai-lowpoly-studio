@@ -21,7 +21,7 @@ second main character, none is a skit, none uses the method and none has clothes
 ## How it works
 - **Turns**: whatever was used least lately comes next, counted when it's tried (a round of weak scripts doesn't block the other style). The slider sets the share of skits. No percent settings.
 - **She talks**: `weekly.pick`'s ideas and kinds stay, also three scripts for one video. Method and old kinds in turn.
-- **Skits**: a weak story isn't filmed, auto-make goes on. Only surprise stories (the jokes written by hand, best in the trials), now and then
+- **Skits**: a story marked weak isn't filmed, auto-make goes on (the jokes written by hand hardly ever are: nobody judges them). Only surprise stories (the jokes written by hand, best in the trials), now and then
   texting. From ideas: later, when invented stories are better. The second character and the touch take turns. Idea and lines never in commands, logs or trace.
 - **Clothes**: `outfit_pick` when something clearly fits, else a favourite not worn lately, only outfits already fitted on that character.
 - **Company and places**: a second main character in about half of the old kinds; the place used least lately among those that fit; a new one only when none does.

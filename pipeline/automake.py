@@ -154,7 +154,7 @@ def why(slot, lately, seq=()):
     if slot["style"] == "skit":
         [i], n = slot["items"], next((n for n, s in enumerate(seq) if s == "skit"), None)
         count = dict(enumerate("one two three four five six seven eight nine".split(), 1)).get(n, n)
-        return ("A skit: there was none for a while" if n is None else f"A skit, after {count} She talks turn{'s' * (n > 1)}" if n else "Another skit") \
+        return ("It's a skit's turn" if n is None else f"A skit, after {count} She talks turn{'s' * (n > 1)}" if n else "Another skit") \
             + (", they text each other" if i["texts"] else f", it should end with {ENDS[i['touch']]}" if i["touch"] else "")
     if slot["style"] == "old":
         first = _yours(slot["items"][0])
@@ -166,13 +166,13 @@ def why(slot, lately, seq=()):
     return f"She talks has two styles that take turns: this is {STYLES[slot['style']]}"
 
 
-def fill(st, db, plan):
+def fill(st, db, plan, broken=""):
     """Three slots that hold today, saved. What no longer does goes and something else takes its place, in the slot's style, so the
     turns stay. A new idea of yours doesn't wait behind the plan: the first old slot without one is planned again.
-    plan: the settings `idle` (its chances). May ask the AI for a topic (randomvid.topic_for). -> why there can be no skits, or "": then
-    She talks has all the turns."""
+    plan: the settings `idle` (its chances). May ask the AI for a topic (randomvid.topic_for). broken: why no skit can be made now (the
+    server knows). -> why there can be no skits, or "": then She talks has all the turns."""
     share = max(0, min(100, int(plan.get("skits") or 0)))
-    players, no_skits = cast() if share else ({}, "")
+    players, no_skits = ({}, broken) if broken or not share else cast()
     share = share if players else 0
     st["next"] = [s for s in st["next"] if (share > 0 if s["style"] == "skit" else share < 100)]
     recent, (regs, ids, alone) = autopick.recent_kinds(), weekly.company(plan)

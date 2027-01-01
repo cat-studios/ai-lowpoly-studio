@@ -419,7 +419,7 @@ class Skits(Base):
         self.assertEqual(says(["old", "skit"], texts=True), "A skit, after one She talks turn, they text each other")
         self.assertEqual(says(["skit", "old"], touch="hug"), "Another skit, it should end with a hug")
         self.assertEqual(says(["old"] * 12 + ["skit"]), "A skit, after 12 She talks turns")
-        self.assertEqual(says(["old"] * 40), "A skit: there was none for a while")
+        self.assertEqual(says(["old"] * 40), "It's a skit's turn")
         self.assertEqual(set(automake.ENDS), set(skit_story.TOUCHES))
         st = self.fill(many(), {"next": [], "now": None, "turns": ["old", "method", "skit"]}, skits=30)
         self.assertEqual([s["style"] for s in st["next"]], ["method", "skit", "old"])
@@ -507,6 +507,29 @@ class Round(Base):
                 server.idle_round()
         self.assertEqual([j.kind for j in self.sent], ["batch"] * 2)
         self.assertEqual(len([c for c in self.event.call_args_list if "no voice maker" in c[0][0]]), 1)
+
+    def test_two_skits_in_a_row_that_fail_are_enough(self):
+        self.cfg = S.deep_merge(self.cfg, {"idle": {"skits": 100}})
+
+        def submit(job):
+            job.status = "failed" if job.kind == "skit" else "done"
+            return self.jobs.setdefault(job.id, job)
+
+        def rounds(n):
+            before = len(self.jobs)
+            for _ in range(n):
+                with mock.patch.object(server, "stamp", return_value=f"s{len(self.jobs)}"):
+                    server.idle_round()
+            return [j.kind for j in list(self.jobs.values())[before:]]
+        with mock.patch.object(server, "submit", side_effect=submit):
+            self.assertEqual(rounds(5), ["skit", "skit", "batch", "batch", "batch"])
+            self.assertEqual(len([c for c in self.event.call_args_list if "the last two skits failed" in c[0][0]]), 1)
+            hers = server.Job("skit", "Skit: made by hand", [])
+            hers.status = "done"
+            self.jobs[hers.id] = hers
+            self.assertEqual(rounds(2), ["skit", "skit"])            # one that worked: they're back
+            list(self.jobs.values())[-1].stopped = True
+            self.assertEqual(rounds(1), ["skit"])                    # stopped by the user isn't a fault
 
     def test_nothing_starts_when_it_changed_while_planning(self):
         def off():
