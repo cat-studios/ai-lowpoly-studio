@@ -392,6 +392,23 @@ class Pictures(unittest.TestCase):
                 self.assertNotIn("= +", next(user for kind, user in ai.asked if kind == "fill"))
 
 
+    def test_where_a_named_thing_goes(self):
+        """The user's skit: BLAHAJ is in the pudding, and the pudding stands on the counter, not on the floor."""
+        def models(name, looks=""):
+            return {"hold": name != "bike"} if name in ("pudding", "blahaj", "mug", "bike") else None
+
+        def things(place, line, prop=""):
+            rows = W.parse(f"[{place}, day]\nb: Hello!\na: {line}\nb: Well.")
+            return [[(t["name"], t["at"]) for t in s["things"]] for s in W.pictures(rows, "", True, "small", {}, {"2": prop}, models) if any(x["say"] == line for x in s["lines"])][0]
+        self.assertEqual(things("kitchen", "BLAHAJ is in the pudding!", "pudding"), [("pudding", "table"), ("blahaj", "in")])
+        self.assertEqual(things("garden", "BLAHAJ is swimming in our pudding!"), [("pudding", "between"), ("blahaj", "in")])
+        self.assertEqual(things("kitchen", "Who ate the pudding?", "pudding"), [("pudding", "table")])
+        self.assertEqual(things("garden", "Who ate the pudding?", "pudding"), [("pudding", "floor")])
+        self.assertEqual(things("hallway", "My bike!", "bike"), [("bike", "floor")])
+        for line in ("The mug is in the kitchen.", "We live in a pudding.", "The mug is in the mug.", "Put it in the mug!"):
+            self.assertNotIn("in", [at for _, at in things("kitchen", line)], line)
+
+
 class With(unittest.TestCase):
     def test_a_story_of_the_users_idea(self):
         ai = AI(faces={"title": "Nine People", "song": "sneaky", "size": "small", "faces": {"1": "happy hop", "2": "huffy hold"}, "props": {"3": "minute", "1": "house", "2": 3}})

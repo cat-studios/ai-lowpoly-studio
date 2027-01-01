@@ -85,7 +85,7 @@ EVENTS = {                  # "thing" = the first thing of the scene
 }
 SPOTS = {
     "beside": "on the floor at the right of both", "between": "on the floor between them", "table": "on the table (only inside)",
-    "floor": "on the floor in front of them", "hands": "in the hands of who holds it", "behind": "behind them, in the middle",
+    "floor": "on the floor in front of them", "hands": "in the hands of who holds it", "behind": "behind them, in the middle", "in": "half in the first thing, looking out of it (only the second)",
     "window": "outside, looking in at the window (only inside)",
 }
 SIZES = {"hand": .22, "small": .35, "normal": .7, "big": 1.3, "giant": 2.4}      # metres of the largest side
@@ -339,13 +339,15 @@ def _spots(scene, thing):
     spots = ("behind",) if size == "giant" else ("beside", "behind") if size == "big" else ("beside", "between", "floor", "behind")
     if inside:
         spots += ("window",) if SIZES[size] > SIZES["normal"] else ("table", "window")
-    return spots
+    return spots if thing is scene["things"][0] else (*spots, "in")
 
 
 def _fit(scene, say, cast="ab"):
     """People, acts, event, things and light of one scene fit together."""
     place, lines, things = PLACES[scene["place"]], scene["lines"], scene["things"]
     event = scene["event"]
+    if event in ("grow", "shrink", "multiply", "swallow") and any(x["at"] == "in" for x in things[1:]):          # the one that looks out would hang in the air
+        event = scene["event"] = "none"
     if event in THING_EVENTS and len(things) < (2 if event == "swallow" else 1) or event in DOOR_EVENTS and scene["place"] != "hallway" \
             or event in WEATHER and (place["inside"] or scene["place"] == "space") or event.startswith("lights") and not place["inside"]:
         say(f"'{event}' can't happen there")

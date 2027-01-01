@@ -1588,12 +1588,21 @@ AT = {"hand": "table", "small": "table", "normal": "between", "big": "beside", "
 FACE_ACTS = [x for x in S.ACTS if x not in ("hold", "walk_in", "walk_off", "text")]        # these need more than a face
 ROOM = {"door", "window", "floor", "wall", "table", "bed", "couch", "house", "street", "light", "sun"}      # the places have their own
 COMES, GOES = ("appear", "pop_up", "roll_in", "drop"), ("vanish", "fly_off")
+IN_IT = re.compile(r"([^\W_]+)(?:['’]s| is| are| was| were)?(?: \w+ing| stuck)? (?:in|inside|into) (?:the|our|my|your|his|her|their|an?) ([^\W_]+)", re.I)
 
 
 def _sized(name):
     """(thing, size) of a mark: "big piano", or only "hat"."""
     size, _, thing = name.partition(" ")
     return (thing, size) if size in S.SIZES and thing else (name, "small")
+
+
+def _in_it(say, find):
+    """("shark", "pudding") of "The shark is in the pudding!", when there are models of both; else None."""
+    for m in IN_IT.finditer(say):
+        guest, host = m[1].lower(), m[2].lower()
+        if guest != host and not {guest, host} & (ROOM | ORDINARY) and find(guest, "") and find(host, ""):
+            return guest, host
 
 
 def pictures(rows, thing, alive, size, faces, props, find, before=0):
@@ -1651,8 +1660,13 @@ def pictures(rows, thing, alive, size, faces, props, find, before=0):
             at = "beside" if happens & {"grow", "shrink"} and size != "giant" else "between" if "swallow" in happens and AT[size] == "table" else AT[size]
             scene["things"].append({"name": thing, "size": size, "alive": alive, "at": at})
         prop = S._thing({"name": props.get(str(count))})["name"] if row[0] != "see" else ""
-        if prop and prop not in ROOM and len(scene["things"]) < 2 and prop != thing and set(_words(prop)) <= set(_words(row[1])) and find(prop, ""):
-            scene["things"].append({"name": prop, "size": "small", "at": "floor"})
+        if row[0] != "see" and (pair := _in_it(row[1], find)):
+            guest, host = pair
+            scene["things"] = [{"name": host, "size": "small", "at": "table" if S.PLACES[place]["inside"] else "between"},
+                               {"name": guest, "size": "small", "alive": alive and guest == thing, "at": "in"}]
+        elif prop and prop not in ROOM and len(scene["things"]) < 2 and prop != thing and set(_words(prop)) <= set(_words(row[1])) and find(prop, ""):
+            on_it = S.PLACES[place]["inside"] and find(prop, "").get("hold") and all(x["at"] != "table" for x in scene["things"])
+            scene["things"].append({"name": prop, "size": "small", "at": "table" if on_it else "floor"})
         if event == "swallow" and name and scene["things"]:
             scene["things"].append(dict(zip(("name", "size", "at"), (*_sized(name), "floor"))))
         silent = row == ("see", "none")

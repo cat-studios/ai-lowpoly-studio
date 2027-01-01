@@ -683,6 +683,8 @@ def _lifted(room):
 
 def _spot(thing, room, poses, places, table, things):
     """Where a thing stands, so that it is in nobody and before no face."""
+    if thing.at == "in":
+        return _spot(things[0], room, poses, places, table, things) + V((0, 0, thing.rise))
     x, y, z = room.spots[thing.at]
     wide, deep = (s * thing.size for s in thing.solid.size[:2])
     low, bed, solo = {"sit", "in_box"} & set(poses.values()), "bed" in poses.values(), room.stage.b is None
@@ -943,7 +945,12 @@ def scene(stage, shot):
         thing.size = min(thing.size, most / thing.solid.size.x)           # not wider than its third of the picture
         if event == "grow" and not i and poses and stage.b is None:       # grown it still has to fit beside one alone
             thing.size = min(thing.size, .85)
+        if thing.at == "in":                                              # a bit narrower than what it looks out of
+            thing.size = .8 * things[0].wide / thing.solid.size.x
         thing.wide, thing.high = (s * thing.size for s in (thing.solid.size.x, thing.solid.size.z))
+        if thing.at == "in":
+            thing.rise = things[0].high - .4 * thing.high
+            things[0].high += .6 * thing.high
         things.append(thing)
     if event == "swallow" and things[0].at != "beside":                  # next to who swallows it, not before it
         things[1].at = "beside"
@@ -992,7 +999,8 @@ def scene(stage, shot):
             look = max(-1, min(1, 2.2 * (places[who][0] - spot.x))) if who in actors else None        # alive, it looks at who speaks
             thing.place(spot, t + 1.1 * number, look=look)                # not a hop at the same second in every scene
         if event in THING_EVENTS:
-            things[0].event(event, t, start, end, *(things[1:2] if event == "swallow" else ()))
+            for thing in things[:1] + [x for x in things[1:] if x.at == "in"]:             # what looks out of it goes along
+                thing.event(event, t, start, end, *(things[1:2] if event == "swallow" else ()))
 
     camera, camera_after = _touch_cameras(stage, number, actors, touch) if touch else _cameras(stage, story["view"], number, actors, things, set_things, event, start, end, dur)
     _focus(stage, story, actors, things, places, poses, lines, start, end, dur)
