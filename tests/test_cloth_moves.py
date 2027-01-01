@@ -23,7 +23,7 @@ class V(tuple):
 
 ns = {"Vector": V, "math": math}
 for node in ast.parse(SRC).body:
-    if isinstance(node, ast.FunctionDef) and node.name == "hang" or isinstance(node, ast.Assign) and node.targets[0].id in ("PUFF", "SEATED"):
+    if isinstance(node, ast.FunctionDef) and node.name in ("hang", "on_lap") or isinstance(node, ast.Assign) and node.targets[0].id in ("PUFF", "SEATED", "LAP"):
         exec(ast.get_source_segment(SRC, node), ns)
 hang = ns["hang"]
 
@@ -57,6 +57,11 @@ class Hang(unittest.TestCase):
 
     def test_a_panel_on_top_of_a_leg_isnt_pulled_through_it(self):
         self.assertEqual(hang(V((0, -1, 0)), V((0, 0, 1)), 1, 0), 0)      # she lies on her side
+
+    def test_the_front_lies_down_on_a_lap_and_no_step_does_it(self):
+        lap = [ns["on_lap"](math.sin(math.radians(a))) for a in range(91)]
+        self.assertEqual((lap[35], lap[65], lap[83]), (0, 1, 1))          # a big step, somebody in a deep seat, on a chair
+        self.assertLess(max(b - a for a, b in zip(lap, lap[1:])), 0.05)     # no jump on the way down
 
     def test_the_puff_keeps_the_hem_down(self):
         self.assertLessEqual(1 - math.cos(ns["PUFF"][3]), 0.1)            # a hem rises a tenth of the skirt's length at most
