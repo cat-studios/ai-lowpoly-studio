@@ -4,7 +4,7 @@
 // Metres and radians, z up. A turn is 9 numbers (rows), a place change 12: the turn, then the shift.
 const byhand = (() => {
   const RAMP = 0.3, BLINK = 0.2, SOFT = 0.6, WALK = 0.3, STEP = 0.5, PACE = 0.42, HURRY = 0.24;
-  const LOW_NEAR = 3.6, hem = { tilt: 0, near: 0 };      // (hem: byhand.py's HEM_TILT and HEM_NEAR, set from the read-out)
+  const LOW_NEAR = 3.6, hem = { tilt: 0, near: 0, air: 0 };      // (hem: byhand.py's HEM_TILT, HEM_NEAR and AIR_LOW, set from the read-out)
   const WALL_OFF = 0.35, BODY_OFF = 0.35, FLOOR_OFF = 0.1, LAMPS_FAR = 4.3, LAMPS_DOWN = 0.5;
   const rnd = (x) => Math.floor(x + 0.5);
   const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
@@ -138,6 +138,7 @@ const byhand = (() => {
   // where the hem's points are with the change S: points = [[x, y, z, x, y, z]], hang = what the two parts hang on and how much the first counts
   const rimNow = (S, points, hang) => points.map((p, i) => { const a = atPoint(S[hang[i][0]] || S.all, p.slice(0, 3)), b = atPoint(S[hang[i][1]] || S.all, p.slice(3)); const w = hang[i][2]; return [a[0] * w + b[0] * (1 - w), a[1] * w + b[1] * (1 - w), a[2] * w + b[2] * (1 - w)]; });
   const rimOf = (p) => (p[4] ? [p[4], p[5]] : [[p], hem.near]);      // (somebody = [x, y, hem, seat] or [.., the hem's points, how much nearer it may be])
+  const least = (seat, feet, size) => (feet > 0.3 * size ? -hem.air * size : Math.max(0, seat));
   const raised = (at, now, own, moved) => {
     let up = 0;
     now.forEach((p, j) => {
@@ -353,5 +354,5 @@ const byhand = (() => {
   // where something is (at) without its change for the whole video, which counts in every shot by itself
   const shotOnly = (at, all) => (at && all ? { by: add(at.by, all.by, -1), turn: at.turn - (all.turn || 0) } : at);
   const unpin = (ep) => { for (const sid of Object.keys(ep.set_variants || {})) pin(ep, sid); };      // (its last changed shot may be gone)
-  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, rimNow, rimOf, raised, lifts };
+  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, rimNow, rimOf, least, raised, lifts };
 })();

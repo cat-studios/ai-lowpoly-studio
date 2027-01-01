@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_hems  # noqa: E402
 
-TAGS = 5                   # what build() writes into a scene for the 3D view: a scene with another number is built again
+TAGS = 6                   # what build() writes into a scene for the 3D view: a scene with another number is built again
 RAMP, BLINK, SOFT = 0.3, 0.2, 0.6        # s: how long it takes to get there, how long "this moment" is, how far "softly" reaches
 WALK, STEP, PACE, HURRY = 0.3, 0.5, 0.42, 0.24     # m: from here on they walk, one step; s: a step takes, and at the least
 # a lens never looks more than 8 degrees up at any point of a hem. HEM_NEAR: how far (m) one stands out of whom it isn't known where it is (no
@@ -301,6 +301,11 @@ def rim_now(S, points, hang):
 
 
 STILL = {"all": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]}        # (nobody moved)
+
+
+def least(seat, feet, size):
+    """How low a camera near somebody may be: `seat` while they sit, below 0 (raised) when their feet are off the ground, also lifted by hand."""
+    return -AIR_LOW * size if feet > 0.3 * size else max(0.0, seat)
 
 
 def raised(at, now, own=None, moved=None):
@@ -700,17 +705,19 @@ class Plain:
         L = legs_now(self.arm, self.J, bpy.data.objects)
         return [L[i] + (L[i + 1] or [a + 0.88 * (b - a) for a, b in zip(L[i], L[i + 2])]) for i in (0, 3)]      # (a drawn skirt ends 24 cm below the hips)
 
+    def feet(self):
+        if not self.J:
+            return self.root.matrix_world.translation.z, self.tall / 1.55
+        import bpy
+        L = legs_now(self.arm, self.J, bpy.data.objects)
+        return min(L[2][2], L[5][2]), leg_long(L[:3]) / 0.8
+
     def below(self):
         ps = self.points()
         hip, knee = ([sum(p[i + n] for p in ps) / len(ps) for i in range(3)] for n in (0, 3))
-        low, least = max((p[2] + p[5]) / 2 for p in ps), 0.0
-        if self.J:
-            import bpy
-            L = legs_now(self.arm, self.J, bpy.data.objects)
-            size = leg_long(L[:3]) / 0.8
-            seated = min(unit(add(p[:3], p[3:], -1.0))[2] for p in ps) < 0.6
-            least = -AIR_LOW * size if min(L[2][2], L[5][2]) > 0.3 * size else SEAT_LOW * size if seated else 0.0
-        return [hip[0], hip[1], low, least, *([[[(a + b) / 2 for a, b in zip(p[:3], p[3:])] for p in ps], self.out] if self.out else [])]
+        low, (feet, size) = max((p[2] + p[5]) / 2 for p in ps), self.feet()
+        seated = self.J and min(unit(add(p[:3], p[3:], -1.0))[2] for p in ps) < 0.6
+        return [hip[0], hip[1], low, least(SEAT_LOW * size if seated else 0.0, feet, size), *([[[(a + b) / 2 for a, b in zip(p[:3], p[3:])] for p in ps], self.out] if self.out else [])]
 
 
 def plain_people(objects, have):
@@ -756,20 +763,27 @@ def hem_points(someone, J):
     return [at(hips) + at(n, r.pose.bones[n].length) for n in thigh]
 
 
+def feet_of(someone):
+    """(how high their lower foot is, how big they are: 1 = a hip 0.915 m up)."""
+    if isinstance(someone, Plain):
+        return someone.feet()
+    r, *_, feet, size = someone
+    return min((float((r.matrix_world @ r.pose.bones[n].matrix).translation.z) for n in feet), default=0.0), float(size)
+
+
 def below(someone, J):
     """Somebody as rim_of has them: [x, y, the hem's height, the lowest a camera near them may be at this frame (seated; below 0: off the ground, raised)] and, when it's known
     where the hem is, its points and how far it stands out of them."""
     from mathutils import Vector
     if isinstance(someone, Plain):
         return someone.below()
-    r, hips, hem, thigh, feet, size = someone
+    r, hips, hem, thigh, _feet, size = someone
     where = lambda n: (r.matrix_world @ r.pose.bones[n].matrix).translation        # noqa: E731
     c = where(hips)
     knee = [(r.matrix_world @ r.pose.bones[n].matrix @ Vector((0, r.pose.bones[n].length, 0))) for n in thigh]
     rim = rim_now(STILL, hem_points(someone, J), hem_hang(someone, J))
     seated = min((c - k).normalized().z for k in knee) < 0.6
-    air = bool(feet) and min(where(n).z for n in feet) > 0.3 * size
-    return [c.x, c.y, max(p[2] for p in rim), -AIR_LOW * size if air else SEAT_LOW * size if seated else 0.0, *([rim, 0.0] if hem else [])]
+    return [c.x, c.y, max(p[2] for p in rim), least(SEAT_LOW * size if seated else 0.0, *feet_of(someone)), *([rim, 0.0] if hem else [])]
 
 
 def joints_of(rig):
@@ -979,7 +993,7 @@ def build(B):
         f0, n, moves, goes = B.shot_info[si]["f0"], B.shot_info[si]["n"], shots.get(si, []), cams.get(si, {}).get("follow")
         names = sorted(dict.fromkeys(m["who"] for m in moves), key=lambda w: w in held)       # (whoever holds it is worked out first)
         names += [t for t, (_, by) in held.items() if by in names and t not in names]
-        R = read[si] = {"names": names, "root": {w: [] for w in names}, "legs": {w: [] for w in names}, "held": [], "cams": [], "below": [], "hem": [], "arm": {}, "pose": {}, "shadow": {}, "spot": []}
+        R = read[si] = {"names": names, "root": {w: [] for w in names}, "legs": {w: [] for w in names}, "held": [], "cams": [], "below": [], "hem": [], "feet": [], "arm": {}, "pose": {}, "shadow": {}, "spot": []}
         J = {w: joints_of(who[w]["rig"]) if who[w]["rig"] else {} for w in {*names, *(w for w, _ in below_.values())}}
         for k in range(n):
             scene.frame_set(f0 + k)
@@ -987,6 +1001,7 @@ def build(B):
             aim = next((c.target for c in cam.constraints if c.target), None) if cam else None
             R["cams"].append((cam, cam.matrix_world.copy() if cam else None, aim.matrix_world.translation.copy() if aim else None))
             R["below"].append([(w, below(p, J[w])) for w, p in below_.values()])
+            R["feet"].append({w: feet_of(p) for w, p in below_.values() if w in names})
             R["spot"].append(root_now(who[goes]["root"])[:3] if goes else None)
             R["hem"].append({w: hem_points(p, J[w]) for w, p in below_.values() if w in names})
             R["held"].append({t: (by, list(who[t]["root"].location) if c.use_offset else [0.0] * 3) for t, (c, by) in held.items() if c.influence > 0.5})
@@ -1069,7 +1084,8 @@ def build(B):
                 if w in now[k]:
                     b = now[k][w]
                     rim = rim_now({**S, "all": M}, R["hem"][k][w], hang[w])
-                    now[k][w] = [*at_point(M, b[:3])[:2], max(p[2] for p in rim), b[3], *([rim, b[5]] if len(b) > 4 else [])]
+                    feet, size = R["feet"][k][w]
+                    now[k][w] = [*at_point(M, b[:3])[:2], max(p[2] for p in rim), least(b[3], feet + by[2], size), *([rim, b[5]] if len(b) > 4 else [])]
                 if "legL" in S and w not in R["held"][k]:
                     _limbs(B, x, R, w, k, S, fr)
         last, aim, C = None, None, cams.get(si)

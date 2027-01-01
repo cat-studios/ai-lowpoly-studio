@@ -57,6 +57,7 @@ CASES = {
 }
 
 
+FEET = [[0, 0.1, 1], [1.15, 0.1, 1], [0, 0.31, 1], [-1.4, 0.1, 0.7], [0.8, 1.3, 0.7]]      # (sits, in the air, put down by hand, lifted by hand)
 LENSES = [([0, -1.2, 0.35], [[0, -0.8, 0.5, 0]]), ([0, -4, 0.35], [[0, -2, 0.9, 1.15]]), ([0, -2.5, 0.25], [[0, -1.6, 0.66, 0], [1, 0, 0.7, 0]]),
           ([0, -1.5, 1.2], [[0, -0.5, 1.86, 0]]), ([0, -1, 0.3], [[0, -0.9, 0.66, 1.15]], [0, -3, 1]), ([0, -1, 0.3], [[0, 0, 0.66, -1.58], [0, 0, 0.6, -1.7]], None, [True, False]), ([0, -1, 0.3], [[0, 0, 0.66, 0, [[0, -0.3, 0.66], [0, 0.3, 0.7]], 0.1]])]
 
@@ -122,7 +123,7 @@ def worked_out():
                      "rim": {str(k): H.rim_now(H.person(P, planned, k), *HEM) for k in range(0, P["n"], 11)},
                      "thing": {str(k): list(H.thing(moves, k, P["n"], 30)) for k in range(0, P["n"], 11)}}
     return {"cases": short(out), "shadow": [H.shadow(0.1, 0.5), H.shadow(0, -0.2)],
-            "raised": [H.raised(*x) for x in LENSES],
+            "raised": [H.raised(*x) for x in LENSES], "least": [H.least(*x) for x in FEET],
             "way": short({name: {"way": filmed(name)[1][::9], "turn": [H.facing(x["pos"], x["look"]) for x in filmed(name)[1][::26]], "lamps": H.lamps_seen(filmed(name)[1])} for name in LENS})}
 
 
@@ -138,6 +139,7 @@ for (const [name, c] of Object.entries(S.cases)) {
     thing: at((k) => { const t = byhand.thing(c.moves, k, c.P.n, 30); return [t.by, t.turn]; }) };
 }
 out.shadow = [byhand.shadow(0.1, 0.5), byhand.shadow(0, -0.2)];
+out.least = JSON.parse(process.argv[6]).map((x) => byhand.least(...x));
 out.raised = JSON.parse(process.argv[3]).map((x) => byhand.raised(...x));
 const lens = JSON.parse(fs.readFileSync(0, "utf8")), some = (w, n) => w.filter((_, k) => k % n === 0);
 out.way = Object.fromEntries(Object.entries(lens).map(([name, [told, tris]]) => {
@@ -169,7 +171,7 @@ class Sum(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "needs Node")
     def test_the_browser_says_the_same(self):
         got = subprocess.run(["node", "-e", NODE, str(ROOT / "web/js/byhand.js"), str(STORE), json.dumps(LENSES), json.dumps(HEM),
-                              json.dumps({"tilt": H.HEM_TILT, "near": H.HEM_NEAR})],
+                              json.dumps({"tilt": H.HEM_TILT, "near": H.HEM_NEAR, "air": H.AIR_LOW}), json.dumps(FEET)],
                              input=json.dumps({name: [filmed(name)[0], LENS[name][5]] for name in LENS}), capture_output=True, text=True, encoding="utf-8", check=True).stdout
         self.same(json.loads(STORE.read_text(encoding="utf-8")), json.loads(got))
 

@@ -202,7 +202,7 @@ def _rows(d):
     def rim(k, j):
         points = [get("hems", ((k * many + j) * most + h) * 6, 6) for h in range(len(m["hem_hang"][j]))]
         return [] if m["stands_out"][j] is None else [byhand.rim_now(byhand.STILL, points, m["hem_hang"][j]), m["stands_out"][j]]
-    return m, raw, [(get("cam", k * 32, 16)[3::4][:3], [[*get("people", (k * many + j) * 4, 4), *rim(k, j)] for j in range(many)]) for k in range(m["frames"])]
+    return m, raw, [(get("cam", k * 32, 16)[3::4][:3], [[*get("people", (k * many + j) * 6, 4), *rim(k, j)] for j in range(many)]) for k in range(m["frames"])]
 
 
 def bumps(before, now):

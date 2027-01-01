@@ -176,7 +176,7 @@ M, V = np.zeros((N, len(objs), 12), "f4"), np.zeros((N, len(objs)), "u1")
 COULD = np.zeros((N, len(objs)), "u1")                   # LAMPS and AROUND: would it be seen if the camera didn't hide it?
 B = [np.zeros((N, len(r.pose.bones), 12), "f4") for r in rigs]
 K = [np.zeros((N, len(o.data.shape_keys.key_blocks)), "f4") for o in keyed]
-C, A, P = np.zeros((N, 32), "f4"), np.zeros((N, 3), "f4"), np.zeros((N, len(PEOPLE), 4), "f4")
+C, A, P = np.zeros((N, 32), "f4"), np.zeros((N, 3), "f4"), np.zeros((N, len(PEOPLE), 6), "f4")
 L, S = np.zeros((N, len(lamps), 9), "f4"), np.zeros((N, 9), "f4")
 ROOT = np.zeros((N, len(WHO), 4), "f4")                  # x, y, z, which way it faces
 LEGS = np.zeros((N, len(walkers), 8, 3), "f4")           # byhand.person's legs (nan = no such joint)
@@ -209,7 +209,7 @@ for k in range(N):
     C[k, 16:] = np.array(e.calc_matrix_camera(dg, x=1080, y=1920), "f4").ravel()
     A[k] = aim.evaluated_get(dg).matrix_world.translation if aim else e.matrix_world @ Vector((0, 0, -3))
     for j, p in enumerate(PEOPLE):
-        P[k, j] = byhand.below(p, JOINT[j])[:4]
+        P[k, j] = [*byhand.below(p, JOINT[j])[:4], *byhand.feet_of(p)]
         points = byhand.hem_points(p, JOINT[j])
         HEM[k, j, :len(points)] = points
     for j, (o, _) in enumerate(WHO):
@@ -545,7 +545,7 @@ meta = {"v": 1, "frames": N, "fps": scene.render.fps, "parts": parts, "objs": [o
         "looks": [{k: v for k, v in x.items() if k != "no"} for x in looks.values()],
         "images": [{k: v for k, v in x.items() if k != "no"} for x in images.values()],
         "lamps": [{"type": o.data.type, "cone": getattr(o.data, "spot_size", 0), "soft": getattr(o.data, "spot_blend", 0)} for o in lamps],
-        "hem": {"tilt": byhand.HEM_TILT, "near": byhand.HEM_NEAR}, "room": ROOM, "lamps_up": [j for j in LAMPS if j in points], "on_camera": on_camera,
+        "hem": {"tilt": byhand.HEM_TILT, "near": byhand.HEM_NEAR, "air": byhand.AIR_LOW}, "room": ROOM, "lamps_up": [j for j in LAMPS if j in points], "on_camera": on_camera,
         "around": [{"objs": [j for j in part + shade if j in points], "corners": [list(o.matrix_world @ Vector(c)) for o in r.children_recursive for c in o.bound_box]}
                    for r, (part, shade) in AROUND.items()],
         "who": meta_who, "facing": [j for j, _ in facing], "lamp_of": lamp_of, "place": json.loads(scene.get("hand") or "{}"),

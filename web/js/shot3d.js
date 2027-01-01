@@ -121,10 +121,10 @@ function shot3dScene(THREE, meta, bin) {
   };
   // everybody a camera must not look under: [x, y, hem, seat, the hem's points], moved = with what was moved by hand
   const people = (k, now) => Array.from({ length: meta.parts.people[1][1] }, (_, j) => {
-    const p = row(T.people, (k * meta.parts.people[1][1] + j) * 4, 4), m = meta.below && now[meta.below[j]];
+    const p = row(T.people, (k * meta.parts.people[1][1] + j) * 6, 6), m = meta.below && now[meta.below[j]];
     const hang = meta.hem_hang[j], most = meta.parts.hems[1][2], points = hang.map((_, h) => row(T.hems, ((k * meta.parts.people[1][1] + j) * most + h) * 6, 6));
     const rim = byhand.rimNow(m || STAYS, points, hang);
-    return [...(m ? byhand.atPoint(m.all, p) : p).slice(0, 2), m ? Math.max(...rim.map((h) => h[2])) : p[2], p[3], ...(meta.stands_out[j] === null ? [] : [rim, meta.stands_out[j]])];
+    return [...(m ? byhand.atPoint(m.all, p) : p).slice(0, 2), m ? Math.max(...rim.map((h) => h[2])) : p[2], m ? byhand.least(p[3], p[4] + m.by[2], p[5]) : p[3], ...(meta.stands_out[j] === null ? [] : [rim, meta.stands_out[j]])];
   });
 
   const near = T.walls ? byhand.nearIn(T.walls) : null, studio = (k) => { const c = T.cam.subarray(k * 32, k * 32 + 12); return [c[3], c[7], c[11]]; };
