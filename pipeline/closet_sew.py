@@ -699,8 +699,9 @@ def skirt(name, top, hem, rx, ry, mats, split=0.8, wave=(9, 0.018), ease=0.012, 
     ring = []
     ease = over_tucked(top, snug(ease))
     ease += 0.010 * len(SKIRTS)                                 # over a petticoat
-    for r in range(17):
-        t = r / 16
+    rows = max(16, math.ceil((top - hem) / 0.022))              # a long skirt has more: what is tucked in under a jacket stays under it
+    for r in range(rows + 1):
+        t = r / rows
         z = top + (hem - top) * t
         row = []
         for i, a in enumerate(circle(N)):
@@ -709,11 +710,17 @@ def skirt(name, top, hem, rx, ry, mats, split=0.8, wave=(9, 0.018), ease=0.012, 
             r0 = radius(d, top) + ease
             rad = r0 + (full - r0) * min(1, t * 1.15) ** bend
             if z > hip - 0.32:
-                rad = max(rad, radius(d, z) + ease + (0.006 if z < hip - 0.1 else 0))
+                between = (top - hem) / rows / 2                          # her widest up to halfway to the next row: a straight face between two rows cut a curve
+                rad = max(rad, max(radius(d, z + u) for u in (-between, 0, between)) + ease + (0.006 if z < hip - 0.1 else 0))
             rad *= 1 + wave[1] * t * math.sin(a * wave[0])
             row.append(V((d.x * rad, d.y * rad, z)))
         ring.append(row)
-    bm = loft(ring, False)
+    lid = []                                                    # inside the waistband it closes to the skin: nobody looks down into it over a bare waist
+    for a in circle(N):
+        d = V((math.cos(a), math.sin(a), 0))
+        r0 = radius(d, top) - 0.01
+        lid.append(V((d.x * r0, d.y * r0, top - 0.002)))
+    bm = loft([lid] + ring, False)
     BELOW.append(BVHTree.FromBMesh(bm))
     SKIRTS.append(name)
     lim = top + (hem - top) * split
@@ -924,7 +931,7 @@ def undress(torso=True, arms=0, legs=None, feet=True):
 
 
 def shorts(c='#6f7a8c'):
-    shell('Shorts', [((0, 0, hip + 0.05), UP), ((0, 0, hip - 0.19), DOWN)], lambda q: 0.0035, [mat('Shorts', c=c)], keep=lambda q: abs(q.x) < 0.2, weights=under_w)
+    shell('Shorts', [((0, 0, hip + 0.03), UP), ((0, 0, hip - 0.19), DOWN)], lambda q: 0.0035, [mat('Shorts', c=c)], keep=lambda q: abs(q.x) < 0.2, weights=under_w)
 
 
 def fitted(name, m, low, arm_to, off, high=None, smooth=6, tiles=(8, 4)):
