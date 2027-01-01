@@ -191,7 +191,7 @@ class Directed(unittest.TestCase):
         self.assertEqual((s[-1]["camera"], s[-1]["move"]), ("closeup", "push_in"))
 
     def test_the_twist_changes_the_light_and_the_next_line_goes_back(self):
-        for st, light in (("stage", "stage"), ("face_to_face", "stage"), ("on_location", "sunset")):
+        for st, light in (("stage", "stage"), ("face_to_face", "sunset"), ("on_location", "sunset")):
             res, _ = run(staging=st)
             s = res["shots"]
             self.assertEqual((s[4]["light"], s[5]["light"]), (light, "lights_on"), st)

@@ -178,7 +178,7 @@ class Unchanged(unittest.TestCase):
     # method directing of the other stagings, taken before sub-part C (b4e4e56): the same with or without a source
     SNAPSHOT = {"stage|story": "6c2521bb61d70ca8", "stage|explainer": "ddd2528d9c2099b6",
                 "on_location|story": "21b87128fd9e2520", "on_location|explainer": "b19c587c6b8dff50",
-                "face_to_face|story": "1d7c5842641aab85", "face_to_face|explainer": "bbdb9717b4572c52",
+                "face_to_face|story": "bb928a0dd0c8e0b9", "face_to_face|explainer": "3faf5c3b80376c80",
                 "together|story": "1cc2e2874b229145", "together|explainer": "2ef4a3b223845e01"}
     PICKED = {("story", ""): "stage", ("story", "stage"): "on_location", ("explainer", ""): "stage",
               ("explainer", "stage"): "face_to_face"}

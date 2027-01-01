@@ -319,7 +319,7 @@ STAGING_CAMS = {"stage": ("side", "waist", "low", "wide"), "on_location": ("wide
 STRAIGHT = ("waist", "medium", "closeup", "desk_close", "desk_front")      # the straight-on views: the exception, except face to face
 DESK_CAPTIONS = {"style": "desk"}                    # run_episode.CAPTION_STYLES["desk"]: her label, cards, ticker beside it
 FRONT_ON = ("desk",)                                 # filmed from the front by design: left out of measure's share
-TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage", "desk": "lamp"}         # the others: "sunset"
+TWIST_LIGHT = {"stage": "stage", "desk": "lamp"}   # the others: "sunset" (the stage's dark made her own room a black wall, one hard spot on her)
 CALM_VOICE = {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}       # = Deep theory's slower, calmer voice
 
 

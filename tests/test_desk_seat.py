@@ -124,7 +124,7 @@ class Seat(unittest.TestCase):
         self.assertEqual(ns["seat_place"]("sofa", V((0, 0, 0)))[:3], (V((0.5, 2.0, 0)), 0.0, 0.58))
 
     def test_hands_on_the_desk_only_at_rest(self):
-        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE"},
+        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_TALK", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE"},
                      lerp=lambda a, b, u: a + (b - a) * u, smooth=lambda u: u)
 
         def arms(anim, **a):
@@ -139,7 +139,7 @@ class Seat(unittest.TestCase):
     def test_talking_at_the_desk_rest_keeps_the_hands_down(self):
         # (C check, 2026-12-19: secondary's talking hands lifted a forearm off the desk on every line)
         import random
-        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE",
+        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_TALK", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE",
                       "secondary", "wob", "mouth_at", "beat_at", "stress_beats", "STRESS_SKIP", "_STRESS",
                       "default_pose", "VISEMES"},
                      lerp=lambda a, b, u: a + (b - a) * u, smooth=lambda u: u, random=random, blinking=lambda tg: 0.0, Vector=lambda xyz=(0, 0, 0): V(xyz))
@@ -339,7 +339,7 @@ class DeskHands(unittest.TestCase):
         self.assertLess(max(abs(b - a) for a, b in zip(out, out[1:])), ns["DESK_STEP"] / 30 + 1e-6)   # ...eased, no jump
 
     def test_rest_pose_flat_hands_palms_down(self):
-        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_HIP", "SIT_KNEES_IN",
+        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "DESK_PALM", "SEAT_REST", "SEAT_TALK", "SEAT_HIP", "SIT_KNEES_IN",
                       "SIT_LEGS_SIDE"}, lerp=lambda a, b, u: a + (b - a) * u, smooth=lambda u: u)
         p = {"bob": 0.0, "lean": 0.0, "turn": 0.0, "twist": 0.0}
         ns["seated"](p, 1.0, 2.0, {"anim": "idle", "a": {"_seat": 0.53, "_desk": True}}, 0.8)

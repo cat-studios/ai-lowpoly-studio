@@ -175,11 +175,24 @@ def idea_title(idea, tpl):
     return f"What's so special about {topic}?"
 
 
+ME = re.compile(r"\b(?:i|me|my|myself|we|our)\b")
+OPINION = re.compile(r"\b(?:i|we)(?:'\w+)? (?:(?:just|really|always|never) )?(?:bet|guess|think|thought|know|knew|mean|read|heard|say|said|learned|"
+                     r"wonder|believe|feel like|love|like|tell|send)\b|\bmy (?:verdict|guess|bet|opinion|theory|point|take)\b|\b(?:tell|ask|believe) me\b")
+
+
+def playful(script):
+    """The share of lines about herself (what she does, has or what happens to her), not counting her opinions ("I bet", "my
+    verdict"): over 3,075 scripts mini stories and desktop memes come out highest, lists and facts lowest."""
+    said = [x for x in re.sub(r"\[[^\]]*\]", " ", str(script or "").lower().replace("’", "'")).splitlines() if re.search(r"\w", x)]
+    return sum(bool(ME.search(OPINION.sub(" ", x))) for x in said) / max(1, len(said))
+
+
 def choose(written, n, base, o, model, recent=()):
     """The n written videos worth rendering. One the script editor still calls weak after its rewrites is skipped and its
     idea hidden (Ideas -> Hidden brings it back; a starred one only waits), so it isn't tried again every round.
     The judge picks the best story; between two it finds equally good the kind made least lately (recent: kinds) wins: on
-    the story alone Talk show was written 26 times in a day and never won (2026-12-16). A script the editor gave no verdict
+    the story alone Talk show was written 26 times in a day and never won (2026-12-16); kinds made equally often: the more playful
+    one (the method's three are all one kind, and about every second answer is "equally good"). A script the editor gave no verdict
     on ("read") could be a bad one: then the kinds have no say."""
     good = []
     for v in written:
@@ -196,7 +209,7 @@ def choose(written, n, base, o, model, recent=()):
     while good and len(picked) < n:
         ties = all(v["r"].get("read") for v in good)
         if ties:
-            good.sort(key=lambda v: recent.count(v["tpl_id"]))
+            good.sort(key=lambda v: (recent.count(v["tpl_id"]), -playful(v["r"]["script"])))
         v = good.pop(story_editor.best_of(o["url"], model, [(p["title"], p["r"]["script"]) for p in good], ties=ties, by_crew=True))
         picked.append(v)
         recent.append(v["tpl_id"])

@@ -97,7 +97,7 @@ class Clean(unittest.TestCase):
         ok = lambda word, line: bool(clean({"kind": "icon", "subject": "a thing", "word": word}, line))  # noqa: E731
         self.assertTrue(ok("NOSES", NOSE))
         self.assertTrue(ok("potato", "I love potatoes!"))
-        self.assertTrue(ok("heart", "My heart-shaped box"))
+        self.assertFalse(ok("heart", "My heart-shaped box"))           # (a piece of it: 2027-01-01)
         self.assertTrue(ok("4003", "Over 4,003 of them"))
         self.assertFalse(ok("big", NOSE))
         self.assertFalse(ok("4", "Over 4,003 of them"))
@@ -355,6 +355,18 @@ class AboutTheSentence(unittest.TestCase):
             self.assertEqual((self.pick(line, subject, word) or {}).get("word"), word, (line, subject))
         got = self.pick("They hunt at night.", "a cat hunting", "hunt", "Why do cats purr?")
         self.assertEqual((got["subject"], got["word"]), ("a cat hunting", "hunt"))
+
+    def test_half_a_hyphenated_word_is_no_word(self):
+        """"SELF" beside "self-improvement" (the first video auto-make made alone, 2027-01-01)."""
+        line = "It's about expectations of self-improvement, for John's well-fed cat."
+        words = lambda text, word: visuals.clean({"kind": "words", "text": text, "word": word}, line)      # noqa: E731
+        self.assertIsNone(words("SELF", "self"))
+        self.assertIsNone(words("SELF", "expectations"))
+        for text, word in (("Self-improvement", "self-improvement"), ("EXPECTATIONS", "expectations"), ("John's cat", "cat")):
+            self.assertEqual(words(text, word)["text"], text)
+        self.assertIsNone(self.pick("It is a heart-shaped box.", "a heart", "heart"))
+        self.assertIsNone(self.pick("It is a cat-sized box.", "a cat", "box"))
+        self.assertEqual(visuals.clean({"kind": "number", "value": 46, "word": "46"}, "A 46-year study.")["value"], 46)
 
     def test_another_thing_is_refused(self):
         for line, subject, word, title in (

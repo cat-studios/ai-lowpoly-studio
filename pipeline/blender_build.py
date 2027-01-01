@@ -1950,6 +1950,7 @@ def a_kneel_place(p, t, T, seg):
 # left, the +x side when I face the camera - head "turn" and chest "twist" > 0 also go that way).
 SEAT_HIP = 0.12          # the hip joint sits this far above the seat (0.09 sank her thighs 3.5 cm into a couch, 2026-12-15)
 SEAT_ARMS = (-0.62, 0.1, 0.25, 0.95)           # hands resting in the lap (arm, raise, rot, elbow)
+SEAT_TALK = 0.4          # her talking hand from the lap, elbow already bent: at a standing line's size it covered her eye
 DESK_ARMS = (-0.3, 0.12, -0.25, 0.95)          # at the desk at rest (shot seat "desk"): hands flat on its top
 DESK_PALM = 1.3                                 # forearms turned palm down (still deskC/idle2.png, 2026-12-19)
 SEAT_REST = {"idle", "turn", "nod", "shake_head", "look_around", "listen"}
@@ -2009,6 +2010,8 @@ def seated(p, t, T, seg, hip):
         p["twist"] += 0.25 * look * smooth(min(1.0, t / 0.35))
     p["tail_lift"] = -0.6
     p["calm"] = seg["anim"] not in ("think", "scared")    # (a talking hand would come up over her eyes)
+    if not a.get("_desk"):
+        p["gesture_scale"] = SEAT_TALK
 
 
 # her arm seen from the side (measured on her model at Desk Corner, 2026-12-19): shoulder to elbow to wrist ARM_LEN each,

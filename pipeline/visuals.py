@@ -194,6 +194,12 @@ def _said(text, line):
     return bool(words) and all(_forms(w) & have for w in words)
 
 
+def _whole(text, line):
+    """_said, and never a piece of a hyphenated word: "self" isn't said in "self-improvement", "self-improvement" is."""
+    return bool(_parts(text)) and all(any(_said(t, w) and _said(w, text) for w in re.findall(r"[^\W_]+(?:['’.,‑-][^\W_]+)*", str(line or "")))
+                                      for t in _parts(text))
+
+
 def _beside(words, text, a, b):
     """(directly before, directly after): the words stand next to text[a:b], nothing but spaces or a hyphen between."""
     before = _parts(re.search(r"(?:[^\W_]+[\s-]+)*$", text[:a]).group())[-len(words):]
@@ -298,6 +304,8 @@ def clean(visual, line):
     word, line = str(visual.get("word") or "").strip(), str(line or "")
     if len(word.split()) != 1 or not any(_said(word, w) for w in line.split()):
         return None
+    if kind in ("icon", "picture", "words") and not _whole(word, line):
+        return None
     out = {"kind": kind, "word": word, "where": visual["where"] if visual.get("where") in ("float", "surface") else "auto"}
     if kind in ("icon", "picture"):
         subject = visual.get("subject")
@@ -306,7 +314,7 @@ def clean(visual, line):
         out["subject"] = " ".join(subject.split())
     elif kind == "words":
         text = visual.get("text")
-        if not isinstance(text, str) or len(text.split()) > 3 or not _said(text, line):
+        if not isinstance(text, str) or len(text.split()) > 3 or not _whole(text, line):
             return None
         out["text"] = " ".join(text.split())
     elif kind == "number":
@@ -420,7 +428,7 @@ def _about(visual, line, title, auto):
     if PRIVATE.search(subject) or visual_plan.wrong_sense(subject, f"{title} {line}"):
         return None
     things = _things(subject)
-    said = [w for w in things if _said(w, line)]
+    said = [w for w in things if _whole(w, line)]
     shown = [w for w in said if not _compared(line, w)]
     if auto and not shown and (said or not PRONOUN.search(line) or not any(_said(w, title) for w in things)):
         return None
@@ -497,7 +505,7 @@ def topic(shots, title="", ollama=None, log=print, skip=()):
         return {}
     screen, at, said = phone.screen_of(shots), [], lines(shots)
     for n, (a, b, text) in enumerate(said):
-        if _said(name, text) and not (any(screen[a:b]) or any(map(_busy, shots[a:b])) or shots[a].get("visual") or a in skip) \
+        if _whole(name, text) and not (any(screen[a:b]) or any(map(_busy, shots[a:b])) or shots[a].get("visual") or a in skip) \
                 and not _compared(text, name) and _subject_ok(subject, text) and not _has_own(text, said[n - 1][2] if n else ""):
             at.append((n, a, text))
     later = [x for x in at if x[0]][:1]

@@ -212,6 +212,18 @@ class Spread(unittest.TestCase):
         self.assertEqual(self.chosen(lambda one, two: 2), "b")
         self.assertEqual(self.chosen(lambda one, two: 1, read=False), "a")              # the editor gave no verdict: the judge alone
 
+    def test_between_equals_of_one_kind_the_more_playful(self):
+        dry = "[think] Everyone thinks fear is silly.\nI bet it’s about pressure.\nMy verdict? It's feeling not ready."
+        fun = "[happy] I’m building a pyramid of plushies.\nIt fell on my bed!\nDon't tell anyone."
+        self.assertEqual(batch.playful(dry), 0)
+        self.assertAlmostEqual(batch.playful(fun), 2 / 3)
+        self.assertEqual(batch.playful(None), 0)
+        v = lambda s: {"title": s, "tpl_id": "method", "idea": {}, "r": {"script": s, "read": True}}       # noqa: E731
+        for better, want in ((1, fun), (None, fun)):             # the same number both ways round = can't tell
+            with mock.patch.object(batch.story_editor.llm, "chat_json", return_value={"better": better}), mock.patch("builtins.print"):
+                got = batch.choose([v(dry), v(fun)], 1, "b", {"url": "u"}, "m", ["method"])
+            self.assertEqual(got[0]["title"], want)
+
     def test_the_editor_says_whether_it_read_it(self):
         SE = batch.story_editor
         for verdict in (None, {"weak": False, "about": "cats", "share": 0, "broken": []}):

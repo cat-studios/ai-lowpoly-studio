@@ -5826,3 +5826,13 @@ Every background loop faded out at its end and in at its start: 16-24 dB down fo
 - The reasons count turns, not videos: a round can come out empty. They have no names, so the log can have them.
 - No voice maker, or nobody who can play: She talks has all the turns, said once in the log.
 - A weak story with `auto` goes to `skits/.trash` and the job ends well; the user's own weak ones are filmed as before.
+
+## 2027-01-01: three faults in the first video auto-make made alone (Eclair)
+- **A black wall, a hand over her eye** (face to face, the twist line, `[sit]`). The camera and the wall were right: the twist put the `stage` light on (almost no sun or ambient, one hard spot), made for the
+  theatre. In her room that is a black wall, so face to face now turns to `sunset` like the other places (`method.TWIST_LIGHT`). The hand: from the lap the elbow is already bent, and a standing line's gesture on top
+  brought it before her eye. `seated` makes gestures smaller (`SEAT_TALK` 0.4; not at the desk). Seen in two CPU stills of that frame, before and after.
+- **"SELF" beside "self-improvement"**: `visuals._said` takes words apart at the hyphen. `visuals._whole` wants the whole word, for the cue, for the words shown and for a drawing's thing ("a heart" for
+  "heart-shaped"). Numbers stay as they were ("46" in "a 46-year study").
+- **Ties in auto-make**: in the newest 40 batch rounds 26 of 54 comparisons were "equally good", so the order decides about half. Kinds made equally often now go by `batch.playful`: the share of lines
+  about herself, without opinions ("I bet", "my verdict"). Over 3,075 scripts in the job logs: desktop memes 0.52, mini stories 0.41, quick facts 0.15, top 5 0.09. In that first round the one taken had
+  0.0, the other good one 0.17. The log line still says "its kind was made less lately" (`story_editor.best_of`).
