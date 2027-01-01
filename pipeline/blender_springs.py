@@ -44,6 +44,7 @@ HANG_TIME = 0.09          # s: how slowly cloth drops once nothing holds it up
 SEATED = (0.71, 0.42)     # both thighs lifted from 45 to 65 degrees (cosines) = she sits down: the seat takes over
 
 LAP = (0.6, 0.9)          # the sine between a thigh and straight down (37 to 64 degrees): from there on the hem lies on it; no step goes that far
+DUCKS = (0.45, 0.75)      # the same when both are lifted (27 to 49 degrees): no step lifts both. And for somebody who trips
 ON_LAP = 0.012            # m: the folds nearest to her leg stay this far off it (stockings and their bands lie on it too)
 LOW = 0.1                 # how much a corner hangs on the lower bones to count as the hem
 FORWARD = 0.1             # m: the front of a skirt of 20 cm lies this much further towards her knees, over what shows between her legs (a longer one less)
@@ -61,9 +62,10 @@ def hang(d, out, side, seated):
     return max(k, 0.5 * side) * (1 - seated)
 
 
-def on_lap(up):
+def on_lap(up, span=None):
     """How much (0-1) a skirt's front lies on a thigh. up = how level that thigh is: 0 = she stands on it, 1 = she sits or lies."""
-    return min(1.0, max(0.0, (up - LAP[0]) / (LAP[1] - LAP[0])))
+    low, high = span or LAP
+    return min(1.0, max(0.0, (up - low) / (high - low)))
 
 
 def _turned(pb):
@@ -256,10 +258,10 @@ class Springs:
         for _ in range(steps):
             self.puff[1] += (-om * om * self.puff[0] - 2 * zeta * om * self.puff[1] - gain * push) * dt / steps
             self.puff[0] += self.puff[1] * dt / steps
-        self._gravity(fr, min(most, max(0.0, self.puff[0])))
+        self._gravity(fr, min(most, max(0.0, self.puff[0])), "fall" in p)
         self.prev = (pos, p1, ang, a1)
 
-    def _gravity(self, fr, puff=0.0):
+    def _gravity(self, fr, puff=0.0, trips=False):
         """Skirt panels hang towards the floor, on top of their swing, unless a leg or the seat holds them up."""
         skirt = [c for c in self.chains if c["g"] == "skirt" and c["bones"][0][0].parent]
         if not skirt:
@@ -277,6 +279,7 @@ class Springs:
         floor = Vector((0, 0, -1))
         least = max(-(c["turn"] @ floor).z for c in skirt)                   # the thigh that is lifted least
         seated = min(1.0, max(0.0, (SEATED[0] - least) / (SEATED[0] - SEATED[1])))
+        ducks = on_lap(math.sqrt(max(0.0, 1 - least * least)), DUCKS)
         ease = 1 - math.exp(-self.dt / HANG_TIME)
         for c in skirt:
             pb, rest, down = c["bones"][0]
@@ -284,23 +287,26 @@ class Springs:
             out = c["turn"] @ c["out"]
             fall = d.rotation_difference(floor)
             q = Quaternion().slerp(fall, hang(d, out, abs(c["out"].x), seated))
-            lies = on_lap(math.hypot(d.x, d.y)) if c["front"] and out.z > -0.5 else 0.0          # (not under a leg swung back: it hangs off that one)
+            lies = max(on_lap(math.hypot(d.x, d.y), DUCKS if trips else None), ducks) if c["front"] and out.z > -0.5 else 0.0          # (not under a leg swung back: it hangs off that one)
             press = c["room"] * max(0.0, out.z, seated, lies) * (1 + 0.7 * seated * max(0.0, c["out"].y))           # (the seat is right under her thighs: no cloth hangs into it)
             if press > 0.01:                       # on a lifted leg it sinks until it lies there; a seat presses the back to it
                 q = Quaternion(d.cross(-out).normalized(), press) @ q
-            c["hang"] = q if c["hang"] is None else c["hang"].slerp(q, ease)
+            at_once = c["lies"] is None or lies > c["lies"][0]       # (a thigh that comes up takes the cloth on it along)
+            c["hang"] = q if c["hang"] is None or at_once else c["hang"].slerp(q, ease)
             own = c["turn"] @ rest
             if lies and self.drop is None:          # (looked up once somebody sits: it takes half a second)
                 self.drop = lap_drop(self.arm, skirt)
             lap = Vector((lies, lies * max(0.0, out.z)))         # longer, and its hem down (on somebody on their side it hangs free)
-            c["lies"] = lap if c["lies"] is None else c["lies"].lerp(lap, ease)
+            c["lies"] = lap if at_once else c["lies"].lerp(lap, ease)
             now = c["hang"] @ d                                            # then it opens: away from her, all round
             around = now.cross(c["turn"] @ c["out"])
             if puff and around.length > 0.2:
                 c_open = Quaternion(around.normalized(), puff * (1 - seated))
             else:
                 c_open = Quaternion()
-            pb.rotation_quaternion = own.inverted() @ c_open @ c["hang"] @ own @ pb.rotation_quaternion
+            still = max(c["lies"][0], 0.8 if trips else 0.0)               # cloth that lies on a leg doesn't swing, nor is it flung up in a fall
+            swing = pb.rotation_quaternion if not still else Quaternion().slerp(pb.rotation_quaternion, 1 - still)
+            pb.rotation_quaternion = own.inverted() @ c_open @ c["hang"] @ own @ swing
             blender_keys.key(pb, "rotation_quaternion", fr)
             if not c["front"]:
                 continue
@@ -358,7 +364,7 @@ if __name__ == "__main__":                       # blender -b --factory-startup 
     skirt = sheet("skirt", -0.13, 0.95, 0.72, lambda z: [("J_Sec_#_SkirtFront_01", 1 - min(1, max(0, (0.84 - z) / 0.12))), ("J_Sec_#_SkirtFront_end_01", min(1, max(0, (0.84 - z) / 0.12)))])
     springs, hems = Springs(arm, {"hips": "J_Bip_C_Hips"}, 30), []
     legs = [arm.pose.bones[f"J_Bip_{e}_UpperLeg"] for e in "LR"]
-    for lifted in [0.5] * 30 + [1.45] * 30 + [0.5] * 30:            # (half a radian: a big step)
+    for lifted in [0.4] * 30 + [0.4 + 1.05 * k / 10 for k in range(11)] + [1.45] * 19 + [1.45 - 1.05 * k / 10 for k in range(11)] + [0.4] * 19:
         for pb in legs:
             pb.rotation_mode, pb.rotation_quaternion = "QUATERNION", pb.bone.matrix_local.to_quaternion().inverted() @ Quaternion((1, 0, 0), -lifted) @ pb.bone.matrix_local.to_quaternion()
         springs.step({"loc": (0, 0, 0), "yaw": 0.0}, len(hems) + 1)

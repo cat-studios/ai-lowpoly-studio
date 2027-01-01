@@ -1251,7 +1251,7 @@ class Smoother:
         key = (s["f0"] - round(s.get("_t0", 0.0) * FPS),       # the beats of one line are one action
                bool(p.get("talking") and p.get("calm")))       # (only calm hands talk)
         if self.key not in (None, key):
-            if (p["loc"] - self.loc).length > 0.3:       # somewhere else (onto a chair): she starts there in her pose
+            if (p["loc"] - self.loc).length > 0.3 or p["roll"] - self.roll > 0.5:       # somewhere else (onto a chair, on a bed): she starts there in her pose
                 self.x, self.v, self.fade = {}, {}, None
             elif abs(p["roll"] - self.roll) > 0.5:         # she gets up from lying on her arm
                 self.fade = None
@@ -1867,10 +1867,11 @@ LIE_ON = {"bed": 0.5, "sofa": 0.45, "couch": 0.45, "bench": 0.45, "table": 0.75,
 
 def a_lie_down(p, t, T, seg):
     """Lie on her side, facing the camera, head resting on her lower arm, knees a little bent. On furniture
-    (shot "on": bed, sofa...) she lies along the nearest one of that kind in the set, on top of it."""
-    e = env(t, T, seg, 0.5)
-    p["no_ik"] = True
+    (shot "on": bed, sofa...) she lies along the nearest one of that kind in the set, on top of it, from the first picture on:
+    she is there at once, and half a second of turning over showed her from her feet's end."""
     on = seg.get("_on")
+    e = env(t, T, {**seg, "prev_same": seg["prev_same"] or bool(on)}, 0.5)
+    p["no_ik"] = True
     if on:                                     # her middle over the bed: the feet (the root) half a body to one side
         c, h = on
         side = Vector((math.cos(p["yaw"]), math.sin(p["yaw"]), 0.0))
@@ -5803,7 +5804,7 @@ for who, tr in TRACKS.items():
             t = k / FPS
             p = default_pose()
             p["loc"] = s["p0"].copy()
-            p["yaw"] = lerp_angle(s["y0"], s["y1"], smooth(t / 0.3)) if s["anim"] not in MOVE_ANIMS else s["y0"]
+            p["yaw"] = lerp_angle(s["y0"], s["y1"], smooth(t / 0.3) if not s.get("_on") else 1.0) if s["anim"] not in MOVE_ANIMS else s["y0"]
             ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)     # (carry_on: one clock per line)
             windup(p, t, s)
             if s["a"].get("_sit_at") is not None:
