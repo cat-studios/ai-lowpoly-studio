@@ -5997,3 +5997,7 @@ rain, wind in the snow.
 ## 2027-01-01: "hoping" is no hop (Chime)
 "I even tried ignoring it, hoping it would stop" played the 8-bit jump in the first knocking mystery: trigger words took any ending (`sfx.word_rx`). A short word doubles its last letter now
 ("hopping", "popped", "tapped"); "hoping", "taped" mean something else.
+
+## 2027-01-01: real knocks in scary stories (Chime, from Ginger's knocking story)
+`run_episode.knocks`: in a mystery that is about knocking, a recorded knock (`knock`, four takes, the user: "Yes, real knocks") after each number when she counts "One... two... three...", else once after
+the last line that says it. Always in a pause, never over a sound that was chosen. `[sfx: knock]` works everywhere.

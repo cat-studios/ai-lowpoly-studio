@@ -74,6 +74,37 @@ class Words(unittest.TestCase):
             self.assertEqual(sfx.trigger(line), sound, line)
 
 
+class Knocks(unittest.TestCase):
+    LINES = ("They say something is knocking", "Nobody was ever found", "One… two… three… it is here again")
+
+    def heard(self, lines=LINES, case="mystery", **last):
+        ep = {"case_file": case and {"kind": case}, "cta": {"word": "KNOCK"}, "cues": False, "shots": [{"line": x, "lead": .15, "talk": 3.5} for x in lines]}
+        ep["shots"][-1].update({"word_t": [0, .9, 1.8, 2.9, 3.0, 3.1, 3.2], **last})
+        timing = {"fps": 24, "shots": [{"f0": 1 + 96 * k, "n": 96} for k in range(len(lines))]}
+        return [round(t, 2) for s, t, _ in R.sfx_events(ep, timing, S.DEFAULTS["sfx"]) if s == "knock"]
+
+    def test_after_each_number_else_once_after_the_word(self):
+        self.assertEqual(self.heard(), [8.81, 9.71, 10.61])
+        self.assertEqual(self.heard(word_t=None), [3.73])
+        self.assertEqual(self.heard(word_t=[0, .3, .6, 2.9, 3.0, 3.1, 3.2]), [3.73])          # counted too fast: no pause to knock in
+
+    def test_only_in_a_mystery_about_knocking_and_never_over_a_choice(self):
+        self.assertEqual((self.heard(case="claim"), self.heard(case=None)), ([], []))
+        self.assertEqual(self.heard(("Nobody was ever found", self.LINES[2])), [])
+        self.assertEqual(self.heard(sfx=""), [3.73])
+        for line in ("It knocked her out cold", "Nobody knocked", "It was a knockoff"):
+            self.assertEqual(self.heard(("They say something is knocking", line)), [3.73], line)
+
+    def test_after_the_whole_line_and_not_for_the_comment_word(self):
+        beats = self.heard(("I heard it knocking", "under the old stairs", "Comment KNOCK"), word_t=None)
+        self.assertEqual(beats, [3.73])
+        ep = {"case_file": {"kind": "mystery"}, "shots": [{"line": x, "lead": .15, "talk": 3.5, "beat_group": 1} for x in ("I heard it knocking", "under the old stairs")]}
+        timing = {"fps": 24, "shots": [{"f0": 1, "n": 96}, {"f0": 97, "n": 96}]}
+        self.assertEqual([round(t, 2) for t in R.knocks(ep, timing)], [7.73])
+        ep["shots"][1]["sfx"] = ""
+        self.assertEqual(R.knocks(ep, timing), [])
+
+
 class TakesGoRound(unittest.TestCase):
     def test_a_sound_takes_no_move_away(self):
         said = lambda word: autodirect.direct(f"[{word}] Here we go.")["shots"][0]             # noqa: E731

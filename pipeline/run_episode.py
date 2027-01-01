@@ -2014,7 +2014,39 @@ def sfx_events(ep, timing, sx, asked=None):
         if tm.get("land") and sx.get("auto", True) and sfxlib.path_for("thud") \
                 and not any("sfx" in s and not s.get("sfx_auto") for s in line):
             out += [("thud", t0 + k / fps, float(sx.get("volume", 0.55)) * THUD_VOLUME) for k in tm["land"]]
+    if sx.get("auto", True):
+        out += [("knock", at, float(sx.get("volume", 0.55))) for at in knocks(ep, timing) if all(abs(o[1] - at) > 0.35 for o in out)]
     return out + cue_events(ep, timing, sx, out)
+
+
+KNOCK, COUNT = re.compile(r"(?i)\bknock(?:s|ed|ing)?\b(?! (?:\w+ )?(?:out|off|over|down)\b)"), ("one", "two", "three", "four", "five")
+NO_KNOCK = re.compile(r"(?i)\b(?:nobody|no one|nothing|never|not|stopped)\b|n['\u2019]t\b")
+
+
+def knocks(ep, timing):
+    """When something knocks in a mystery that is about knocking, always in a pause: after each number when she counts ("One... two...
+    three..."), else once, after the last line that says it. Not on a line whose sound the script or the user chose."""
+    if (ep.get("case_file") or {}).get("kind") != "mystery":
+        return []
+    import igreply
+    skip, fps = set(igreply.keyword_shots(ep)), float(timing["fps"])
+    lines = [x for x in speech_spans(ep, timing) if x["k0"] not in skip]
+    if not any(KNOCK.search(x["text"]) for x in lines):
+        return []
+    free = [x for x in lines if not any("sfx" in s and not s.get("sfx_auto") for s in ep["shots"][x["k0"]:x["k1"] + 1])]
+    for k in (k for x in free for k in range(x["k0"], x["k1"] + 1)):
+        s, t, count = ep["shots"][k], timing["shots"][k], []
+        said, times = [re.sub(r"[^a-z]", "", w.lower()) for w in str(s.get("line_src") or s.get("line") or "").split()], s.get("word_t") or []
+        if len(times) != len(said) or said[:3] != list(COUNT[:3]):
+            continue
+        start = (t["f0"] - 1) / fps + float(s.get("lead", AUDIO_LEAD))
+        for w, a, b in zip(said, times, [*times[1:], float(s.get("talk") or 0)]):
+            if w != COUNT[len(count) % 5] or b - a < 0.75:
+                break
+            count.append(start + min(a + 0.66, b - 0.2))
+        if len(count) > 1:
+            return count
+    return [x["end"] + 0.08 for x in free if KNOCK.search(x["text"]) and not NO_KNOCK.search(x["text"])][-1:]
 
 
 def speech_spans(ep, timing):
