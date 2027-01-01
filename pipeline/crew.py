@@ -200,6 +200,7 @@ def _ticked(role):
 
 
 def people():
-    """The crew for the Settings page."""
+    """The crew for the Settings page, the notes as they are now: something marked a minute ago is there."""
+    _FOUND.clear()
     o = S.load_settings()["ollama"]
     return [{"role": r, "name": name, "does": does, "model": model(r, o), "notes": [{"id": key(n), "text": n} for n in notes(r)]} for r, (name, does, _) in ROLES.items()]

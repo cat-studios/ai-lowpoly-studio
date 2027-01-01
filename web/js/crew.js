@@ -8,7 +8,7 @@ async function crewList(box, crew) {
     <b>${esc(c.name)}</b> <span class="muted">${esc(c.does)} · ${esc(c.model)}</span>
     ${c.notes.map((n) => `<div class="row" style="gap:8px;align-items:center"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${crewNote(n.text)}</span>
       <button type="button" class="btn small" data-crew="${esc(c.role)}" data-note="${esc(n.id)}" aria-label="Remove this note: ${crewNote(n.text)}">Remove</button></div>`).join("")}
-  </div>`).join("");
+  </div>`).join("") + (crew.some((c) => c.notes.length) ? "" : `<p class="muted small">Nothing to remember yet, so the switch changes very little. The notes come from what you mark as good: on <a href="#videos">Videos</a>, More → "This is a good method video"; on <a href="#assets">Assets</a>, open a prop → "It looks right".</p>`);
   for (const b of box.querySelectorAll("[data-crew]")) b.onclick = async () => {
     if (!await uiConfirm("Remove this note? It won't come back.", { ok: "Remove" })) return;
     b.disabled = true;

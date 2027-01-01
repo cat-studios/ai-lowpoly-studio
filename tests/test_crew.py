@@ -216,6 +216,24 @@ class Crew(unittest.TestCase):
             crew.working("critic", "reading 4 drafts")
         self.assertEqual(job.stage, "Inky (the writer) is writing 4 drafts")
 
+    def test_something_marked_just_now_is_on_the_page(self):
+        found = []
+        with mock.patch.object(crew, "_find", lambda role: list(found)):
+            self.assertFalse(any(p["notes"] for p in crew.people()))
+            found.append("a new note")
+            self.assertTrue(all(p["notes"] for p in crew.people()))
+
+    def test_the_page_says_where_notes_come_from(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import test_pages_js as pages
+        if not pages.NODE:
+            self.skipTest("needs Node")
+        said = pages.js("""const box = { isConnected: true, innerHTML: "", querySelectorAll: () => [] }, c = (notes) => [{ role: "props", name: "Domino", does: "x", model: "m", notes }];
+          await crewList(box, c([])); const none = box.innerHTML; await crewList(box, c([{ id: "1", text: "They ticked <b>" }])); return [none, box.innerHTML];""", "crew.js")
+        self.assertIn("Nothing to remember yet", said[0])
+        self.assertNotIn("Nothing to remember yet", said[1])
+        self.assertIn("You ticked &lt;b&gt;", said[1])
+
     def test_people(self):
         self.cfg["ollama"].update(critic_model="judge:8b", design_model="builder:1b")
         with mock.patch.object(crew, "_find", lambda role: []):
