@@ -393,8 +393,23 @@ def b_cake_slice(v):
 
 
 def b_pudding(v):
-    return [cone(0, 0, .2, .5, .5, .4, P["yellow"], main=True), cyl(0, 0, .42, .3, .3, .04, P["choc"]),
-            cyl(0, 0, .02, .7, .7, .04, P["white"])]
+    """Turned out of a ribbed mould: wide and low, a flat top, sauce that runs down the ribs at uneven lengths."""
+    body, rib, sauce, shine = ("#6e4430", "#7d5038", "#3c2018", "#8a5a44") if v == "chocolate" else \
+        ("#f6dc8e", "#fae7a8", "#9a4a1c", "#d98a48")
+    h, r0, r1, lean = .25, .235, .165, math.degrees(math.atan2(.07, .25))
+    out = [cyl(0, 0, .015, .8, .8, .03, P["white"]), cyl(.01, -.02, .034, .62, .62, .012, sauce),
+           cyl(0, 0, .035 + h / 2, 2 * r0, 2 * r0, h, body, main=True, top=[r1 / r0] * 2)]
+    drips = (.11, .2, .07, .15, .09, .21, .08, .13, .18, .1)
+    for i, d in enumerate(drips):
+        a = math.radians(i * 36 + 18)
+        x, y = math.cos(a), math.sin(a)
+        mid = (r0 + r1) / 2
+        out.append(cyl(mid * x, mid * y, .035 + h / 2, .13, .13, h + .01, rib, rot=(0, -lean, i * 36 + 18), main=True,
+                       top=[.72, .72]))
+        r = r1 + .07 * d / 2 / h + .045                       # the drip lies on its rib
+        out.append(sph(r * x, r * y, .045 + h - d / 2, .055, .09, d + .07, sauce, rot=(0, -lean, i * 36 + 18)))
+    out += [cyl(0, 0, .035 + h + .012, .43, .43, .036, sauce, top=[.9, .9]), box(-.1, -.1, .035 + h + .031, .12, .03, .004, shine, rot=(0, 0, -35))]
+    return out + [sph(0, 0, .035 + h + .04, .17, .17, .07, "#fffaf0"), sph(0, 0, .035 + h + .09, .085, .085, .085, P["red"])]
 
 
 def b_honey_jar(v):
@@ -655,7 +670,7 @@ MORE = {
     "cake_slice": _e("Slice of cake", ["slice of cake", "cake slice", "piece of cake", "cheesecake"], .1, b_cake_slice,
                      "Food", "scatter", "table", ("vanilla", "choc", "strawberry")),
     "pudding": _e("Pudding", ["pudding", "flan", "custard", "jelly", "jello", "creme caramel"], .1, b_pudding, "Food",
-                  "scatter", "table", (), ("jellyfish", "bean")),
+                  "scatter", "table", ("caramel", "chocolate"), ("jellyfish", "bean")),
     "honey_jar": _e("Honey jar", ["honey", "honey jar", "jar of honey", "honey pot"], .12, b_honey_jar, "Kitchen",
                     "scatter", "table", (), ("bee", "badger")),
     "jam_jar": _e("Jam jar", ["jam", "jam jar", "jar of jam", "jelly jar", "marmalade", "preserves"], .12, b_jam_jar,

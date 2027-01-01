@@ -1252,7 +1252,7 @@ STOCK = {
                      ("court", "hoop", "net", "player", "team", "game", "match", "shoe")),
     "teddy_bear": _e("Teddy bear", ["teddy bear", "teddy", "plush", "plushie", "stuffed animal", "plush bear",
                                    "stuffed bear", "plush toy", "soft toy", "cuddly toy"], .5, b_teddy_bear, "Toys",
-                     "scatter", "floor", ("brown", "white", "pink", "blue")),
+                     "scatter", "floor", ("brown", "white", "pink", "blue"), ("shark",)),
     "rubber_duck": _e("Rubber duck", ["rubber duck", "rubber ducky", "bath duck", "toy duck", "rubber duckie"], .25,
                       b_rubber_duck, "Toys", "scatter", "table"),
     "balloon": _e("Balloon", ["balloon", "party balloon", "helium balloon"], .73, b_balloon, "Party", "scatter", "floor",
@@ -1434,7 +1434,7 @@ def _merge_more():
     import importlib
     for mod in ("stock_home", "stock_town", "stock_nature", "stock_fantasy", "stock_more",
                 "stock_food", "stock_house", "stock_work", "stock_street", "stock_wild", "stock_play", "stock_myth", "stock_dream",
-                "stock_act", "stock_story"):
+                "stock_act", "stock_story", "stock_story2"):
         try:
             more = getattr(importlib.import_module(mod), "MORE", None)
         except ModuleNotFoundError as exc:
@@ -1563,7 +1563,7 @@ def stock_def(sid, kind=None, looks="", variant=None):
                 p["color"] = colour
     x0, x1, y0, y1, z0, z1 = _measure(parts)
     f = e["height"] / max(1e-6, z1 - z0)
-    ws -= {w for ph in e["words"] for w in PW.words(ph)} | set(sid.split("_"))   # its own name: "toy blocks"
+    ws -= {w for ph in e["words"] for w in ph} | set(sid.split("_"))   # its own name: "toy blocks"
     tiny = {"tiny", "mini", "miniature", "pocket"} | (set() if sid in ("robot", "rocket") else {"toy"})
     f *=0.25 if ws & tiny else \
         0.55 if ws & {"small", "little"} else 1.8 if ws & {"giant", "huge", "enormous", "massive"} else 1.0

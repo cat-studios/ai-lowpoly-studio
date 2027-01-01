@@ -257,7 +257,7 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 ### Assets
 
 Long lists come a page at a time; the search looks through all of it. Tap a card for everything about it.
-- **Stock props**: 1,073 low-poly things built in code, from a kettle to a shy ghost and a goose in a top hat. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
+- **Stock props**: 1,074 low-poly things built in code, from a kettle to a shy ghost and a goose in a top hat. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
   mug") and tiny / small / giant change its size.
 - **Props**: things made for a video. Tap one to fix its description, size or place, say **It looks right**, make it a
   real 3D model or delete it. A change counts for every set and video that uses it, from the next render.

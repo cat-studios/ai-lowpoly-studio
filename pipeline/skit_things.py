@@ -339,7 +339,7 @@ SMALL = {"Food", "Utensils", "Tools"}
 FISHES = {"fish", "shark", "whale", "dolphin", "snake"}
 OWN = set("""shy_ghost goose cloud_face googly_vacuum yellow_bird eyelid_duck sun_face boxy_robot robot teddy_bear rubber_duck plush_bunny plush_cat
 plush_dino snowman_plush doll jack_in_box jack_o_lantern skull lucky_cat piggy_bank garden_gnome gingerbread_man gummy_bear scarecrow
-brain_worker new_year_child""".split())                                   # stock props with a face of their own (and the peg people)
+brain_worker new_year_child shark_plush""".split())                                   # stock props with a face of their own (and the peg people)
 
 
 def _imported(name, looks, ours):

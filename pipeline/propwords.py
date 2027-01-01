@@ -5,6 +5,7 @@ every extra word used to make a brand new model when the studio already had that
 imported models, the prop library) looks at the thing itself: `core_words`, `head`.
 """
 import re
+import unicodedata
 
 COLOURS = set("""red orange yellow green blue purple violet pink brown black white grey gray silver golden gold
 beige cream teal cyan turquoise magenta maroon navy lilac lavender pastel neon rainbow colorful colourful
@@ -31,7 +32,8 @@ KEEP = {"ice", "fire", "hot", "light", "paper", "glass", "crystal", "magic", "st
 
 
 def words(kind):
-    return [w for w in re.split(r"[^a-z0-9']+", str(kind or "").lower().replace("_", " ")) if w]
+    kind = unicodedata.normalize("NFKD", str(kind or "")).encode("ascii", "ignore").decode()      # "Blåhaj" = "blahaj"
+    return [w for w in re.split(r"[^a-z0-9']+", kind.lower().replace("_", " ")) if w]
 
 
 def singular(w):

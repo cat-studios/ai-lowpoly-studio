@@ -1308,6 +1308,7 @@ def match(kind, looks="", setting=""):
       shop is fine, a "light" in a cafe is not the traffic light). Building parts and Unknown are never used."""
     global PACK_PREFER                      # set below: the first match picks the set's pack (style B)
     import propwords
+    import stock_props
     kw = _ordered_words(" ".join(propwords.without_with(propwords.words(kind))))   # "bed with speaker" = a bed
     if not kw:
         return None
@@ -1325,11 +1326,12 @@ def match(kind, looks="", setting=""):
 
     def several(text):
         return any(t != head and words(t) == {head} for t in re.findall(r"[a-z]+", text))
+    toy = stock_props.STOCK.get(stock_props.match(kind), {}).get("category") == "Toys"     # "toy shark", "stuffed bear": not a real one
     best, best_key = None, None
     for pack in packs():
         for m in pack.get("models", []):
             mcat = cats.get(m["id"])
-            if m.get("status") != "ok" or mcat in NOT_PICKED:
+            if m.get("status") != "ok" or mcat in NOT_PICKED or toy and mcat in ("Animals", "Dinosaurs"):
                 continue
             tags = {_single(w) for w in (m.get("tags") or []) if not w.isdigit()}
             hs = _word_score(head, tags)

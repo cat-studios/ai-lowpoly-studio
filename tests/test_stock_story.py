@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 
 import stock_props as SP  # noqa: E402
 import stock_story as ST  # noqa: E402
+import stock_story2 as ST2  # noqa: E402
 
 
 def variants(e):
@@ -57,7 +58,7 @@ class StoryProps(unittest.TestCase):
                 parts = e["build"](v)
                 for p in parts:
                     if "top" in p:
-                        self.assertIn(sid, ST.MORE, "the older props are drawn as before")
+                        self.assertIn(sid, {*ST.MORE, *ST2.MORE, "pudding"}, "the older props are drawn as before")
                         self.assertEqual(len(p["top"]), 2, sid)
                         self.assertTrue(all(0 <= t <= 1 for t in p["top"]), sid)
                         self.assertFalse(p.get("text") or p.get("image"), sid)
