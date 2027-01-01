@@ -1159,7 +1159,7 @@ def animate_thing(who, info, side):
     # build a per-frame track: (loc, yaw, tilt, scale)
     cur = 1
     plan, cut_plan, holds, drops, took = [], [], [], set(), {}       # took: the frames it takes off at -> its yaw, how grown
-    there = set()                         # the frames a mystery's object has its close-up from: it stands there, no pop-in
+    there = set()                         # from these frames on a mystery's object or a building has its own shot (cut_close): it stands there, no pop-in
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)

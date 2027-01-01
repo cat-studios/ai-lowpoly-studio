@@ -67,10 +67,14 @@ class CloseUp(unittest.TestCase):
     def size(self, **shot):
         return track([{"do": "appear", "cutaway": True}], name="stairs", height=1.6, radius=1.1, what=2, **shot)
 
-    def test_a_mysterys_object_stands_there_from_the_cut_on(self):
+    def test_a_mysterys_object_or_a_building_stands_there_from_the_cut_on(self):
         size = self.size(cut_close=True)
         self.assertEqual({round(size[f], 3) for f in range(1, 50)}, {round(size[40], 3)})
         self.assertGreater(size[1], 0.5)
+
+    def test_also_when_it_stood_there_before(self):
+        size = track([{"do": "appear", "to": [1.2, 0.5]}, {"do": "appear", "cutaway": True}], name="stairs", height=1.6, radius=1.1, what=2, cut_close=True)
+        self.assertEqual({round(size[f], 3) for f in range(40, 110)}, {round(size[40], 3)})
 
     def test_any_other_cutaway_still_pops_in(self):
         size = self.size()
