@@ -434,7 +434,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 - `llm.py` (AI routing; re-exports `llm_lines` rules + cleanup, `llm_sets` plans, `llm_writer` scripts, titles), `examples.py`
   (`assets/examples/starters.json`; the user's own list wins). `blender_*.py` run inside Blender.
 - **web/** `server.py`, `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render, videos, posting), else a `<page>_web.py`;
-  `watchdog.py` (`logs/hang-*.txt`), `viewer.html` (a set in 3D).
+  `watchdog.py` (`logs/hang-*.txt`), `viewer.html` (sets).
   **web/js/**: a file per page, `core.js` (helpers, job panel), `editors.js` (pickers), `boot.js` (router).
 
 ## Gotchas
