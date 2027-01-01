@@ -8,7 +8,7 @@ Skits: a short joke story told in pictures by two characters, or by one alone (a
 The first makes a story that is built in (skit_beats.SHAPES). The others are the Skits page's: skits/<key>.json holds the idea, the
 characters and, once it's written, the story (skit_story.STORY); `make` writes it first when it isn't there, `write` does only that.
 A story is never written a second time. The same key never runs twice at once.
-A story with one id in "characters" is a solo; its "scenes" are written by hand, the AI can't do that yet.
+A story with one id in "characters" is a solo; its writer is skit_solo.
 
 The steps: characters -> their voices -> the clock (skit_beats) -> three Blenders side by side (skit_film) -> the sound (skit_sound) ->
 the video. The main character is the active one, --with is the other. The same --key again goes on where it was stopped; pictures of
@@ -57,7 +57,7 @@ from progress import report  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).resolve().parent
 # what the pictures depend on: every skit file but those that only write, import or make the sound
-PICTURE_FILES = tuple(sorted(f.name for f in HERE.glob("skit_*.py") if f.name not in ("skit_writer.py", "skit_air.py", "skit_import.py", "skit_sound.py")))
+PICTURE_FILES = tuple(sorted(f.name for f in HERE.glob("skit_*.py") if f.name not in ("skit_writer.py", "skit_solo.py", "skit_air.py", "skit_import.py", "skit_sound.py")))
 COLOURS = {"a": "#d2a8ff", "b": "#ff8fd0"}
 TAIL = .14                  # seconds left after a line; the sound's check needs them
 QUIET_VOICE = .018          # so much of a line's loudest moment and less is quiet (-35 dB)
@@ -209,19 +209,22 @@ def write_story(key, root=ROOT):
         return story
     if not story.get("characters") or story.get("shape"):
         sys.exit("There is no story for this skit any more. Make a new one on the Skits page.")
-    if solo(story):
-        sys.exit("The AI can't write a story for one character yet, only for two.")
     cfg = S.load_settings()
     people = players(story["characters"], cfg)
-    if not llm.writer_up():
+    if not solo(story) and not llm.writer_up():             # (a solo is written by hand: without an AI chance chooses)
         sys.exit(NO_AI)
     report(.01, "Writing the story")
     find, _ = finder()
     with llm.unkept(), contextlib.redirect_stdout(io.StringIO()):               # (what is said about an answer may repeat it)
-        written = skit_writer.write(story["idea"], described(people, story), told(root, key), find, lambda *_: None,
-                                    couple=story.get("couple") is True, texts=story.get("texts") is True, end=story.get("touch") or "")
+        before = told(root, key)
+        if solo(story):
+            import skit_solo
+            written = skit_solo.write(story["idea"], people[0]["name"], before, find, lambda *_: None)
+        else:
+            written = skit_writer.write(story["idea"], described(people, story), before, find, lambda *_: None,
+                                        couple=story.get("couple") is True, texts=story.get("texts") is True, end=story.get("touch") or "")
     # (titles are in the logs: the idea never becomes one, as it was typed or cleaned)
-    title = "" if Y._label(story["idea"], 300).casefold().startswith(written["title"].casefold()) else written["title"]
+    title = "" if not solo(story) and Y._label(story["idea"], 300).casefold().startswith(written["title"].casefold()) else written["title"]
     story = {**mended({**written, "title": title, "idea": "", "seed": story["seed"], "characters": story["characters"]}, find),
              "idea": story["idea"], "read": bool(story.get("read")), **{k: story[k] for k in ("relation", "auto") if k in story}}
     S.write_json(file, story)

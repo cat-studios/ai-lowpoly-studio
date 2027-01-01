@@ -591,11 +591,22 @@ class Story(unittest.TestCase):
         self.assertEqual((sound["song"], sound["turn"] is None), (self.told["song"], False))
         self.assertIn("s_rain", [c["sound"] for c in sound["cues"]])
 
-    def test_a_story_for_one_is_not_written_yet(self):
-        self.solo(scenes=[])
-        with self.assertRaisesRegex(SystemExit, "one character yet"):
+    def test_a_story_for_one_has_its_own_writer(self):
+        self.solo(title="", idea="Alone again", scenes=[])               # (its title is ours, it may be like the idea)
+        self.up = False                                 # (it is written by hand: no AI needed)
+        K.S.write_json(self.file.with_name("skit_other.json"), {"title": "Two", "characters": ["catgirl", "puppygirl"], "scenes": [1]})
+        K.S.write_json(self.file.with_name("skit_before.json"), {"title": "One", "characters": ["catgirl"], "scenes": [1]})
+        seen = []
+
+        def write(idea, name, avoid, find, log):
+            seen.append((idea, name, [x["title"] for x in avoid]))
+            return {"title": "Alone", "scenes": [{**s, "b": None, "a": s["a"] or s["b"], "lines": [{**x, "who": "a"} for x in s["lines"]]} for s in self.told["scenes"]],
+                    "weak": False, "why": "", "pattern": "museum", "things": {"one": "piano"}}
+        with mock.patch.dict(sys.modules, {"skit_solo": SimpleNamespace(write=write)}):
             self.whole_way()
-        self.assertEqual(self.asked, [])
+        self.assertEqual((seen, self.asked), ([("Alone again", "Puppygirl", ["One"])], []))
+        got = self.story()
+        self.assertEqual((got["title"], got["pattern"], got["things"], got["characters"]), ("Alone", "museum", {"one": "piano"}, ["puppygirl"]))
 
     def test_a_weak_one_of_auto_make_for_one_isnt_filmed(self):
         self.solo(auto=True)

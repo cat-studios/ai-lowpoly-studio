@@ -5941,3 +5941,12 @@ What the first real Party chaos and How it works after the repairs showed. The u
 **Skits: what a filled blank names is seen (2027-01-01).** The first auto-made skit said "Maybe it's the blankets!" and no blanket was there. In a hand-built joke a blank written
 `{x|+hint}` puts what stands in it into that line's picture, when there is a model of it. The whole filling is asked for, never its words: the last one of "hot dogs" gave a live pug.
 Only three are marked (the picnic, the glass, the old bread): most blanks name what is gone, wished for or in a close-up. The picnic's door stands open to the garden, and the basket is there.
+
+## 2027-01-01: stories for one character, and why the AI writes none of their words (Toffee's step 2, judged by Macaron and Brioche, checked by Caramel)
+The user's "story bank yes": patterns by hand, the local AI fills the blanks. Measured first, gemma3:12b, text only, ten ideas:
+- Free to name things, 49 of 144 fillings could be used: 80 named something without a model. Choosing from lists of what we have, nearly all could.
+- It is no judge: every idea "fits", every own line is good. A riddle (guess the thing from the line) didn't agree with the judges either.
+- Two judges who didn't know who wrote what read 27 stories: of 21 filled by the AI they would both film none, of 6 filled by hand all. Its lines describe ("warms the room consistently").
+- So `skit_solo.py` has every word by hand (`WORDS`, 69 things, 76 rows) and the AI chooses the pattern and the things: ten ideas in 13 s, and it works without an AI.
+- Judged again: both would film 5 of 10, none was refused. Limits they named: the idea is often not in the story, and a pattern wears out after two a month (half its lines stay the same).
+  More patterns are needed, not more words. A pattern goes off with one word (`state`).

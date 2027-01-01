@@ -397,7 +397,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - No episode: idea or none + second character -> `skits/<key>.json` -> `skit.py write` / `make --key`. Written once.
 - **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one, else the idea is its own story.
 - `skit_story.mend` makes any story filmable; the user's own lines (`typed`) are never cut.
-- **Solo** = one id in `characters`: only `a`, nothing invented, under 10 lines = weak. No music: `BACKGROUNDS` per place. Scenes by hand.
+- **Solo** = one id in `characters`: only `a`, under 10 lines = weak, no music (`skit_air.py`). `skit_solo.py`: words by hand, the AI only chooses.
 - **The idea and lines stay in the files**, never in commands, logs, trace; the title may be seen.
 - **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only if the pair (`persona.py`) and the idea allow it. `texts` = bubbles.
 - `skit_beats`: every moment seen AND heard, once; cuts at 120 bpm. No file named `blender_*`.

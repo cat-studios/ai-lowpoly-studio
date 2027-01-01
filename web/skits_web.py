@@ -131,7 +131,7 @@ def make(key, b):
         _free(key)
         if story.get("shape"):
             raise ValueError("This skit was made with a command, so it can only be made again that way.")
-        _can(story["characters"], bool(story.get("scenes")))
+        _can(story["characters"], bool(story.get("scenes")) or skit.solo(story))           # (a solo needs no AI)
         if b.get("pictures") and story.get("scenes"):
             story["seed"] = random.randrange(1, 10 ** 6)
             S.write_json(_file(key), story)
