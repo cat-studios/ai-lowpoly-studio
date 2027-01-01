@@ -348,7 +348,7 @@ for i, mood in enumerate(skit_scene.MOODS):
 K.CHECKS["all events"] = K.CHECKS["scenes"] + '''
 two = {"a": part("stand", "shocked"), "b": part("stand", "happy")}
 seats = {"a": part("sit", "shocked"), "b": part("sit", "happy")}
-spots = [s for s in T.SPOTS if s != "hands"]
+spots = [s for s in T.SPOTS if s not in ("hands", "in")]
 scenes = []
 for i, event in enumerate(T.EVENTS):
     things = [thing(spots[i % len(spots)], ("small", "big")[i % 2])]
@@ -359,6 +359,8 @@ for i, event in enumerate(T.EVENTS):
     scenes.append(one("thing", things=things, event=event, place=place, silent=bool(i % 2)))
     if place != "hallway":
         scenes.append(one("both", **seats, things=things, event=event, place="living_room"))
+    if event not in ("grow", "shrink", "multiply", "swallow", "open", "close"):           # one looks out of the other, whatever happens to them
+        scenes.append(one("both", **two, things=[thing("table", "small"), {**thing("in", "small"), "name": "teapot"}], event=event, place="kitchen"))
 out = film(scenes)
 '''
 
