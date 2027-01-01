@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 import wave
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -4335,8 +4336,10 @@ def main():
         print(f"  music: {Path(music).name}")
     # sound effects (per shot) and a background ambience loop
     sx = S.deep_merge(cfg["sfx"], ep.get("sfx", {}))
-    for k, (slot, at, vol) in enumerate(episode_sounds(ep, cap_shots, timing, res, cap, brand, sx)):
-        sound = sfxlib.path_for(slot)
+    played = Counter()
+    for k, (slot, at, vol) in enumerate(sorted(episode_sounds(ep, cap_shots, timing, res, cap, brand, sx), key=lambda o: o[1])):
+        sound = sfxlib.path_for(slot, played[slot])
+        played[slot] += 1
         cmd += ["-i", str(sound)]
         fc.append(f"[{n_in}:a]volume={sfxlib.level_gain(sound, ffmpeg):.1f}dB,volume={vol:.2f},adelay={int(at * 1000)}:all=1[s{k}]")
         labels.append(f"[s{k}]")

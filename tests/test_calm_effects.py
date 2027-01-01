@@ -67,6 +67,17 @@ class RealMeow(unittest.TestCase):
             self.assertEqual(sfx.path_for("meow"), Path("mine.wav"))
 
 
+class TakesGoRound(unittest.TestCase):
+    def test_in_the_order_they_play(self):
+        with mock.patch.object(sfx, "custom_file", lambda slot: None):
+            self.assertEqual([sfx.path_for("step_grass", n).name for n in range(4)],
+                             ["step_grass_1.wav", "step_grass_2.wav", "step_grass_3.wav", "step_grass_1.wav"])
+            self.assertEqual(sfx.path_for("meow", 3), sfx.REAL / "meow.wav")
+            self.assertIsNone(sfx.path_for("nothing_like_it", 2))
+        with mock.patch.object(sfx, "custom_file", lambda slot: Path("mine.wav")):
+            self.assertEqual(sfx.path_for("step_grass", 1), Path("mine.wav"))
+
+
 class OneSparkle(unittest.TestCase):
     def at(self, *a, **k):
         return [round(t, 2) for s, t, _ in sounds(*a, **k) if s == "sparkle"]

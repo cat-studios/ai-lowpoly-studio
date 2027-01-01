@@ -114,6 +114,11 @@ KEPT = {
     "step_stone": ("Steps on stone", "people"), "step_gravel": ("Steps on gravel", "people"),
     "meow_short": ("Short meow", "people"), "meow_long": ("Long meow", "people"),
     "cup_down": ("Cup put down", "things"), "book_down": ("Book put down", "things"), "page_turn": ("Page turned", "things"),
+    "cloth": ("Clothes move", "people"), "fall": ("Someone falls", "people"), "pick_up": ("Something picked up", "people"),
+    "sit_down": ("Sitting down on a sofa", "people"),
+    "door_open": ("Door opens", "things"), "door_close": ("Door closes", "things"), "curtain": ("Curtain pulled open", "things"),
+    "bag_drop": ("Bag dropped", "things"), "drawer": ("Drawer", "things"),
+    "amb_street": ("Ambience: busy street", "places"),
     "amb_cafe": ("Ambience: caf\u00e9", "places"), "amb_kitchen": ("Ambience: kitchen", "places"),
     "amb_rain": ("Ambience: rain", "places"), "amb_trees": ("Ambience: wind in the trees", "places"),
     "amb_crickets": ("Ambience: crickets", "places"), "amb_underwater": ("Ambience: under water", "places"),
@@ -202,17 +207,18 @@ def custom_file(slot):
     return next((p for p in sorted(CUSTOM.glob(f"{slot}.*")) if p.suffix.lower() in AUDIO_EXT), None)
 
 
-def path_for(slot):
-    """The file to use for a slot: your upload if there is one, else the built-in sound."""
+def path_for(slot, turn=0):
+    """The file to use for a slot: your upload if there is one, else the built-in sound. turn: how often the video has played
+    it already, so that the takes of a step go round, and a video sounds the same when it is rendered again."""
     c = custom_file(slot)
     if c:
         return c
-    return builtin_file(slot)
+    return builtin_file(slot, turn)
 
 
-def builtin_file(slot):
-    """shortcut: of several takes always the first, until something plays them in turn (steps that follow the picture)."""
-    return next(iter(builtin_takes(slot)), None)
+def builtin_file(slot, turn=0):
+    takes = builtin_takes(slot)
+    return takes[turn % len(takes)] if takes else None
 
 
 def builtin_takes(slot):

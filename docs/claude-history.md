@@ -5904,3 +5904,9 @@ took the pattern and dropped the colour. It multiplies what stands between pictu
 ## 2027-01-01: Sound page, backgrounds made for a place (Dumpling, for Pixel)
 45 of 59 rows under Places were sounds the AI had made for the user's sets, called by the first 40 characters of their prompt. They stand under "Made for your places" now, by the name of the place
 (`assets_web.sounds`: `made_for`, `text`). Display only, no file changes. Known by: a background of one's own without a `group` (the page writes one, `make_set` doesn't), generated or from Openverse.
+
+## 2027-01-01: steps take turns (Chime)
+A sound with several takes (`step_wood_1`, `_2`...) always played its first one. `sfx.path_for(slot, turn)`: the takes go round in the order they play in the video, never by chance, so a video sounds
+the same when it is rendered again. The user's own file still wins.
+- Fifteen more sounds the user heard and kept (earshot, its recorded designs: `door/opening`, not the invented `door/open` that "sounds like a creature"): doors, clothes, a curtain, falls, a bag, picking
+  up, sitting down, a drawer, a busy street. The far city and the spaceship replace the synthesised `amb_city` and `amb_space`, so places that exist get them without being filmed again.
