@@ -949,8 +949,9 @@ def scene(stage, shot):
             thing.size = .8 * things[0].wide / thing.solid.size.x
         thing.wide, thing.high = (s * thing.size for s in (thing.solid.size.x, thing.solid.size.z))
         if thing.at == "in":
-            thing.rise = things[0].high - .4 * thing.high
-            things[0].high += .6 * thing.high
+            deep = .6 if thing.wide > 1.3 * thing.high else .4            # what lies (a fish) swims in it, what stands looks out of it
+            thing.rise = things[0].high - deep * thing.high
+            things[0].high += (1 - deep) * thing.high
         things.append(thing)
     if event == "swallow" and things[0].at != "beside":                  # next to who swallows it, not before it
         things[1].at = "beside"
