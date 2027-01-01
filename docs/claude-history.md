@@ -6109,8 +6109,8 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
 ## 2027-01-01: the camera by hand, step 7c (Bonbon)
 `hand.camera` = where it starts and ends; `byhand.way` works out every frame, in Blender and in the page alike. `shot_measure.py --camera`: sixteen kinds of shot, at most 0.001 px apart; `--by-hand` 0.003 px, and `--others` 0.000 cm in every shot nobody changed.
 - **The way** goes round what the camera looks at when both ends look at about the same spot (a straight line from her front to her side passed her at 1.7 m instead of 2.4), straight when they don't.
-- **Limits at every frame**, asked in Blender after the build: walls, floor, hem, seated, in the air. First out of bodies and walls, then up, the hem last. Somebody who jumps would have made the camera
-  jump too: the lift begins 0.6 s before. A room is the inside of its four walls (the old box counted the walls' thickness: 10 cm off instead of 30); a game map's walls are its triangles, and the side they show is the inside.
+- **Limits at every frame**, asked in Blender after the build: walls, floor, hem, seated, in the air. First out of bodies and walls, then up, the hem last. How high it has to be is one height for the whole
+  shot, or one for each end of its way. A room is the inside of its four walls (the old box counted the walls' thickness: 10 cm off instead of 30); a game map's walls are its triangles, and the side they show is the inside.
 - **The hem is the cloth now**: the skirt's bones end 5 to 10 cm below the real hem, so 8 degrees were really 10 and more. One sewn point for each of 12 ways round her, the highest counts. Somebody without a VRoid skeleton counts too.
 - **Ceiling lamps and the things along the other walls** go by where this camera stands (`ceiling`, `blender_rooms.hide`), in the page too: the read-out has them even when the studio's camera hides them. Measuring also
   compares what is seen at all: a thing only one of the two shows is a fault now.
@@ -6118,3 +6118,11 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
 - **Looking around** has the shot's own lens now, so the bright middle is the picture. In a full room every drag grabbed an armchair: a drag turns the view, a tap picks.
 - A wrong measure: two points that lie in one place at first but hang on different bones were mixed up (18 px). All of them are followed until they part.
 - Picking another camera for the clip takes the one by hand off. The check's second try leaves it alone and says so.
+
+### After Pancake's and Tofu's checks
+- **Calm**: the lift went by the frame, and "feet off the floor" switched 2.2 m on and off: 0.76 m between two pictures with every hop, a still camera pumped by 46 cm. `lifts`: one height for the shot; on a way from one place to
+  another one for each end, evenly between. The jump height isn't used here any more (the real hem is known in every frame); the seat height stays: a seated skirt is open to the front, so its edge says too little.
+- **The edge itself**: hips plus 0.2 m let 8.9 degrees through (10.7 in a fall), because the cloth stands out further. Each of 48 sewn points counts where it is: at most 0.05 over in 180 shots. `HEM_NEAR` is only for people without a sewn skirt.
+- **Through somebody** it had to jump round them (0.35 m in one picture): the page doesn't take that way and says who is in between, also when somebody is moved into it.
+- **Undo on a phone**: the message "Undone" lay over the button, so every second tap was lost: messages let taps through. The popup of a shot made no undo point; now every field does (`fields` in `vtimeline.js`), typed words as one.
+- **Who it follows isn't in the shot**: page, timeline and check say that the studio's own camera films it. A camera nobody can read is removed with a word. Follow off in a cut shot keeps the shot's own ends.

@@ -610,14 +610,14 @@ def mend(ep, recipe=None):
 
 # ---------------------------------------------------------------------------- in Blender
 def _cloth(arm, hips):
-    """The hem as it was sewn: [(mesh, number of its lowest point)], one for each of 24 ways round her and piece of clothing."""
+    """The hem as it was sewn: [(mesh, number of its lowest point)], one for each of 48 ways round her and piece of clothing."""
     out, mid = [], arm.data.bones[hips].head_local
     for o in arm.children_recursive:
         skirt = {g.index for g in o.vertex_groups if "Skirt" in g.name or "TopsUpperLeg" in g.name} if o.type == "MESH" else ()
         ways = {}
         for v in o.data.vertices if skirt else ():
             if sum(g.weight for g in v.groups if g.group in skirt) > 0.3:
-                k = round(math.atan2(v.co.x - mid.x, v.co.y - mid.y) / math.tau * 24) % 24
+                k = round(math.atan2(v.co.x - mid.x, v.co.y - mid.y) / math.tau * 48) % 48
                 ways[k] = min(ways.get(k, (9e9, 0)), (v.co.z, v.index))
         out += [(o, i) for _, i in ways.values()]
     return out

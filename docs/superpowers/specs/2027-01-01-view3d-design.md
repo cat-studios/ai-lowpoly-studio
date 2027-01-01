@@ -111,7 +111,8 @@ Checked: any change to `blender_build.py` changes every video's key, so an old v
 
 ## The steps
 **7a, 7b and 7c are built** (`docs/claude-history.md`, 2027-01-01). Different from this page in 7c: between two places that look at about the same spot the camera goes
-round it, not straight past it; a limit that comes up in the middle of a shot lifts it softly from 0.6 s before; while looking around a drag only turns the view, a tap picks. Whole-video furniture is kept in the video's own `hand.places`, by place.
+round it, not straight past it; a limit lifts it by one height for the whole shot, or evenly along its way; in the air the hem itself decides, not
+`JUMP_CAM_Z`; a way through somebody isn't taken; while looking around a drag only turns the view, a tap picks. Whole-video furniture is kept in the video's own `hand.places`, by place.
 
 **All**: at most 2 px on the test shots, saving and opening gives the same shot, Undo gives back exactly what was there, an untouched shot has the same key,
 mouse and finger, 375 px wide. The comparison of both sums runs in the unit tests with stored numbers, and once for real in Blender before each push.

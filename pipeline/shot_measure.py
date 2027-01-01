@@ -122,6 +122,7 @@ CASES |= {
     "low camera, far nearer": lambda: (one([{**STILL, "camera": "low", "action": "idle"}]), 0),
     "your eyes, lifted": lambda: (one([{**STILL, "camera": "pov", "action": "idle"}]), 0),
     "lamp at night": lambda: (one([{**STILL, "camera": "wide", "action": "idle", "light": "night"}, {**STILL, "camera": "wide", "action": "idle"}]), 0),
+    "hopping": lambda: (one([{**STILL, "camera": "wide", "action": "celebrate", "move": "static"}], set="park"), 0),
     "lamps from far": lambda: (one([{**STILL, "camera": "waist", "action": "idle"}], set="cafe"), 0),
     "lamps from near": lambda: (one([{**STILL, "camera": "wide", "action": "idle"}]), 0),
 }
@@ -142,6 +143,7 @@ HAND = {
     "low camera": ([mv((0, -1.1, 0), 0.3)], []),          # (so near that the camera has to go up)
     "low camera, far nearer": ([mv((0, -1.6, 0), 0, 0.7)], []),
     "your eyes, lifted": ([mv((0, -0.5, 1.2))], []),
+    "hopping": ([mv((0, -0.9, 0))], []),
     "lamp at night": ([mv((0.6, -0.5, 0), 0.5, who="set:st_floor_lamp_tall:10")], [{"who": "set:st_monstera:13", "by": [0.9, -0.3, 0], "turn": 1}]),
 }
 
@@ -166,6 +168,7 @@ CAMERA = {
     "low camera": ([], [], {"from": eye(0.4, -3, 0.15), "to": eye(0.2, -0.5, 0.15)}),                             # (to right under her)
     "your eyes, lifted": ([mv((0, 0, 1.2))], [], {"from": eye(0, -2, 1), "to": eye(0.5, -1.5, 1)}),
     "lamp at night": ([], [], {"from": eye(2.9, 0.5, 1.6, look=(-1, 1, 1)), "to": eye(-9, 9, 7, look=(1, 0, 1))}),      # (out of the room, over its corner)
+    "hopping": ([], [], {"from": eye(0.3, -1.7, 0.5)}),
     "lamps from far": ([], [], {"from": eye(0, -4.5, 1.8), "to": eye(0.5, -4.4, 2.2)}),
     "lamps from near": ([], [], {"from": eye(0, 2.2, 1.6), "to": eye(0.9, 1.9, 1.5)}),                                # (looking back at the front wall)
 }
@@ -190,11 +193,22 @@ def limits(before, now):
 
 
 def _rows(d):
-    """A read-out: (its shot.json, shot.bin, [(where the camera is, [x, y, hem, seat] of everybody)] a frame)."""
+    """A read-out: (its shot.json, shot.bin, [(where the camera is, everybody as byhand.rim_of has them)] a frame)."""
     m, raw = json.loads((d / "shot.json").read_text(encoding="utf-8")), (d / "shot.bin").read_bytes()
     get = lambda name, at, n: struct.unpack_from(f"<{n}f", raw, m["parts"][name][0] + at * 4)        # noqa: E731
     many = m["parts"]["people"][1][1]
-    return m, raw, [(get("cam", k * 32, 16)[3::4][:3], [get("people", (k * many + j) * 4, 4) for j in range(many)]) for k in range(m["frames"])]
+    most = m["parts"]["hems"][1][2]
+
+    def rim(k, j):
+        points = [get("hems", ((k * many + j) * most + h) * 6, 6) for h in range(len(m["hem_hang"][j]))]
+        return [[[(a + b) / 2 for a, b in zip(p[:3], p[3:])] for p in points]] if m["sewn"][j] else []
+    return m, raw, [(get("cam", k * 32, 16)[3::4][:3], [[*get("people", (k * many + j) * 4, 4), *rim(k, j)] for j in range(many)]) for k in range(m["frames"])]
+
+
+def bumps(before, now):
+    """How much (m) the height of the camera changes between two frames by more than the studio's own did, at the most."""
+    up = [b[0][2] - a[0][2] for a, b in zip(_rows(before)[2], _rows(now)[2], strict=True)]
+    return max((abs(a - b) for a, b in zip(up, up[1:])), default=0.0)
 
 
 def looks_up(before, now):
@@ -239,6 +253,10 @@ def changed(name, out, cases):
     print(f"[hem] {name}: the camera looks up at a hem by {most:.1f} degrees at the most", flush=True)
     if over > 0.05:
         raise X.Sorry(f"the camera looks up at a hem by {over:.1f} degrees more than it may")
+    if not camera and bumps(out, there) > 0.001:
+        raise X.Sorry("the studio's camera goes up and down in the changed shot")
+    if camera and "to" not in camera and "follow" not in camera and max(abs(a[0][2] - b[0][2]) for a, b in zip(_rows(there)[2], _rows(there)[2][1:])) > 0.001:
+        raise X.Sorry("a camera that stands still goes up and down")
     if camera and (off := limits(out, there)) > 0.0005:
         raise X.Sorry(f"the camera by hand is {off * 100:.1f} cm over a limit")
     meta, raw, _ = _rows(there)
