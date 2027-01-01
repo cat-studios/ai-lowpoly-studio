@@ -117,7 +117,7 @@ const S_TABS = {
       ["sfx.openverse", "🎧 Real recorded sounds from Openverse", "bool", {}, "A new sound effect or ambience (and one a script asks for that you don't have, like [sfx: purr]) is a CC0 recording from Openverse - free to use, no credit needed. Off, or nothing found: the studio synthesises one."],
     ]],
     ["Story sound cues", [
-      ["sfx.cues.hook", "💥 A hit before her first word", "bool", {}, "The same few sounds on the video's shape every time, so they become part of the show. Swap any of them on Assets → Sounds (Cue: ...)."],
+      ["sfx.cues.hook", "💥 A hit before her first word", "bool", {}, "The same few sounds on the video's shape every time, so they become part of the show. Swap any of them in Library → Sound, under Effects."],
       ["sfx.cues.place", "💨 A whoosh into a new place", "bool"],
       ["sfx.cues.turn", "📈 A riser into the turn (“But…”, “Actually…”)", "bool"],
       ["sfx.cues.punch", "🔉 A low boom after the punchline", "bool"],

@@ -323,18 +323,19 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   tummy, no talking hand in `think` / `kneel`, seated too (`test_eyes_free.py`).
 - `idle` = `a_stand`: everyone bounces, she sways on her happy lines, smaller in close-ups and calm kinds. Plain `a_idle`: seated,
   in the air, sad / scared / angry, macro / selfie, `SERIOUS`, big events.
-- Lip sync: size from loudness (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`).
-- `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs.
-- Made on demand: `animgen` (Ollama writes, vision scores, `PASS` 5). `animlib.NOT_ACTIONS` are never made.
+- Lip sync: size from loudness (`mouth_track`), shape from word times (`mouth_at`).
+- `blender_physics`: flung / tipped THINGS are rigid bodies; people keep arcs.
+- Made on demand: `animgen` (`PASS` 5), never `animlib.NOT_ACTIONS`.
 
 ## Sound and voice
 - Engines: `local` (Chatterbox clone, Whisper QA), `kokoro`, `edge`, `elevenlabs`, `windows`. Other languages:
   Edge. `speakable` lower-cases shouted words (`SPELLED` abbreviations stay).
 - Mix: music + ambience ducked under speech (`duck_mix`); one fixed gain to -14 LUFS (`measure_lufs`) + limiter;
   `dead_air`: one redo. Never one-pass `loudnorm`.
-- Effects (`sfx_events`): trigger words, actions, arrivals, a fall's `thud`; `cue_events` (not in Story mode).
-  `episode_sounds` decides: one sparkle a video, the studio's own off a line's first letters. `sfx.level_gain`: equally loud, `sfx.seamless`: no hole in a loop.
-- Openverse: only `license=cc0`, title shares words with what was asked.
+- Effects (`sfx_events`): trigger words, actions, arrivals, falls; `cue_events` (not in Story mode).
+  `episode_sounds`: one sparkle a video, the studio's own off a line's first letters. `sfx.level_gain`: equally loud, `seamless`: no hole in a loop.
+- Openverse: CC0 only; closed for a day after ~12 searches: answers kept in `build/openverse/`, the page asks only on a tap, **tests fake `_get`**.
+- **Sound page** (`sound.js`): groups `sfx.KEPT` / `GROUP_OF`, Undo `to_trash` / `put_back`, no volume per sound.
 
 ## Checks after a render (`review.py`)
 - Warn: she's missing / covered, empty picture, captions over a face for 0.5 s (`caption_issues`), lost or < 1 s cutaways, huge held things, silence, contradicted facts,
@@ -385,7 +386,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **Look C (the user's choice, keep the size)**: thighs up at the bottom edge, 5×5 pixels, rendered big and shrunk. Episode flag `overlay` = only her,
   see-through: what is added after the set is built would not be hidden. Shot `glance` = she looks at the game.
 - The user never talks in recordings: she's the only voice, the game's sound stays, quieter under her. **Her lines only through voices on this PC** (`OFFLINE`, else Windows).
-- The same `--key` with the same choices goes on from `build/<key>/`: `parts.json`, `game.mp4`, `comments.json`, `her/`, `made.json`.
+- The same `--key` with the same choices goes on from `build/<key>/`.
 - **Footage, and what was seen or said in it, goes only to this PC's own Ollama** (`llm.only_here`: no cloud, no big server; for
   jobs, not the server). **Stills are never kept** (disk, logs); what was seen or said, the hint and her lines are never logged (`llm.unkept`; the hint isn't in the job's command).
 - Other players' names: the user's places (`recordings/boxes.json`) > `READY` > the usual corners, blurred BEFORE the crop. Single
@@ -404,10 +405,9 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
 ## Web app, jobs, logs
-- `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`: render, scene, other, post), one at a time each, `PROGRESS` lines
-  from jobs (named after the video, never its file).
+- `web/server.py` = stdlib HTTP + queue: four lanes (`LANES`), one at a time each, `PROGRESS` lines from jobs (named after the video, never its file).
   API areas in `*_web.py` (`AREAS` / `ROUTES`; `import server as SV`). PIN cookie (`config/cookie.key`), not on localhost, foreign Origin / Host refused.
-- Job control: move / stop / pause (`proctree`). Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. After a restart open jobs are offered again (`jobsave`, posts unticked).
+- Job control: `proctree`. Gaming mode (`gaming.py`) freezes all but `LIGHT` jobs: in jobs, limits use `awake`, never `time.time()`. Open jobs are offered again after a restart (`jobsave`, posts unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
   `uiPrompt`, never the browser's. Long lists: `pageSlice`; rare things: `wordMenu`. Nothing scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, old episode save = 409. Copy: `copyText` (no clipboard on http).
 - Settings: 6 sections (`S_NAV`) of parts (`S_TABS`; `room` = Characters). Jumps: `openSettings`.

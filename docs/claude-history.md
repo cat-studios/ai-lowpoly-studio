@@ -5875,3 +5875,12 @@ The first look at the 3D view on a real video: shot 4 of 11 took 259 s to open a
 The user on an older video: "the counter doesn't count up with her counting". "One... two... three" had put a big 1 on screen that stayed; since the fix of 2026-12-25 new videos showed nothing there.
 Now code sees somebody counting out loud (three numbers in a row, one apart, up or down, no years), picks the number without the AI (`visuals.aloud`), and `set_times` writes when each
 one is said (`visual_on.at`), so `blender_visuals` changes it on the word, also over two shots. An older video gets it when it is rendered again. A changed line that no longer counts shows nothing.
+
+## 2027-01-01: the Sound page (Dumpling, for Pixel; drawing A, picked by the user)
+One page, Library -> Sound, instead of the tabs Music and Sounds on Assets; `#audio` still lands there.
+- `sfx.KEPT`: the kept recordings that had no slot. They show up, can be picked in the editor and for sets, and `[sfx: step wood]` plays (always the first take until steps follow the picture).
+  Groups: a background is a place, `GROUP_OF` names the exceptions, the rest are effects. One's own effects can be moved.
+- `openverse.search` keeps every answer 60 days (longer while closed) and remembers a 429 for everybody, renders too. Listening goes through the studio, so the browser never talks to the other site.
+- Replacing, going back and deleting share `sfx.to_trash` / `put_back`; before, a replaced sound's record (its source) was thrown away.
+- "Used in N videos" counts what the episode files of finished videos name, and the background of their places. The cues and the thud a render adds by itself aren't in those files, skits bring their own.
+- Waves: `sfx.wave_svg`, made once into `build/waves/` (all of them as the server starts), shown as a mask.

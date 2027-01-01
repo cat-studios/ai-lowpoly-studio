@@ -63,7 +63,14 @@ def _warm_stock():
 
 def _warm_sound():
     import assets_web
+    import sfx
     assets_web.sound_uses()
+    for row in sfx.all_slots():                       # the waves: made once, then only looked up
+        own = sfx.custom_file(row)
+        files = [own] if own else sfx.builtin_takes(row)
+        if files:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                sfx.wave_svg(files, SV.FFMPEG)
 
 
 def list_episodes():

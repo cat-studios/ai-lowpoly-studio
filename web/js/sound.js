@@ -66,7 +66,7 @@ function sndItems(lib, music, again) {
 async function pageSound(group) {
   if (group) SND_GROUP = group;
   if (!pageOpen("sound")) return;
-  if (!$("#snd-tabs")) AS_Q = "";                       // (the search field is shared with Assets)
+  if (group || !$("#snd-tabs")) AS_Q = "";                     // (the search field is shared with Assets)
   const [lib, music] = await Promise.all([api("GET", "/api/sfx"), api("GET", "/api/music")]);
   if (!pageOpen("sound")) return;
   const again = async () => { if (pageOpen("sound")) await pageSound(); };
@@ -119,8 +119,8 @@ function drawFree() {
   const kept = new Set(SND_LIST.map((s) => s.kept));
   box.innerHTML = `<h3>Free recordings</h3>${f.error ? `<p class="muted">${esc(f.error)}</p>` : f.closed ? `<p class="muted">The site with the free recordings only answers a few searches a day. You can look again ${esc(sndOpens(f.closed))}. Your own sounds work as always.</p>`
     : f.results && !res.length ? `<p class="muted">No free recording of “${esc(q)}”. Try another word.</p>` : ""}
-    ${f.results && !f.closed ? "" : `<button id="snd-look" ${f.busy ? "disabled" : ""}>${f.busy ? "Looking…" : `🔍 Look for “${esc(q)}”`}</button>`}
-    <div class="snd-list">${res.map((r) => sndRow({ id: `f:${r.id}`, free: true, takes: [], name: r.title, note: `${sndLong(r.seconds)}, free to use`, wave: SND_URL[r.id] && `${SND_URL[r.id]}/wave`,
+    ${f.results ? "" : `<button id="snd-look" ${f.busy ? "disabled" : ""}>${f.busy ? "Looking…" : `🔍 Look for “${esc(q)}”`}</button>`}
+    <div class="snd-list">${res.map((r) => sndRow({ id: `f:${r.id}`, free: true, takes: [], name: r.title, note: `${r.seconds ? `${sndLong(r.seconds)}, free` : "Free"} to use`, wave: SND_URL[r.id] && `${SND_URL[r.id]}/wave`,
       button: kept.has(r.id) ? '<span class="muted small">Kept</span>' : `<button data-sndkeep aria-label="Keep ${esc(r.title)}">Keep</button>` })).join("")}</div>`;
   const look = $("#snd-look");
   if (look) look.onclick = () => lookFree(q);

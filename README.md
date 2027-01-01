@@ -267,9 +267,15 @@ Long lists come a page at a time; the search looks through all of it. Tap a card
 - **Animations**: the built-in gestures and the ones made for videos. **Make an animation** makes a new one with the AI; a render does too when a script
   asks for one it doesn't know (`[do:juggle]`, one to two minutes). A made one can be renamed, marked **It looks right**, or deleted.
 - **Effects**: change the colours, amount, speed and size of rain, sparkles and so on.
-- **Music**: **Add music** from files, or let the studio make a track. No music is the default. How loud it is: Settings → Sound & voice.
-- **Sounds**: 17 effects, 3 story cues and 8 background loops. **More** beside a sound makes a new one, takes your own file or goes back to the built-in one.
-  **Add a sound** makes one that plays at the words you choose. More at the top: what plays under new videos.
+
+### Sound
+
+Every sound and all music in five groups: **Places** (they lie under a whole video), **People**, **Things**, **Effects** and **Music**. Press play to hear one; only one plays at a time.
+- **Find a sound** looks through all five groups. Not there? **Look for** it among free recordings (Openverse, CC0), listen, then **Keep**. That site only answers a few searches
+  a day; the page says when you can look again. What you keep is used by scripts and by auto-make.
+- **More** beside a sound makes a new one, takes your own file, goes back to the built-in one or deletes yours. The old one goes to the trash, and **Undo** brings it back.
+- **Add a sound** makes one that plays at the words you choose. **Add music** takes files, or the studio makes a track. No music is the default.
+- **How loud everything is** opens the volumes in Settings. More at the top: what plays under new videos.
 
 **Which thing is used?** When a line needs a thing, the studio takes the first that fits: your imported model of exactly that thing, a stock prop,
 a close imported model (an ambulance for a van), a prop from the library, a new real 3D model, shapes made by the AI. New ones are looked at by the picture model.
