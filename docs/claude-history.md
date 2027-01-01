@@ -5992,3 +5992,7 @@ rain, wind in the snow.
 - `skit_sound.recorded`: the loudest moment lies on the cue, at most 0.25 s is heard before it (a door falls shut 1 s after its recording begins). Takes go round. A missing one = a sound less.
 - A waving hand, a pointing finger, a turned head: no sound while somebody speaks (they always began on a line's first word).
 - Measured on the first auto-made skit: no step under a word, steps between -5 dB and far above the song, rain and wind 2 to 5 dB under it (the old wind: 17), voices 11 to 17 dB over the rest.
+
+## 2027-01-01: "hoping" is no hop (Chime)
+"I even tried ignoring it, hoping it would stop" played the 8-bit jump in the first knocking mystery: trigger words took any ending (`sfx.word_rx`). A short word doubles its last letter now
+("hopping", "popped", "tapped"); "hoping", "taped" mean something else.

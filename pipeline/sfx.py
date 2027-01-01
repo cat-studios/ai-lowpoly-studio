@@ -361,12 +361,14 @@ _WORD_RX = {}
 
 def word_rx(w):
     """A trigger word as a regex that also matches its endings and stretched letters:
-    "hiss" -> hiss, hisses, hissing, hisssss; "hsss" -> hssssss; "pop" -> pops, popped, popping."""
+    "hiss" -> hiss, hisses, hissing, hisssss; "hsss" -> hssssss; "pop" -> pops, popped, popping. A short word doubles its last
+    letter before an ending: "hoping it would stop" played the jump of "hop" in a scary story."""
     w = w.lower()
     if w not in _WORD_RX:
         runs = re.findall(r"((.)\2*)", w)
         body = "".join(re.escape(ch) + (f"{{{len(run)},}}" if len(run) > 1 else "+") for run, ch in runs)
-        _WORD_RX[w] = re.compile(rf"\b{body}(?:s|es|ed|ing|in)?\b")
+        twice = re.escape(w[-1]) if re.fullmatch(r"[^aeiou]*[aeiou][^aeiouwxy]", w) else ""
+        _WORD_RX[w] = re.compile(rf"\b(?:{body}(?:s|es)?|{body}{twice}(?:ed|ing|in))\b")
     return _WORD_RX[w]
 
 

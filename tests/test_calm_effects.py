@@ -67,6 +67,13 @@ class RealMeow(unittest.TestCase):
             self.assertEqual(sfx.path_for("meow"), Path("mine.wav"))
 
 
+class Words(unittest.TestCase):
+    def test_hoping_is_no_hop(self):
+        for line, sound in {"I tried ignoring it, hoping it would stop": None, "She hoped so": None, "I was taping the box": None, "We were hopping around": "jump",
+                            "It popped": "pop", "It kept booming": "boom", "Hoppp!": "jump", "He taps the glass": "click", "The cat hissed": "hiss"}.items():
+            self.assertEqual(sfx.trigger(line), sound, line)
+
+
 class TakesGoRound(unittest.TestCase):
     def test_a_sound_takes_no_move_away(self):
         said = lambda word: autodirect.direct(f"[{word}] Here we go.")["shots"][0]             # noqa: E731
