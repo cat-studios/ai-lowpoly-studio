@@ -246,7 +246,7 @@ def is_grim(text):
     return bool(SERIOUS.search(text) or GRIM.search(text))
 
 
-SERIOUS_FITS = {"quick_facts", "how_it_works", "deep_theory"}       # nothing funny or made up about those
+SERIOUS_FITS = {"quick_facts", "deep_theory"}       # nothing funny or made up about those
 _FOOD = (r"foods?|snacks?|coffee|pizza|paninis?|sandwich(es)?|cakes?|cookies?|rice|tofu|cheese|noodles?|"
          r"soup|bread|candy|ice cream|breakfast|dinners?|")
 _WEAR = r"clothes|clothing|fashion|socks?|shoes?|skirts?|dress(es)?|hats?|makeup|hair|skincare|nicknames?|"
@@ -281,6 +281,7 @@ def by_hand(item):
 
 def fitting_kinds(item):
     """The kinds that make sense for a batch item {topic, angle, template, co_stars, regulars}."""
+    import propgen
     import randomvid
     import templates
     own = item.get("template") if item.get("template") in set(templates.TEMPLATES) - templates.INTERNAL else templates.DEFAULT
@@ -295,6 +296,8 @@ def fitting_kinds(item):
     fits |= {k for k, rx in KIND_WORDS.items() if rx.search(topic) and (real or k not in REAL_KINDS)}
     if SERIOUS.search(f"{topic}. {item.get('angle') or ''}"):
         fits &= SERIOUS_FITS
+    if not (own == "how_it_works" and item.get("starred") and propgen.thing_of(topic)):
+        fits.discard("how_it_works")        # its topics are its own: an idea's words name no model ("web security" = a cobweb)
     if not item.get("co_stars"):            # a chat can also be with a regular; a pair needs a main character
         fits -= randomvid.NEEDS_CO_STAR - ({"conversation"} if item.get("regulars") else set())
     return [k for k in templates.TEMPLATES if k in fits - templates.INTERNAL] or ["quick_facts"]

@@ -47,7 +47,8 @@ class Fits(unittest.TestCase):
 
     def test_the_topic_decides(self):
         black = self.fits("Black hole pair orbit", "How do supermassive black holes form such close orbits?", "how_it_works")
-        self.assertLessEqual({"how_it_works", "deep_theory", "quick_facts"}, black)
+        self.assertLessEqual({"deep_theory", "quick_facts"}, black)
+        self.assertNotIn("how_it_works", black)          # (only things it has a model of: test_how_it_works)
         self.assertNotIn("top_five", black)
         self.assertFalse(black & {"cosy_explainer", "party", "couch_date", "fake_lore", "talk_to_you", "desktop"})
         self.assertIn("party", self.fits("Panini sandwiches", "Trace the history of this Italian food."))

@@ -40,6 +40,23 @@ STYLES = ["base", "palette", "judged"]      # the set style is a random pick of 
 # What a kind is about when no unused idea suits it (videos made without you: weekly.pick). The news is rarely about a sofa.
 # Only the title prompt's hint and no topic gave science questions ("How stressed are you? How do stars die?", 2026-12-16).
 KIND_TOPICS = {
+    # only things the studio has a real model of (7 of 16 finished ones showed nothing: login tokens, immigration... 2027-01-01)
+    "how_it_works": ["how a toaster works", "how a washing machine works", "how a microwave works", "how a refrigerator works",
+                     "how a bicycle works", "how a hot air balloon works", "how a helicopter works", "how a telescope works",
+                     "how a piano works", "how a guitar works", "how a camera works", "how an alarm clock works",
+                     "how a vending machine works", "how a sewing machine works", "how a steam train works",
+                     "how a submarine works", "how an elevator works", "how a traffic light works",
+                     "how a fire extinguisher works", "how a record player works", "how a cuckoo clock works",
+                     "how a volcano works", "how a beehive works", "how a battery works", "how an espresso machine works",
+                     "how a robot vacuum works", "how a solar panel works", "how a kettle works", "how a hair dryer works",
+                     "how a violin works", "how a trumpet works", "how an hourglass works",
+                     "how a pinball machine works", "how a popcorn machine works", "how a jukebox works", "how a radio works",
+                     "how a light bulb works", "how a magnet works", "how a thermometer works", "how a Ferris wheel works",
+                     "how a tractor works", "how a blender works", "how a rice cooker works", "how a sundial works",
+                     "how a catapult works", "how a diving helmet works",
+                     "how a microscope works", "how a harp works", "how an accordion works",
+                     "how a saxophone works", "how a sailboat works", "how a gas pump works",
+                     "how a cash machine works", "how a treadmill works", "how a trampoline works", "how a pottery wheel works"],
     "talk_to_you": ["a long tiring day", "not being able to sleep", "Sunday evening dread", "feeling lonely tonight", "a nervous first date",
                     "overthinking everything", "a bad hair day", "being bored at work", "exam stress", "missing someone",
                     "too many unread messages", "feeling behind in life", "a small win today", "social battery empty"],
@@ -100,11 +117,13 @@ def topic_for(kind, used=(), rng=random):
     try:
         import autopick
         import ideas
+        import propgen
         import settings
         import templates
         had = {t.lower() for t in mine + used}
         got = ideas.invent(settings.load_settings()["ollama"], 5, templates.get(kind)["title_hint"], used)
-        new = [x["topic"] for x in got if x["topic"].lower() not in had and not autopick.SERIOUS.search(x["topic"])]
+        new = [x["topic"] for x in got if x["topic"].lower() not in had and not autopick.SERIOUS.search(x["topic"])
+               and (kind != "how_it_works" or propgen.thing_of(x["topic"]))]
     except Exception:                    # no AI
         pass
     return new[0] if new else max(mine, key=used.index)
@@ -115,6 +134,8 @@ def item(rng=random, template_ids=()):
     pick = {k: rng.choice(v) for k, v in CARDS.items()}
     kinds = [t for t in template_ids if t not in NEEDS_CO_STAR]
     kind = rng.choice(kinds) if kinds else "what_if"
+    if kind == "how_it_works":
+        pick["topic"] = rng.choice(KIND_TOPICS[kind])
     lo, hi = lines_for(pick["length"])
     return {"id": None, "topic": pick["topic"], "angle": "", "trend": "", "titles": [], "template": kind, "starred": False,
             "random": {"scene": pick["scene"], "tone": pick["tone"], "guest": pick["guest"], "time": pick["time"],

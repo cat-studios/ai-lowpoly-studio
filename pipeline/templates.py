@@ -554,6 +554,11 @@ def for_writer(tid, title="", idea="", source=""):
     """(the kind's rules, its on-screen extras, its story_tools) as the writer gets them for this topic. What the script asks for by hand
     is not decided here: pacing() lets every extra of the kind through."""
     rules, own, tools = get(tid)["script"], extras(tid), get(tid).get("story_tools") or ""
+    if tid == "how_it_works":
+        import propgen
+        thing = propgen.thing_of(title) or propgen.thing_of(idea)
+        if thing:                               # (the writer's own choice was the topic's least showable word)
+            rules = f"{rules} The object is the {thing.replace('_', ' ')}: start with [show: {thing}] and use exactly that name."
     if tid == "cosy_explainer":
         if body_danger.to_her(title, idea, source):
             rules, tools = f"{rules} {HER_BARS}", HER_TOOLS

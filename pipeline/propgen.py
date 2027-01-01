@@ -1686,6 +1686,84 @@ def _really(kind, d):
     return [name] in phrases or [name + "s"] not in phrases and not has - ws - PW.DESCRIBING - PW.MATERIALS   # (chip, chips)
 
 
+def ready_model(kind, looks="", log=print):
+    """The model the studio has of exactly this thing, without making one: an explainer that passed its check, a stock prop, your own
+    ✅ one, an imported one. None = none."""
+    import propwords as PW
+    import visual_plan
+    have = library().get("explain_" + slug(kind))
+    if have and have.get("explainer") and have.get("checked") is not False:
+        return have
+    if PW.singular(kind) in TWO_THINGS:
+        return None
+    found = _named_prop(kind, looks, log)
+    if not found and not visual_plan.is_junk(kind) and not visual_plan._is_body(kind.replace("_", " ")):
+        found = next((d for d in (imported_def(kind, looks, "", log), stock_for(kind, looks, log)) if _really(kind, d)), None)
+    if found and found.get("stock"):            # by its own name, not a word that also finds it (a token is no Coin, a form no Clipboard)
+        own = {PW.singular(w) for w in PW.words(f"{found['stock'].replace('_', ' ')} {found.get('name') or ''}")}
+        asked = {SAME.get(PW.singular(w), PW.singular(w)) for w in PW.words(kind)} - PW.DESCRIBING
+        return found if asked and asked <= own else None
+    return found
+
+
+SAME = {"fridge": "refrigerator", "pc": "computer", "bike": "bicycle", "airplane": "plane", "aeroplane": "plane"}
+TWO_THINGS = {"bat", "mouse", "crane", "web", "bug", "seal", "key", "pen", "card", "chip", "bar", "horn", "organ"}      # (the model is one of them)
+
+
+# what follows the thing in a How it works title ("how does a toaster | know when to pop?"): without it "card readers" was a card
+DOES = set("""work works run runs know knows make makes clean cleans fly flies float floats keep keeps stay stays move moves get gets turn
+turns tell tells see sees hear hears play plays print prints cook cooks heat heats cool cools spin spins stop stops start starts pop pops
+find finds record records measure measures store stores charge charges open opens close closes lift lifts pump pumps sound sounds glow
+glows light lights count counts use uses erupt erupts burn burns grow grows form forms actually really not so without inside and from when while if on in""".split())
+
+
+def thing_of(title):
+    """The one thing a How it works title is about, when the studio has a model of it ("How does a washing machine work?" ->
+    "washing_machine"), else None."""
+    m = re.search(r"\b(?:how|inside|why)(?: (?:do|does|did|can|is|are))?(?: (?:an?|the|your|my|our|old|every|this|that))* ([a-z][a-z ]*)(?!['\u2019a-z])",
+                  str(title or "").lower())
+    ws = re.sub(r" works?$", "", m.group(1).strip()).split() if m else []
+    if ws[:1] in (["machine"], ["thing"], ["world"], ["device"]):
+        return None
+    for n in range(min(3, len(ws)), 0, -1):
+        thing = SAME.get("_".join(ws[:n]), "_".join(ws[:n]))
+        if (n == len(ws) or ws[n] in DOES) and ready_model(thing, log=lambda *a: None):
+            return thing
+    return None
+
+
+def only_ready_shows(lines):
+    """The AI writer's How it works script without the [show: x] nothing would come for (7 of 16 finished videos stood there empty)."""
+    import propwords as PW
+    ready, out, kept = {}, [], False
+
+    def have(name):
+        return ready.setdefault(name, bool(ready_model(name, log=lambda *a: None)))
+
+    def shown(tok):
+        """The token as it stays ("washing machine" -> "washing_machine"), or "" = it goes."""
+        nonlocal kept
+        m = re.match(r"show:\s*(.+)", tok, re.I)
+        if not m:
+            return tok
+        ws = re.sub(r"_(open|inside|part|closed)\b", r" \1", re.sub(r"[<>]", "", m[1].lower())).split()
+        while len(ws) > 1 and ws[0] in PW.DESCRIBING:          # (as autodirect.direct reads it)
+            ws.pop(0)
+        if ws[0] in ("off", "none", "thing", "it", "model", "object", "this", "that"):      # the one on stage
+            return tok if kept else ""
+        two = "_".join(ws[:2])
+        if not have(ws[0]) and len(ws) > 1 and have(two):
+            ws[:2], tok = [two], f"show: {' '.join([two, *ws[2:]])}"
+        kept = kept or have(ws[0])
+        return tok if have(ws[0]) else ""
+    for ln in lines:
+        def drop(m):
+            keep = [x for x in (shown(x.strip()) for x in m[1].split(",")) if x]
+            return f"[{', '.join(keep)}] " if keep else ""
+        out.append(re.sub(r"\[([^\]]*)\]\s*", drop, ln) if "show:" in ln.lower() else ln)
+    return out
+
+
 def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, title=""):
     """What "[show: x]" puts on stage: an explainer object that passed its look check, else an imported / stock model of
     exactly that thing, else your own ✅ prop, else a new explainer; when that fails its check (53 of production's 55 did)

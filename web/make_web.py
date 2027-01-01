@@ -84,6 +84,14 @@ def check_folder(p, data):
         shutil.rmtree(p.parent, ignore_errors=True)
 
 
+def topic_picture(res, title):
+    """How it works with no model in its script: a picture of the title's thing (visuals.topic), when there is one to draw."""
+    shots = res["shots"]
+    if not any(s.get("show") or s.get("visual") for s in shots):
+        for k, v in visuals.topic(shots, title, S.load_settings()["ollama"]).items():
+            shots[k]["visual"] = v
+
+
 def direct_script(b, policy, simple):
     """/api/autodirect's directing, also for a remix (code check 2026-12-17: a remix lost its co-stars and Story
     mode's pacing): the co-stars and the names they speak by, the kind's pacing, Story mode (simple), brain rot's
@@ -135,6 +143,8 @@ def direct_script(b, policy, simple):
         except Exception:
             her = {}
         method.finish(res, staged, b.get("title") or "", S.load_settings()["ollama"], character=her)
+    if b.get("template") == "how_it_works":
+        topic_picture(res, b.get("title") or "")
     res["set"] = b.get("set", "cafe")
     res["co_stars"] = co
     mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
@@ -227,6 +237,9 @@ def handle(h, method, parts):
                                         note=str(b.get("extra") or ""),
                                         learned=bool(b.get("learn")),      # made without you (batch.py)
                                         idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))
+            if b.get("template") == "how_it_works":
+                import propgen
+                lines = propgen.only_ready_shows(lines)
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
                 lines = lines + [igreply.cta_line(cta)]

@@ -5780,9 +5780,19 @@ Ten sounds the user heard and kept: steps on wood, grass, stone and gravel (3 or
 ## 2027-01-01: more moves by topic, tried and not built (Sherbet; checked by Pickles)
 87 of 166 built-in moves were in no finished video: Story mode's writer knows 17, the director picks 35 from the moods' pools, and `GESTURE_CUES` (125 word cues) is off in Story mode. Two ways failed:
 - Word cues in Story mode. By any word they misfire ("our brains" = a zombie, "a soft silver metal" = headbanging); only for what she does herself ("I push") they fit, but hit 27 of 2,113 scripts.
-- A menu of 6 moves for the writer, those the title is about first. gemma3:12b used 5 in 8 test scripts, none on a line it belonged to ("zombie" on "That's... not water"), although told so.
+- A menu of 6 moves for the writer, those the title is about first. gemma3:12b used 7 in 8 test scripts, 5 of them on a line they didn't belong to ("zombie" on "That's... not water"), although told so.
   The moves wait for stories built by hand and for typed brackets.
 What stayed:
-- Wink and eyeroll are faces the writer may use (one eyeroll in the 8, it fitted).
+- Wink and eyeroll are faces the writer may use (two eyerolls in the 8, both fitted).
 - `blender_build.LEGS_UP`: a knee up or legs wide apart = no camera lower than while she sits. Before, `low` and `worm` (0.4 m) could film them, also when the move was typed.
 The same 8 scripts tried the big events: of 4 titles that lead to one 1 got it (the meteor, rightly), of 4 others none.
+
+## 2027-01-01: How it works shows its thing (Sherbet; checked by Pickles, three times)
+7 of 16 finished ones had nothing on screen: the topics were login tokens, immigration, a text editor. An idea's words can't be trusted for it ("web security" found a cobweb, a graphics card an
+envelope), so the kind has topics of its own, as the picky kinds have.
+- `randomvid.KIND_TOPICS["how_it_works"]`: 56 things, each with a stock model (a test looks them all up). `autopick.fitting_kinds` gives an idea that kind only when the user wrote it, or starred it
+  and the studio has its thing.
+- `propgen.thing_of(title)` finds the thing in a title; `templates.for_writer` then tells the writer its exact name. `propgen.ready_model` wants the model's own name: a token is no Coin.
+- `propgen.only_ready_shows` takes `[show: x]` without a model out of the AI's script, right after writing. One the user typed stays, and the render tries to make it as before.
+- No `[show:]` left: `make_web.topic_picture` puts the title's picture there (`visuals.topic`).
+- Known: a line may still point at what went ("this little cog"); a picture the user removed comes back when the script is directed again.
