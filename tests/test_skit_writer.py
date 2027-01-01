@@ -626,9 +626,11 @@ class Own(unittest.TestCase):
                                ("a", "Very official, meep!")])
 
     def test_what_people_say_is_no_telling(self):
-        for x in ("I'm the king.", "I am nothing.", "I'm bringing cake!", "I'm going home.", "I'm a king.", "I like singing.", "I said, nothing.", "I'm still coming."):
+        for x in ("I'm the king.", "I am nothing.", "I'm bringing cake!", "I'm going home.", "I'm a king.", "I like singing.", "I said, nothing.", "I'm still coming.",
+                  "She wants the rent!", "It looked better yesterday.", "They never answer.", "He has a key.", "It shakes!", "They look at me!"):
             self.assertFalse(W._tells(x, "Poppy"), x)
-        for x in ("I'm softly humming.", "I am brushing my teeth.", "Poppy looks at the lamp.", "Poppy is bored.", "Poppy hugged the lamp tightly.", "Poppy took it."):
+        for x in ("I'm softly humming.", "I am brushing my teeth.", "Poppy looks at the lamp.", "Poppy is bored.", "Poppy hugged the lamp tightly.", "Poppy took it.",
+                  "She hides her eyes with a pillow!", "She dramatically covers her face!"):
             self.assertTrue(W._tells(x, "Poppy"), x)
         for x, name in (("Will you talk?", "Will"), ("Will this work?", "Will"), ("The lamp will not answer.", "Will"), ("May I come in?", "May"), ("Hope so.", "Hope")):
             self.assertFalse(W._tells(x, name), x)

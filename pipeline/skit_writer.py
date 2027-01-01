@@ -1321,10 +1321,16 @@ LONELY = re.compile(r"(?<!not )\b(?:alone|lonel\w+|lonesome|solo|(?:by|to) (?:he
 DID = r"\w{2,}ed|put|took|ran|sat|made|went|held|gave|got|saw|stood|fell|threw|found|brought|told|said|hid|ate|kept|left|lit|hung|built|sang|stuck"
 
 
+# "She hides her eyes!" is a stage direction too. "She wants the rent" is news: only what one could see counts.
+# shortcut: not "it" and "they", a thing that shakes is a good line; who goes by they is caught by the name only
+SEEN = re.compile(r"(?:she|he) (?:\w+ly )?(?:hides?|covers?|smiles?|laughs?|giggles?|jumps?|runs?|looks?|points?|waves?|nods?|shakes?|hugs?|kiss(?:es)?|grabs?|sits?|stands?|walks?|turns?|"
+                  r"opens?|closes?|picks?|holds?|cr(?:y|ies)|dances?|sings?|whispers?|shouts?|screams?|sighs?|gasps?|stares?|blinks?|shrugs?|claps?|leans?|falls?|pulls?|pushes|drops?|hands?|puts?)\b", re.I)
+
+
 def _tells(say, name):
     """Does somebody tell what they do, "I'm humming" or "Poppy looks at the lamp"? A name may be an ordinary word: "Will this work?" doesn't."""
     each = "|".join(map(re.escape, _words(name)))
-    return bool(DOING.match(say) or each and re.search(rf"\b(?:{each})(?: (?:{each}))* (?:is|was|has|had|{DID}|\w+[^\Wis]s)\b", say, re.I))
+    return bool(DOING.match(say) or SEEN.match(say) or each and re.search(rf"\b(?:{each})(?: (?:{each}))* (?:is|was|has|had|{DID}|\w+[^\Wis]s)\b", say, re.I))
 
 
 SPOKEN = """Some lines of a tiny comedy sketch aren't spoken lines: they tell what somebody does, as a storyteller would. You get the sketch with numbers, and the \
