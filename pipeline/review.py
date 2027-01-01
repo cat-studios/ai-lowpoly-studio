@@ -43,6 +43,14 @@ def _issue(out, level, what, shots=(), fix="", kind=""):
                 **({"kind": kind} if kind else {})})
 
 
+def hand_issues(timing, out):
+    """Somebody a camera placed by hand should follow wasn't in the shot (byhand.build)."""
+    for k, t in enumerate(timing.get("shots") or []):
+        if t and t.get("camera_lost"):
+            who = t["camera_lost"]
+            _issue(out, "warn", f"{who[:1].upper()}{who[1:]} isn't in this shot, so the studio's own camera filmed it, not the one you placed", [k + 1])
+
+
 def cutaway_issues(ep, timing, requested, out):
     fps = float(timing["fps"])
     shown = [k for k, s in enumerate(ep["shots"]) if s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or [])]
@@ -587,7 +595,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     res = {"time": time.time(), "issues": out}
     for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)), (act_issues, (timing, out)),
                      (cast_issues, (ep, build, out)), (desk_issues, (ep, build, out)),
-                     (case_issues, (build, out)), (caption_issues, (ep, timing, build, out)),
+                     (hand_issues, (timing, out)), (case_issues, (build, out)), (caption_issues, (ep, timing, build, out)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),

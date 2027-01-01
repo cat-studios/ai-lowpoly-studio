@@ -104,7 +104,8 @@ function shot3dScene(THREE, meta, bin) {
     p.hold = Array.from({ length: N }, (_, k) => who.some((_, t) => T.inhand[k * W + t] === i + 1));
     return p;
   });
-  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null;      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
+  const STAYS = { all: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
+  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null, rise = null;      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
   const change = new THREE.Matrix4(), put2 = (X, a, at, M) => {        // a place with the change M on top
     put(X, a, at);
     return M ? X.premultiply(change.set(M[0], M[1], M[2], M[9], M[3], M[4], M[5], M[10], M[6], M[7], M[8], M[11], 0, 0, 0, 1)) : X;
@@ -118,13 +119,14 @@ function shot3dScene(THREE, meta, bin) {
     const m = byhand.thing(own[i], k, N, meta.fps), by = always[i] ? byhand.add(m.by, always[i].by) : m.by, turn = m.turn + (always[i]?.turn || 0), r = P[i].root[k];
     return { by, turn, all: byhand.about(byhand.rotZ(turn), r, byhand.add(r, by)) };
   };
-  // the lowest a camera may be over each of them: [x, y, hem, seat], moved = with what was moved by hand
+  // everybody a camera must not look under: [x, y, hem, seat, the hem's points], moved = with what was moved by hand
   const people = (k, now) => Array.from({ length: meta.parts.people[1][1] }, (_, j) => {
     const p = row(T.people, (k * meta.parts.people[1][1] + j) * 4, 4), m = meta.below && now[meta.below[j]];
-    if (!m) return p;
     const hang = meta.hem_hang[j], most = meta.parts.hems[1][2], points = hang.map((_, h) => row(T.hems, ((k * meta.parts.people[1][1] + j) * most + h) * 6, 6));
-    return [...byhand.atPoint(m.all, p).slice(0, 2), byhand.hemNow(m, points, hang), p[3]];
+    const rim = byhand.rimNow(m || STAYS, points, hang);
+    return [...(m ? byhand.atPoint(m.all, p) : p).slice(0, 2), m ? Math.max(...rim.map((h) => h[2])) : p[2], p[3], ...(meta.sewn[j] ? [rim] : [])];
   });
+  const plain = [], before = (k) => (plain[k] ||= people(k, []));      // (as the studio made it: asked once)
 
   const near = T.walls ? byhand.nearIn(T.walls) : null, studio = (k) => { const c = T.cam.subarray(k * 32, k * 32 + 12); return [c[3], c[7], c[11]]; };
   const byCamera = new Map();                // what a camera by hand hides or shows by where it stands: thing -> which of meta.around, -1 = a ceiling lamp
@@ -138,13 +140,16 @@ function shot3dScene(THREE, meta, bin) {
   const filmed = () => {
     if (!lens || path || lost()) return path;
     const all = Array.from({ length: N }, (_, k) => everyone(k)), i = goes();
-    path = byhand.way(lens, N, meta.fps, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
-      all.map((_, k) => people(k, [])), all.map((now, k) => people(k, now)), meta.room, near);
+    path = byhand.way(lens, N, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
+      all.map((_, k) => before(k)), all.map((now, k) => people(k, now)), meta.room, near);
     // (blender_rooms.hide: nearer than what it looks at, at the start, in the middle or at the end = not there)
     const views = [0, (N - 1) >> 1, N - 1].map((k) => { const { pos, look } = path[k], d = byhand.add(look, pos, -1), far = Math.hypot(...d); return [pos, d.map((x) => x / far), far]; });
     shown = { lamps: !meta.cut && byhand.lampsSeen(path), around: (meta.around || []).map((a) => !views.some(([p, d, far]) => a.corners.some((c) => byhand.add(c, p, -1).reduce((s, x, n) => s + x * d[n], 0) < far))) };
     return path;
   };
+
+  // the studio's own goes up when somebody was moved so near that it would look up a skirt: one height for the whole shot
+  const risen = () => (rise ??= inShot ? byhand.lifts(Array.from({ length: N }, (_, k) => byhand.raised(studio(k), before(k), people(k, everyone(k)))))[0] : 0);
 
   const camera = still(new THREE.PerspectiveCamera());
   const S = { meta, T, scene, camera, things, rigs, frames: meta.frames, fps: meta.fps, k: -1, who, P, at, now: [], up: 0,
@@ -152,7 +157,7 @@ function shot3dScene(THREE, meta, bin) {
     // moves = this shot's, whole = the furniture moved in the whole video, camera = the shot's camera by hand
     setHand: (moves = [], whole = [], camera_ = null) => {
       lens = camera_;
-      path = null;
+      path = rise = null;
       own = who.map((x) => moves.filter((m) => m.who === x.who));
       always = who.map((x) => whole.find((m) => m.who === x.who));
       plans = who.map((x, i) => (x.kind === "person" ? byhand.plan(P[i], own[i]) : []));
@@ -171,9 +176,9 @@ function shot3dScene(THREE, meta, bin) {
     // the lowest a camera may be at p while looking around: seated and jumping people as in the video, a hem never from below
     floor: (p, k) => {
       let low = 0.1;
-      for (const [x, y, hem, least] of people(k, S.now)) {
-        const d = Math.hypot(p.x - x, p.y - y);
-        low = Math.max(low, hem + S3_ABOVE * Math.max(0, 1 - d / S3_CLOSE) - Math.max(0, d - byhand.hem.near) * byhand.hem.tilt, d < 3.6 ? least : 0);
+      for (const q of people(k, S.now)) {
+        const d = Math.hypot(p.x - q[0], p.y - q[1]), [rim, out] = byhand.rimOf(q), above = S3_ABOVE * Math.max(0, 1 - d / S3_CLOSE);
+        low = Math.max(low, d < 3.6 ? q[3] : 0, ...rim.map((h) => h[2] + above - Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - out) * byhand.hem.tilt));
       }
       return low;
     },
@@ -181,7 +186,7 @@ function shot3dScene(THREE, meta, bin) {
       S.k = k;
       const now = S.now = everyone(k), c = T.cam.subarray(k * 32, k * 32 + 32), w = filmed()?.[k];
       const own_ = new THREE.Matrix4().set(...c.subarray(0, 16)), R = w && byhand.facing(w.pos, w.look);      // (the studio's own way doesn't swing along with who was moved)
-      S.up = w ? w.up : inShot ? byhand.raised([c[3], c[7], c[11]], people(k, []), people(k, now)) : 0;
+      S.up = w ? w.up : risen();
       if (w) camera.matrixWorld.set(R[0], R[1], R[2], w.pos[0], R[3], R[4], R[5], w.pos[1], R[6], R[7], R[8], w.pos[2], 0, 0, 0, 1);
       else { camera.matrixWorld.copy(own_); camera.matrixWorld.elements[14] += S.up; }
       const along = w || S.up ? camera.matrixWorld.clone().multiply(own_.clone().invert()) : null, eye = camera.matrixWorld.elements;

@@ -70,9 +70,13 @@ def view(pos, look=(0, 0, 1)):
     return {"pos": list(pos), "look": list(look)}
 
 
-def jumping(k):
-    """Somebody on the floor who is off the ground in the middle: [x, y, hem, the lowest a camera near them may be]."""
-    return [0, 0, 0.66 + (0.5 if 30 < k < 50 else 0), 2.2 if 30 < k < 50 else 0]
+def skirt(x, y, z, r=0.27, seat=0):
+    """Somebody with a sewn skirt: [x, y, hem, the lowest a camera near them may be, the hem's points]."""
+    return [x, y, z, seat, [[x + r * math.sin(a / 2), y - r * math.cos(a / 2), z] for a in range(12)]]
+
+
+def hopping(k):
+    return skirt(0, 0, 0.66 + 0.25 * max(0, math.sin(k / 3)))
 
 
 ROOM = [[-3.5, -4.5, 0], [3.5, 3, 5]]
@@ -87,7 +91,9 @@ LENS = {
     "through her": ({"from": view((0.02, -1.2, 1.2), (0, 2.6, 1)), "to": view((0, 1.4, 1.2), (3, 2.6, 1))}, None, LOW, lambda k: [HER], ROOM, []),
     "low and nearer": ({"from": view((0, -3.4, 0.3)), "to": view((0.3, -0.8, 0.2))}, None, LOW, lambda k: [HER], ROOM, []),
     "as low as the studio's own": ({"from": view((0, -1.5, 0.3))}, None, [0, -1.5, 0.3], lambda k: [HER], ROOM, []),
-    "she jumps": ({"from": view((0, -2.5, 1.2))}, None, LOW, lambda k: [jumping(k)], ROOM, []),
+    "she hops": ({"from": view((0, -1.9, 0.5))}, None, LOW, lambda k: [hopping(k)], ROOM, []),
+    "she hops, it comes nearer": ({"from": view((0, -3, 0.5)), "to": view((0.4, -1, 0.5)), "part": [0.2, 1]}, None, LOW, lambda k: [hopping(k)], ROOM, []),
+    "she sits down": ({"from": view((0, -2.5, 0.8))}, None, LOW, lambda k: [skirt(0, 0, 0.5, seat=1.15 if k > 40 else 0)], ROOM, []),
     "out of the room": ({"from": view((0, -3, 1)), "to": view((6, -9, 7))}, None, LOW, lambda k: [HER], ROOM, []),
     "goes along": ({"from": view((0, -2, 1.2)), "to": view((0.5, -2.5, 1.4)), "follow": "main", "part": [0.25, 0.7]}, lambda k: [k / 30, -0.3, 0], LOW, lambda k: [[k / 30, -0.3, 0.66, 0]], ROOM, []),
     "straight down": ({"from": view((0, 0, 3.2)), "to": view((1, 0, 3.2))}, None, LOW, lambda k: [HER], None, []),
@@ -99,7 +105,7 @@ LENS = {
 def filmed(name, n=80):
     """What way() is asked and what it says."""
     C, spot, own, people, room, tris = LENS[name]
-    told = [C, n, 30, [spot(k) if spot else None for k in range(n)], [own] * n, [people(k) for k in range(n)], [people(k) for k in range(n)], room]
+    told = [C, n, [spot(k) if spot else None for k in range(n)], [own] * n, [people(k) for k in range(n)], [people(k) for k in range(n)], room]
     return told, H.way(*told, near=(lambda p: H.nearest(p, tris)) if tris else None)
 
 
@@ -115,7 +121,7 @@ def worked_out():
         planned = H.plan(P, moves)
         out[name] = {"P": P, "moves": moves, "spans": [s for _, s in planned],
                      "person": {str(k): H.person(P, planned, k) for k in range(0, P["n"], 11)},
-                     "hem": {str(k): H.hem_now(H.person(P, planned, k), *HEM) for k in range(0, P["n"], 11)},
+                     "rim": {str(k): H.rim_now(H.person(P, planned, k), *HEM) for k in range(0, P["n"], 11)},
                      "thing": {str(k): list(H.thing(moves, k, P["n"], 30)) for k in range(0, P["n"], 11)}}
     return {"cases": short(out), "shadow": [H.shadow(0.1, 0.5), H.shadow(0, -0.2)],
             "raised": [H.raised(*x) for x in LENSES],
@@ -130,7 +136,7 @@ const S = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), out = { cases: {
 for (const [name, c] of Object.entries(S.cases)) {
   const planned = byhand.plan(c.P, c.moves), at = (f) => Object.fromEntries(Object.keys(c.person).map((k) => [k, f(+k)]));
   out.cases[name] = { P: c.P, moves: c.moves, spans: planned.map(([, s]) => s), person: at((k) => byhand.person(c.P, planned, k)),
-    hem: at((k) => byhand.hemNow(byhand.person(c.P, planned, k), ...JSON.parse(process.argv[4]))),
+    rim: at((k) => byhand.rimNow(byhand.person(c.P, planned, k), ...JSON.parse(process.argv[4]))),
     thing: at((k) => { const t = byhand.thing(c.moves, k, c.P.n, 30); return [t.by, t.turn]; }) };
 }
 out.shadow = [byhand.shadow(0.1, 0.5), byhand.shadow(0, -0.2)];
@@ -235,8 +241,8 @@ class Camera(unittest.TestCase):
             spot = lambda: view([r.uniform(-5, 5), r.uniform(-6, 5), r.uniform(0.05, 6)], [r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(0.3, 1.8)])       # noqa: E731
             C = {"from": spot(), "to": spot(), **({"follow": "main"} if no % 3 == 0 else {})}
             own, n, d = [r.uniform(-2, 2), r.uniform(-5, -1), r.uniform(0.3, 2)], 70, [r.uniform(-0.02, 0.02) for _ in range(2)]
-            people = [[[d[0] * k, d[1] * k, 0.66 + (0.4 if 20 < k < 35 else 0), 2.2 if 20 < k < 35 else 0], [1.2, 0.4, 0.5, 1.15]] for k in range(n)]
-            path = H.way(C, n, 30, [p[0] for p in people], [own] * n, people, people, ROOM)
+            people = [[skirt(d[0] * k, d[1] * k, 0.66 + (0.4 if 20 < k < 35 else 0)), [1.2, 0.4, 0.5, 1.15]] for k in range(n)]
+            path = H.way(C, n, [p[0] for p in people], [own] * n, people, people, ROOM)
             for k, x in enumerate(path):
                 p = x["pos"]
                 self.assertTrue(all(ROOM[0][i] + 0.35 - 1e-9 <= p[i] <= ROOM[1][i] - 0.35 + 1e-9 for i in (0, 1)), (no, k, p))
@@ -262,7 +268,37 @@ class Camera(unittest.TestCase):
     def test_it_says_what_held_it(self):
         why = lambda name: {x["why"] for x in filmed(name)[1]}        # noqa: E731
         self.assertEqual((why("round her"), why("as low as the studio's own")), ({""}, {""}))
-        self.assertEqual((why("low and nearer"), why("she jumps"), why("out of the room"), why("through her")), ({"", "skirt"}, {"", "skirt"}, {"", "wall"}, {"", 0}))
+        self.assertEqual((why("low and nearer"), why("she hops"), why("out of the room"), why("through her")), ({"", "skirt"}, {"", "skirt"}, {"", "wall"}, {"", 0}))
+
+    def test_it_never_pumps(self):
+        """Somebody hops or sits down: one height, or a slow way along with its own. (It went up and down with every hop: Tofu, 2027-01-01.)"""
+        for name in ("she hops", "she sits down"):
+            self.assertEqual(len({round(x["pos"][2], 9) for x in filmed(name)[1]}), 1, name)
+        near = filmed("she hops, it comes nearer")[1]
+        z = [x["pos"][2] for x in near]
+        self.assertEqual(z, sorted(z))
+        self.assertLess(max(abs(a - 2 * b + c) for a, b, c in zip(z, z[1:], z[2:])), 0.002)
+        for name in ("she hops", "she hops, it comes nearer"):
+            for k, x in enumerate(filmed(name)[1]):
+                self.assertLessEqual(H.steep(x["pos"], hopping(k)), math.tan(math.radians(8)) + 1e-9)
+
+    def test_as_high_as_it_has_to_be(self):
+        self.assertEqual(H.lifts([0, 0.2, 0.1]), [0.2] * 3)
+        self.assertEqual(H.lifts([0, 0, 0], [0, 0.5, 1]), [0, 0, 0])
+        r = random.Random(2)
+        for _ in range(300):
+            along = [H.smooth(k / 29) for k in range(30)]
+            need = [max(0, r.uniform(-1, 1)) for _ in range(30)]
+            up = H.lifts(need, along)
+            self.assertTrue(all(u >= x - 1e-9 for u, x in zip(up, need)))
+            self.assertLessEqual(max(up), 2.5 * max(need) + 1e-9)
+
+    def test_the_edge_itself_counts(self):
+        """A wide skirt comes 0.35 m towards the lens: 0.2 m was too little (up to 10.7 degrees: Tofu)."""
+        wide = [skirt(0, 0, 0.8, 0.35)]
+        at = [0, -1, 0.5]
+        at[2] += H.raised(at, wide, wide, [0, -4, 1.8])
+        self.assertAlmostEqual(math.degrees(math.atan((0.8 - at[2]) / 0.65)), 8, 6)
 
     def test_a_game_map_s_wall(self):
         for name in ("along a pillar", "into a pillar"):
@@ -327,7 +363,7 @@ class Cut(unittest.TestCase):
     def test_split_cuts_the_way_of_the_camera_at_the_same_point(self):
         cam = {"from": view((0, -2.5, 1.4)), "to": view((2.4, 0.3, 1.8)), "place": "den"}
         s, b = self.run_js(f"const s = {{hand: {{v: 1, camera: {json.dumps(cam)}}}}}, b = {{}}; byhand.split(s, b, 0.4, 3); console.log(JSON.stringify([s, b]))")
-        path = lambda C, n: H.way(H.sound_camera(C), n, 30, [None] * n, [LOW] * n, [[]] * n, [[]] * n)        # noqa: E731
+        path = lambda C, n: H.way(H.sound_camera(C), n, [None] * n, [LOW] * n, [[]] * n, [[]] * n)        # noqa: E731
         whole, left, right = path(cam, 101), path(s["hand"]["camera"], 41), path(b["hand"]["camera"], 61)
         for k, x in enumerate(whole):
             for y in ([left[k]] if k <= 40 else []) + ([right[k - 40]] if k >= 40 else []):
@@ -425,6 +461,7 @@ class Video(unittest.TestCase):
         del ep["cast"]
         self.assertIn("Tom isn't in this video", self.mend(ep))
         self.assertNotIn("hand", ep["shots"][0])
+        self.assertIn("couldn't be read", self.mend(video({"hand": {"v": 1, "camera": {"from": 1}}})))
         for bad in ({}, {"from": 1}, {"from": {"pos": [1, 2, 3]}}, {"from": view((1, 2, float("nan")))}, {"from": view((0, 0, 1))}, {"from": view((1, 2, 3)), "to": "x"}, {"from": view((1, 2, 3)), "part": [0.6, 0.2]}, [], "x"):
             self.assertIsNone(H.sound_camera(bad), bad)
 

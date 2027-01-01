@@ -317,7 +317,8 @@ function shot3dHand(S, THREE, v) {
     }
     const h = moved(D.from, D.g, d, way, D.k);
     keep(h, D.same);
-    v.tell(...(said || tellHow(D.i, d)));
+    const jumps = lens.leaps();                                  // (moved into the way of the camera by hand)
+    v.tell(...(jumps ? [`${jumps}. Place it again, or Undo`, true] : said || tellHow(D.i, d)));
   };
   let steps = ["", 0];                                         // (after the last step: how everything stood, and when)
   const nudge = (d) => {                                         // the arrow keys: one step

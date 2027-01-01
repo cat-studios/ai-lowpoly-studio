@@ -28,6 +28,11 @@ class FixPlan(unittest.TestCase):
             out = review.check(ep, {}, Path(tmp), Path(tmp) / "a.mp4", {}, log=lambda m: None)
         self.assertIn("She isn't seen (camera by hand in shot 1: not changed)", [i["what"] for i in out])
 
+    def test_somebody_the_camera_should_follow_was_not_there(self):
+        out = []
+        review.hand_issues({"shots": [{}, None, {"camera_lost": "tom"}]}, out)
+        self.assertEqual([(i["shots"], i["what"][:25]) for i in out], [([3], "Tom isn't in this shot, s")])
+
     def test_nothing_to_fix(self):
         self.assertEqual(review.fix_plan({"shots": [{}]}, [{"kind": "held", "shots": [1]}]), {})
 

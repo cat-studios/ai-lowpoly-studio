@@ -5,7 +5,7 @@
 const byhand = (() => {
   const RAMP = 0.3, BLINK = 0.2, SOFT = 0.6, WALK = 0.3, STEP = 0.5, PACE = 0.42, HURRY = 0.24;
   const LOW_NEAR = 3.6, hem = { tilt: 0, near: 0 };      // (hem: byhand.py's HEM_TILT and HEM_NEAR, set from the read-out)
-  const WALL_OFF = 0.35, BODY_OFF = 0.35, FLOOR_OFF = 0.1, LIFT = 0.6, LAMPS_FAR = 4.3, LAMPS_DOWN = 0.5;
+  const WALL_OFF = 0.35, BODY_OFF = 0.35, FLOOR_OFF = 0.1, LAMPS_FAR = 4.3, LAMPS_DOWN = 0.5;
   const rnd = (x) => Math.floor(x + 0.5);
   const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
   const ease = (u) => (u < 0.25 ? u * u / 0.375 : u > 0.75 ? 1 - (1 - u) * (1 - u) / 0.375 : (u - 0.125) / 0.75);
@@ -135,18 +135,29 @@ const byhand = (() => {
   };
 
   const shadow = (z, up) => (1 + 0.8 * Math.max(0, z)) / (1 + 0.8 * Math.max(0, z + up));
-  // how high the hem is at its highest with the change S: points = [[x, y, z, x, y, z]], the middle of the two; hang = what each half hangs on
-  const hemNow = (S, points, hang) => Math.max(...points.map((p, i) => (atPoint(S[hang[i][0]] || S.all, p.slice(0, 3))[2] + atPoint(S[hang[i][1]] || S.all, p.slice(3))[2]) / 2));
-  const steep = (at, p) => (p[2] - at[2]) / Math.max(0.05, Math.hypot(at[0] - p[0], at[1] - p[1]) - hem.near);
+  // where the hem's points are with the change S: points = [[x, y, z, x, y, z]], the middle of the two; hang = what each half hangs on
+  const rimNow = (S, points, hang) => points.map((p, i) => { const a = atPoint(S[hang[i][0]] || S.all, p.slice(0, 3)), b = atPoint(S[hang[i][1]] || S.all, p.slice(3)); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; });
+  const rimOf = (p) => (p[4] ? [p[4], 0] : [[p], hem.near]);      // (somebody = [x, y, hem, seat, its points?])
+  const steep = (at, p) => { const [rim, out] = rimOf(p); return rim.reduce((s, h) => Math.max(s, (h[2] - at[2]) / Math.max(0.05, Math.hypot(at[0] - h[0], at[1] - h[1]) - out)), -Infinity); };
   const raised = (at, before, now, own = at) => {          // (the same people in the same order)
     let up = 0;
     now.forEach((p, i) => {
-      const was = before[i], far = Math.hypot(at[0] - p[0], at[1] - p[1]);
-      let low = p[2] - Math.max(0.05, far - hem.near) * Math.max(hem.tilt, steep(own, was));
+      const was = before[i], far = Math.hypot(at[0] - p[0], at[1] - p[1]), [rim, out] = rimOf(p), tilt = Math.max(hem.tilt, steep(own, was));
+      let low = rim.reduce((s, h) => Math.max(s, h[2] - Math.max(0.05, Math.hypot(at[0] - h[0], at[1] - h[1]) - out) * tilt), -Infinity);
       if (far < LOW_NEAR) low = Math.max(low, Math.hypot(own[0] - was[0], own[1] - was[1]) < LOW_NEAR ? Math.min(p[3], own[2]) : p[3]);
       up = Math.max(up, low - at[2]);
     });
     return up > 1e-6 ? up : 0;
+  };
+  const lifts = (need, along) => {               // one height for the whole shot, or one for each end of its way
+    const top = Math.max(0, ...need);
+    if (top <= 0 || !along) return need.map(() => top);
+    let best = null;
+    for (let i = 0; i < 21; i++) {
+      const a = top * i / 20, b = need.reduce((m, x, k) => (along[k] > 1e-6 ? Math.max(m, (x - a * (1 - along[k])) / along[k]) : m), 0);
+      if (need.every((x, k) => along[k] > 1e-6 || a >= x - 1e-9) && (!best || a + b < best[0] - 1e-9)) best = [a + b, a, b];
+    }
+    return along.map((u) => best[1] + (best[2] - best[1]) * u);
   };
 
   // ---- the camera by hand (what each does stands in byhand.py)
@@ -233,18 +244,19 @@ const byhand = (() => {
     }
     return [p, why];
   };
-  const way = (C, n, fps, spots, own, before, now, room, near) => {
-    const a = C.from, b = C.to || C.from, part = C.part || [0, 1], out = [], need = [], soft = Math.max(1, rnd(LIFT * fps));
+  const way = (C, n, spots, own, before, now, room, near) => {
+    const a = C.from, b = C.to || C.from, part = C.part || [0, 1], out = [], need = [], on = Array.from({ length: n }, (_, k) => smooth(part[0] + (part[1] - part[0]) * k / Math.max(1, n - 1)));
     for (let k = 0; k < n; k++) {
-      let [pos, look] = between(a, b, smooth(part[0] + (part[1] - part[0]) * k / Math.max(1, n - 1))), why;
+      let [pos, look] = between(a, b, on[k]), why;
       if (C.follow) { const s = [spots[k][0], spots[k][1], 0]; pos = add(pos, s); look = add(look, s); }
+      const want = pos;
       [pos, why] = clear(pos, now[k], room, near);
-      out.push({ pos, look, up: 0, why });
+      out.push({ pos, look, up: 0, want, why });
       need.push(raised(pos, before[k], now[k], own[k]));
     }
+    const ups = lifts(need, C.to && on.map((u) => (u - on[0]) / Math.max(1e-9, on[n - 1] - on[0])));
     out.forEach((x, k) => {
-      let up = 0;
-      for (let j = Math.max(0, k - soft); j <= Math.min(n - 1, k + soft); j++) if (need[j]) up = Math.max(up, need[j] * smooth(1 - Math.abs(k - j) / soft));
+      const up = ups[k];
       if (!(up > 0)) return;
       let [p] = clear(add(x.pos, [0, 0, up]), now[k], room, near);
       p = add(p, [0, 0, raised(p, before[k], now[k], own[k])]);        // (the hem has the last word)
@@ -337,5 +349,5 @@ const byhand = (() => {
   // where something is (at) without its change for the whole video, which counts in every shot by itself
   const shotOnly = (at, all) => (at && all ? { by: add(at.by, all.by, -1), turn: at.turn - (all.turn || 0) } : at);
   const unpin = (ep) => { for (const sid of Object.keys(ep.set_variants || {})) pin(ep, sid); };      // (its last changed shot may be gone)
-  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, hemNow, raised };
+  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, rimNow, rimOf, raised, lifts };
 })();

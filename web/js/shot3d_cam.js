@@ -35,13 +35,17 @@ function shot3dCam(S, v, h) {
     const k = S.way?.findIndex((x) => x.why !== "") ?? -1;
     return k < 0 ? "" : why(S.way[k].why) + (k ? ` at ${(k / S.fps).toFixed(1)} s` : "");
   };
-  // through a wall of a game map: the limits would throw it from one side to the other
-  const leaps = () => !S.meta.room && S.way.some((x, k) => k && far(x.pos, S.way[k - 1].pos) > 0.6);
+  // through a wall of a game map or through somebody: the limits would throw it round them. -> what to say, "" = a calm way
+  const leaps = () => {
+    const P = S.way || [], k = P.findIndex((x, n) => n && far(x.pos, P[n - 1].pos) > far(x.want, P[n - 1].want) + 2 / S.fps), x = k < 0 ? "" : P[k].why !== "" ? P[k].why : P[k - 1].why;
+    return k < 0 ? "" : x === "wall" ? "A wall is in between: the camera can't go through it" : `${who[S.meta.below[x]]?.label || "Somebody"} is in between: the camera would have to jump round them`;
+  };
   const put = (e, said) => {
     if (S.meta.own_place === false) { v.tell("This place isn't made yet, so the camera can't be placed yet", true); return false; }
     const C = made(e);
     h.use(C);
-    if (leaps()) { h.use(h.camera()); v.draw(); v.tell("A wall is in between: the camera can't go through it", true); return false; }
+    const no_ = leaps();
+    if (no_) { h.use(h.camera()); v.draw(); v.tell(no_, true); return false; }
     const no = held();
     h.keep(C);
     v.tell(no || said, !!no);
@@ -56,6 +60,7 @@ function shot3dCam(S, v, h) {
   const H = {
     why,
     lost,
+    leaps,
     html: () => {
       const C = own(), b = (a, label, title, more = "") => `<button data-s3="cam-${a}" title="${esc(title)}" ${more}>${esc(label)}</button>`;
       const steps = b("nearer", "Nearer", v.around() ? "Come nearer" : "The camera comes nearer in the whole shot") + b("further", "Further", v.around() ? "Go further away" : "The camera goes further away in the whole shot");

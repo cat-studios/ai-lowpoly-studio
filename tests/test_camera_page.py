@@ -31,7 +31,7 @@ STAGE = """const esc = (x) => x, titleCase = (x) => x.replace(/^./, (c) => c.toU
 const N = 61, at = (k) => [OFFSET + k / 30, 0, 0], said = [];
 const S = { who: [{ who: "tom", label: "Tom" }], frames: N, fps: 30, meta: { room: [[-9, -9, 0], [9, 9, 5]], below: [] }, lens: null,
   get lost() { return !S.lens ? "" : !byhand.okCamera(S.lens) ? "broken" : S.lens.follow && S.lens.follow !== "tom" ? "gone" : ""; },
-  get way() { if (!S.lens || S.lost) return null; const own = Array(N).fill([0, -4, 1.8]), none = Array(N).fill([]); return byhand.way(S.lens, N, 30, own.map((_, k) => at(k)), own, none, none, S.meta.room, null); },
+  get way() { if (!S.lens || S.lost) return null; const own = Array(N).fill([0, -4, 1.8]), none = Array(N).fill(typeof people === "undefined" ? [] : people); return byhand.way(S.lens, N, own.map((_, k) => at(k)), own, none, none, S.meta.room, null); },
   view: (k) => { const w = S.way?.[k]; return w ? { pos: w.pos, look: w.look } : { pos: [0, -4.3, 1.5], look: [0, 0, 1] }; } };
 let mine = CAMERA; S.lens = mine;
 const v = { tell: (t) => said.push(t), draw: () => {}, around: () => null, o: { next: () => [] }, seek: () => {}, look: () => {} };
@@ -57,6 +57,12 @@ class Page(unittest.TestCase):
             self.near(was, now)
             self.assertEqual("follow" in kept, "follow" not in camera)
             self.assertNotIn("part", kept if "part" in camera else {})
+
+    def test_not_through_somebody(self):
+        """It would have to jump round them (0.35 m between two pictures): the page doesn't take that way."""
+        code = """S.meta.below = [0]; globalThis.people = [[0.01, 0, 0.66, 0]]; const tap = (x, y) => { v.around = () => ({ to: { toArray: () => [0, 9, 1] } }); v.cam = () => ({ matrixWorld: { elements: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, x, y, 1.2] } }); };
+          tap(0, -1.5); cam.act("cam-from"); const one = mine; tap(0, 1.5); cam.act("cam-to"); const two = mine, no = said.at(-1); tap(1.5, 1.5); cam.act("cam-to"); console.log(JSON.stringify([one === two, no, !!mine.to]));"""
+        self.assertEqual(self.cam(None, code), [True, "Tom is in between: the camera would have to jump round them", True])
 
     def test_who_it_follows_is_not_here(self):
         html, was, now, kept = self.cam({"from": VIEW, "follow": "rosie"}, 'const was = ends(), html = cam.html(); cam.act("cam-nearer"); console.log(JSON.stringify([html, was, ends(), mine]));')
