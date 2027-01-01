@@ -608,3 +608,11 @@ for _m in (llm_lines, llm_sets, llm_writer,):
         if not _k.startswith("__"):
             globals().setdefault(_k, _v)
 del _m, _k, _v
+
+
+def __getattr__(name):
+    """A name the copying above missed: whoever imports llm_writer before llm gets here while llm_writer is still empty."""
+    for m in (llm_lines, llm_sets, llm_writer):
+        if not name.startswith("__") and name in vars(m):
+            return vars(m)[name]
+    raise AttributeError(f"module 'llm' has no attribute '{name}'")
