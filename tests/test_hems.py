@@ -149,7 +149,7 @@ class Lift(unittest.TestCase):
         wall(lens) = does something hide everybody from there; still = the log has to say STILL."""
         scene = types.SimpleNamespace(frame_current=1, objects=[Thing(None, "floor", None, type="MESH", hide_viewport=False)])
         scene.frame_set = lambda f: setattr(scene, "frame_current", f)
-        scene.ray_cast = lambda now, p, way: (bool(wall and wall(p)), p, None, 0, None)
+        scene.ray_cast = lambda now, p, way: (bool(wall and wall(p)), p, None, 0, types.SimpleNamespace(parent=None))
         ups, roots, people = {"her": (0.0, her), "other": (1.3, other)}, {}, {}
         frames = range(1, self.N * len(cams) + 1)
         for who, (x, rises) in ups.items():
@@ -222,7 +222,7 @@ class Lift(unittest.TestCase):
 
         class Wearer:
             def __init__(self, track):
-                self.loc, self.rig, self.under = track["loc"], types.SimpleNamespace(arm=None, pb={"hips": types.SimpleNamespace(name="hips")}), None
+                self.loc, self.rig, self.under = track["loc"], types.SimpleNamespace(arm=None, pb={"hips": types.SimpleNamespace(name="hips")}, aim_body=track["rig"].aim_body), None
                 self.rig.arm = types.SimpleNamespace(name="arm", evaluated_get=lambda now: self.ring())
                 self.edge, self.scene = types.SimpleNamespace(bones=["hips"], ring=range(24)), track["rig"].aim_body.scene
             face = lambda self, scene: (V((0, 0, 1.4)), V((0, -1, 0)))

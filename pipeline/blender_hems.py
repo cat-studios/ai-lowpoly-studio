@@ -638,7 +638,7 @@ def _lift(B, Vector, people, cam, frames, hidden, made):
             for q in (mid, mid + aside, mid - aside, *(Vector((x, y, hips + (mid.z - hips) * u)) for u in (0.66, 0.33, 0.0))):
                 hit = B.scene.ray_cast(scene, p, q - p)
                 own = hit[4]                                      # (their own hair, hands and legs don't count)
-                while own and own != people[i].rig.arm:
+                while own and own != people[i].rig.aim_body.parent:       # (the root: a drawn body has no skeleton)
                     own = own.parent
                 out[i] += not hit[0] or bool(own) or (hit[1] - p).length > (q - p).length - 0.3
         return out
