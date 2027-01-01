@@ -199,7 +199,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         lines = [llm.fix_label(l, her) for l in lines]
     except ImportError:
         pass
-    lines = carry_directions(lines)
+    lines = direct_story.name_thrown(carry_directions(lines))
     ok = lambda x: extras is None or x in extras          # noqa: E731
     lines = end_headers([auto_header(l) for l in lines]) if ok("header") and not simple else lines
     lines = enter_before_talking(bring_labelled(lines, speakers, cast))

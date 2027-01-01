@@ -5709,3 +5709,12 @@ A round picked and forgot, and the method waited for 3 approvals that never came
 - Planning can ask the AI for a topic, so the switch and the queue are looked at once more right before a video starts.
 - Gone: `idle.count` (one video a round), the approvals row in Settings, `idle_count` / `idle_day` in `weekly_plan.json` (nobody read them).
 - Checked by 2,400 pretend rounds: always three slots of three, no topic twice, styles in turn.
+
+## 2027-01-01: Party chaos throws real things (Sherbet; checked by Pickles)
+A count of 413 finished videos (the list is in the notebook, outside the repo) showed that 12 of 14 party videos threw "anything": the word stood in the kind's `story_tools` and the model copied
+it. Nothing is called that, so the render showed nothing.
+- The instructions now say `<who or what this line names>`, and `direct_story.name_thrown` puts a name in, in the writer's cleanup and in the director (so old and typed scripts too): the first thing
+  of its line that the studio has. None = nothing flies.
+- Something has to happen to it in those words (`HAPPENS`: flew, flung, tipped, everywhere...) or the words are only its name ("Candles!"). Without that rule "nobody brought a cake" threw one and
+  "a broken pump" became a gravestone. What comes after into / at / in is where it lands, not what flies.
+- Over all production scripts: 18 directions changed, all in party videos, 13 of them got a thing, 5 name nothing the studio has.

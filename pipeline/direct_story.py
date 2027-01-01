@@ -7,7 +7,7 @@ import catalog
 import llm_lines as LL
 import visual_plan
 from direct_lines import (  # noqa: F401
-    GROUP_WORDS, LIE_ON_WORDS, _says, cast_kind)
+    GROUP_WORDS, LIE_ON_WORDS, VERB_FORMS, _says, cast_kind)
 from direct_places import (  # noqa: F401
     ABSTRACT_THINGS, BODY_PARTS, _indoor)
 
@@ -989,6 +989,82 @@ def topic_thing(text, title="", taken=()):
         if best is None or score > best[0]:
             best = (score, phrase, re.sub(r"[^a-z0-9]+", "_", phrase).strip("_")[:24], s)
     return (best[1], best[2], best[3]) if best else None
+
+
+# "[+anything fling]": a word of the instructions copied instead of the thing's name (12 of 14 party videos until 2027-01-01:
+# nothing is called that, so nothing flew)
+_CHAOS = {"fling": "fling", "tip_over": "tip_over", **{w: v for w, v in VERB_FORMS.items() if v in ("fling", "tip_over")}}
+NAMELESS = re.compile(r"^\+\s*(?:<([^<>]*)>|(?:(?:an?|any|the|some|random)[\s_]+)?(?:anything|anyone|anybody|things?|something|objects?|"
+                      r"items?|stuff|whatever))[\s_]+(" + "|".join(_CHAOS) + r")\b", re.I)
+THROWABLE = {"chair", "table", "lamp"}      # the set's furniture (SHOW_STOP), but it may fly
+# it happens to something in these words ("nobody brought a cake" throws none), or they are only its name ("Candles!")
+HAPPENS = re.compile(r"\b(fl(?:ew|y|ies|ying|own|ung)|fling\w*|thr(?:ew|own?|ows|owing)|toss\w*|launch\w*|yeet\w*|hurl\w*|hits?|crash\w*|flip\w*|"
+                     r"smash\w*|tip(?:s|ped|ping)|toppl\w+|trip(?:s|ped)|knock\w*|fell|falls|falling|land(?:s|ed)|spill\w*|explod\w*|everywhere|airborne|incoming|"
+                     r"took out|next$|there goes?|go(?:es|ing)? (?:down|over))\b")
+NOBODY = re.compile(r"\b(?:nobody|no one|never)\b")
+WHERE_TO = {"into", "onto", "in", "on", "at", "past", "from", "off", "with", "under", "behind", "like", "as", "of", "over",
+            "through", "against", "across"}
+NO_NAME = {"name", "thing", "object", "item", "person", "line", "what", "who", "that", "this", "their", "anything", "anyone", "something"}
+
+
+def thrown_thing(said, taken=(), where=WHERE_TO):
+    """The first solid thing that flies or falls in these words ("a rogue cupcake just flew by" -> "cupcake"), or None."""
+    import stock_props
+    no = (SHOW_STOP - THROWABLE) | DETS | BODY_PARTS | GROUP_WORDS | ABSTRACT_THINGS
+    models = _imported_words() | _animal_words()
+    for part in re.split(r"[.!?,;:]", said.lower()):
+        part = re.sub(r"\b(trip\w*|knock\w*|tip\w*|flip\w*|fell|falls) over\b", r"\1", part.strip())      # no place: what falls
+        ws = [re.sub(r"['\u2019]s?$", "", w) for w in re.findall(r"[\w'\u2019-]+", part)]
+        if NOBODY.search(part) or not HAPPENS.search(part) and len([w for w in ws if w not in DETS]) > 1:
+            continue
+        ok = [w.isalpha() and len(w) > 2 and w not in no and _singular(w) not in no and cast_kind(w) != "person" for w in ws]
+        one = [fine and (stock_props.match(w) or w in THROWABLE or {w, _singular(w)} & models and (w != _singular(w) or DETS & set(ws[max(0, i - 2):i])))
+               for i, (w, fine) in enumerate(zip(ws, ok))]
+        for i, w in enumerate(ws):
+            last = i + 1 == len(ws)
+            both = f"{w} {ws[i + 1]}" if not last and ok[i] and ok[i + 1] else ""
+            if both and stock_props.match(both) not in (None, one[i + 1]):
+                w = both                        # "cake stand", "chicken wing": its own thing
+            elif not one[i] or not last and one[i + 1]:
+                continue                        # "flour bin": the last noun is the thing
+            name = w.replace(" ", "_")
+            if not {name, _singular(name)} & {*taken, *map(_singular, taken)} and not where & set(ws[max(0, i - 3):i]) and not visual_plan.is_junk(w):
+                return name
+    return None
+
+
+def _spoken(ln):
+    return re.sub(r"^\s*[A-Z][\w' ]{0,24}:\s", "", re.sub(r"\[[^\]]*\]\s*", "", ln))
+
+
+def name_thrown(lines):
+    """Thrown or knocked-over things without a name get the one their line names; a line that names none throws nothing."""
+    out = []
+    for k, ln in enumerate(lines):
+        said = _spoken(ln)
+        if not said.strip() and k + 1 < len(lines):
+            said = _spoken(lines[k + 1])                # directions on a line of their own belong to the next one
+        taken = set(re.findall(r"\+(\w+)", ln))
+
+        def named(m):
+            keep = []
+            for tok in (x.strip() for x in m.group(1).split(",")):
+                chaos = NAMELESS.match(tok)
+                if chaos:
+                    do = _CHAOS[chaos.group(2).lower()]
+                    own = re.sub(r"^(?:an?|the) ", "", (chaos.group(1) or "").lower().strip()).split()      # "<chicken>": filled in
+                    who = "_".join(own) if 0 < len(own) < 3 and not NO_NAME & set(own) else \
+                        thrown_thing(said, taken, WHERE_TO | ({"hit", "hits"} if do == "fling" else set()))
+                    if not who:
+                        continue
+                    taken.add(who)
+                    tok = f"+{who} {do}{tok[chaos.end():]}"
+                keep.append(tok)
+            return f"[{', '.join(keep)}] " if keep else ""
+
+        nameless = any(NAMELESS.match(tok.strip()) for m in re.findall(r"\[([^\]]*)\]", ln) for tok in m.split(","))
+        out.append(re.sub(r"\[([^\]]*)\]\s*", named, ln) if nameless else ln)
+    return out
 
 
 # ------------------------------------------------------------------ cold open + deadpan beat

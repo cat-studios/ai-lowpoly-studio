@@ -214,7 +214,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Line -> beats of ~4 words -> passes in order. `simple` (Story mode) = `auto_fx` off: no automatic extras (weather only when
   said), AI scene / cast steps, sound cues or cat shots. The script's brackets always run, as do
   `steady_cameras`, `eye_contact`, `gadgets`, `big_events`, `grow_shrink`, `trips` (a fall filmed whole), POV lock.
-- Things: `limit_things` (`MAX_VIDEO_THINGS` 3, `MAX_CUTAWAYS` 5, named in its line: `named_in`; exceptions `KEEP_THINGS`),
+- Things: `limit_things` (`MAX_VIDEO_THINGS` 3, `MAX_CUTAWAYS` 5, named in its line: `named_in`; exceptions `KEEP_THINGS`), `name_thrown` names what flies,
   `only_full_screen` (a building = one cutaway), `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. Junk, wrong senses,
   metaphors, the set's furniture stay out (`visual_plan`).
 - People: only who the script brings on or labels (`bring_labelled`, `enter_before_talking`).

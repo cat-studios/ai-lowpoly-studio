@@ -780,7 +780,8 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
     told = re.compile(rf"^{re.escape(name)}\s+(?!(?:is|was|and|or|has|had|looks|seems|sounds|smells|feels|needs|wants|loves|likes|"
                       rf"hates|knows|thinks|never|always|says|said|can|will|would)\b)[a-z]+(?:s|ed)\b", re.I) if name else None
     out, bad, carry = [], 0, []
-    lines = tidy_glitches(lines, name, people)
+    import direct_story                         # (it imports this file)
+    lines = direct_story.name_thrown(tidy_glitches(lines, name, people))
     for raw in lines:
         if is_hate(raw) or is_explicit(raw):              # never said, whatever the joke around it
             print(f"  [writer] dropped a line with {'a hate slogan' if is_hate(raw) else 'explicit content'}: {raw[:60]}")

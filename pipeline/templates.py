@@ -434,7 +434,7 @@ TEMPLATES = {
         "tone": "chaotic, funny and fast",
         "lines": (10, 14),
         "hud_always": ("header", "search"),
-        "story_tools": "[header: FACT], [search: question], [+name enter], [+anything fling], [+thing tip_over]",      # the facts as big text, even with Settings' extras off
+        "story_tools": "[header: FACT], [search: question], [+name enter], [+<who or what this line names> fling], [+<that object's name> tip_over]",      # the facts as big text, even with Settings' extras off
         "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "party": True,
                    "teaser": False},
     },

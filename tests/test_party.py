@@ -6,6 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import autodirect as A       # noqa: E402
 import catalog               # noqa: E402
+import direct_story as DS    # noqa: E402
+import llm_lines as L        # noqa: E402
 import llm_writer as W       # noqa: E402
 import overlays as O         # noqa: E402
 import templates as T        # noqa: E402
@@ -45,6 +47,79 @@ class Party(unittest.TestCase):
         self.assertIn("Nothing else in brackets - no meters", W.STORY_RULES)
         self.assertTrue(T.TEMPLATES["party"]["story_tools"])
         self.assertIn("aunt", catalog.PERSON_WORDS)
+
+
+class RealThrows(unittest.TestCase):
+    """12 of 14 party videos threw "anything", the instructions' own word, so nothing flew (2027-01-01)."""
+    def named(self, line):
+        return DS.name_thrown([line])[0]
+
+    def test_the_line_says_what_flies(self):
+        for said, who in (("Someone just flung a chicken wing!", "chicken_wing"), ("Uh oh! Someone just flung eggs!", "eggs"),
+                          ("A rogue cupcake just flew across the room!", "cupcake"), ("Whoa! Cake\u2019s flying everywhere!", "cake"),
+                          ("I just tripped over a chicken, nya!", "chicken"), ("Pip: Squeak! Apples, nuts, dates!", "apples"),
+                          ("Aaaah! A rocket just took out the bicycle!", "rocket"), ("There goes the chair!", "chair"),
+                          ("The cake is going down!", "cake"), ("THE TOASTER IS AIRBORNE!", "toaster")):
+            self.assertEqual(self.named(f"[+anything fling] {said}"), f"[+{who} fling] {said}")
+        self.assertEqual(self.named("[angry, +thing tips_over] And the cake stand\u2019s next!"),
+                         "[angry, +cake_stand tip_over] And the cake stand\u2019s next!")
+        self.assertEqual(self.named("[+thing tip_over] The flour bin just tipped over!"), "[+bin tip_over] The flour bin just tipped over!")
+
+    def test_nothing_rather_than_something_wrong(self):
+        for said in ("Oh no! Kulfi just flew across the room!", "Whoa!", "He recorded it on 8-tracks, you know!",
+                     "Uncle just lost his mind!", "It hit me like a rocket!", "My aunt and the whole family scream."):
+            self.assertEqual(self.named(f"[+anything fling] {said}"), said)
+        self.assertEqual(self.named("[+grandma enter, +anything fling] Oh, no! Not the barley!"), "[+grandma enter] Oh, no! Not the barley!")
+
+    def test_only_what_something_happens_to(self):
+        for said in ("They're celebrating fixing a broken pump?", "Nobody brought a cake.", "Piece of cake!", "It's as light as a feather.",
+                     "The sink is leaking.", "My phone says it's late.", "That's ten dollars a bottle.", "What a sugar rush!",
+                     "Uncle just flew into the cake!", "Aunt flew over the piano!", "Uncle hits the piano!", "Nobody threw the cake!",
+                     "The next recipe calls for milk!"):
+            self.assertEqual(self.named(f"[+anything fling] {said}"), said)
+        self.assertEqual(self.named("[+anything fling] Cookie: Hey!"), "Cookie: Hey!")          # a name, not a cookie
+
+    def test_what_flies_comes_before_what_it_hits(self):
+        self.assertEqual(self.named("[+anything fling] The chicken hit the lamp!"), "[+chicken fling] The chicken hit the lamp!")
+        self.assertEqual(self.named("[+cupcake fling, +thing tip_over] The cupcake hit the candles!"),
+                         "[+cupcake fling, +candles tip_over] The cupcake hit the candles!")
+
+    def test_a_name_filled_into_the_placeholder(self):
+        self.assertEqual(self.named("[+<grandma> fling] Grandma flew past the cake!"), "[+grandma fling] Grandma flew past the cake!")
+        self.assertEqual(self.named("[+<chicken> fling] There it goes!"), "[+chicken fling] There it goes!")
+        self.assertEqual(self.named("[+<a chicken> fling] There it goes!"), "[+chicken fling] There it goes!")
+        for copied in ("thing", "name", "object name", "that object", "their name", "who or what this line names"):
+            self.assertEqual(self.named(f"[+<{copied}> fling] The cake flew!"), "[+cake fling] The cake flew!")
+
+    def test_directions_on_a_line_of_their_own(self):
+        lines, _ = L.tidy_writer_lines(["[+anything fling]", "The cupcake just flew!"])
+        self.assertEqual(lines, ["[+cupcake fling] The cupcake just flew!"])
+
+    def test_knocked_over_is_no_place(self):
+        said = "Someone knocked over the cake stand!"
+        self.assertEqual(self.named(f"[+thing tip_over] {said}"), f"[+cake_stand tip_over] {said}")
+
+    def test_two_in_one_line_are_two_things(self):
+        self.assertEqual(self.named("[+anything fling, +thing tip_over] The cupcake hit the candles!"),
+                         "[+cupcake fling, +candles tip_over] The cupcake hit the candles!")
+        self.assertEqual(self.named("[+anything fling, +thing tip_over] The cupcake!"), "[+cupcake fling] The cupcake!")
+
+    def test_what_has_a_name_stays(self):
+        for line in ("[+uncle fling] Uncle flew past a cake!", "[+chicken fling, +rosie enter] Rosie: Arf!", "[+thing appear shadow] A cake?",
+                     "[+someone fling] Cake!", "No brackets, a cake."):
+            self.assertEqual(self.named(line), line)
+
+    def test_the_director_and_the_writers_cleanup_use_it(self):
+        script = "[+aunt enter] It's party time!\n[+anything fling] A rogue cupcake just flew across the room!\n[+thing tip_over] Whoa!"
+        out = A.direct(script, "home", title="What is a cupcake?", **{**T.pacing("party"), "simple": True})
+        evs = [e for s in out["shots"] for e in s.get("events") or []]
+        self.assertIn({"who": "cupcake", "do": "fling"}, evs)
+        self.assertFalse({"anything", "thing"} & ({e["who"] for e in evs} | set(out["cast"])))
+        lines, _ = L.tidy_writer_lines(["[+<name of that thing> fling] The cupcake flew!", "[+anything fling] Whoa!"])
+        self.assertEqual(lines, ["[+cupcake fling] The cupcake flew!", "Whoa!"])
+
+    def test_the_writer_gets_no_word_to_copy(self):
+        self.assertNotRegex(T.TEMPLATES["party"]["story_tools"] + T.TEMPLATES["party"]["script"], r"\+(?:any)?thing\b")
 
 
 class SeatedMacro(unittest.TestCase):
