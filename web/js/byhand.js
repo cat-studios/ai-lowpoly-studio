@@ -4,7 +4,8 @@
 // Metres and radians, z up. A turn is 9 numbers (rows), a place change 12: the turn, then the shift.
 const byhand = (() => {
   const RAMP = 0.3, BLINK = 0.2, SOFT = 0.6, WALK = 0.3, STEP = 0.5, PACE = 0.42, HURRY = 0.24;
-  const HEM_TILT = Math.tan(8 * Math.PI / 180), HEM_NEAR = 0.2, LOW_NEAR = 3.6;
+  const LOW_NEAR = 3.6, hem = { tilt: 0, near: 0 };      // (hem: byhand.py's HEM_TILT and HEM_NEAR, set from the read-out)
+  const WALL_OFF = 0.35, BODY_OFF = 0.35, FLOOR_OFF = 0.1, LIFT = 0.6, LAMPS_FAR = 4.3, LAMPS_DOWN = 0.5;
   const rnd = (x) => Math.floor(x + 0.5);
   const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
   const ease = (u) => (u < 0.25 ? u * u / 0.375 : u > 0.75 ? 1 - (1 - u) * (1 - u) / 0.375 : (u - 0.125) / 0.75);
@@ -134,28 +135,144 @@ const byhand = (() => {
   };
 
   const shadow = (z, up) => (1 + 0.8 * Math.max(0, z)) / (1 + 0.8 * Math.max(0, z + up));
-  // how high the hem is with the change S: points = [[x, y, z, x, y, z]], the middle of the two; hang = what each half hangs on
-  const hemNow = (S, points, hang) => Math.min(...points.map((p, i) => (atPoint(S[hang[i][0]] || S.all, p.slice(0, 3))[2] + atPoint(S[hang[i][1]] || S.all, p.slice(3))[2]) / 2));
-  const steep = (at, p) => (p[2] - at[2]) / Math.max(0.05, Math.hypot(at[0] - p[0], at[1] - p[1]) - HEM_NEAR);
-  const raised = (at, before, now) => {          // (the same people in the same order)
+  // how high the hem is at its highest with the change S: points = [[x, y, z, x, y, z]], the middle of the two; hang = what each half hangs on
+  const hemNow = (S, points, hang) => Math.max(...points.map((p, i) => (atPoint(S[hang[i][0]] || S.all, p.slice(0, 3))[2] + atPoint(S[hang[i][1]] || S.all, p.slice(3))[2]) / 2));
+  const steep = (at, p) => (p[2] - at[2]) / Math.max(0.05, Math.hypot(at[0] - p[0], at[1] - p[1]) - hem.near);
+  const raised = (at, before, now, own = at) => {          // (the same people in the same order)
     let up = 0;
     now.forEach((p, i) => {
       const was = before[i], far = Math.hypot(at[0] - p[0], at[1] - p[1]);
-      let low = p[2] - Math.max(0.05, far - HEM_NEAR) * Math.max(HEM_TILT, steep(at, was));
-      if (far < LOW_NEAR && !(Math.hypot(at[0] - was[0], at[1] - was[1]) < LOW_NEAR && at[2] < was[3])) low = Math.max(low, p[3]);
+      let low = p[2] - Math.max(0.05, far - hem.near) * Math.max(hem.tilt, steep(own, was));
+      if (far < LOW_NEAR) low = Math.max(low, Math.hypot(own[0] - was[0], own[1] - was[1]) < LOW_NEAR ? Math.min(p[3], own[2]) : p[3]);
       up = Math.max(up, low - at[2]);
     });
     return up > 1e-6 ? up : 0;
   };
 
+  // ---- the camera by hand (what each does stands in byhand.py)
+  const far3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const between = (a, b, u) => {
+    const p = add(a.pos, a.look, -1), q = add(b.pos, b.look, -1), off = add(b.look, a.look, -1), look = add(a.look, off, u), line = add(a.pos, add(b.pos, a.pos, -1), u);
+    const r0 = Math.hypot(p[0], p[1]), r1 = Math.hypot(q[0], q[1]);
+    if (Math.min(r0, r1) < 0.05) return [line, look];
+    const w = smooth(1 - Math.sqrt(dot(off, off)) / (0.5 * Math.sqrt(Math.min(dot(p, p), dot(q, q))))), a0 = Math.atan2(p[1], p[0]);
+    const ang = a0 + wrap(Math.atan2(q[1], q[0]) - a0) * u, r = r0 + (r1 - r0) * u, circle = add(look, [Math.cos(ang) * r, Math.sin(ang) * r, p[2] + (q[2] - p[2]) * u]);
+    return [add(line, add(circle, line, -1), w), look];
+  };
+  const onTriangle = (p, t) => {
+    const a = t.slice(0, 3), b = t.slice(3, 6), c = t.slice(6, 9), ab = add(b, a, -1), ac = add(c, a, -1), ap = add(p, a, -1), d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0) return a;
+    const bp = add(p, b, -1), d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3) return b;
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) return add(a, ab, d1 / (d1 - d3));
+    const cp = add(p, c, -1), d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6) return c;
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) return add(a, ac, d2 / (d2 - d6));
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return add(b, add(c, b, -1), (d4 - d3) / (d4 - d3 + d5 - d6));
+    const k = 1 / (va + vb + vc);
+    return add(add(a, ab, vb * k), ac, vc * k);
+  };
+  const nearest = (p, tris) => {
+    const got = tris.map((t) => [far3(p, onTriangle(p, t)), t]), least = Math.min(...got.map(([d]) => d)) + 1e-4;
+    return got.filter(([d]) => d <= least).map(([, t]) => t);
+  };
+  // nearest() for many triangles, 9 numbers each: most are ruled out by the ball round them
+  const nearIn = (all) => {
+    const n = all.length / 9, balls = new Float64Array(n * 4);
+    if (!n) return null;
+    for (let i = 0; i < n; i++) {
+      const t = all.subarray(i * 9, i * 9 + 9), c = [0, 1, 2].map((x) => (t[x] + t[x + 3] + t[x + 6]) / 3);
+      balls.set([...c, Math.max(...[0, 3, 6].map((x) => Math.hypot(t[x] - c[0], t[x + 1] - c[1], t[x + 2] - c[2])))], i * 4);
+    }
+    const low = new Float64Array(n);
+    return (p) => {
+      let most = Infinity;                       // no nearer than the ball's near side, no further than its middle + its size
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        const d = Math.sqrt((p[0] - balls[j]) ** 2 + (p[1] - balls[j + 1]) ** 2 + (p[2] - balls[j + 2]) ** 2), r = balls[j + 3];
+        low[i] = d - r;
+        if (d < most) most = d;                  // (its middle is a point of it)
+      }
+      const some = [];
+      for (let i = 0; i < n; i++) if (low[i] <= most + 2e-4) some.push(Array.from(all.subarray(i * 9, i * 9 + 9)));
+      return nearest(p, some);
+    };
+  };
+  const offWall = (p, tris) => {
+    let best = null;
+    for (const t of tris) {
+      const c = onTriangle(p, t), a = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], b = [t[6] - t[0], t[7] - t[1], t[8] - t[2]];
+      const face = unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]), side = dot(face, add(p, c, -1));
+      if (!best || Math.abs(side) > Math.abs(best[2]) + 1e-5) best = [c, face, side];
+    }
+    if (!best) return p;
+    const [c, face, side] = best;
+    if (side > -1e-6 && far3(p, c) >= WALL_OFF) return p;
+    return add(c, side > 1e-6 ? unit(add(p, c, -1)) : face, WALL_OFF);
+  };
+  // [p, why]: why = "" | "wall" | the number of the one in the way
+  const clear = (p, people, room, near) => {
+    let why = "";
+    for (let n = 0; n < 3; n++) {
+      const was = p;
+      people.forEach((x, j) => {
+        const d = Math.hypot(p[0] - x[0], p[1] - x[1]);
+        if (!(d < BODY_OFF - 1e-6 && x[2] - 1 < p[2] && p[2] < x[2] + 1.1)) return;
+        const to = d > 1e-4 ? [(p[0] - x[0]) / d, (p[1] - x[1]) / d] : [0, -1];
+        p = [x[0] + to[0] * BODY_OFF, x[1] + to[1] * BODY_OFF, p[2]];
+        why = j;
+      });
+      let q = p;
+      if (room) q = [...[0, 1].map((i) => Math.min(room[1][i] - WALL_OFF, Math.max(room[0][i] + WALL_OFF, p[i]))), Math.min(room[1][2] - WALL_OFF, p[2])];
+      if (near) q = offWall(q, near(q));
+      if (far3(p, q) > 0.02) why = "wall";
+      p = [q[0], q[1], Math.max(FLOOR_OFF, q[2])];
+      if (far3(p, was) < 1e-6) break;
+    }
+    return [p, why];
+  };
+  const way = (C, n, fps, spots, own, before, now, room, near) => {
+    const a = C.from, b = C.to || C.from, part = C.part || [0, 1], out = [], need = [], soft = Math.max(1, rnd(LIFT * fps));
+    for (let k = 0; k < n; k++) {
+      let [pos, look] = between(a, b, smooth(part[0] + (part[1] - part[0]) * k / Math.max(1, n - 1))), why;
+      if (C.follow) { const s = [spots[k][0], spots[k][1], 0]; pos = add(pos, s); look = add(look, s); }
+      [pos, why] = clear(pos, now[k], room, near);
+      out.push({ pos, look, up: 0, why });
+      need.push(raised(pos, before[k], now[k], own[k]));
+    }
+    out.forEach((x, k) => {
+      let up = 0;
+      for (let j = Math.max(0, k - soft); j <= Math.min(n - 1, k + soft); j++) if (need[j]) up = Math.max(up, need[j] * smooth(1 - Math.abs(k - j) / soft));
+      if (!(up > 0)) return;
+      let [p] = clear(add(x.pos, [0, 0, up]), now[k], room, near);
+      p = add(p, [0, 0, raised(p, before[k], now[k], own[k])]);        // (the hem has the last word)
+      x.up = p[2] - x.pos[2];
+      x.pos = p;
+      if (x.up > 0.02 && need[k] > 0.02) x.why = "skirt";
+    });
+    return out;
+  };
+  const facing = (pos, look) => {                // right, up and back as columns
+    const f = unit(add(look, pos, -1)), r = Math.hypot(f[0], f[1]) > 1e-4 ? unit([f[1], -f[0], 0]) : [1, 0, 0];
+    return [r[0], r[1] * f[2] - r[2] * f[1], -f[0], r[1], r[2] * f[0] - r[0] * f[2], -f[1], r[2], r[0] * f[1] - r[1] * f[0], -f[2]];
+  };
+  const lampsSeen = (path) => [path[0], path[(path.length - 1) >> 1], path[path.length - 1]].every((x) => { const d = far3(x.pos, x.look); return d >= LAMPS_FAR || x.pos[2] - x.look[2] >= LAMPS_DOWN * d; });
+
   // ---- what stays true when shots are cut and joined (the moments are shares of their shot)
   const whole = (m) => m.how === "on" && !(m.at > 0);
+  // what a shot has by hand, written back: nothing left = no field
+  const keep = (s, moves, camera) => {
+    if (moves?.length || camera) s.hand = { v: 1, ...(moves?.length ? { moves } : {}), ...(camera ? { camera } : {}) };
+    else delete s.hand;
+  };
   // shot s was cut: s is the first part now, b the second; c = where (share), len = how long it was (s)
   const reach = (m) => Math.max(m.s || SOFT, Math.hypot(m.by[0], m.by[1]) < WALK ? 0 : PACE * (Math.ceil(Math.hypot(m.by[0], m.by[1]) / STEP) + 1)) + 0.3;      // s
   const split = (s, b, c, len) => {
-    const moves = s.hand?.moves;
+    const moves = s.hand?.moves || [], cam = s.hand?.camera, [t0, t1] = cam?.part || [0, 1], at = +(t0 + (t1 - t0) * c).toFixed(5);
+    const half = (part) => cam && (cam.to ? { ...cam, part } : { ...cam });      // (one that stands still, or only goes along, has no way to cut)
     delete b.hand;
-    if (!moves) return;
     const first = [], second = [], near = (m) => m.how !== "now" && Math.abs(m.at - c) * len < reach(m);      // (further off nothing of it is left)
     for (const m of moves) {
       if (whole(m) || (m.how === "on" && m.at <= 0)) { first.push(m); second.push({ ...m }); continue; }
@@ -164,10 +281,11 @@ const byhand = (() => {
       if (m.how === "on" && m.at <= c) second.push({ ...m, at: 0 });
       else if (m.at > c || near(m)) second.push(z);
     }
-    if (first.length) s.hand = { v: 1, moves: first }; else delete s.hand;
-    if (second.length) b.hand = { v: 1, moves: second };
+    keep(s, first, half([t0, at]));
+    keep(b, second, half([at, t1]));
   };
-  // shot n goes into s: the changes of s stay, those of n come behind them (len = how long each was)
+  // shot n goes into s: the changes of s stay, those of n come behind them (len = how long each was). One shot has one camera: that of s.
+  // -> true when n had its own, which is gone now
   const merge = (s, n, lenS, lenN) => {
     const all = lenS + lenN, c = lenS / all, old = s.hand?.moves || [], out = old.map((m) => (whole(m) ? m : { ...m, at: +(m.at * c).toFixed(5) })), had = {};
     for (const m of old) if (m.how === "on") { const h = (had[m.who] ||= { by: [0, 0, 0], turn: 0 }); h.by = add(h.by, m.by); h.turn += m.turn || 0; }      // (where the first one left everybody)
@@ -178,7 +296,11 @@ const byhand = (() => {
       if (Math.hypot(...by) > 0.01 || Math.abs(turn) > 0.01) out.push({ ...m, by, turn, at: +c.toFixed(5) });
     }
     for (const m of moves) if (!whole(m)) out.push({ ...m, at: +(c + m.at * (1 - c)).toFixed(5) });
-    if (out.length) s.hand = { v: 1, moves: out }; else delete s.hand;
+    const a = s.hand?.camera, b = n.hand?.camera, [t0, t1] = a?.part || [0, 1], [t2, t3] = b?.part || [0, 1], same = (x) => JSON.stringify({ ...x, part: 0 });
+    const one = a && b && same(a) === same(b) && (!a.to || t1 === t2);       // (two halves of one way, side by side again)
+    const { part, ...whole_ } = a || {};
+    keep(s, out, a && { ...whole_, ...(one ? (!a.to || t0 === 0 && t3 === 1 ? {} : { part: [t0, t3] }) : part ? { part } : {}) });
+    return !!b && !one;
   };
   // a save took the changes of some people or things out (sent -> kept): out of the open video too, and nothing else of it, which may have
   // changed meanwhile. keys = which shots were sent, shotOf(key) = that shot as it is now
@@ -186,10 +308,11 @@ const byhand = (() => {
     const names = (list) => new Set((list || []).map((m) => m.who)), gone = (a, b) => { const left = names(b); return new Set([...names(a)].filter((w) => !left.has(w))); };
     const without = (list, out) => (list || []).filter((m) => !out.has(m.who));
     sent.shots.forEach((s, i) => {
-      const left = kept.shots[i]?.hand?.moves || [], out = gone(s.hand?.moves, left), many = (s.hand?.moves.length || 0) > left.length, now = many && shotOf(keys[i]);
+      const left = kept.shots[i]?.hand?.moves || [], had = s.hand?.moves || [], out = gone(had, left), many = had.length > left.length, cam = s.hand?.camera, lost = cam && !kept.shots[i]?.hand?.camera;
+      const now = (many || lost) && shotOf(keys[i]);
       if (!now?.hand) return;
-      const moves = out.size ? without(now.hand.moves, out) : now.hand.moves.slice(0, left.length);      // (the same people, fewer changes: there were too many)
-      if (moves.length) now.hand = { ...now.hand, moves }; else delete now.hand;
+      const mine = now.hand.moves || [], moves = !many ? mine : out.size ? without(mine, out) : mine.slice(0, left.length);      // (the same people, fewer changes: there were too many)
+      keep(now, moves, lost && JSON.stringify(now.hand.camera) === JSON.stringify(cam) ? null : now.hand.camera);
     });
     for (const [sid, list] of Object.entries(sent.hand?.places || {})) {
       const out = gone(list, kept.hand?.places?.[sid]), now = ep.hand?.places?.[sid];
@@ -201,12 +324,12 @@ const byhand = (() => {
   };
   // which way round a place stands is kept as long as something in it is moved by hand (byhand.py: set_variants); n = undefined: nothing new
   const pin = (ep, sid, n) => {
-    const here = ep.hand?.places?.[sid]?.length || ep.shots.some((s) => (s.set || ep.set || "cafe") === sid && s.hand?.moves?.length), { [sid]: was, ...rest } = ep.set_variants || {};
+    const here = ep.hand?.places?.[sid]?.length || ep.shots.some((s) => (s.set || ep.set || "cafe") === sid && (s.hand?.moves?.length || s.hand?.camera)), { [sid]: was, ...rest } = ep.set_variants || {};
     if (here && (was ?? n) !== undefined) rest[sid] = was ?? n;
     if (Object.keys(rest).length) ep.set_variants = rest; else delete ep.set_variants;
   };
   // where something is (at) without its change for the whole video, which counts in every shot by itself
   const shotOnly = (at, all) => (at && all ? { by: add(at.by, all.by, -1), turn: at.turn - (all.turn || 0) } : at);
   const unpin = (ep) => { for (const sid of Object.keys(ep.set_variants || {})) pin(ep, sid); };      // (its last changed shot may be gone)
-  return { split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, hemNow, raised };
+  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, hemNow, raised };
 })();

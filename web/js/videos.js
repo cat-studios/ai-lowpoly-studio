@@ -915,7 +915,7 @@ async function editorPage(id, root, preset) {
         ${multi ? `<label>Action<input type="text" disabled value="several, from the script"></label>`
           : `<div class="vt-act"><label>Action<select data-act="shot" data-k="action">${actionOptions(Object.keys(cat().anims), s.action || "idle")}</select></label><button data-find title="Search all actions" aria-label="Search all actions">🔎</button></div>`}
         <label>Face<select data-act="shot" data-k="expression">${wordOptions("expression", keysOf(cat().expressions), s.expression || "neutral")}</select></label>
-      </div></div>`;
+      </div>${s.hand?.camera ? '<p class="muted small" style="margin:6px 0 0">You placed this camera by hand in 3D. Picking another one here takes that off.</p>' : ""}</div>`;
   };
   const shotMore = (s, i, extra) => {
     const set = moreOf(s), on = s.events || [];
@@ -1108,6 +1108,7 @@ async function editorPage(id, root, preset) {
     else if (k === "line") { const said = v.replace(/\s*\n\s*/g, " "); if (said) s.line = said; else delete s.line; }      // (one line a shot)
     else if (v === "") delete s[k];
     else s[k] = v;
+    if ((k === "camera" || k === "move") && s.hand?.camera) { byhand.keep(s, s.hand.moves); toast("The camera by hand was taken off. Undo brings it back"); }
     if (k === "camera") delete s.zoom, delete s.see_fire;               // (it belonged to the camera before: a wide view at a scare's zoom isn't wide)
     if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
     if (k === "set") walkFix(s);

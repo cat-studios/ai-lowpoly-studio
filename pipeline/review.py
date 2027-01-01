@@ -31,6 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import byhand  # noqa: E402
 
 SHORT_CUTAWAY = 1.0          # seconds - shorter and it's a flash nobody can read
 SOUND_GAP = 0.35             # two sounds closer than this play on top of each other
@@ -568,14 +569,14 @@ FIX_CAMS = {"hidden": ("medium", "waist"), "empty": ("waist", "closeup")}   # th
 def fix_plan(ep, issues):
     """{shot index (0-based): camera} for the shots the picture check flagged (she's hidden / missing, mostly empty
     frame): run_episode renders just those again once with a straight-on camera (--redo-shots). Not POV shots, a
-    picture on the place's board or a co-star walking in: another camera would lose it."""
+    picture on the place's board or a co-star walking in: another camera would lose it. Nor a camera placed by hand."""
     plan = {}
     for i in issues:
         cams = FIX_CAMS.get(i.get("kind"))
         for n in i.get("shots") or [] if cams else []:
             k = int(n) - 1
             if 0 <= k < len(ep["shots"]) and k not in plan and ep["shots"][k].get("camera") not in ("pov", "screen") \
-                    and not ep["shots"][k].get("arrive"):
+                    and not ep["shots"][k].get("arrive") and not byhand.held_in(ep["shots"][k], "camera"):
                 plan[k] = next(c for c in cams if c != ep["shots"][k].get("camera") or c == cams[-1])
     return plan
 
@@ -596,6 +597,10 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
             fn(*args)
         except Exception as exc:                       # a check that breaks never fails the video
             log(f"  check '{fn.__name__}' couldn't run: {exc.__class__.__name__}: {str(exc)[:120]}")
+    for i in out:
+        mine = [n for n in i.get("shots") or [] if 0 < n <= len(ep["shots"]) and byhand.held_in(ep["shots"][n - 1], "camera")] if i.get("kind") in FIX_CAMS else []
+        if mine:
+            i["what"] += f" (camera by hand in shot {', '.join(map(str, mine))}: not changed)"
     Path(mp4).with_name(Path(mp4).stem + "_check.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     return out
 

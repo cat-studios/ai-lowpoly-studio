@@ -147,7 +147,7 @@ function veTimeline(c) {
       const bad = c.issues(i);
       return `<div class="vt-clip vt-shot ${fresh(s) ? "" : "est"} ${T.sel === i ? "on" : ""} ${bad.some((x) => x.level === "warn") ? "warn" : ""}"
         data-i="${i}" style="left:${px(L.st[i])}px;width:${px(lenOf(s, i))}px" title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
-        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${esc(nameOfWord("camera", s.camera || "medium"))}${s.light ? ` · ${esc(nameOfWord("light", s.light))}` : ""}${bad.length ? " ⚠" : ""}
+        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${s.hand?.camera ? "By hand" : esc(nameOfWord("camera", s.camera || "medium"))}${s.light ? ` · ${esc(nameOfWord("light", s.light))}` : ""}${bad.length ? " ⚠" : ""}
           ${s.cutaway ? `<br>📷 ${esc(s.cutaway)}` : ""}${s.visual ? `<br>🖼 ${esc(s.visual.word)}` : ""}</span>
         <span class="vt-trim" data-trim="${i}" title="Drag to make it longer or shorter"></span></div>`;
     }).join("");
@@ -426,10 +426,10 @@ function veTimeline(c) {
     if (!n) return toast("That's the last shot - nothing to join it with", true);
     if (s.line && n.line && spk(s) !== spk(n)) return toast("They're said by different people - can't join them", true);
     push();
-    let still = false;
+    let still = false, lens = false;
     const lost = vzKeep(ep.shots, () => {
       still = actMerge(s, n);
-      byhand.merge(s, n, lenOf(s, i), lenOf(n, i + 1));
+      lens = byhand.merge(s, n, lenOf(s, i), lenOf(n, i + 1));
       if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
       if (n.speaker && !s.speaker) s.speaker = n.speaker;
       for (const k of ["events", "arrive", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
@@ -441,7 +441,7 @@ function veTimeline(c) {
       return [n, s];
     });
     refresh();
-    toast(still ? "A shot moves its prop once: what it did in the second one was taken off. Undo brings it back" : lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
+    toast(still ? "A shot moves its prop once: what it did in the second one was taken off. Undo brings it back" : lens ? "The second camera was taken off. Undo brings it back" : lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
   };
   const del = () => {
     const i = T.sel;
@@ -479,16 +479,16 @@ function veTimeline(c) {
     try { if (!c.id || unsaved()) await c.save(T.m); } finally { T.opening = false; }
     // (what is moved by hand comes on top in the view itself, so it makes nothing old)
     const made = () => vtPicture({ ...ep, hand: undefined, set_variants: undefined, shots: ep.shots.map(({ hand, ...x }) => x) }), key = vtKey(s), here = () => ep.shots.find((x) => x._k === key);
-    const place = (x) => x.set || ep.set || "cafe", keep = (x, moves) => { if (moves.length) x.hand = { v: 1, moves }; else delete x.hand; };
+    const place = (x) => x.set || ep.set || "cafe", own = (n) => ep.shots[n].hand || {};
     let point = false;                     // (several shots in one go: one undo)
     const was = made(), p = s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
     const d3 = T.d3 = openShot3d({ host: $(".vt-stage", T.m), id: c.id, shot: i, picture: p ? `background-image:url('${p}')` : s._tl ? c.tile(s._tl.tile) : "",
       changed: () => made() !== was, undo, canUndo: () => T.undo.length > 0,
-      hand: () => { const x = here(); return x && { moves: x.hand?.moves || [], whole: ep.hand?.places?.[place(x)] || [] }; },
-      write: (moves, whole, same, variant) => {      // same = the step before went the same way (arrow keys): one Undo for all of them
+      hand: () => { const x = here(); return x && { moves: x.hand?.moves || [], whole: ep.hand?.places?.[place(x)] || [], camera: x.hand?.camera || null }; },
+      write: (moves, whole, camera, same, variant) => {      // same = the step before went the same way (arrow keys): one Undo for all of them
         const x = here(), places = { ...ep.hand?.places, [place(x)]: whole };
         if (!same) push();
-        keep(x, moves);
+        byhand.keep(x, moves, camera && { ...camera, place: place(x) });
         if (!whole.length) delete places[place(x)];
         if (Object.keys(places).length) ep.hand = { v: 1, places }; else delete ep.hand;
         byhand.pin(ep, place(x), variant);
@@ -502,7 +502,12 @@ function veTimeline(c) {
       writeNext: (n, m) => {
         if (!point) push();
         point = true;
-        keep(ep.shots[n], [...(ep.shots[n].hand?.moves || []).filter((x) => x.who !== m.who || x.at > 0), m]);
+        byhand.keep(ep.shots[n], [...(own(n).moves || []).filter((x) => x.who !== m.who || x.at > 0), m], own(n).camera);
+      },
+      filmNext: (n, camera) => {
+        if (!point) push();
+        point = true;
+        byhand.keep(ep.shots[n], own(n).moves, { ...camera, place: place(ep.shots[n]) });
       },
       done: () => { point = false; refresh(); },
       again: () => in3d(Math.max(0, ep.shots.indexOf(here()))).catch((err) => toast(err.message, true)),

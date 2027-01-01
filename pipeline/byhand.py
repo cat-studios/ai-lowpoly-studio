@@ -2,7 +2,10 @@
 Changes made by hand in the editor's 3D view (web/js/shot3d.js): where somebody or something goes instead.
 
 In the episode, missing = untouched:
-  a shot's  hand = {v, moves: [{who, part: "all", by: [x, y, z], turn, at, how, s?, cut?}]}     metres, radians
+  a shot's  hand = {v, moves: [{who, part: "all", by: [x, y, z], turn, at, how, s?, cut?}], camera}     metres, radians
+  camera = {from: {pos, look}, to?: {pos, look}, follow?, place?, part?}      instead of the studio's own way: from the shot's start to its end, no
+            `to` = it stands still. follow = who it goes along with: x and y count from where they are then. place = the set it was put in.
+            part = [0.4, 1]: the shot was cut from a longer one, this is its share of the way
   the video's  hand = {v, places: {<set id>: [{who, by, turn}]}}        furniture moved in the whole video: once, here, in no shot
   the video's  set_variants = {<set id>: n}      which way round a ready place stood when something was first moved in it: a new title
                                                  would mirror it else (ready_sets.vary) and every change point the wrong way
@@ -19,11 +22,15 @@ import json
 import math
 import re
 
-TAGS = 2                   # what build() writes into a scene for the 3D view: a scene with another number is built again
+TAGS = 3                   # what build() writes into a scene for the 3D view: a scene with another number is built again
 RAMP, BLINK, SOFT = 0.3, 0.2, 0.6        # s: how long it takes to get there, how long "this moment" is, how far "softly" reaches
 WALK, STEP, PACE, HURRY = 0.3, 0.5, 0.42, 0.24     # m: from here on they walk, one step; s: a step takes, and at the least
-HEM_TILT, HEM_NEAR = math.tan(math.radians(8)), 0.2     # a lens never looks more than 8 degrees up at a hem; it stands out this far (m)
+# a lens never looks more than 8 degrees up at a hem; it stands out this far (m). The only place: shot_read.py tells the page.
+HEM_TILT, HEM_NEAR = math.tan(math.radians(8)), 0.2     # (once blender_hems.py is on main: its TILT and NEAR)
 SEAT_LOW, AIR_LOW, LOW_NEAR = 1.15, 2.2, 3.6     # m: blender_build's SEAT_CAM_Z / JUMP_CAM_Z, for cameras nearer than this
+WALL_OFF, BODY_OFF, FLOOR_OFF = 0.35, 0.35, 0.1     # m: a camera by hand keeps this far from a wall, from somebody's middle, from the floor
+LIFT = 0.6                 # s: a limit that comes up in the middle of a shot (somebody jumps) lifts the camera softly, this long before
+LAMPS_FAR, LAMPS_DOWN = 4.3, 0.5     # ceiling lamps are in the picture of a camera this far off (m) or looking down this steeply
 MOST = 300                 # changes in one shot or place
 FIXED = re.compile(r"^base_|window|door|curtain|wall|stairs|pillar|column|fence|ground|hill|water|cloud|building|liquid", re.I)
 
@@ -273,33 +280,165 @@ def steep(at, p):
 
 
 def hem_now(S, points, hang):
-    """How high the hem is with the change S (what person() says)."""
-    return min((at_point(S.get(a) or S["all"], p[:3])[2] + at_point(S.get(b) or S["all"], p[3:])[2]) / 2 for p, (a, b) in zip(points, hang))
+    """How high the hem is at its highest with the change S (what person() says)."""
+    return max((at_point(S.get(a) or S["all"], p[:3])[2] + at_point(S.get(b) or S["all"], p[3:])[2]) / 2 for p, (a, b) in zip(points, hang))
 
 
-def raised(at, before, now):
-    """How much higher the studio's camera has to be because somebody was moved: it looks up at a hem by HEM_TILT at the most, or as steeply
-    as the studio's own did at that very person in this frame. before, now = the same people in the same order, [[x, y, hem, seat]]."""
-    up = 0.0
+def raised(at, before, now, own=None):
+    """How much higher a camera at `at` has to be: it looks up at a hem by HEM_TILT at the most, or as steeply as the studio's own (`own`,
+    None = this is it) did at that very person in this frame. before, now = the same people in the same order, [[x, y, hem, seat]]."""
+    own, up = own or at, 0.0
     for was, p in zip(before, now):
         far = math.hypot(at[0] - p[0], at[1] - p[1])
-        low = p[2] - max(0.05, far - HEM_NEAR) * max(HEM_TILT, steep(at, was))
-        if far < LOW_NEAR and not (math.hypot(at[0] - was[0], at[1] - was[1]) < LOW_NEAR and at[2] < was[3]):
-            low = max(low, p[3])
+        low = p[2] - max(0.05, far - HEM_NEAR) * max(HEM_TILT, steep(own, was))
+        if far < LOW_NEAR:
+            low = max(low, min(p[3], own[2]) if math.hypot(own[0] - was[0], own[1] - was[1]) < LOW_NEAR else p[3])
         up = max(up, low - at[2])
     return up if up > 1e-6 else 0.0
+
+
+# ---- the camera by hand
+def between(a, b, u):
+    """(pos, look) on the way from a to b: round what they look at when that's about the same spot, straight on when it isn't."""
+    p, q = add(a["pos"], a["look"], -1.0), add(b["pos"], b["look"], -1.0)
+    far, look = add(b["look"], a["look"], -1.0), add(a["look"], add(b["look"], a["look"], -1.0), u)
+    line = add(a["pos"], add(b["pos"], a["pos"], -1.0), u)
+    r0, r1 = math.hypot(p[0], p[1]), math.hypot(q[0], q[1])
+    if min(r0, r1) < 0.05:
+        return line, look
+    w = smooth(1 - math.sqrt(dot(far, far)) / (0.5 * math.sqrt(min(dot(p, p), dot(q, q)))))
+    a0 = math.atan2(p[1], p[0])
+    ang, r = a0 + wrap(math.atan2(q[1], q[0]) - a0) * u, r0 + (r1 - r0) * u
+    circle = add(look, [math.cos(ang) * r, math.sin(ang) * r, p[2] + (q[2] - p[2]) * u])
+    return add(line, add(circle, line, -1.0), w), look
+
+
+def on_triangle(p, t):
+    """The point of the triangle t (9 numbers) nearest to p."""
+    a, b, c = t[0:3], t[3:6], t[6:9]
+    ab, ac, ap = add(b, a, -1.0), add(c, a, -1.0), add(p, a, -1.0)
+    d1, d2 = dot(ab, ap), dot(ac, ap)
+    if d1 <= 0 and d2 <= 0:
+        return a
+    bp = add(p, b, -1.0)
+    d3, d4 = dot(ab, bp), dot(ac, bp)
+    if d3 >= 0 and d4 <= d3:
+        return b
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        return add(a, ab, d1 / (d1 - d3))
+    cp = add(p, c, -1.0)
+    d5, d6 = dot(ab, cp), dot(ac, cp)
+    if d6 >= 0 and d5 <= d6:
+        return c
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        return add(a, ac, d2 / (d2 - d6))
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and d4 - d3 >= 0 and d5 - d6 >= 0:
+        return add(b, add(c, b, -1.0), (d4 - d3) / (d4 - d3 + d5 - d6))
+    k = 1 / (va + vb + vc)
+    return add(add(a, ab, vb * k), ac, vc * k)
+
+
+def nearest(p, tris):
+    """Every triangle that is as near to p as the nearest one: [triangle]."""
+    got = [(math.dist(p, on_triangle(p, t)), t) for t in tris]
+    least = min((d for d, _ in got), default=0.0) + 1e-4
+    return [t for d, t in got if d <= least]
+
+
+def off_wall(p, tris):
+    """p, WALL_OFF in front of the nearest wall of a game map (tris = what nearest() says). They only have the side that is seen: behind
+    it is outside. At an edge the wall that faces p most decides."""
+    best = None
+    for t in tris:
+        c = on_triangle(p, t)
+        a, b = add(t[3:6], t[0:3], -1.0), add(t[6:9], t[0:3], -1.0)
+        face = unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]])
+        side = dot(face, add(p, c, -1.0))
+        if best is None or abs(side) > abs(best[2]) + 1e-5:
+            best = c, face, side
+    if best is None:
+        return p
+    c, face, side = best
+    far = math.dist(p, c)
+    if side > -1e-6 and far >= WALL_OFF:
+        return p
+    return add(c, unit(add(p, c, -1.0)) if side > 1e-6 else face, WALL_OFF)
+
+
+def clear(p, people, room, near):
+    """(p, why): out of somebody's body, off the walls and the floor. room = [lowest, highest corner] of its inside or None, near(p) = the
+    triangles of a map's walls round p or None. why = "" | "wall" | the number of the one in the way."""
+    why = ""
+    for _ in range(3):
+        was = p
+        for j, x in enumerate(people):
+            d = math.hypot(p[0] - x[0], p[1] - x[1])
+            if d < BODY_OFF - 1e-6 and x[2] - 1 < p[2] < x[2] + 1.1:
+                to = [(p[0] - x[0]) / d, (p[1] - x[1]) / d] if d > 1e-4 else [0.0, -1.0]
+                p, why = [x[0] + to[0] * BODY_OFF, x[1] + to[1] * BODY_OFF, p[2]], j
+        q = p
+        if room:
+            q = [min(room[1][i] - WALL_OFF, max(room[0][i] + WALL_OFF, p[i])) for i in (0, 1)] + [min(room[1][2] - WALL_OFF, p[2])]
+        if near:
+            q = off_wall(q, near(q))
+        if math.dist(p, q) > 0.02:
+            why = "wall"
+        p = [q[0], q[1], max(FLOOR_OFF, q[2])]
+        if math.dist(p, was) < 1e-6:
+            break
+    return p, why
+
+
+def way(C, n, fps, spots, own, before, now, room=None, near=None):
+    """The camera by hand at every frame: [{pos, look, up: how much a hem lifts it, why}]. spots = where the one it follows is ([x, y] a frame),
+    own = where the studio's own camera is, before / now = everybody without and with what was moved (as in raised)."""
+    a, b, part = C["from"], C.get("to") or C["from"], C.get("part") or [0.0, 1.0]
+    out, need = [], []
+    for k in range(n):
+        pos, look = between(a, b, smooth(part[0] + (part[1] - part[0]) * k / max(1, n - 1)))
+        if C.get("follow"):
+            pos, look = add(pos, [*spots[k][:2], 0.0]), add(look, [*spots[k][:2], 0.0])
+        pos, why = clear(pos, now[k], room, near)
+        out.append({"pos": pos, "look": look, "up": 0.0, "why": why})
+        need.append(raised(pos, before[k], now[k], own[k]))
+    soft = max(1, rnd(LIFT * fps))
+    for k, x in enumerate(out):
+        up = max(need[j] * smooth(1 - abs(k - j) / soft) for j in range(max(0, k - soft), min(n, k + soft + 1)))
+        if up > 0:
+            p, _ = clear(add(x["pos"], [0.0, 0.0, up]), now[k], room, near)
+            p = add(p, [0.0, 0.0, raised(p, before[k], now[k], own[k])])           # (the hem has the last word)
+            x["up"], x["pos"] = p[2] - x["pos"][2], p
+            if x["up"] > 0.02 and need[k] > 0.02:
+                x["why"] = "skirt"
+    return out
+
+
+def facing(pos, look):
+    """The camera's turn (9 numbers): it looks at `look`, the horizon level."""
+    f = unit(add(look, pos, -1.0))
+    r = unit([f[1], -f[0], 0.0]) if math.hypot(f[0], f[1]) > 1e-4 else [1.0, 0.0, 0.0]
+    return [r[0], r[1] * f[2] - r[2] * f[1], -f[0], r[1], r[2] * f[0] - r[0] * f[2], -f[1], r[2], r[0] * f[1] - r[1] * f[0], -f[2]]
+
+
+def lamps_seen(path):
+    """Are the ceiling lamps in the picture? Only from far off or from above, else one dangles into it (blender_build.LAMP_CAMS)."""
+    return all((d := math.dist(x["pos"], x["look"])) >= LAMPS_FAR or x["pos"][2] - x["look"][2] >= LAMPS_DOWN * d
+               for x in (path[0], path[(len(path) - 1) // 2], path[-1]))
 
 
 # ---------------------------------------------------------------------------- what stays true when the video changes
 def moves_of(ep):
     """Is anything in this video changed by hand?"""
-    return bool(held_in(ep, "places")) or any(held_in(s, "moves") for s in ep.get("shots") or [])
+    return bool(held_in(ep, "places")) or any(held_in(s, "moves") or held_in(s, "camera") for s in ep.get("shots") or [])
 
 
 def held_in(x, what):
-    """What is in the field `hand` of a shot ("moves") or the video ("places"), whatever somebody wrote there."""
+    """What is in the field `hand` of a shot ("moves", "camera") or the video ("places"), whatever somebody wrote there."""
     hand = x.get("hand") if isinstance(x, dict) else None
-    got, kind = hand.get(what) if isinstance(hand, dict) else None, dict if what == "places" else list
+    got, kind = hand.get(what) if isinstance(hand, dict) else None, list if what == "moves" else dict
     return got if isinstance(got, kind) else kind()
 
 
@@ -339,6 +478,26 @@ def sound(m, shot=True):
                 out["cut"] = True
         return out if any(abs(x) > 1e-4 for x in (*by, turn)) else None
     except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def sound_camera(C):
+    """A camera by hand as it may be, None = it's none."""
+    def view(x):
+        out = {k: [max(-90.0, min(90.0, float(v))) for v in x[k]] for k in ("pos", "look")}
+        if any(len(v) != 3 or not all(map(math.isfinite, x[k])) for k, v in out.items()) or math.dist(out["pos"], out["look"]) < 0.05:
+            raise ValueError(x)
+        return out
+    try:
+        out = {"from": view(C["from"]), **({"to": view(C["to"])} if C.get("to") else {})}
+        out |= {k: C[k] for k in ("follow", "place") if isinstance(C.get(k), str) and C[k]}
+        if C.get("part"):
+            a, b = map(float, C["part"])
+            if not 0 <= a < b <= 1:
+                return None
+            out["part"] = [a, b]
+        return out
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
         return None
 
 
@@ -404,9 +563,16 @@ def mend(ep, recipe=None):
             del ep["hand"]
     for s in ep["shots"]:
         if "hand" in s:
-            moves = kept(held_in(s, "moves"), s.get("set") or ep.get("set", "cafe"), True)
-            if moves:
-                s["hand"] = {"v": 1, "moves": moves}
+            sid = s.get("set") or ep.get("set", "cafe")
+            moves, C = kept(held_in(s, "moves"), sid, True), sound_camera(held_in(s, "camera"))
+            if C and C.get("place", sid) != sid:
+                many.append("The shot is in another place now: its camera by hand was removed.")
+                C = None
+            elif C and "follow" in C and not known(ep, C["follow"]):
+                gone[C["follow"]] = f"{C['follow'][:1].upper()}{C['follow'][1:]} isn't in this video"
+                C = None
+            if moves or C:
+                s["hand"] = {"v": 1, **({"moves": moves} if moves else {}), **({"camera": C} if C else {})}
             else:
                 del s["hand"]
     if "set_variants" in ep:                # (a place stands as it did only while something in it is moved)
@@ -418,17 +584,71 @@ def mend(ep, recipe=None):
 
 
 # ---------------------------------------------------------------------------- in Blender
+def _cloth(arm, hips):
+    """The hem as it was sewn: [(mesh, number of its lowest point)], one for each of 12 ways round her and piece of clothing."""
+    out, mid = [], arm.data.bones[hips].head_local
+    for o in arm.children_recursive:
+        skirt = {g.index for g in o.vertex_groups if "Skirt" in g.name or "TopsUpperLeg" in g.name} if o.type == "MESH" else ()
+        ways = {}
+        for v in o.data.vertices if skirt else ():
+            if sum(g.weight for g in v.groups if g.group in skirt) > 0.3:
+                k = round(math.atan2(v.co.x - mid.x, v.co.y - mid.y) / math.tau * 12) % 12
+                ways[k] = min(ways.get(k, (9e9, 0)), (v.co.z, v.index))
+        out += [(o, i) for _, i in ways.values()]
+    return out
+
+
 def people_below(rigs):
-    """Skeletons with a skirt or thighs a camera could look under: [(rig, hips, hem bones, thighs, feet, size)]."""
+    """Skeletons with a skirt or thighs a camera could look under: [(rig, hips, the hem's points, thighs, feet, size)]."""
     out = []
     for r in rigs:
         names = r.data.bones.keys()
         hips = next((n for n in names if n.endswith("_C_Hips")), None)
         thigh = [n for n in names if re.search(r"_[LR]_UpperLeg$", n)]
         if hips and len(thigh) == 2:
-            hem = [n for n in names if re.search(r"(Skirt|TopsUpperLeg)", n) and n.endswith("_end")]
-            out.append((r, hips, hem, thigh, [n for n in names if re.search(r"_[LR]_Foot$", n)], r.data.bones[hips].head_local.z / 0.915))
+            out.append((r, hips, _cloth(r, hips), thigh, [n for n in names if re.search(r"_[LR]_Foot$", n)], r.data.bones[hips].head_local.z / 0.915))
     return out
+
+
+class Plain:
+    """Somebody without a VRoid skeleton (a drawn body, an imported person): a hem is taken to be halfway down the thigh."""
+
+    def __init__(self, root, joints, tall):
+        self.root, self.J, self.tall = root, joints, tall
+        self.arm = next((o for o in root.children_recursive if o.type == "ARMATURE" and joints.get("legL") in o.pose.bones), None)
+        self.hang = [["all", "leg" + s] for s in "LR"] if joints else [["all", "all"]]
+
+    def points(self):
+        if not self.J:                          # (moves as a whole)
+            p = list(self.root.matrix_world.translation)
+            return [[p[0], p[1], p[2] + 0.4 * self.tall] * 2]
+        import bpy
+        L = legs_now(self.arm, self.J, bpy.data.objects)
+        return [L[i] + (L[i + 1] or [a + 0.88 * (b - a) for a, b in zip(L[i], L[i + 2])]) for i in (0, 3)]      # (a drawn skirt ends 24 cm below the hips)
+
+    def below(self):
+        ps = self.points()
+        hip, knee = ([sum(p[i + n] for p in ps) / len(ps) for i in range(3)] for n in (0, 3))
+        low, least = max((p[2] + p[5]) / 2 for p in ps), 0.0
+        if self.J:
+            import bpy
+            L = legs_now(self.arm, self.J, bpy.data.objects)
+            size = leg_long(L[:3]) / 0.8
+            seated = min(unit(add(p[:3], p[3:], -1.0))[2] for p in ps) < 0.6
+            least = AIR_LOW * size if min(L[2][2], L[5][2]) > 0.3 * size else SEAT_LOW * size if seated else 0.0
+        return [hip[0], hip[1], low, least]
+
+
+def plain_people(objects, have):
+    """Plain for everybody tag() named a person who is in none of `have` (what people_below said): [Plain]."""
+    got = {o for r, *_ in have for o in _up(r)}
+    return [Plain(o, x["joints"], x.get("tall") or 1.6) for o in objects if o.get("hand") and o not in got and (x := json.loads(o["hand"]))["kind"] == "person"]
+
+
+def _up(o):
+    while o:
+        yield o
+        o = o.parent
 
 
 def hangs_on(bone, J):
@@ -442,28 +662,48 @@ def hangs_on(bone, J):
 
 
 def hem_hang(someone, J):
-    """For each of hem_points: what its two halves hang on (some hem bones hang on the thighs: a step lifts them)."""
+    """For each of hem_points: what its two halves hang on (some of a hem hangs on the thighs: a step lifts it)."""
+    if isinstance(someone, Plain):
+        return someone.hang
     r, hips, hem, thigh, *_ = someone
     at = lambda n: hangs_on(r.pose.bones[n], J)        # noqa: E731
-    return [[at(n), at(n)] for n in hem] or [[at(hips), at(n)] for n in thigh]
+
+    def pulled(o, i):                       # the two joints that pull this point most
+        by = {}
+        for g in o.data.vertices[i].groups:
+            if (b := o.vertex_groups[g.group].name) in r.pose.bones:
+                by[at(b)] = by.get(at(b), 0) + g.weight
+        a, *more = sorted(by, key=by.get, reverse=True) or ["all"]
+        return [a, more[0] if more and by[more[0]] > 0.3 * sum(by.values()) else a]
+    return [pulled(o, i) for o, i in hem] or [[at(hips), at(n)] for n in thigh]
 
 
 def hem_points(someone):
-    """What the hem's height is worked out from: [[x, y, z, x, y, z]], the middle of the two. Without a skirt: hips and knee."""
+    """What the hem's height is worked out from: [[x, y, z, x, y, z]], the middle of the two. Without a skirt: hips and knee, where the
+    shortest ones end."""
     from mathutils import Vector
+    if isinstance(someone, Plain):
+        return someone.points()
     r, hips, hem, thigh, *_ = someone
     at = lambda n, y=0.0: list(r.matrix_world @ (r.pose.bones[n].matrix @ Vector((0, y, 0))))        # noqa: E731
-    return [at(n) * 2 for n in hem] or [at(hips) + at(n, r.pose.bones[n].length) for n in thigh]
+    if hem:
+        import bpy
+        now = bpy.context.evaluated_depsgraph_get()
+        on = {o: o.evaluated_get(now) for o, _ in hem}
+        return [list(on[o].matrix_world @ on[o].data.vertices[i].co) * 2 for o, i in hem]
+    return [at(hips) + at(n, r.pose.bones[n].length) for n in thigh]
 
 
 def below(someone):
     """x, y, the hem's height, and the lowest a camera near them may be at this frame (seated, off the ground)."""
     from mathutils import Vector
+    if isinstance(someone, Plain):
+        return someone.below()
     r, hips, hem, thigh, feet, size = someone
     where = lambda n: (r.matrix_world @ r.pose.bones[n].matrix).translation        # noqa: E731
     c = where(hips)
     knee = [(r.matrix_world @ r.pose.bones[n].matrix @ Vector((0, r.pose.bones[n].length, 0))) for n in thigh]
-    low = min([where(n).z for n in hem] or [(c.z + k.z) / 2 for k in knee])
+    low = max((p[2] + p[5]) / 2 for p in hem_points(someone))
     seated = min((c - k).normalized().z for k in knee) < 0.6
     air = min(where(n).z for n in feet) > 0.3 * size if feet else False
     return [c.x, c.y, low, AIR_LOW * size if air else SEAT_LOW * size if seated else 0.0]
@@ -507,6 +747,44 @@ def leg_long(L):
     return far(L[0], L[1]) + far(L[1], L[2]) if L[1] else far(L[0], L[2])
 
 
+def walls_of(objects):
+    """(the inside of a room as [lowest, highest corner] or None, the walls of a game map as triangles of 9 numbers)."""
+    from mathutils import Vector
+    W, tris = {}, []
+    for o in objects:
+        if o.type == "MESH" and o.name in ("wall_back", "wall_left", "wall_right", "wall_front"):
+            c = [o.matrix_world @ Vector(p) for p in o.bound_box]
+            W[o.name[5:]] = [[f(p[i] for p in c) for i in range(3)] for f in (min, max)]
+        elif o.type == "MESH" and o.get("map_mesh"):
+            at = [[float(x) for x in o.matrix_world @ v.co] for v in o.data.vertices]
+            o.data.calc_loop_triangles()
+            for t in o.data.loop_triangles:
+                if t.area > 1e-9:
+                    tris.append([x for i in t.vertices for x in at[i]])
+    if "back" not in W or "left" not in W:
+        return None, tris
+    back, left = W["back"], W["left"]
+    return [[left[1][0], W["front"][0][1] if "front" in W else left[0][1], 0.0],
+            [W["right"][0][0] if "right" in W else back[1][0], back[0][1], back[1][2]]], tris
+
+
+def near_in(tris):
+    """nearest() for many triangles."""
+    if not tris:
+        return None
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([Vector(t[i:i + 3]) for t in tris for i in (0, 3, 6)], [(i, i + 1, i + 2) for i in range(0, 3 * len(tris), 3)])
+
+    def near(p):
+        far = tree.find_nearest(Vector(p))[3]
+        return nearest(p, [tris[i] for _, _, i, _ in tree.find_nearest_range(Vector(p), far + 1e-3)])
+    return near
+
+
+CEILING = re.compile(r"base_lamps_|(lamp|cord)\d+$")        # (as blender_build's ceiling lamps)
+
+
 def everybody(B):
     """Who and what can be moved: {who: {root, label, kind, shadow, rig, track}}."""
     out, objs = {}, B.bpy.data.objects
@@ -532,7 +810,8 @@ def everybody(B):
 def tag(B, who):
     """Writes down who is who, for the 3D view (pipeline/shot_read.py)."""
     for name, x in who.items():
-        x["root"]["hand"] = json.dumps({"who": name, "label": x["label"], "kind": x["kind"], "joints": joints_of(x["rig"]) if x["rig"] else {}})
+        tall = 1.55 * (x["track"] or {}).get("cam_scale", 1.03)
+        x["root"]["hand"] = json.dumps({"who": name, "label": x["label"], "kind": x["kind"], "joints": joints_of(x["rig"]) if x["rig"] else {}, "tall": tall})
         if x["shadow"]:
             x["shadow"]["hand_shadow"] = name
     shots = []
@@ -541,7 +820,10 @@ def tag(B, who):
         paths = {n: [[round(p.x, 2), round(p.y, 2)] for f in frames if (p := x["track"]["loc"].get(f)) is not None and p.z > -10]
                  for n, x in who.items() if x["track"] and not B._is_cutaway(B.SHOTS[si])}
         seat = B.SEATS.get(si)
-        shots.append({"people": {n: p for n, p in paths.items() if p}, **({"seat": [round(seat[0].x, 2), round(seat[0].y, 2)]} if seat else {})})
+        shots.append({"people": {n: p for n, p in paths.items() if p}, **({"cut": True} if B._is_cutaway(B.SHOTS[si]) else {}), **({"seat": [round(seat[0].x, 2), round(seat[0].y, 2)]} if seat else {})})
+    import blender_rooms
+    for r in blender_rooms.ROOTS:                  # (hidden by size in the shots that look in through them: this is how big they are)
+        r["hand_around"] = list(r.scale)
     B.scene["hand"] = json.dumps({"place": B.EP.get("set", "cafe"), "variant": (B.EP.get("set_recipe") or {}).get("variant", 0), "shots": shots})
 
 
@@ -589,8 +871,9 @@ def _held(who):
 
 
 def build(B):
-    """The changes go into the built scene: after its own movement and its cameras, before whatever goes by where people are (smoke, hidden
-    walls, lights, faces, pictures). The studio's camera keeps the way it had."""
+    """The changes go into the built scene: after its own movement and its cameras, before whatever goes by where people and cameras are (smoke,
+    hidden walls, lights, faces, pictures). The studio's camera keeps the way it had, unless there is one by hand."""
+    WAYS.clear()
     try:
         who = everybody(B)
         tag(B, who)
@@ -608,7 +891,10 @@ def build(B):
             print(f"[hand] {m['who']} isn't here: its change is left out")
     whole = {m["who"]: m for m in whole if m["who"] in who}
     shots = {si: new for si, ms in shots.items() if (new := [m for m in ms if m["who"] in who])}
-    if not whole and not shots:
+    cams = {si: C for si, s in enumerate(B.SHOTS) if (C := sound_camera(held_in(s, "camera")))}
+    for si in [si for si, C in cams.items() if "follow" in C and C["follow"] not in who]:
+        print(f"[hand] {cams.pop(si)['follow']} isn't here: the camera by hand that follows them is left out")
+    if not whole and not shots and not cams:
         return
     import blender_keys
     from mathutils import Vector
@@ -616,13 +902,17 @@ def build(B):
     B.bpy.context.view_layer.update()
     held = _held(who)
     below_ = {x["rig"].arm.name: (n, p) for n, x in who.items() if x["rig"] and getattr(x["rig"], "arm", None) for p in people_below([x["rig"].arm])}
+    by_root = {x["root"]: n for n, x in who.items()}
+    below_ |= {p.root.name: (by_root[p.root], p) for p in plain_people(by_root, [p for _, p in below_.values()])}
+    room, tris = walls_of(scene.objects) if cams else (None, [])
+    near = near_in(tris)
     # ---- read all of it first: a key written changes what is read
     read = {}
-    for si, moves in shots.items():
-        f0, n = B.shot_info[si]["f0"], B.shot_info[si]["n"]
+    for si in sorted({*shots, *cams}):
+        f0, n, moves, goes = B.shot_info[si]["f0"], B.shot_info[si]["n"], shots.get(si, []), cams.get(si, {}).get("follow")
         names = sorted(dict.fromkeys(m["who"] for m in moves), key=lambda w: w in held)       # (whoever holds it is worked out first)
         names += [t for t, (_, by) in held.items() if by in names and t not in names]
-        R = read[si] = {"names": names, "root": {w: [] for w in names}, "legs": {w: [] for w in names}, "held": [], "cams": [], "below": [], "hem": [], "arm": {}, "pose": {}, "shadow": {}}
+        R = read[si] = {"names": names, "root": {w: [] for w in names}, "legs": {w: [] for w in names}, "held": [], "cams": [], "below": [], "hem": [], "arm": {}, "pose": {}, "shadow": {}, "spot": []}
         J = {w: joints_of(who[w]["rig"]) if who[w]["rig"] else {} for w in names}
         for k in range(n):
             scene.frame_set(f0 + k)
@@ -630,6 +920,7 @@ def build(B):
             aim = next((c.target for c in cam.constraints if c.target), None) if cam else None
             R["cams"].append((cam, cam.matrix_world.copy() if cam else None, aim.matrix_world.translation.copy() if aim else None))
             R["below"].append([(w, below(p)) for w, p in below_.values()])
+            R["spot"].append(root_now(who[goes]["root"])[:3] if goes else None)
             R["hem"].append({w: hem_points(p) for w, p in below_.values() if w in names})
             R["held"].append({t: (by, list(who[t]["root"].location) if c.use_offset else [0.0] * 3) for t, (c, by) in held.items() if c.influence > 0.5})
             for w in names:
@@ -675,7 +966,7 @@ def build(B):
         hang = {w: hem_hang(p, R["joints"][w]) for w, p in below_.values() if w in R["names"]}
         now, sums = [dict(R["below"][k]) for k in range(n)], {}
         for w in R["names"]:
-            x, mine, always = who[w], [m for m in shots[si] if m["who"] == w], whole.get(w)
+            x, mine, always = who[w], [m for m in shots.get(si, []) if m["who"] == w], whole.get(w)
             P = {"n": n, "fps": B.FPS, "root": R["root"][w], "legs": R["legs"][w] or None, "hold": [any(by == w for by, _ in h.values()) for h in R["held"]]}
             if P["legs"]:
                 P["leg"] = leg_long(P["legs"][0])
@@ -713,7 +1004,11 @@ def build(B):
                     now[k][w] = [*at_point(M, b[:3])[:2], hem_now({**S, "all": M}, R["hem"][k][w], hang[w]), b[3]]
                 if "legL" in S and w not in R["held"][k]:
                     _limbs(B, x, R, w, k, S, fr)
-        last = aim = None
+        last, aim, C = None, None, cams.get(si)
+        if C:
+            spots = [add(p, sums[C["follow"], k]["by"]) if (C.get("follow"), k) in sums else p for k, p in enumerate(R["spot"])]
+            WAYS[si] = way(C, n, B.FPS, spots, [list(M.translation) if M else [0.0, 0.0, 99.0] for _, M, _ in R["cams"]],
+                           [[b for _, b in row] for row in R["below"]], [list(x.values()) for x in now], room, near)
         for k, (cam, M, looked) in enumerate(R["cams"]):
             if not cam:
                 continue
@@ -723,7 +1018,12 @@ def build(B):
                     c.mute, c.target = True, aim
                 cam.animation_data_clear()
                 cam.rotation_mode, last = "QUATERNION", cam
-            up = raised(list(M.translation), [b for _, b in R["below"][k]], list(now[k].values()))
+                if C and cam.data.dof.use_dof:
+                    cam.data.dof.focus_object = aim
+            if C:
+                x = WAYS[si][k]
+                M, looked = _mat([*facing(x["pos"], x["look"]), *x["pos"]]), Vector(x["look"])
+            up = 0.0 if C else raised(list(M.translation), [b for _, b in R["below"][k]], list(now[k].values()))
             loc, q, _ = M.decompose()
             loc.z += up
             _key(cam, "location", loc, f0 + k)
@@ -735,7 +1035,19 @@ def build(B):
     _write()
     scene.frame_set(1)
     B.bpy.context.view_layer.update()
-    print(f"[hand] changed by hand: {len(whole)} thing(s) in the whole video, {sum(map(len, shots.values()))} change(s) in {len(shots)} shot(s)")
+    print(f"[hand] changed by hand: {len(whole)} thing(s) in the whole video, {sum(map(len, shots.values()))} change(s) in {len(shots)} shot(s), {len(cams)} camera(s)")
+
+
+WAYS = {}                  # shot -> way() of its camera by hand
+
+
+def ceiling(B):
+    """The ceiling lamps in the shots with a camera by hand: by where it stands, not by the name of the studio's camera there."""
+    for si, path in WAYS.items():
+        for o in B.bpy.data.objects:
+            if o.type == "MESH" and CEILING.match(o.name):
+                o.hide_render = not lamps_seen(path) or B._is_cutaway(B.SHOTS[si])
+                o.keyframe_insert("hide_render", frame=B.shot_info[si]["f0"])
 
 
 def _chain(arm, J):

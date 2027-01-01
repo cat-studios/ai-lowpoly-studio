@@ -82,6 +82,7 @@ aim = next((c.target for c in cam.constraints if c.type in ("TRACK_TO", "DAMPED_
 
 
 PEOPLE = byhand.people_below(rigs)
+PEOPLE += byhand.plain_people(scene.objects, PEOPLE)
 
 # who and what can be moved by hand (blender_build: byhand.tag), what belongs to each, and what hangs on which joint
 WHO = [(o, json.loads(o["hand"])) for o in scene.objects if o.get("hand")]
@@ -115,6 +116,28 @@ rig_of = {}                # who -> their skeleton
 for i, r in enumerate(rigs):
     if whose(r) >= 0:
         rig_of.setdefault(whose(r), r)
+
+
+def root_of(p):
+    """The object somebody of PEOPLE hangs on."""
+    return p.root if isinstance(p, byhand.Plain) else p[0]
+
+
+def under(o, test):
+    """The nearest of o and what it hangs on that passes, None = none."""
+    while o and not test(o):
+        o = o.parent
+    return o
+
+
+# what is in the picture or not by where the camera stands (a camera by hand decides it again): ceiling lamps, the things along the other walls
+LAMPS = [j for j, o in enumerate(objs) if o.type == "MESH" and byhand.CEILING.match(o.name)]
+AROUND = {}                # its root -> [its parts, its soft shadow]
+for j, o in enumerate(objs):
+    r = under(o, lambda x: x.get("hand_around")) or (scene.objects.get(o.name[8:]) if o.name.startswith("contact_around_") else None)
+    if r and r.get("hand_around"):
+        AROUND.setdefault(r, [[], []])[o.name.startswith("contact_")].append(j)
+BACK = scene.objects.get("wall_back")
 walkers = [(i, rig_of.get(i), x["joints"]) for i, (_, x) in enumerate(WHO) if x["joints"]]
 holders = {}               # thing -> (its constraint, whose hand)
 for i, (o, x) in enumerate(WHO):
@@ -150,6 +173,7 @@ def fog_of(m):
 
 fog = next((f for m in bpy.data.materials if (f := fog_of(m))), None)
 M, V = np.zeros((N, len(objs), 12), "f4"), np.zeros((N, len(objs)), "u1")
+COULD = np.zeros((N, len(objs)), "u1")                   # LAMPS and AROUND: would it be seen if the camera didn't hide it?
 B = [np.zeros((N, len(r.pose.bones), 12), "f4") for r in rigs]
 K = [np.zeros((N, len(o.data.shape_keys.key_blocks)), "f4") for o in keyed]
 C, A, P = np.zeros((N, 32), "f4"), np.zeros((N, 3), "f4"), np.zeros((N, len(PEOPLE), 4), "f4")
@@ -167,6 +191,11 @@ for k in range(N):
     for j, o in enumerate(objs):
         w = o.evaluated_get(dg).matrix_world
         M[k, j], V[k, j] = flat(w), not o.hide_render and w.median_scale > 1e-3
+    room_on = not (BACK and BACK.hide_render)            # (the Void takes the whole place away)
+    for j in [*LAMPS, *(j for _, shade in AROUND.values() for j in shade)]:
+        COULD[k, j] = room_on
+    for j in [j for part, _ in AROUND.values() for j in part]:
+        COULD[k, j] = room_on and not objs[j].hide_render     # (a window's panes go dark one by one)
     for r, b, inv in zip(rigs, B, rest):
         e = r.evaluated_get(dg)
         w = np.array(e.matrix_world, "f8")
@@ -196,7 +225,13 @@ for k in range(N):
     amb, sky = world_light()
     S[k] = [*amb, *sky, *(fog[1].default_value[:3] if fog else sky)]
 
-seen = [j for j in range(len(objs)) if V[:, j].any()]
+for r in AROUND:                                         # as big as it is when it's seen
+    r.animation_data_clear()
+    r.scale = r["hand_around"]
+bpy.context.view_layer.update()
+for j in [j for part, _ in AROUND.values() for j in part]:
+    M[:, j] = flat(objs[j].matrix_world)
+seen = [j for j in range(len(objs)) if V[:, j].any() or COULD[:, j].any()]
 wrong = {}                # thing -> why it can't be shown as it is
 
 
@@ -352,7 +387,7 @@ scene.frame_set(F0)
 shapes, points = [], {}       # points: thing -> what the check needs of it
 for j in seen:
     o = objs[j]
-    f = F0 + int(np.argmax(V[:, j]))
+    f = F0 + int(np.argmax(V[:, j] if V[:, j].any() else COULD[:, j]))
     if scene.frame_current != f:
         scene.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -361,7 +396,7 @@ for j in seen:
     me = o.data if soft else ev.to_mesh()
     if me is None or not len(me.polygons):
         ev.to_mesh_clear()
-        V[:, j] = 0
+        V[:, j] = COULD[:, j] = 0
         continue
     co = np.empty(len(me.vertices) * 3, "f4")
     (me.shape_keys.key_blocks[0].data if soft and me.shape_keys else me.vertices).foreach_get("co", co)
@@ -475,6 +510,9 @@ moving = [j for j in range(len(objs)) if j in points and np.abs(M[:, j] - M[0, j
 keep("still", M[0])
 keep("move", M[:, moving])
 keep("vis", V)
+keep("could", COULD)
+ROOM, TRIS = byhand.walls_of(scene.objects)
+keep("walls", np.array(TRIS, "f4").reshape(-1, 9))
 keep("cam", C)
 keep("aim", A)
 keep("people", P)
@@ -501,14 +539,17 @@ for i, (o, x) in enumerate(WHO):
                      "rig": rigs.index(rig_of[i]) if i in rig_of else -1, "legs": next((n for n, w in enumerate(walkers) if w[0] == i), -1),
                      "seen": bool(any(V[:, j].any() for j in own))})
 lamp_of = [NAMES.index(o["hand_lamp"]) if o.get("hand_lamp") in NAMES else -1 for o in lamps]
-walls = [o.matrix_world @ Vector(c) for o in objs if o.get("room_wall") for c in o.bound_box]
+on_camera = [j for j, o in enumerate(objs) if j in points and under(o, lambda x: x == cam)]      # (a picture on cue beside her hangs on it)
 meta = {"v": 1, "frames": N, "fps": scene.render.fps, "parts": parts, "objs": [o.name for o in objs], "moving": moving, "shapes": shapes,
         "looks": [{k: v for k, v in x.items() if k != "no"} for x in looks.values()],
         "images": [{k: v for k, v in x.items() if k != "no"} for x in images.values()],
         "lamps": [{"type": o.data.type, "cone": getattr(o.data, "spot_size", 0), "soft": getattr(o.data, "spot_blend", 0)} for o in lamps],
-        "room": [[min(c[i] for c in walls) for i in range(3)], [max(c[i] for c in walls) for i in range(3)]] if walls else None,
+        "hem": {"tilt": byhand.HEM_TILT, "near": byhand.HEM_NEAR}, "room": ROOM, "lamps_up": [j for j in LAMPS if j in points], "on_camera": on_camera,
+        "around": [{"objs": [j for j in part + shade if j in points], "corners": [list(o.matrix_world @ Vector(c)) for o in r.children_recursive for c in o.bound_box]}
+                   for r, (part, shade) in AROUND.items()],
         "who": meta_who, "facing": [j for j, _ in facing], "lamp_of": lamp_of, "place": json.loads(scene.get("hand") or "{}"),
-        "below": [whose(p[0]) for p in PEOPLE], "hem_hang": [byhand.hem_hang(p, WHO[whose(p[0])][1]["joints"] if whose(p[0]) >= 0 else {}) for p in PEOPLE], "wrong": wrong}
+        "below": [whose(root_of(p)) for p in PEOPLE], "hem_hang": [byhand.hem_hang(p, WHO[whose(root_of(p))][1]["joints"] if whose(root_of(p)) >= 0 else {}) for p in PEOPLE],
+        "cut": bool(next(iter((json.loads(scene.get("hand") or "{}").get("shots") or [])[int(CAM):]), {}).get("cut")), "wrong": wrong}
 with open(os.path.join(OUT, "shot.bin"), "wb") as fh:
     fh.write(b"".join(blob))
 with open(os.path.join(OUT, "shot.json"), "w", encoding="utf-8") as fh:

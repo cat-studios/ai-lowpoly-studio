@@ -6726,6 +6726,9 @@ if _hang:
             _o.keyframe_insert("hide_render", frame=shot_info[si]["f0"])
     print(f"[build] ceiling lamps only on far shots: {sum(1 for s in SHOTS if s.get('camera') in LAMP_CAMS)}"
           f" of {len(SHOTS)} shots")
+# >>> byhand
+byhand.ceiling(_types.SimpleNamespace(**globals()))    # a camera by hand: by where it stands
+# <<< byhand
 
 # --------------------------------------------------------------------------- soft light (2026-12-11)
 # The user's reference Reel (also low poly) is lit, not flat: the sun shades her and casts real shadows under the

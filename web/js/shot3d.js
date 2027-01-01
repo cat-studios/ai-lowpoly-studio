@@ -4,11 +4,12 @@
 //   openShot3d(o) is the page's part: the picture while it opens, Play, the strip of pictures, Look around. Moving people and things:
 //   shot3d_hand.js.
 // Checked against Blender in pixels by pipeline/shot_measure.py: run it after changing anything in shot3dScene.
-const S3_TILT = Math.tan(8 * Math.PI / 180), S3_NEAR = 0.2;        // looking around: never more than 8 degrees up at a hem, 20 cm round the body,
-const S3_ABOVE = 0.35, S3_CLOSE = 2.4;                                    // and beside her 35 cm above it, less and less up to 2.4 m away
+const S3_ABOVE = 0.35, S3_CLOSE = 2.4;             // looking around: never steeper up at a hem than byhand.hem, and beside her 35 cm above it, less and less up to 2.4 m away
+const S3_NEAREST = 0.6;                                                  // m: no nearer to what you walk round
 
 function shot3dScene(THREE, meta, bin) {
   const T = {}, kind = { f4: Float32Array, u1: Uint8Array, u2: Uint16Array, u4: Uint32Array };
+  Object.assign(byhand.hem, meta.hem);
   for (const [name, [at, shape, type]] of Object.entries(meta.parts)) T[name] = new kind[type](bin, at, shape.reduce((a, b) => a * b, 1));
   const scene = new THREE.Scene(), many = meta.objs.length, place = new Map(meta.moving.map((j, i) => [j, i])), things = [];
   scene.matrixWorldAutoUpdate = false;
@@ -103,7 +104,7 @@ function shot3dScene(THREE, meta, bin) {
     p.hold = Array.from({ length: N }, (_, k) => who.some((_, t) => T.inhand[k * W + t] === i + 1));
     return p;
   });
-  let plans = [], always = [], own = [], inShot = false;
+  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null;      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
   const change = new THREE.Matrix4(), put2 = (X, a, at, M) => {        // a place with the change M on top
     put(X, a, at);
     return M ? X.premultiply(change.set(M[0], M[1], M[2], M[9], M[3], M[4], M[5], M[10], M[6], M[7], M[8], M[11], 0, 0, 0, 1)) : X;
@@ -125,41 +126,77 @@ function shot3dScene(THREE, meta, bin) {
     return [...byhand.atPoint(m.all, p).slice(0, 2), byhand.hemNow(m, points, hang), p[3]];
   });
 
+  const near = T.walls ? byhand.nearIn(T.walls) : null, studio = (k) => { const c = T.cam.subarray(k * 32, k * 32 + 12); return [c[3], c[7], c[11]]; };
+  const byCamera = new Map();                // what a camera by hand hides or shows by where it stands: thing -> which of meta.around, -1 = a ceiling lamp
+  (meta.lamps_up || []).forEach((j) => byCamera.set(j, -1));
+  (meta.around || []).forEach((a, i) => a.objs.forEach((j) => byCamera.set(j, i)));
+  const hangs = new Set(meta.on_camera);
+  const everyone = (k) => who.map((_, i) => at(i, k));
+  // where the camera by hand is, worked out once for each change: [{pos, look, up, why}], null = the studio's own
+  const filmed = () => {
+    if (!lens || path) return path;
+    const all = Array.from({ length: N }, (_, k) => everyone(k)), i = who.findIndex((x) => x.who === lens.follow);
+    if (lens.follow && i < 0) return null;
+    path = byhand.way(lens, N, meta.fps, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
+      all.map((_, k) => people(k, [])), all.map((now, k) => people(k, now)), meta.room, near);
+    // (blender_rooms.hide: nearer than what it looks at, at the start, in the middle or at the end = not there)
+    const views = [0, (N - 1) >> 1, N - 1].map((k) => { const { pos, look } = path[k], d = byhand.add(look, pos, -1), far = Math.hypot(...d); return [pos, d.map((x) => x / far), far]; });
+    shown = { lamps: !meta.cut && byhand.lampsSeen(path), around: (meta.around || []).map((a) => !views.some(([p, d, far]) => a.corners.some((c) => byhand.add(c, p, -1).reduce((s, x, n) => s + x * d[n], 0) < far))) };
+    return path;
+  };
+
   const camera = still(new THREE.PerspectiveCamera());
   const S = { meta, T, scene, camera, things, rigs, frames: meta.frames, fps: meta.fps, k: -1, who, P, at, now: [], up: 0,
     plan: (i) => plans[i] || [],
-    // moves = this shot's, whole = the furniture moved in the whole video
-    setHand: (moves = [], whole = []) => {
+    // moves = this shot's, whole = the furniture moved in the whole video, camera = the shot's camera by hand
+    setHand: (moves = [], whole = [], camera_ = null) => {
+      lens = camera_;
+      path = null;
       own = who.map((x) => moves.filter((m) => m.who === x.who));
       always = who.map((x) => whole.find((m) => m.who === x.who));
       plans = who.map((x, i) => (x.kind === "person" ? byhand.plan(P[i], own[i]) : []));
       inShot = own.some((m) => m.length);
     },
-    aim: (k) => new THREE.Vector3(...T.aim.subarray(k * 3, k * 3 + 3)),
+    aim: (k) => new THREE.Vector3(...S.view(k).look),
+    get way() { return filmed(); },
+    // where the camera stands at frame k and what it looks at (on the line through the middle, as far off as what it aims at)
+    view: (k) => {
+      const w = filmed()?.[k], c = T.cam.subarray(k * 32, k * 32 + 12), pos = studio(k), far = Math.hypot(...byhand.add(row(T.aim, k * 3, 3), pos, -1));
+      return w ? { pos: w.pos, look: w.look } : { pos, look: byhand.add(pos, [c[2], c[6], c[10]], -far) };
+    },
+    // p out of bodies and off the walls: [p, what was in the way]
+    clear: (p, k) => byhand.clear(p, people(k, S.now), meta.room, near),
     // the lowest a camera may be at p while looking around: seated and jumping people as in the video, a hem never from below
     floor: (p, k) => {
       let low = 0.1;
       for (const [x, y, hem, least] of people(k, S.now)) {
         const d = Math.hypot(p.x - x, p.y - y);
-        low = Math.max(low, hem + S3_ABOVE * Math.max(0, 1 - d / S3_CLOSE) - Math.max(0, d - S3_NEAR) * S3_TILT, d < 3.6 ? least : 0);
+        low = Math.max(low, hem + S3_ABOVE * Math.max(0, 1 - d / S3_CLOSE) - Math.max(0, d - byhand.hem.near) * byhand.hem.tilt, d < 3.6 ? least : 0);
       }
       return low;
     },
     show: (k) => {
       S.k = k;
-      const now = S.now = who.map((_, i) => at(i, k)), c = T.cam.subarray(k * 32, k * 32 + 32);
+      const now = S.now = everyone(k), c = T.cam.subarray(k * 32, k * 32 + 32), w = filmed()?.[k];
+      const own_ = new THREE.Matrix4().set(...c.subarray(0, 16)), R = w && byhand.facing(w.pos, w.look);      // (the studio's own way doesn't swing along with who was moved)
+      S.up = w ? w.up : inShot ? byhand.raised([c[3], c[7], c[11]], people(k, []), people(k, now)) : 0;
+      if (w) camera.matrixWorld.set(R[0], R[1], R[2], w.pos[0], R[3], R[4], R[5], w.pos[1], R[6], R[7], R[8], w.pos[2], 0, 0, 0, 1);
+      else { camera.matrixWorld.copy(own_); camera.matrixWorld.elements[14] += S.up; }
+      const along = w || S.up ? camera.matrixWorld.clone().multiply(own_.clone().invert()) : null, eye = camera.matrixWorld.elements;
       for (const { j, g, o } of things) {
-        o.visible = T.vis[k * many + j] > 0;
+        const b = w ? byCamera.get(j) : undefined;
+        o.visible = (b === undefined ? T.vis[k * many + j] : T.could[k * many + j] && (b < 0 ? shown.lamps : shown.around[b])) > 0;
         if (!o.visible) continue;
         if (g.rig === undefined) {
           const a = place.has(j) ? T.move : T.still, from = place.has(j) ? (k * place.size + place.get(j)) * 12 : j * 12, [i, hang] = belongs.get(j) || [], s = shade.get(j), m = now[i ?? s];
-          if (!m) put(o.matrixWorld, a, from);
+          if (along && hangs.has(j)) { put(o.matrixWorld, a, from); o.matrixWorld.premultiply(along); }
+          else if (facing.has(j) && (m || w)) {           // it turns to the camera by itself, from where it is now
+            const x = (k * facing.size + facing.get(j)) * 2, p = [T.facing[x], T.facing[x + 1], 0], q = m ? byhand.atPoint(m.all, p) : p, way = (v, e) => Math.atan2(e[1] - v[1], e[0] - v[0]);
+            put2(o.matrixWorld, a, from, byhand.about(byhand.rotZ(way(q, [eye[12], eye[13]]) - way(p, [c[3], c[7]])), p, q));
+          } else if (!m) put(o.matrixWorld, a, from);
           else if (s !== undefined) {                      // a soft shadow: on the floor under it, smaller the higher it is
             const p = [a[from + 3], a[from + 7], a[from + 11]], f = byhand.shadow(P[s].root[k][2], m.by[2]), R = byhand.rotZ(m.turn), q = byhand.atPoint(m.all, p);
             put2(o.matrixWorld, a, from, byhand.about([R[0] * f, R[1] * f, 0, R[3] * f, R[4] * f, 0, 0, 0, 1], p, [q[0], q[1], p[2]]));
-          } else if (facing.has(j)) {                     // it turns to the camera by itself, from where it is now
-            const x = (k * facing.size + facing.get(j)) * 2, p = [T.facing[x], T.facing[x + 1], 0], q = byhand.atPoint(m.all, p), way = (v) => Math.atan2(c[7] - v[1], c[3] - v[0]);
-            put2(o.matrixWorld, a, from, byhand.about(byhand.rotZ(way(q) - way(p)), p, q));
           } else put2(o.matrixWorld, a, from, m[HANG[hang]] || m.all);
         }
         if (g.keys) { const n = meta.parts[`keys${g.keyed}`][1][1]; g.keys.forEach((b, i) => { o.morphTargetInfluences[i] = T[`keys${g.keyed}`][k * n + b]; }); }
@@ -180,9 +217,6 @@ function shot3dScene(THREE, meta, bin) {
         o.target?.matrixWorld.setPosition(l[0] - l[3], l[1] - l[4], l[2] - l[5]);
         o.color.setRGB(l[6], l[7], l[8]).multiplyScalar(share);
       });
-      camera.matrixWorld.set(...c.subarray(0, 16));             // (the studio's own way: it doesn't swing along with who was moved)
-      S.up = inShot ? byhand.raised([c[3], c[7], c[11]], people(k, []), people(k, now)) : 0;
-      camera.matrixWorld.elements[14] += S.up;
       camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
       camera.projectionMatrix.set(...c.subarray(16));
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -196,7 +230,7 @@ const s3Three = () => (window.__THREE ? Promise.resolve(window.__THREE) : import
 
 // o = { host (the editor's big place), id, shot (0-based), picture (css of the picture the timeline has, "" = none),
 //       changed() -> was the video changed since (but by hand here)?, again() -> open it anew, closed(), undo(),
-//       hand(), write(moves, whole), next(), writeNext(shot, move), done() (shot3d_hand.js) }  ->  { close, check }
+//       hand(), write(moves, whole, camera), next(), writeNext(shot, move), filmNext(shot, camera), done() (shot3d_hand.js) }  ->  { close, check }
 function openShot3d(o) {
   const who = Math.random().toString(36).slice(2), vt = o.host.closest(".vt"), box = document.createElement("div");
   let S = null, R = null, THREE = null, k = 0, playing = false, last = 0, over = false, key = "", around = null, size = [0, 0, 0], raf = 0, job = "", strip = 0, hand = null, said = 0;
@@ -249,19 +283,20 @@ function openShot3d(o) {
     c.matrixWorld.copy(S.camera.matrixWorld);
     c.projectionMatrix.makeScale(frame / w, tall, 1).multiply(S.camera.projectionMatrix);
   };
+  // looking around: the same lens, so the bright middle is what the video would show from there
   const walking = () => {
-    const c = cam(), a = around, p = a.eye(), room = S.meta.room;
-    if (room) for (const [i, x] of [[0, "x"], [1, "y"]]) if (room[1][i] - room[0][i] > 1) p[x] = Math.min(room[1][i] - 0.3, Math.max(room[0][i] + 0.3, p[x]));
-    p.z = Math.max(S.floor(p, k), Math.min(p.z, room ? Math.max(2.4, room[1][2] - 0.1) : 40));
-    const back = p.clone().sub(a.to).normalize(), right = new THREE.Vector3(0, 0, 1).cross(back).normalize();
-    c.matrixWorld.makeBasis(right, back.clone().cross(right), back).setPosition(p);
-    c.projectionMatrix.makePerspective(...((t) => [-t * size[0] / size[1], t * size[0] / size[1], t, -t])(0.05 * Math.tan(0.42)), 0.05, 300);
+    const a = around, eye = a.eye(), [p, why] = S.clear([eye.x, eye.y, Math.min(eye.z, 40)], k), low = S.floor({ x: p[0], y: p[1] }, k);
+    a.held = why !== "" ? why : low > Math.max(0.11, p[2] + 0.02) ? "skirt" : "";
+    p[2] = Math.max(low, p[2]);
+    const R = byhand.facing(p, a.to.toArray());
+    cam().matrixWorld.set(R[0], R[1], R[2], p[0], R[3], R[4], R[5], p[1], R[6], R[7], R[8], p[2], 0, 0, 0, 1);
   };
   const paint = () => {
     if (over || !S) return;
     measure();
     S.show(k);
-    if (around) walking(); else through(size[0], size[1], size[2]);
+    through(size[0], size[1], size[2]);
+    if (around) walking();
     cam().matrixWorldInverse.copy(cam().matrixWorld).invert();
     cam().projectionMatrixInverse.copy(cam().projectionMatrix).invert();
     R.render(S.scene, cam());
@@ -321,11 +356,12 @@ function openShot3d(o) {
     b.textContent = on ? "🎥 Through the camera" : "👀 Look around";
     b.title = on ? "Back to what the video shows" : "Walk round in the shot";
     box.classList.toggle("around", on);
-    if (!on) { around = null; return draw(); }
+    if (!on) { around = null; hand?.unpick(); return draw(); }
     const p = new THREE.Vector3().setFromMatrixPosition(S.camera.matrixWorld), to = S.aim(k), d = p.clone().sub(to);
-    around = { to, dist: Math.max(1.2, d.length()), turn: Math.atan2(d.y, d.x), up: Math.asin(Math.max(-1, Math.min(1, d.z / (d.length() || 1)))),
+    around = { to, dist: Math.max(S3_NEAREST, d.length()), turn: Math.atan2(d.y, d.x), up: Math.asin(Math.max(-1, Math.min(1, d.z / (d.length() || 1)))),
       eye() { return new THREE.Vector3(Math.cos(this.up) * Math.cos(this.turn), Math.cos(this.up) * Math.sin(this.turn), Math.sin(this.up)).multiplyScalar(this.dist).add(this.to); } };
-    tell("Drag beside them to walk round. Scroll or pinch to come nearer.", false, 3500);
+    hand.unpick();
+    tell("Drag to walk round, scroll or pinch to come nearer. Tap somebody or something to move it.", false, 3500);
     draw();
   };
   const fingers = new Map();
@@ -357,8 +393,15 @@ function openShot3d(o) {
     else { around.turn -= dx * 0.007; around.up = Math.max(-0.5, Math.min(1.45, around.up + dy * 0.006)); }
     fingers.set(e.pointerId, now);
     draw();
+    heldBack();
   });
-  const near = (by) => { around.dist = Math.max(1.4, Math.min(25, around.dist * by)); draw(); };
+  const near = (by) => { around.dist = Math.max(S3_NEAREST, Math.min(25, around.dist * by)); draw(); heldBack(); };
+  let heldBy = "";
+  const heldBack = () => {                    // why the view doesn't go on, said once
+    const why = around?.held ?? "";
+    if (why !== heldBy && why !== "") tell(hand.why(why), true);
+    heldBy = why;
+  };
   for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) view.addEventListener(n, (e) => { fingers.delete(e.pointerId); hand?.up(e); });
   view.addEventListener("wheel", (e) => { if (!around) return; e.preventDefault(); near(Math.exp(e.deltaY * 0.001)); }, { passive: false });
   for (const n of ["contextmenu", "dragstart"]) view.addEventListener(n, (e) => e.preventDefault());
@@ -372,7 +415,7 @@ function openShot3d(o) {
     if (a === "play") play(!playing);
     if (a === "look") look(!around);
     if (a === "undo") o.undo();
-    if (["own", "own-shot", "down", "next"].includes(a)) { play(false); hand?.act(a); }
+    if (["own", "own-shot", "down", "next"].includes(a) || a?.startsWith("cam-")) { play(false); hand?.act(a, b); }
     if (a === "details") { e.stopPropagation(); showJob(job); }
   });
   box.addEventListener("change", (e) => { e.stopPropagation(); if (e.target.dataset.s3 === "way") { play(false); hand?.way(e.target.value); box.focus({ preventScroll: true }); } });
@@ -436,7 +479,8 @@ function openShot3d(o) {
     S = shot3dScene(THREE, meta, bin);
     S.look = Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
     view.prepend(R.domElement);
-    hand = shot3dHand(S, THREE, { box, view, cam, size: () => size, k: () => k, draw, tell, stop: () => play(false), playing: () => playing, alive: () => !over, changed: thumbs, o });
+    hand = shot3dHand(S, THREE, { box, view, cam, size: () => size, k: () => k, draw, tell, stop: () => play(false), playing: () => playing, alive: () => !over, changed: thumbs, o,
+      around: () => around, look, near, seek: (to) => { k = Math.round(to * (S.frames - 1)); draw(); } });
     at("input").max = S.frames - 1;
     paint();
     at(".s3-pic").remove();

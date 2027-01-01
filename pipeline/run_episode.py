@@ -4121,7 +4121,7 @@ def main():
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"
     redo = {int(k): c for k, c in (x.split(":", 1) for x in args.redo_shots.split(",") if ":" in x)}
-    redo = {k: c for k, c in redo.items() if 0 <= k < len(ep["shots"])}
+    redo = {k: c for k, c in redo.items() if 0 <= k < len(ep["shots"]) and not byhand.held_in(ep["shots"][k], "camera")}      # (by hand: not changed)
     segs, redo_file = segments(ep), build / "redo.json"
     key_file, pkey = build / "picture.key", picture_key(ep)
     asked_key = pkey                              # the picture the episode asks for, before the check's cameras

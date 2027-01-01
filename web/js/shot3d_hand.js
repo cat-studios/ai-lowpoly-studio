@@ -3,7 +3,9 @@
 // somebody else or in a wall, at any moment of the shot (also in the other shots, for furniture moved in the whole video); what stands on
 // something goes along with it, whoever sits on it too; what is in a hand follows the hand.
 // v = { box, view, cam(), size() -> [width, height], k(), draw(), tell(text, warn), stop() = pause, changed() = its pictures are old,
-//       o: { hand() -> {moves, whole} or null (the shot is gone), write(moves, whole), next() -> [the shots right after that go on here] } }
+//       around() = is somebody looking around?, look(on), seek(k),
+//       o: { hand() -> {moves, whole, camera} or null (the shot is gone), write(moves, whole, camera), next() -> [the shots right after that go on here] } }
+// The camera has its own file: shot3d_cam.js.
 const S3_WAYS = [["video", "The whole video"], ["all", "The whole shot"], ["now", "This moment"], ["soft", "Softly around it"], ["on", "From here to the end"]];
 const S3_BODY = 0.22, S3_SMALL = 0.05, S3_FLAT = 0.08;         // m: half a person's width, a step of the arrow keys, what nobody trips over
 const S3_GAP = 0.12;                            // m: the studio's places put a mug up to 7 cm over its table: it still stands on it
@@ -11,7 +13,7 @@ const S3_GAP = 0.12;                            // m: the studio's places put a 
 function shot3dHand(S, THREE, v) {
   const { who, P, meta, T } = S, { add, rot, rotZ } = byhand, N = S.frames, many = meta.objs.length, o = v.o;
   const list = who.map((x, i) => i), copy = (x) => JSON.parse(JSON.stringify(x)), at = (sel) => $(sel, v.box);
-  let pick = -1, mode = "all", scope = "", drag = null, hand = { moves: [], whole: [] }, sig = "", over = -1, mouse = null, asking = false;
+  let pick = -1, mode = "all", scope = "", drag = null, hand = { moves: [], whole: [], camera: null }, sig = "", over = -1, mouse = null, asking = false, tap = null;
   const parts = who.map((x) => S.things.filter((t) => String(t.j) in x.objs));
   const seen = (i, k) => parts[i].some((t) => T.vis[k * many + t.j] > 0), holder = (i, k) => T.inhand[k * who.length + i] - 1;
   const spot = (i, k) => { const r = P[i].root[k], m = S.at(i, k); return { p: m ? add(r, m.by) : r.slice(0, 3), yaw: r[3] + (m?.turn || 0), lift: m ? m.by[2] : 0 }; };
@@ -113,7 +115,7 @@ function shot3dHand(S, THREE, v) {
     }
     return { moves, whole };
   };
-  const use = (h) => S.setHand(h.moves, h.whole);
+  const lensOf = (h) => ("camera" in h ? h.camera : hand.camera), use = (h) => S.setHand(h.moves, h.whole, lensOf(h));
   const lastOf = (i, h = hand) => {                              // the last change of its own: [which list, the change]
     const own = h.moves.filter((m) => m.who === who[i].who), all = h.whole.find((m) => m.who === who[i].who);
     return own.length ? ["moves", own[own.length - 1]] : all ? ["whole", all] : null;
@@ -231,7 +233,7 @@ function shot3dHand(S, THREE, v) {
   const row = () => {
     const box = at(".s3-hand"), mine = hand.moves.length, x = who[pick];
     if (!x) {
-      box.innerHTML = `<span>Drag a name to move somebody or something.</span><span class="vt-gap"></span>${mine ? '<button data-s3="own-shot" title="Everybody and everything in this shot back to where the studio had them">This shot as the studio made it</button>' : ""}`;
+      box.innerHTML = `${v.around() ? "" : "<span>Drag a name to move somebody or something.</span>"}${lens.html()}<span class="vt-gap"></span>${mine && !v.around() ? '<button data-s3="own-shot" title="Everybody, everything and the camera in this shot back to where the studio had them">This shot as the studio made it</button>' : ""}`;
       return mark();
     }
     const g = group(pick), sit = g.seat, last = g.all.some((i) => lastOf(i)), end = here(pick), next = end && (Math.hypot(...end.by) > 0.01 || Math.abs(end.turn) > 0.01) && mode !== "video" && o.next().length;
@@ -255,7 +257,7 @@ function shot3dHand(S, THREE, v) {
 
   // ---- keeping a change
   let mine = false;                                             // (else it's an undo: what was said isn't true any more)
-  const keep = (h, same) => { mine = true; o.write(h.moves, h.whole, same, meta.own_place === false ? undefined : meta.place?.variant); mine = false; v.changed(); };
+  const keep = (h, same) => { mine = true; o.write(h.moves, h.whole, lensOf(h), same, meta.own_place === false ? undefined : meta.place?.variant); mine = false; v.changed(); };
   const tellHow = (i, d) => {
     const far = Math.round(Math.hypot(d.by[0], d.by[1]) * 100), up = Math.round(d.by[2] * 100), deg = Math.round(Math.abs(d.turn) * 57.3);
     const plan = person(i) ? S.plan(i).slice(-1)[0] : null, walks = plan?.[1], m = plan?.[0];
@@ -329,8 +331,10 @@ function shot3dHand(S, THREE, v) {
   // ---- mouse, finger, keys
   const pos = (e) => { const r = v.view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const locked = (i) => (who[i].kind === "set" && meta.own_place === false ? "This place isn't made yet, so its furniture can't be moved yet" : "");
+  const lens = shot3dCam(S, v, { camera: () => hand.camera, use: (camera) => use({ ...hand, camera }), keep: (camera) => keep({ ...hand, camera }), spot, name, seen, people: list.filter(person) });
   const H = {
     get pick() { return pick; },
+    unpick: () => { pick = -1; row(); },
     get busy() { return !!drag || asking; },
     place, row,
     sync: () => {                                                // the video's own numbers again (an undo, a save that took something out)
@@ -354,6 +358,11 @@ function shot3dHand(S, THREE, v) {
       const b = e.target.closest(".s3-tag, .s3-turn, .s3-lift"), [x, y] = pos(e);
       let i = b?.dataset.who !== undefined ? +b.dataset.who : b ? pick : figure(x, y);
       if (i >= 0 && holder(i, S.k) >= 0) { v.tell(`${name(i)} is in ${name(holder(i, S.k))}'s hand: move ${name(holder(i, S.k))} instead`); i = holder(i, S.k); }
+      tap = null;
+      if (!b && i !== pick && v.around()) {                      // (looking around a drag turns the view, whatever is under it: a tap picks)
+        tap = { id: e.pointerId, x, y, i: movable(i) ? i : -1 };
+        return false;
+      }
       if (!movable(i)) { if (!b) choose(-1); return false; }
       v.stop();
       choose(i);
@@ -393,6 +402,11 @@ function shot3dHand(S, THREE, v) {
       v.draw();
     },
     up: (e) => {
+      if (tap?.id === e.pointerId) {
+        const t = tap, [x, y] = pos(e);
+        tap = null;
+        if (e.type === "pointerup" && Math.hypot(x - t.x, y - t.y) < 4) { choose(t.i); if (t.i >= 0 && locked(t.i)) v.tell(locked(t.i), true); }
+      }
       if (!drag || e.pointerId !== drag.id) return;
       if (drag.now) H.tick();
       const D = drag;
@@ -410,9 +424,11 @@ function shot3dHand(S, THREE, v) {
     },
     focus: (i) => { if (!drag) choose(i); },                     // (a name reached with Tab)
     escape: () => { if (drag) { drag = null; use(hand); v.tell(""); v.draw(); return true; } if (pick < 0) return false; choose(-1); return true; },
-    act: (a) => {
+    why: lens.why,
+    act: (a, b) => {
       if (asking) return;
-      if (a === "own-shot") { keep({ moves: [], whole: hand.whole }); v.tell(hand.whole.length ? "This shot is the studio's own again. What you moved in the whole video stays" : "This shot is the studio's own again"); }
+      if (a === "own-shot") { keep({ moves: [], whole: hand.whole, camera: null }); v.tell(hand.whole.length ? "This shot is the studio's own again. What you moved in the whole video stays" : "This shot is the studio's own again"); }
+      if (a.startsWith("cam-")) return lens.act(a, b);
       if (pick < 0) return;
       const g = group(pick), ids = g.all.map((i) => who[i].who);
       if (a === "own") { keep({ moves: hand.moves.filter((m) => !ids.includes(m.who)), whole: hand.whole.filter((m) => !ids.includes(m.who)) }); v.tell(`${name(pick)} is back where the studio had it`); }

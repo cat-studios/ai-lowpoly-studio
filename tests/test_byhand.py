@@ -65,6 +65,43 @@ LENSES = [([0, -1.2, 0.35], [[0, 0, 0.5, 0]], [[0, -0.8, 0.5, 0]]), ([0, -4, 0.3
 HEM = [[[0.3, -0.2, 0.7, 0.3, -0.2, 0.7], [0.5, -0.1, 0.9, 0.5, -0.4, 0.5]], [["legL", "legL"], ["all", "legR"]]]
 
 
+def view(pos, look=(0, 0, 1)):
+    return {"pos": list(pos), "look": list(look)}
+
+
+def jumping(k):
+    """Somebody on the floor who is off the ground in the middle: [x, y, hem, the lowest a camera near them may be]."""
+    return [0, 0, 0.66 + (0.5 if 30 < k < 50 else 0), 2.2 if 30 < k < 50 else 0]
+
+
+ROOM = [[-3.5, -4.5, 0], [3.5, 3, 5]]
+BOX = [(-1, 2, 0), (1, 2, 0), (1, 4, 0), (-1, 4, 0), (-1, 2, 3), (1, 2, 3), (1, 4, 3), (-1, 4, 3)]       # a pillar of a game map, its faces outwards
+PILLAR = [[float(x) for i in tri for x in BOX[i]] for a, b, c, d in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)) for tri in ((a, b, c), (a, c, d))]
+HER, LOW = [0, 0, 0.66, 0], [0, -4, 1.8]
+# name -> (the camera, who it follows at every frame, the studio's own camera, everybody at every frame, room, a map's walls)
+LENS = {
+    "stands still": ({"from": view((0.5, -2.4, 1.3))}, None, LOW, lambda k: [HER], ROOM, []),
+    "round her": ({"from": view((0, -2.5, 1.4)), "to": view((2.4, 0.3, 1.8), (0.1, 0, 1.1))}, None, LOW, lambda k: [HER], ROOM, []),
+    "past her": ({"from": view((-2, -2, 1.2), (-2, 3, 1)), "to": view((2, -2, 1.2), (2, 3, 1))}, None, LOW, lambda k: [HER], ROOM, []),
+    "through her": ({"from": view((0.02, -1.2, 1.2), (0, 2.6, 1)), "to": view((0, 1.4, 1.2), (3, 2.6, 1))}, None, LOW, lambda k: [HER], ROOM, []),
+    "low and nearer": ({"from": view((0, -3.4, 0.3)), "to": view((0.3, -0.8, 0.2))}, None, LOW, lambda k: [HER], ROOM, []),
+    "as low as the studio's own": ({"from": view((0, -1.5, 0.3))}, None, [0, -1.5, 0.3], lambda k: [HER], ROOM, []),
+    "she jumps": ({"from": view((0, -2.5, 1.2))}, None, LOW, lambda k: [jumping(k)], ROOM, []),
+    "out of the room": ({"from": view((0, -3, 1)), "to": view((6, -9, 7))}, None, LOW, lambda k: [HER], ROOM, []),
+    "goes along": ({"from": view((0, -2, 1.2)), "to": view((0.5, -2.5, 1.4)), "follow": "main", "part": [0.25, 0.7]}, lambda k: [k / 30, -0.3, 0], LOW, lambda k: [[k / 30, -0.3, 0.66, 0]], ROOM, []),
+    "straight down": ({"from": view((0, 0, 3.2)), "to": view((1, 0, 3.2))}, None, LOW, lambda k: [HER], None, []),
+    "along a pillar": ({"from": view((-2.5, 1.8, 1), (-2.5, 9, 1)), "to": view((1.3, 1.8, 1), (1.3, 9, 1))}, None, LOW, lambda k: [HER], None, PILLAR),
+    "into a pillar": ({"from": view((0.2, 0.9, 1), (0.2, 3, 1)), "to": view((0.2, 2.6, 1), (0.2, 3, 1))}, None, LOW, lambda k: [], None, PILLAR),
+}
+
+
+def filmed(name, n=80):
+    """What way() is asked and what it says."""
+    C, spot, own, people, room, tris = LENS[name]
+    told = [C, n, 30, [spot(k) if spot else None for k in range(n)], [own] * n, [people(k) for k in range(n)], [people(k) for k in range(n)], room]
+    return told, H.way(*told, near=(lambda p: H.nearest(p, tris)) if tris else None)
+
+
 def short(x):
     return {k: short(v) for k, v in x.items()} if isinstance(x, dict) else [short(v) for v in x] if isinstance(x, (list, tuple)) else round(x, 7) if isinstance(x, float) else x
 
@@ -80,12 +117,14 @@ def worked_out():
                      "hem": {str(k): H.hem_now(H.person(P, planned, k), *HEM) for k in range(0, P["n"], 11)},
                      "thing": {str(k): list(H.thing(moves, k, P["n"], 30)) for k in range(0, P["n"], 11)}}
     return {"cases": short(out), "shadow": [H.shadow(0.1, 0.5), H.shadow(0, -0.2)],
-            "raised": [H.raised(*x) for x in LENSES]}
+            "raised": [H.raised(*x) for x in LENSES],
+            "way": short({name: {"way": filmed(name)[1][::9], "turn": [H.facing(x["pos"], x["look"]) for x in filmed(name)[1][::26]], "lamps": H.lamps_seen(filmed(name)[1])} for name in LENS})}
 
 
 NODE = """
 const fs = require("fs"), vm = require("vm");
 vm.runInThisContext(fs.readFileSync(process.argv[1], "utf8") + ";globalThis.byhand = byhand");
+Object.assign(byhand.hem, JSON.parse(process.argv[5]));
 const S = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), out = { cases: {} };
 for (const [name, c] of Object.entries(S.cases)) {
   const planned = byhand.plan(c.P, c.moves), at = (f) => Object.fromEntries(Object.keys(c.person).map((k) => [k, f(+k)]));
@@ -95,6 +134,11 @@ for (const [name, c] of Object.entries(S.cases)) {
 }
 out.shadow = [byhand.shadow(0.1, 0.5), byhand.shadow(0, -0.2)];
 out.raised = JSON.parse(process.argv[3]).map((x) => byhand.raised(...x));
+const lens = JSON.parse(fs.readFileSync(0, "utf8")), some = (w, n) => w.filter((_, k) => k % n === 0);
+out.way = Object.fromEntries(Object.entries(lens).map(([name, [told, tris]]) => {
+  const w = byhand.way(...told, tris.length ? byhand.nearIn(Float64Array.from(tris.flat())) : null);
+  return [name, { way: some(w, 9), turn: some(w, 26).map((x) => byhand.facing(x.pos, x.look)), lamps: byhand.lampsSeen(w) }];
+}));
 console.log(JSON.stringify(out));
 """
 
@@ -119,7 +163,9 @@ class Sum(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "needs Node")
     def test_the_browser_says_the_same(self):
-        got = subprocess.run(["node", "-e", NODE, str(ROOT / "web/js/byhand.js"), str(STORE), json.dumps(LENSES), json.dumps(HEM)], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+        got = subprocess.run(["node", "-e", NODE, str(ROOT / "web/js/byhand.js"), str(STORE), json.dumps(LENSES), json.dumps(HEM),
+                              json.dumps({"tilt": H.HEM_TILT, "near": H.HEM_NEAR})],
+                             input=json.dumps({name: [filmed(name)[0], LENS[name][5]] for name in LENS}), capture_output=True, text=True, encoding="utf-8", check=True).stdout
         self.same(json.loads(STORE.read_text(encoding="utf-8")), json.loads(got))
 
     def walk(self, name):
@@ -179,6 +225,55 @@ class Sum(unittest.TestCase):
             self.assertEqual(H.raised(at, was, was), 0)
 
 
+class Camera(unittest.TestCase):
+    """The camera by hand (byhand.way): what holds at every frame, not only where it was put."""
+
+    def test_the_limits_hold_at_every_frame(self):
+        r, most = random.Random(5), math.tan(math.radians(8))
+        for no in range(250):
+            spot = lambda: view([r.uniform(-5, 5), r.uniform(-6, 5), r.uniform(0.05, 6)], [r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(0.3, 1.8)])       # noqa: E731
+            C = {"from": spot(), "to": spot(), **({"follow": "main"} if no % 3 == 0 else {})}
+            own, n, d = [r.uniform(-2, 2), r.uniform(-5, -1), r.uniform(0.3, 2)], 70, [r.uniform(-0.02, 0.02) for _ in range(2)]
+            people = [[[d[0] * k, d[1] * k, 0.66 + (0.4 if 20 < k < 35 else 0), 2.2 if 20 < k < 35 else 0], [1.2, 0.4, 0.5, 1.15]] for k in range(n)]
+            path = H.way(C, n, 30, [p[0] for p in people], [own] * n, people, people, ROOM)
+            for k, x in enumerate(path):
+                p = x["pos"]
+                self.assertTrue(all(ROOM[0][i] + 0.35 - 1e-9 <= p[i] <= ROOM[1][i] - 0.35 + 1e-9 for i in (0, 1)), (no, k, p))
+                self.assertTrue(0.1 - 1e-9 <= p[2] <= 4.65 + 1e-9, (no, k, p))
+                for who in people[k]:
+                    self.assertLessEqual(H.steep(p, who), max(most, H.steep(own, who)) + 1e-4)
+                    if math.hypot(p[0] - who[0], p[1] - who[1]) < 3.6:
+                        self.assertGreaterEqual(p[2], min(who[3], own[2] if math.hypot(own[0] - who[0], own[1] - who[1]) < 3.6 else 9) - 1e-4)
+
+    def test_it_starts_and_ends_where_it_was_put_and_never_jumps(self):
+        for name in LENS:
+            (C, n, *_), path = filmed(name)
+            if name in ("stands still", "round her", "past her"):
+                for x, want in ((path[0], C["from"]), (path[-1], C.get("to") or C["from"])):
+                    self.assertLess(math.dist(x["pos"], want["pos"]) + math.dist(x["look"], want["look"]), 1e-9, name)
+            most = 1 if name in ("into a pillar", "through her") else 0.2
+            self.assertLess(max(math.dist(a["pos"], b["pos"]) for a, b in zip(path, path[1:])), most, name)
+
+    def test_round_what_it_looks_at(self):
+        path = filmed("round her")[1]
+        self.assertTrue(all(2.3 < math.dist(x["pos"][:2], x["look"][:2]) < 2.51 for x in path))       # (straight on it would pass her at 1.7 m)
+
+    def test_it_says_what_held_it(self):
+        why = lambda name: {x["why"] for x in filmed(name)[1]}        # noqa: E731
+        self.assertEqual((why("round her"), why("as low as the studio's own")), ({""}, {""}))
+        self.assertEqual((why("low and nearer"), why("she jumps"), why("out of the room"), why("through her")), ({"", "skirt"}, {"", "skirt"}, {"", "wall"}, {"", 0}))
+
+    def test_a_game_map_s_wall(self):
+        for name in ("along a pillar", "into a pillar"):
+            for x in filmed(name)[1]:
+                x_, y, _ = x["pos"]
+                self.assertGreaterEqual(math.hypot(max(0, abs(x_) - 1), max(0, 2 - y, y - 4)), 0.35 - 1e-6, (name, x["pos"]))
+
+    def test_the_ceiling_lamps(self):
+        far = lambda pos: H.lamps_seen([{"pos": pos, "look": [0, 0, 1]}] * 5)        # noqa: E731
+        self.assertEqual([far(p) for p in ([0, -6, 2.3], [0, -2.3, 4.3], [0, -4, 1.8], [0, -2, 1.5])], [True, True, False, False])
+
+
 def video(*shots, **more):
     return {"title": "T", "set": "den", "shots": [{"line": "Hi", **s} for s in shots], **more}
 
@@ -206,6 +301,31 @@ class Cut(unittest.TestCase):
             got = H.person(L, left, k)["by"] if k < 120 else H.person(Z, right, min(59, k - 120))["by"]
             self.assertLess(math.dist(want, got), 0.06, k)
         self.assertEqual(self.run_js("const s = {}, b = {}; byhand.split(s, b, .5, 3); console.log(JSON.stringify([s, b]))"), [{}, {}])
+
+    def test_split_cuts_the_way_of_the_camera_at_the_same_point(self):
+        cam = {"from": view((0, -2.5, 1.4)), "to": view((2.4, 0.3, 1.8)), "place": "den"}
+        s, b = self.run_js(f"const s = {{hand: {{v: 1, camera: {json.dumps(cam)}}}}}, b = {{}}; byhand.split(s, b, 0.4, 3); console.log(JSON.stringify([s, b]))")
+        path = lambda C, n: H.way(H.sound_camera(C), n, 30, [None] * n, [LOW] * n, [[]] * n, [[]] * n)        # noqa: E731
+        whole, left, right = path(cam, 101), path(s["hand"]["camera"], 41), path(b["hand"]["camera"], 61)
+        for k, x in enumerate(whole):
+            for y in ([left[k]] if k <= 40 else []) + ([right[k - 40]] if k >= 40 else []):
+                self.assertLess(math.dist(x["pos"], y["pos"]) + math.dist(x["look"], y["look"]), 1e-3, k)
+        self.assertEqual(list(s["hand"]), ["v", "camera"])
+        two = f"const s = {json.dumps(s)}, b = {json.dumps(b)}; "
+        self.assertEqual(self.run_js(two + "const lost = byhand.merge(s, b, 1.2, 1.8); console.log(JSON.stringify([lost, s.hand.camera]))"), [False, cam])      # (joined again: as it was)
+        still = {"from": cam["from"]}
+        self.assertEqual(self.run_js(f"const s = {{hand: {{v: 1, camera: {json.dumps(still)}}}}}, b = {{}}; byhand.split(s, b, 0.4, 3); const x = [s.hand.camera, b.hand.camera]; x.push(byhand.merge(s, b, 1, 1), s.hand.camera); console.log(JSON.stringify(x))"),
+                         [still, still, False, still])
+
+    def test_merge_keeps_the_first_camera_and_says_so(self):
+        a, b = {"from": view((0, -2.5, 1.4))}, {"from": view((1, -2.5, 1.4))}
+        join = lambda x, y: self.run_js(f"const h = (c) => (c ? {{hand: {{v: 1, camera: c}}}} : {{}}), s = h({json.dumps(x)}), n = h({json.dumps(y)}); console.log(JSON.stringify([byhand.merge(s, n, 1, 1), s.hand?.camera || null]))")        # noqa: E731
+        self.assertEqual([join(a, b), join(a, None), join(None, b)], [[True, a], [False, a], [True, None]])
+
+    def test_a_save_that_took_the_camera_out(self):
+        got = self.run_js("""const c = (x) => ({v: 1, camera: {from: x}}), mv = [{who: "main"}], ep = {shots: [{hand: c(1)}, {hand: {...c(2), moves: mv}}, {hand: c(4)}]};
+          byhand.takeOut(ep, {shots: [{hand: c(1)}, {hand: {...c(2), moves: mv}}, {hand: c(3)}]}, {shots: [{}, {hand: {v: 1, moves: mv}}, {}]}, [0, 1, 2], (k) => ep.shots[k]); console.log(JSON.stringify(ep.shots));""")
+        self.assertEqual(got, [{}, {"hand": {"v": 1, "moves": [{"who": "main"}]}}, {"hand": {"v": 1, "camera": {"from": 4}}}])       # (placed anew meanwhile: that stays)
 
     def test_the_way_a_place_stands_is_kept_while_something_is_moved(self):
         got = self.run_js("""const m = [{who: "main"}], ep = {set: "den", shots: [{hand: {moves: m}}, {set: "moon"}]}, out = [];
@@ -271,6 +391,21 @@ class Video(unittest.TestCase):
             self.assertFalse(H.known({**ep, "pet": False}, "pet_mochi"))
             self.assertFalse(H.known({**ep, "set": "den"}, "pet_mochi"))
 
+    def test_the_camera_by_hand(self):
+        cam = {"from": view((0, -2.5, 1.4)), "follow": "Tom", "place": "den"}
+        ep = video({"hand": {"v": 1, "camera": cam}}, {"set": "moon", "hand": {"v": 1, "moves": [move((1, 0, 0))], "camera": {**cam, "follow": "main"}}}, cast={"Tom": {"type": "person"}}, set_variants={"den": 1})
+        self.assertTrue(H.moves_of(video({"hand": {"camera": cam}})))
+        said = self.mend(ep)
+        self.assertEqual(ep["shots"][0]["hand"], {"v": 1, "camera": cam})
+        self.assertEqual(ep["set_variants"], {"den": 1})                                # (a mirrored place would turn the camera's spot round too)
+        self.assertEqual(list(ep["shots"][1]["hand"]), ["v", "moves"])
+        self.assertIn("another place", said)
+        del ep["cast"]
+        self.assertIn("Tom isn't in this video", self.mend(ep))
+        self.assertNotIn("hand", ep["shots"][0])
+        for bad in ({}, {"from": 1}, {"from": {"pos": [1, 2, 3]}}, {"from": view((1, 2, float("nan")))}, {"from": view((0, 0, 1))}, {"from": view((1, 2, 3)), "to": "x"}, {"from": view((1, 2, 3)), "part": [0.6, 0.2]}, [], "x"):
+            self.assertIsNone(H.sound_camera(bad), bad)
+
     def test_a_number_nobody_can_read(self):
         for bad in ({**move((1, 0, 0)), "turn": 10 ** 400}, {**move((1, 0, 0)), "at": 10 ** 400}, {**move((1, 0, 0)), "who": "set:st_pouf:\u00b2"}, {**move((1, 0, 0)), "who": "set:st_pouf:" + "1" * 5000}):
             ep = video({"hand": {"v": 1, "moves": [bad]}}, hand={"v": 1, "places": {"den": [bad]}})
@@ -328,14 +463,17 @@ class Key(unittest.TestCase):
         now = b"a = 1\r\n\r\n# >>> byhand: why\r\nimport byhand\r\n# <<< byhand\r\n# next\r\n"
         self.assertEqual(R.without_byhand(now), was)
         code = (ROOT / "pipeline/blender_build.py").read_bytes()
-        self.assertEqual(code.count(b"# >>> byhand"), 2)
-        self.assertEqual(code.count(b"# <<< byhand"), 2)
+        self.assertEqual(code.count(b"# >>> byhand"), 3)
+        self.assertEqual(code.count(b"# <<< byhand"), 3)
         self.assertNotIn(b"byhand", R.without_byhand(code))
 
     def test_only_a_video_changed_by_hand_gets_another_one(self):
         key = R.picture_key(self.EP)
         hand = {**self.EP, "shots": [{**self.EP["shots"][0], "hand": {"v": 1, "moves": [move((1, 0, 0))]}}]}
         self.assertNotEqual(R.picture_key(hand), key)
+        filmed_ = {**self.EP, "shots": [{**self.EP["shots"][0], "hand": {"v": 1, "camera": {"from": view((0, -2, 1))}}}]}
+        self.assertNotEqual(R.picture_key(filmed_), key)
+        self.assertEqual(R.picture_key(H.without(filmed_)), key)
         self.assertNotEqual(R.picture_key({**self.EP, "hand": {"v": 1, "places": {"cafe": [POUF]}}}), key)
         self.assertEqual(R.picture_key(H.without(hand)), key)
         was, real = R.picture_key(hand), Path.read_bytes

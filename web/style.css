@@ -835,7 +835,7 @@ a.tab { text-decoration: none; }
 .s3-top button, .s3-bar button { padding: 6px 10px; }
 .s3-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; }
 .s3-view canvas { display: block; }
-.s3-view { touch-action: none; } .s3.around .s3-view { cursor: grab; } .s3.around .s3-side { display: none; }
+.s3-view { touch-action: none; } .s3.around .s3-view { cursor: grab; } .s3.around .s3-side { opacity: .55; }
 .vt.s3-on { --h: var(--s3h, 74vh); } .vt.s3-on .vt-top { display: block; }      /* in 3D the picture gets the room of the boxes beside it and of the timeline */
 .vt.s3-on :is(.vt-rail, .vt-insp, .vt-bar, .vt-tracks, .vt-tip) { display: none; }
 /* moving people and things (shot3d_hand.js): their names, two handles, and what a change counts for */
@@ -846,6 +846,7 @@ a.tab { text-decoration: none; }
 .s3-tags .s3-turn, .s3-tags .s3-lift { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--accent-ink); font-size: 18px; }
 .s3-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 48px; padding: 5px 10px; color: var(--text2); }
 .s3-hand b { color: var(--text); font-weight: 500; } .s3-hand label { display: flex; align-items: center; gap: 8px; } .s3-hand select { width: auto; } .s3-hand button { padding: 6px 10px; }
+.s3-cam { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .s3-cam button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
 .s3-say.warn { border-color: var(--accent2); } .s3-tags ~ .s3-say:not(.bad) { top: auto; bottom: 12px; }
 .s3-times { width: fit-content; max-width: 100%; margin: 0 auto; padding: 0 10px; } .s3-times .s3-strip { padding: 0 0 3px; } .s3-span { position: relative; height: 4px; margin-bottom: 6px; } .s3-span i { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--accent); }
 .s3-side { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(15, 15, 16, .6); pointer-events: none; } .s3-side + .s3-side { left: auto; right: 0; }
