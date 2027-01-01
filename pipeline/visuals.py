@@ -86,7 +86,7 @@ def _numbers(text):
         if before in ("point", "negative") or PART_OF.fullmatch(w) or year and text[b:b + 1] == "-" \
                 or w == "second" and text[b:b + 1] == "-" and n % 100 >= 20 and n % 10 == 0:         # "twenty-second"
             return
-        sums = first > 1 and (words[first - 2] in SMALL or words[first - 2] in SCALES or words[first - 2][0].isdigit())
+        sums = first > 1 and (words[first - 2] in SMALL or words[first - 2] in SCALES or words[first - 2][0].isdecimal())
         minus = before == "minus" and not sums or re.search(r"(?:^|[\s($€£])[-−][$€£]?$", text[:a])
         out.append((-n if minus else n, a, b))
 
@@ -113,7 +113,7 @@ def _numbers(text):
             total, cur, digits = round(total + (1 if cur is None else cur) * last, 6), None, False
             continue
         if w == "," and last and cur is None:         # "two million, three hundred thousand" is one, "a million, two cats" isn't
-            goes = [x for x in itertools.takewhile(lambda x: x in SMALL or x in SCALES or x in ("hundred", "and") or x[:1].isdigit(), words[i + 1:])]
+            goes = [x for x in itertools.takewhile(lambda x: x in SMALL or x in SCALES or x in ("hundred", "and") or x[:1].isdecimal(), words[i + 1:])]
             sizes = [SCALES.get(x, 100) for x in goes if x in SCALES or x == "hundred"]
             if sizes and max(sizes) < last <= max(sizes) * 1000 and goes[0] not in SCALES and goes[0] not in ("hundred", "and"):
                 continue
@@ -127,7 +127,7 @@ def _numbers(text):
                 continue
             if w == "point" and cur is not None:
                 skip = i + 1
-                while SMALL.get(words[skip], 10) < 10 or skip == i + 1 and words[skip].isdigit():
+                while SMALL.get(words[skip], 10) < 10 or skip == i + 1 and words[skip].isdecimal():
                     skip += 1
                 if skip > i + 1:
                     cur = float(f"{cur:.0f}." + "".join(str(SMALL.get(x, x)) for x in words[i + 1:skip]))
@@ -139,7 +139,7 @@ def _numbers(text):
         if v is not None and cur is not None and not last and not digits and 11 <= cur <= 20 and v >= 10:
             cur, year = cur * 100 + v, True           # "nineteen ninety"
             continue
-        number = w[:1].isdigit()
+        number = w[:1].isdecimal()
         if number and last and cur is None and SCALES.get(after[0] if after else "", last) < last:
             cur, digits = float(w.replace(",", "")), True                # "5 million 200 thousand"
             continue

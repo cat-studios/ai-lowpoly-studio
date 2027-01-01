@@ -465,5 +465,12 @@ class CountingOutLoud(unittest.TestCase):
             self.assertEqual(self.number(value, word, line)["value"], value, line)
 
 
+class RaisedDigits(unittest.TestCase):
+    def test_a_raised_digit_is_no_number(self):
+        """"10\u2076" in the Wikipedia article about toasters stopped the whole script (2027-01-01)."""
+        for text, want in (("10\u2076 toasters a year", set()), ("about \u2076 units", set()), ("1.5 \u00d7 10\u2076 and 12 slices", {12.0}), ("x\u00b2 and 7", {7.0})):
+            self.assertEqual({n for n in visuals.spoken_numbers(text)} - {1.5}, want, text)
+
+
 if __name__ == "__main__":
     unittest.main()
