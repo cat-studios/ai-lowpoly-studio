@@ -369,7 +369,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
   Redlib or Arctic Shift) -> `BLOCK` words -> AI picks -> `assets/ideas/ideas.json`. `name_problem` drops brands.
   NSFW Reddit posts stay (the user's choice; `BLOCK` minus `ADULT_OK`). Never their Redlib address in the repo. Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
 - 🌙 `server.idle_loop`: `automake.py` plans three videos ahead (`build/automake.json`), one a round: skits (`idle.skits` %, `outfits_for`, hand-built jokes only,
-  a weak one isn't filmed), between them method and old kinds in turn. She talks and the weekly `plan_loop` (method after 3 approvals) -> `batch.py`.
+  weak = not filmed), between them method and old kinds in turn. She talks and the weekly `plan_loop` (method after 3 approvals): `batch.py`.
 - `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
   TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (then `ideas.invent`): a new picky kind
   needs both. Half `build` captions (`wants_sentences`). `PUT /api/idle` changes only `idle.on`. `to_calendar` = onto the calendar.
@@ -477,4 +477,4 @@ Each file's promise: the `EGM.md` files. Not named above:
 ## Status and open items
 - Posting runs live in production; learning (`learn.on`) is off there.
 - **No real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret as a DM, a public TikTok direct post (needs an audit), Instagram token renewal and music, the Discord webhook,
-  YouTube Analytics numbers, ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, an auto-made skit, resuming after a reboot.
+  YouTube Analytics numbers, ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, resuming after a reboot.
