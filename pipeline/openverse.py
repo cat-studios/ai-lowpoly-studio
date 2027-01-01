@@ -18,6 +18,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import source
+
 API = "https://api.openverse.org/v1/audio/"
 UA = "LowPolyStudio/1.0 (sound effects)"
 TIMEOUT = 20
@@ -36,9 +38,30 @@ def words(text):
     return [w for w in re.findall(r"[a-z]+", (text or "").lower()) if w not in STOP and len(w) > 1]
 
 
+class _Http(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(source._Http, req)
+
+
+class _Https(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(source._Https, req)
+
+
+class _Redirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        source._split(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+# like source.read: only normal web addresses, and whoever really answers must be a public one, after every redirect too
+OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Http, _Https, _Redirect)
+
+
 def _get(url, raw=False):
+    source._split(url)
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with OPEN.open(req, timeout=TIMEOUT) as r:
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("too big")

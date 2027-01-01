@@ -318,7 +318,7 @@ def handle(h, method, parts):
             back = SV.MUSIC / f.name[len(SV.stamp()) + 1:]
             if not f.is_file() or back.exists():
                 raise ValueError("It can't be put back: there is a track with that name again." if f.is_file() else "It isn't in the trash any more.")
-            f.replace(back)
+            sfxlib.move(f, back)
             if b.get("default"):
                 cfg = S.load_settings()
                 cfg["audio"]["default_music"] = f"assets/music/{back.name}"
@@ -362,7 +362,7 @@ def handle(h, method, parts):
             gone = f"{SV.stamp()}-{f.name}" if f.exists() else ""
             if gone:
                 (SV.MUSIC / ".trash").mkdir(exist_ok=True)
-                f.replace(SV.MUSIC / ".trash" / gone)
+                sfxlib.move(f, SV.MUSIC / ".trash" / gone)
             cfg = S.load_settings()
             default = cfg["audio"].get("default_music") == f"assets/music/{f.name}"
             if default:
@@ -384,13 +384,14 @@ def handle(h, method, parts):
             return h.send_json(SV.submit(SV.Job("sfx", "Regenerate built-in sound effects", cmd)).to_dict())
         if method == "POST" and arg == "slots":
             b = h.body_json()
-            name = re.sub(r"[^a-z0-9_]+", "_", (b.get("name") or b.get("label") or "").strip().lower()).strip("_")
             group = b.get("group") if b.get("group") in sfxlib.GROUPS else None
             kind = "ambience" if group == "places" or b.get("kind") == "ambience" else "oneshot"
-            if kind == "ambience" and not name.startswith("amb_"):
-                name = "amb_" + name
+            called = str(b.get("name") or b.get("label") or "").strip()
+            name = sfxlib.slot_name(called, kind == "ambience")
             if name in sfxlib.all_slots() and sfxlib.path_for(name):
-                raise ValueError("There is a sound with that name already. Give it another one.")
+                if called.isascii():
+                    raise ValueError("There is a sound with that name already. Give it another one.")
+                name = sfxlib.free_name(name)                # (two names in other letters can become the same)
             sfxlib.add_custom_slot(name, b.get("label", ""), b.get("words", ""), kind, group)
             if b.get("generate"):       # make the sound right away from the description
                 cfg = S.load_settings()
@@ -418,7 +419,7 @@ def handle(h, method, parts):
                 raise ValueError("sound must be wav, mp3, ogg, m4a or flac")
             new = h.body_to_file(sfxlib.CUSTOM / f".{arg}.upload{ext}")     # (the old one only goes when the new one is here)
             at = sfxlib.to_trash(arg)
-            new.replace(sfxlib.CUSTOM / f"{arg}{ext}")
+            sfxlib.move(new, sfxlib.CUSTOM / f"{arg}{ext}")
             return h.send_json({"undo": at})
         if method == "DELETE" and not sub:     # remove one of YOUR slots entirely (files go to .trash)
             if sfxlib.all_slots()[arg]["builtin"]:

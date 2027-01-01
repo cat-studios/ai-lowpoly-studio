@@ -5,10 +5,12 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -47,7 +49,7 @@ class Folders(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for obj, name, val in ((sfx, "CUSTOM", self.root / "custom"), (sfx, "CUSTOM_SLOTS", self.root / "custom_slots.json"), (sfx, "WAVES", self.root / "waves"),
+        for obj, name, val in ((sfx, "CUSTOM", self.root / "custom"), (sfx, "CUSTOM_SLOTS", self.root / "custom_slots.json"), (sfx, "WAVE_DIR", self.root / "waves"),
                                (openverse, "KEPT", self.root / "openverse"), (S, "SETTINGS_FILE", self.root / "settings.json"), (SV, "MUSIC", self.root / "music"),
                                (SV, "EPISODES", self.root / "episodes"), (SV, "OUTPUT", self.root / "output"), (SV, "logs", mock.Mock())):
             p = mock.patch.object(obj, name, val)
@@ -226,6 +228,126 @@ class Wave(Folders):
         f.write_bytes(b"no sound")
         with self.assertRaises(ValueError):                                                 # (the page then shows no wave)
             A.wave(mock.Mock(fail=mock.Mock(side_effect=ValueError)), [f])
+
+
+class RealWay(unittest.TestCase):
+    """Nothing in sfx.py is patched here."""
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
+    def test_the_page_gets_a_wave(self):
+        for slot in ("meow", "step_wood", "amb_rain"):
+            h = mock.Mock()
+            A.handle(h, "GET", ["sfx", slot, "wave"])
+            svg = h.send_file.call_args[0][0]
+            self.assertEqual((svg.parent, svg.read_text().count("<rect")), (sfx.ROOT / "build" / "waves", 48))
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
+    def test_the_synthesiser_still_knows_its_waveforms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            used = sfx.build_sound({"tone": {"wave": "square"}, "duration": 0.1}, Path(tmp) / "a.wav", FFMPEG)
+        self.assertEqual(used["tone"]["wave"], "square")
+
+    def test_a_new_kept_sound_is_one_line_and_its_file(self):
+        rows = {r["slot"]: r for r in sfx.list_library()}
+        with mock.patch.object(sfx, "CUSTOM", Path("nowhere")):
+            plays = {p for slot in rows for p in sfx.builtin_takes(slot)}
+        self.assertEqual({f for f in sfx.REAL.iterdir() if f.name != "README.md"} - plays, set())     # every file is reachable
+        for name, (label, group) in sfx.KEPT.items():
+            with self.subTest(name):
+                self.assertTrue(label)
+                self.assertIn(group, sfx.GROUPS)
+                self.assertRegex(name, r"^[a-z0-9_]{2,30}$")
+                self.assertEqual({p.parent for p in sfx.builtin_takes(name)}, {sfx.REAL})
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sfx, "REAL", Path(tmp)), mock.patch.dict(sfx.KEPT, door=("Door", "things")):
+            for n in (10, 2, 1):
+                (Path(tmp) / f"door_{n}.ogg").write_bytes(b"x")
+            row = next(r for r in sfx.list_library() if r["slot"] == "door")
+            self.assertEqual((row["group"], [t.split("?")[0][-11:] for t in row["takes"]]), ("things", ["/door_1.ogg", "/door_2.ogg", "door_10.ogg"]))
+
+
+class InUse(Folders):
+    def test_a_track_whose_wave_is_being_made(self):
+        f = SV.MUSIC / "a.mp3"
+        f.write_bytes(b"m")
+        held = open(f, "rb")
+        threading.Timer(0.3, held.close).start()
+        self.assertTrue(self.ask("DELETE", "music/a.mp3")["undo"])                          # let go shortly after
+        f.write_bytes(b"m")
+        with open(f, "rb"), mock.patch.object(sfx, "PATIENCE", 0.1), self.assertRaises(ValueError) as e:
+            self.ask("DELETE", "music/a.mp3")
+        self.assertRegex(str(e.exception), "being used right now")
+        self.assertNotRegex(str(e.exception), r"WinError|[\\/]")
+
+    def test_a_sound_in_use_keeps_its_record(self):
+        for name in ("boom.wav", "boom.json"):
+            (sfx.CUSTOM / name).write_bytes(b"{}")
+        with open(sfx.CUSTOM / "boom.wav", "rb"), mock.patch.object(sfx, "PATIENCE", 0.1), self.assertRaises(ValueError):
+            sfx.to_trash("boom")
+        self.assertTrue((sfx.CUSTOM / "boom.json").exists())
+
+
+class Names(Folders):
+    def add(self, label, **more):
+        return self.ask("POST", "sfx/slots", {"name": label, "label": label, **more})["slot"]
+
+    def test_any_name_works(self):
+        got = []
+        for label in ("\u017d\u017e", "\u0161uo", "\u732b", "\u72ac", "7", "A very long name that goes on and on"):
+            got.append(self.add(label))
+            (sfx.CUSTOM / f"{got[-1]}.wav").write_bytes(b"x")
+        self.assertEqual(got, ["zz", "suo", "sound", "sound_2", "sound_7", "a_very_long_name_that"])
+        self.assertEqual(sfx.all_slots()["zz"]["label"], "\u017d\u017e")
+        self.assertEqual(self.add("\u017d\u017e", group="places"), "amb_zz")
+        with self.assertRaisesRegex(ValueError, "name already"):
+            self.add("A very long name that goes on and on")
+
+    def test_two_at_once_lose_nothing(self):
+        with ThreadPoolExecutor(8) as ex:
+            list(ex.map(lambda i: sfx.add_custom_slot(f"s_{i}", "x", ""), range(24)))
+        self.assertEqual(len(sfx.custom_slots()), 24)
+
+
+class Redirects(unittest.TestCase):
+    """openverse._get over made-up sockets: {host: (who answers, the answer)}."""
+
+    def get(self, url, net):
+        self.sent = []
+
+        class Sock:
+            def __init__(self, host):
+                self.host, (self.peer, self.answer) = host, net[host]
+
+            def getpeername(self):
+                return (self.peer, 80)
+
+            def sendall(self, data):
+                test.sent.append(self.host)
+
+            def makefile(self, *a, **k):
+                return io.BytesIO(self.answer)
+
+            def setsockopt(self, *a):
+                pass
+
+            def close(self):
+                pass
+        test = self
+        with mock.patch("socket.create_connection", lambda at, *a, **k: Sock(at[0])):
+            return openverse._get(url, raw=True)
+
+    def test_never_to_a_private_address(self):
+        to = lambda where: ("93.184.216.34", f"HTTP/1.1 302 Found\r\nLocation: {where}\r\nContent-Length: 0\r\n\r\n".encode())     # noqa: E731
+        ok = ("93.184.216.34", b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nsound")
+        home = lambda ip: (ip, b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nsecret")                                             # noqa: E731
+        self.assertEqual(self.get("http://a.example/x", {"a.example": to("http://b.example/y"), "b.example": ok}), b"sound")
+        for net in ({"a.example": to("http://127.0.0.1/x"), "127.0.0.1": home("127.0.0.1")},
+                    {"a.example": to("http://b.example/"), "b.example": to("http://home.example/"), "home.example": home("192.168.0.1")},
+                    {"a.example": to("http://b.example:8765/"), "b.example": ok}, {"a.example": to("ftp://b.example/x"), "b.example": ok},
+                    {"a.example": home("10.0.0.1")}):
+            with self.subTest(net):
+                with self.assertRaises(ValueError):
+                    self.get("http://a.example/x", net)
+                self.assertFalse({"127.0.0.1", "home.example"} & set(self.sent))
 
 
 @unittest.skipUnless(NODE, "needs Node")

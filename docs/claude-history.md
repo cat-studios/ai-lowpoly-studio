@@ -5884,3 +5884,6 @@ One page, Library -> Sound, instead of the tabs Music and Sounds on Assets; `#au
 - Replacing, going back and deleting share `sfx.to_trash` / `put_back`; before, a replaced sound's record (its source) was thrown away.
 - "Used in N videos" counts what the episode files of finished videos name, and the background of their places. The cues and the thud a render adds by itself aren't in those files, skits bring their own.
 - Waves: `sfx.wave_svg`, made once into `build/waves/` (all of them as the server starts), shown as a mask.
+- Macaron's check: `WAVES` was the name of two things in `sfx.py`, so no wave was ever drawn (the demo and the test had set that name themselves: one test now goes the real way). `openverse._get` looks at
+  who answers after every redirect, as `source.py` does. A file in use is waited for (`sfx.move`). The list of own sounds is locked while it changes. Any name works, in any language (`slot_name`).
+- A new kept sound = one line in `sfx.KEPT` and its file(s) in `assets/sfx/real/`; a test looks that both are there.
