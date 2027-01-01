@@ -30,7 +30,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `progress.py` | `report(frac, stage)` prints `PROGRESS <0-1> <stage>`. Also `quiet()` and `FrameWatcher` [progress.py:report] |
 | `studiotrace.py` | `event(kind, title, job=None, **data)`, `source(name)`, `step`, `save_image`, `read`, `prune(days=30)` [studiotrace.py:event,source,read,prune] |
 | `visuals.py` | Pictures on cue (`shot["visual"]`). CLI `visuals.py draw <json>` prints `VISUAL=`. Importable: `choose`, `clean`, `draw`, `prepare`, `surfaces`, `set_times`, `film`, `stand_by`; `KINDS`, `MAX_PICTURES` 8 [visuals.py:choose,clean,draw,prepare,set_times] |
-| `sentence_text.py`, `transitions.py` | Big sentence text (`captions.style` `build`): `plan`, `ass_lines`, `sparkles`; the silent transitions `cuts`, `smear_filters`, `block_lines` [sentence_text.py:plan, transitions.py:cuts] |
+| `sentence_text.py`, `transitions.py` | Big sentence text (`captions.style` `build`): `plan`, `ass_lines`, `sparkles` (where the video's one sparkle may play); the silent transitions `cuts`, `smear_filters`, `block_lines` [sentence_text.py:plan, transitions.py:cuts] |
 | `hyperphone.py` | The phone's lock screen drawn by HyperFrames: `lock_overlays`, `render` [hyperphone.py:lock_overlays] |
 | `look_previews.py` | CLI: an example picture of every look preset in `web/looks/` [look_previews.py:make] |
 | `clipcheck.py` | CLI `clipcheck.py <animation>...`: do her hands go through her body [clipcheck.py:check] |
@@ -41,7 +41,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `source.py` | What a script is written from. `read(given)` takes a link or pasted text and returns `{url, title, text}` (`url` `""` for text; `cut` when pasted text was longer than `MAX_TEXT` 20,000). `name(src)`, `Unreadable` (its message is shown as it is). CLI none [source.py:read] |
 | `grounded.py` | Checks a script against its source, in code. `problems(lines, text, title)`, `fix(...)`, `pick(text, claim)` (`LIMIT` 3,500), `note`, `Picked`, `GUESS`, `NO_FACTS` [grounded.py:problems,fix] |
 | `gif.py` | CLI `gif.py <input> [--out --width --fps --colors --dither --max-mb]` prints `GIF=` [gif.py:main] |
-| `sfx.py` | CLI `sfx.py` (synthesises the built-in sounds again). Importable: `SLOTS`, `trigger`, `suggest`, `generate_sound` (a recording from `openverse.py` first, else a synth), `add_custom_slot` [sfx.py:SLOTS] |
+| `sfx.py` | CLI `sfx.py` (synthesises the built-in sounds again). Importable: `SLOTS`, `trigger`, `suggest`, `generate_sound` (a recording from `openverse.py` first, else a synth), `add_custom_slot`, `level_gain` (the dB that make every effect equally loud) [sfx.py:SLOTS,level_gain] |
 | `openverse.py` | `find`, `fetch`: CC0 recordings only [openverse.py:find,fetch] |
 | `music_gen.py` | CLI `music_gen.py --style --seconds --bpm --engine auto\|ace\|synth --name` prints `MUSIC=` [music_gen.py:main] |
 | `local_tts.py` | voice-venv CLI `local_tts.py jobs.json`: Chatterbox, then a faster-whisper check [local_tts.py] |

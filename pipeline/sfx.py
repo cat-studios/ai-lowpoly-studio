@@ -58,7 +58,8 @@ SLOTS = {
              "*if(lt(t,1.2),1,exp(-2*(t-1.2)))", "aeval='val(0)+0.4*sin(2*val(0))'"),
     "buzz": ("Error buzzer", "oneshot", "error buzzer denied", 0.5,
              "0.35*sgn(sin(2*PI*110*t))", "lowpass=f=3000"),
-    "meow": ("Meow (synth)", "oneshot", "meow mew nya nyaa", 0.6,
+    # no trigger words: it lay over her own "nya". Only [meow] in a script and her cat (pet.py) play it
+    "meow": ("Meow (synth)", "oneshot", "", 0.6,
              "0.45*sin(2*PI*(520+380*sin(PI*t/0.6))*t+3*sin(2*PI*5*t))*sin(PI*t/0.6)", "lowpass=f=4000"),
     "click": ("Click / blip", "oneshot", "click tap button press", 0.08,
               "0.5*sgn(sin(2*PI*1600*t))*exp(-60*t)", ""),
@@ -146,6 +147,31 @@ def path_for(slot):
         return c
     b = BUILTIN / f"{slot}.wav"
     return b if b.exists() else None
+
+
+LEVEL = -16.0                    # LUFS at an effect's loudest moment, before its volume
+_LEVELS = {}
+
+
+def level_gain(path, ffmpeg="ffmpeg"):
+    """The dB that bring an effect's file to LEVEL, so a volume means the same for every one (they were 16 dB apart). Never
+    pushes its true peak over -1 dBFS. 0 for a silent file or one that can't be measured."""
+    try:
+        st = Path(path).stat()
+        key = (str(path), st.st_mtime_ns, st.st_size)
+        if key not in _LEVELS:
+            # a second of silence after it: a sound shorter than the meter's 0.4 s window gives nothing
+            said = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-nostdin", "-i", str(path), "-vn", "-af",
+                                   "apad=pad_dur=1,ebur128=peak=true:framelog=info", "-f", "null", "-"],
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60).stderr
+            loud = max((float(x) for x in re.findall(r"\bM:\s*(-?[\d.]+)", said)), default=-99.0)
+            peak = re.findall(r"Peak:\s*(-?[\d.]+) dBFS", said)
+            _LEVELS[key] = (max(-18.0, min(12.0, LEVEL - loud, max(0.0, -1.0 - float(peak[-1]))))
+                            if loud > -70 and peak else 0.0)
+        return _LEVELS[key]
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"  (loudness of {Path(path).name} not measured: {exc})")
+        return 0.0
 
 
 def generate_builtin(ffmpeg="ffmpeg", force=False, log=print):

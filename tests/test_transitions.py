@@ -127,10 +127,6 @@ class Sparkle(unittest.TestCase):
              ((0, "key", 0), (2, "key", 0), (4, "key", 0), (6, "key", 1), (8, "stamp", 1), (10, "key", 1))]
         self.assertEqual(ST.sparkles(w), [(0, 0.12), (8, 0.3)])
 
-    def test_the_gap_between_lines(self):
-        w = [{"t": 1.0, "role": "key", "line": 0}, {"t": 2.0, "role": "big", "line": 1}]
-        self.assertEqual(ST.sparkles(w), [(2.0, 0.3)])
-
     def test_modes(self):
         self.assertEqual(ST.sparkles(self.W, "big"), [(1.5, 0.3)])
         self.assertEqual(ST.sparkles(self.W, "off"), [])
@@ -168,17 +164,18 @@ class Wired(unittest.TestCase):
         self.assertIn("cue_open", got)
         self.assertIn("cue_boom", got)
 
-    def test_a_trigger_words_sparkle_is_the_lines_only_one(self):
+    def test_trigger_words_sparkles_count_for_the_only_one(self):
         s, t = video(("Such a shiny thing", 2, .15, 1.8, 0, "x"),
                      ("that sparkles for nobody tonight", 4, 0, 3.0, 0, "x"),
                      ("Your nose picks your perfect match", 3, .15, 2.5, 1, "x"))
-        s[0]["sfx"] = s[1]["sfx"] = "sparkle"
+        s[0].update(sfx="sparkle", sfx_auto=True)
+        s[1].update(sfx="sparkle", sfx_auto=True)
         with mock.patch.object(R.sfxlib, "path_for", lambda slot: "x.wav"):
             timing = {"fps": 24, "total_frames": 216, "shots": t}
             got = R.episode_sounds({"shots": s, "cues": False}, s, timing, [216, 384], S.deep_merge(
                 S.DEFAULTS["captions"], {"style": "build"}), {}, S.DEFAULTS["sfx"])
-        self.assertEqual([x[0] for x in got], ["sparkle", "sparkle"])
-        self.assertTrue(got[0][1] < 2 and got[1][1] > 6, got)                    # one in each line
+        self.assertEqual([x[0] for x in got], ["sparkle"])
+        self.assertGreater(got[0][1], 6)                                         # no turn: the last one
         self.assertTrue(all(x[2] <= 0.3 + 1e-6 for x in got), got)
 
     def test_sparkles_only_with_sentence_text_and_a_file(self):

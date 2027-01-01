@@ -32,8 +32,7 @@ when from about""".split())
 EMOJI = re.compile("[\u200d\u20e3\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\U0001f000-\U0001faff]")
 BREAKS = ",.!?;:"
 CYAN = "#22e6ff"             # the big word's split: a red copy left, a cyan one right
-SPARKLE_GAP = 1.2            # seconds between two sparkles
-SPARKLE_BIG = 0.3            # a sparkle's volume on the big word: the loudest one in these videos
+SPARKLE_BIG = 0.3            # a sparkle's volume on the big word or a picture
 HUD_OK = {"label", "card", "dialog", "hp", "gauge", "arrow", "status"}     # overlays that may stay beside this text
 
 TURN_RX = re.compile(r"(?i)^\W*(?:[\w']+\W+){0,3}?(but|actually|except|turns out|instead|plot twist|nope|wrong|"
@@ -343,8 +342,8 @@ def plan(shots, timing, res, font, small, lead_default, boxes=(), clean=lambda w
 
 
 def sparkles(words, mode="all", taken=()):
-    """[(seconds, volume)]: one sparkle a script line at most, as its big word lands, else (quieter) its first coloured
-    one. Never two within SPARKLE_GAP (a big word wins), never on another sound (taken = their times)."""
+    """[(seconds, volume)]: where the video's one sparkle may play (run_episode.one_sparkle picks): in each script line as
+    its big word lands, else (quieter) its first coloured one. Never on another sound (taken = their times)."""
     if mode == "off":
         return []
     pick = {}                                                   # line -> (volume, seconds)
@@ -355,11 +354,7 @@ def sparkles(words, mode="all", taken=()):
             pick[w["line"]] = (SPARKLE_BIG, w["t"])
         elif w["role"] == "key" and mode != "big":
             pick.setdefault(w["line"], (0.12, w["t"]))
-    out = []
-    for volume, t in sorted(pick.values(), key=lambda x: (-x[0], x[1])):
-        if all(abs(t - o) >= SPARKLE_GAP for o, _ in out) and all(abs(t - o) >= 0.35 for o in taken):
-            out.append((t, volume))
-    return sorted(out)
+    return sorted((t, volume) for volume, t in pick.values() if all(abs(t - o) >= 0.35 for o in taken))
 
 
 def picture_sparkles(pops, heads, res, seed=0):

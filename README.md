@@ -632,7 +632,7 @@ Cosy explainer uses Game. You can also set the font, size, height, colours, bigg
 watermark can sit in a corner or under the captions.
 
 **Big sentence text** (one tick in 🔤 Text) builds up whole sentences word by word, with key words in colour, one big last word that slams in, a silent
-transition after every sentence and a soft sparkle. It never covers a face. The title card, sound words and most extras are left out. Switching it is quick: the 3D
+transition after every sentence and one soft sparkle a video. It never covers a face. The title card, sound words and most extras are left out. Switching it is quick: the 3D
 pictures are reused. Its **status tags** fill in while she talks: `[status: night 1 ok / night 2 ok]` or `[status: kiss 77 / 168]`
 (up to 3 rows, 24 letters each, no commas).
 

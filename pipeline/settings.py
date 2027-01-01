@@ -95,7 +95,7 @@ DEFAULTS = {
             # structural cues, the same every video (run_episode.cue_events): a hit before the first word, a whoosh
             # into a new place, a riser into the turn, a low boom after the punchline
             "cues": {"hook": True, "place": True, "turn": True, "punch": True},
-            "sparkle": "all"},            # sentence text: one sparkle in "all" lines, only those with a "big" word, or "off"
+            "sparkle": "all"},            # one a video: "all" = anywhere, "big" = only on a big word or a picture, or "off"
     "ollama": {"url": "http://127.0.0.1:11434", "model": "gemma3:12b",
                "temperature": 0.85,
                "vision_model": "qwen3.5:4b",         # reads pictures (scene from a picture); must support images

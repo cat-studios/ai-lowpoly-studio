@@ -239,8 +239,8 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `run_episode.CAPTION_STYLES`: phrase (default), pixel, boxed, highlight, gradient, game, build, desk. Long phrases split instead of shrinking
   (`fit_chunks`). A kind's `caption_style` applies at the first render. Small styles >= 0.042 H (phone).
 - **`build` = Big sentence text** (Text panel, half the auto-made; `sentence_text.py` + `transitions.py`): one switch for captions,
-  sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays, wipes give
-  way (`HUD_OK`). Other styles stay byte for byte the same.
+  silent smear / falling-block transitions and status tags. Title card, sound words, most overlays, wipes give
+  way (`HUD_OK`).
   Its words never cover a face: `blender_faces.py` measures faces into `timing.json`, `run_episode.text_boxes` adds what else
   has its place (a new overlay too), `_place` finds the spot nearest the middle.
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
@@ -330,12 +330,13 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Made on demand: `animgen` (Ollama writes, vision scores, `PASS` 5). `animlib.NOT_ACTIONS` are never made.
 
 ## Sound and voice
-- Engines: `local` (Chatterbox clone, Whisper QA), `kokoro`, `edge`, `elevenlabs`, `windows`. Other languages always use
+- Engines: `local` (Chatterbox clone, Whisper QA), `kokoro`, `edge`, `elevenlabs`, `windows`. Other languages:
   Edge. `speakable` lower-cases shouted words (`SPELLED` abbreviations stay).
 - Mix: music + ambience ducked under speech (`duck_mix`); one fixed gain to -14 LUFS (`measure_lufs`) + limiter;
-  `dead_air` checks the mix and redoes it once. Loudness never by one-pass `loudnorm`.
-- Effects (`sfx_events`): trigger words, actions, arrivals, a `thud` where a fall lands; `cue_events` story cues (not in Story mode).
-- Openverse: only `license=cc0`, the title shares words with what was asked, stored with its source.
+  `dead_air` checks it, one redo. Never one-pass `loudnorm`.
+- Effects (`sfx_events`): trigger words (none for the meow), actions, arrivals, a fall's `thud`; `cue_events` (not in Story mode).
+  `episode_sounds` decides: one sparkle a video, the studio's own off a line's first letters. `sfx.level_gain`: equally loud.
+- Openverse: only `license=cc0`, its title shares words with what was asked; source kept.
 
 ## Checks after a render (`review.py`)
 - Warn: she's missing / covered, empty picture, captions over a face for 0.5 s (`caption_issues`), lost or < 1 s cutaways, huge held things, silence, contradicted facts,
@@ -449,7 +450,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 **ffmpeg**
 - `blend` multiply on `gbrp` (YUV turns green); `bandpass` needs `width_type=h`; escape commas in expressions.
 - Never a bare `apad`: `apad=whole_dur=<length>`, on **every** audio input (amix ended with its first input). ffmpeg gets `-nostdin`.
-- `loudnorm` outputs 192 kHz: resample. ffprobe lengths show broken videos.
+- `loudnorm` outputs 192 kHz: resample.
 - ASS has no vertical gradient (clipped copies instead); libass wants the legacy font name (`fonts.py`).
 
 **Blender**

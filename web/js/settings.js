@@ -121,7 +121,7 @@ const S_TABS = {
       ["sfx.cues.place", "💨 A whoosh into a new place", "bool"],
       ["sfx.cues.turn", "📈 A riser into the turn (“But…”, “Actually…”)", "bool"],
       ["sfx.cues.punch", "🔉 A low boom after the punchline", "bool"],
-      ["sfx.sparkle", "✨ Sparkle sound", "select", { options: ["all", "big", "off"], labels: { all: "Once per line (default)", big: "Only on lines with a big word", off: "Off" } }, "A soft sparkle as a picture pops up and, in videos with Big sentence text, once per line as its big or coloured word appears."],
+      ["sfx.sparkle", "✨ Sparkle sound", "select", { options: ["all", "big", "off"], labels: { all: "Once per video (default)", big: "Once, only on a big word or a picture", off: "Off" } }, "One soft sparkle in the whole video: as a picture pops up or an important word appears, at the twist of the story if it has one. One you choose yourself, on a shot or as [sfx: sparkle] in a script, always plays; the studio then adds none."],
     ]],
     ["Her reaction sounds", [
       ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],

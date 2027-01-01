@@ -1515,37 +1515,52 @@ def picture_pops(ep, shots, timing):
 
 
 def episode_sounds(ep, shots, timing, res, cap, brand, sx):
-    """sfx_events, a sparkle as each picture on cue pops in, and with the "build" style one a script line - but no whoosh cue
-    there: its transitions are silent. A trigger word's own sparkle ("shiny") is its line's one, no louder than the others.
-    A picture's takes its line's place, but is never on another sound."""
-    build = sentence_text.is_on(cap)
-    sounds = sfx_events(ep, timing, S.deep_merge(sx, {"cues": {"place": False}}) if build else sx)
-    if not sfxlib.path_for("sparkle"):
-        return sounds
-    gap, pops = sentence_text.SPARKLE_GAP, []
-    for at, *_ in picture_pops(ep, shots, timing)[0] if sx.get("sparkle", "all") != "off" else ():
-        if all(abs(at - t) >= gap for t in pops) and all(
-                abs(at - t) >= (0.35 if slot != "sparkle" else 0 if build else gap) for slot, t, _ in sounds):
-            pops.append(at)
-    mine = [("sparkle", at, sentence_text.SPARKLE_BIG * float(sx.get("volume", 0.55)) / 0.55) for at in pops]
-    if not build:
-        return sounds + mine
-    starts = [(timing["shots"][sp["k0"]]["f0"] - 1) / timing["fps"] for sp in speech_spans(ep, timing)]
-    line_at = lambda t: sum(a <= t for a in starts)
-    scale = float(sx.get("volume", 0.55)) / 0.55
-    out, said = list(mine), {line_at(at): at for at in pops}  # said: script line -> when its sparkle plays
-    for slot, at, vol in sounds:
-        if slot == "sparkle":
-            if line_at(at) in said or any(abs(at - t) < gap for t in pops):
-                continue
-            said[line_at(at)] = at
-            vol = min(vol, sentence_text.SPARKLE_BIG * scale)
-        out.append((slot, at, vol))
-    for at, vol in sentence_text.sparkles(sentence_words(ep, shots, timing, res, cap, brand), sx.get("sparkle", "all"),
-                                          [o[1] for o in out]):
-        if line_at(at) not in said and all(abs(at - t) >= gap for t in [*said.values(), *pops]):
-            out.append(("sparkle", at, vol * scale))
-    return out
+    """Every sound effect of the video, [(slot, seconds, volume)]: sfx_events with one sparkle at most, none of the studio's
+    own on the first letters of a line. With the "build" style no whoosh cue: its transitions are silent."""
+    build, asked = sentence_text.is_on(cap), []
+    sounds = sfx_events(ep, timing, S.deep_merge(sx, {"cues": {"place": False}}) if build else sx, asked)
+    spans = speech_spans(ep, timing)
+
+    def settle(got):
+        out, moved = [], []
+        for o in got:
+            at = o[1] if o in asked else off_first_letters(o[1], spans)
+            (out if at == o[1] else moved).append((o[0], at, o[2]))
+        for o in moved:                          # two sounds at once is noise: one that would land on another goes
+            if all(abs(o[1] - t) > 0.35 for _, t, _ in out):
+                out.append(o)
+        return out
+
+    # settled before the sparkle too: it keeps off where the others really play
+    return settle(one_sparkle(ep, shots, timing, res, cap, brand, sx, settle(sounds), asked, spans))
+
+
+def one_sparkle(ep, shots, timing, res, cap, brand, sx, sounds, asked, spans):
+    """sounds with at most one sparkle of the studio's own, none when the script or the user asked for one (asked): as a
+    picture on cue pops in, on a word of the sentence text or on a trigger word ("shiny"). The first picture or big word
+    from the turn on, else the first other one there; no turn, or nothing after it = the last one of the video."""
+    out = [o for o in sounds if o[0] != "sparkle" or o in asked]
+    mode = sx.get("sparkle", "all")
+    if mode == "off" or any(o[0] == "sparkle" for o in out) or not sfxlib.path_for("sparkle"):
+        return out
+    scale, big = float(sx.get("volume", 0.55)) / 0.55, sentence_text.SPARKLE_BIG
+    taken = [o[1] for o in out]
+    spots = [(at, True, big * scale) for at, *_ in picture_pops(ep, shots, timing)[0] if all(abs(at - t) >= 0.35 for t in taken)]
+    spots += [(at, vol == big, vol * scale) for at, vol in
+              sentence_text.sparkles(sentence_words(ep, shots, timing, res, cap, brand), mode, taken)]
+    if mode != "big":
+        spots += [(at, False, min(vol, big * scale)) for slot, at, vol in sounds if slot == "sparkle"]
+    if not spots:
+        return out
+    k = turn_line(spans)
+    turn = math.inf if k is None else (timing["shots"][spans[k]["k0"]]["f0"] - 1) / timing["fps"]
+    at, _, vol = max((s for s in spots if s[0] >= turn), key=lambda s: (s[1], -s[0]), default=max(spots))
+    return out + [("sparkle", at, vol)]
+
+
+def off_first_letters(at, spans):
+    """A sound's time, moved to 0.15 s into a script line when it would start on the line's first letters."""
+    return next((sp["start"] + 0.15 for sp in spans if -0.101 <= at - sp["start"] < 0.15), at)
 
 
 def end_card_y(text, boxes, size, start, total):
@@ -1947,12 +1962,24 @@ def real_sounds(ep, ffmpeg, log=print):
 THUD_VOLUME = 0.5                # of the sound effects' volume: under her voice
 
 
-def sfx_events(ep, timing, sx):
+def word_meow(ep, shot):
+    """Scripts directed before 2027 still have a meow saved for a "nya" or "meow" she says herself. Her cat's own stay
+    (pet.add_to_episode: in her arms, petted or its own shot)."""
+    cats = {k for k, v in (ep.get("cast") or {}).items() if v.get("pet")}
+    if str(shot.get("cutaway") or "").replace(" ", "_") in cats or any(
+            e.get("who") in cats and e.get("do") in ("hold", "bounce") for e in shot.get("events") or []):
+        return False
+    line = (shot.get("line_src") or shot.get("line") or "").lower()
+    return any(sfxlib.word_rx(w).search(line) for w in ("nya", "nyan", "nyah", "meow", "mew"))
+
+
+def sfx_events(ep, timing, sx, asked=None):
     """[(slot, seconds, volume)] for the episode. A shot's "sfx" (name or list) wins; "" means none;
     otherwise (if auto) trigger words in the line or the action pick one. Effects triggered by a word
-    land roughly when that word is spoken."""
+    land roughly when that word is spoken. asked: a list that gets the ones the script or the user chose or timed."""
     fps = timing["fps"]
-    out, asked = [], []
+    asked = [] if asked is None else asked
+    out, own = [], []
     for i, (shot, tm) in enumerate(zip(ep["shots"], timing["shots"])):
         t0 = (tm["f0"] - 1) / fps
         lead = float(shot.get("lead", AUDIO_LEAD))
@@ -1963,6 +1990,8 @@ def sfx_events(ep, timing, sx):
             names = [s] if s else []
         else:
             names = []
+        if shot.get("sfx_auto") and word_meow(ep, shot):
+            names = [x for x in names if x != "meow"]
         for name in names:
             if not sfxlib.path_for(name):
                 print(f"  (sound effect '{name}' has no file - skipped)")
@@ -1979,8 +2008,10 @@ def sfx_events(ep, timing, sx):
                     weights = [len(w) + 2 for w in words]
                     at = t0 + lead + shot["talk"] * sum(weights[:hit]) / sum(weights)
             out.append((name, at, float(shot.get("sfx_volume", sx.get("volume", 0.55)))))
-            if name not in sfxlib.SLOTS:          # one of yours (recorded / uploaded): the script asked for it
+            if "sfx" in shot and not shot.get("sfx_auto") or "sfx_at" in shot:
                 asked.append(out[-1])
+            if name not in sfxlib.SLOTS:          # one of yours (recorded / uploaded): the script asked for it
+                own.append(out[-1])
         for e in shot.get("events", []) or []:      # the rest of the cast makes noise too
             import catalog
             verb = e.get("do", "enter")
@@ -1993,10 +2024,12 @@ def sfx_events(ep, timing, sx):
             at = t0 + float(e.get("at", default_at)) + hit
             # two sounds at once is noise ("boing" + "pop" on one reveal): the arrival's sound wins - but not over a
             # sound of your own the script asked for (her cat's "pop" took the place of "[sfx: cat purr]", 2026-12-15)
-            if any(abs(o[1] - at) <= 0.35 for o in asked):
+            if any(abs(o[1] - at) <= 0.35 for o in own):
                 continue
             out = [o for o in out if abs(o[1] - at) > 0.35]
             out.append((snd, at, float(sx.get("volume", 0.55)) * 1.2))
+            if e.get("sfx"):
+                asked.append(out[-1])
         # a soft thud where someone falls flat - unless the script or the user chose the line's sound by then ("" = none)
         g = shot.get("beat_group")
         line = [s for s in ep["shots"][:i + 1] if s is shot or (g is not None and s.get("beat_group") == g)]
@@ -4108,19 +4141,20 @@ def main():
     if ep.get("brainrot") and br.get("highlight", True):
         cap["highlight_words"] = br.get("words") or []          # the bank's words show in their own colour
         cap["highlight_color"] = br.get("highlight_color") or "#ffe14d"
-    stickers = ()
-    import templates                              # a kind without sound words in its two extras: none (2026-12-10)
-    if cap.get("stickers", True) and (not ep.get("template") or "stickers" in templates.extras(ep["template"])):
-        try:
-            stickers = overlays.sound_stickers(ep, timing, S.deep_merge(cfg["sfx"], ep.get("sfx", {})), sfx_events,
-                                               sfxlib.all_slots, sfxlib.word_rx)
-        except Exception as exc:                   # never stops a render
-            print(f"  (sound stickers skipped: {exc})")
     bleep = bool(ep.get("bleep", (cfg.get("audio") or {}).get("bleep", False)))
     cap_shots = ([dict(s, line=censor(s["line"])) if s.get("line") else s for s in ep["shots"]] if bleep
                  else ep["shots"])
     ep["_phone_hf"] = phone_overlays(ep, cap_shots, timing)
     brand = cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep)
+    stickers = ()
+    import templates                              # a kind without sound words in its two extras: none (2026-12-10)
+    if cap.get("stickers", True) and (not ep.get("template") or "stickers" in templates.extras(ep["template"])):
+        try:
+            heard = lambda e, t, sx: episode_sounds(e, cap_shots, t, res, cap, brand, sx)       # noqa: E731
+            stickers = overlays.sound_stickers(ep, timing, S.deep_merge(cfg["sfx"], ep.get("sfx", {})), heard,
+                                               sfxlib.all_slots, sfxlib.word_rx)
+        except Exception as exc:                   # never stops a render
+            print(f"  (sound stickers skipped: {exc})")
     write_captions(build / "captions.ass", ep, cap_shots, timing, res, cap, brand, stickers)
     sentences = sentence_text.is_on(cap)          # its own transitions: no dark flash, no wipe blobs
     out_dir = ROOT / "output" / ("previews" if args.preview else "")
@@ -4261,8 +4295,9 @@ def main():
     # sound effects (per shot) and a background ambience loop
     sx = S.deep_merge(cfg["sfx"], ep.get("sfx", {}))
     for k, (slot, at, vol) in enumerate(episode_sounds(ep, cap_shots, timing, res, cap, brand, sx)):
-        cmd += ["-i", str(sfxlib.path_for(slot))]
-        fc.append(f"[{n_in}:a]volume={vol:.2f},adelay={int(at * 1000)}:all=1[s{k}]")
+        sound = sfxlib.path_for(slot)
+        cmd += ["-i", str(sound)]
+        fc.append(f"[{n_in}:a]volume={sfxlib.level_gain(sound, ffmpeg):.1f}dB,volume={vol:.2f},adelay={int(at * 1000)}:all=1[s{k}]")
         labels.append(f"[s{k}]")
         n_in += 1
         print(f"  sfx: {slot} at {at:.1f}s")

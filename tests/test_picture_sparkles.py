@@ -53,19 +53,18 @@ class PictureSparkles(unittest.TestCase):
         self.assertEqual(self.sounds(path=lambda slot: None), [])
         self.assertAlmostEqual(self.sounds(sx={"volume": 0.275})[0][2], 0.15)
 
-    def test_the_lines_text_leaves_it_to_the_picture(self):
-        got = sorted(t for s, t, _ in self.sounds("build") if s == "sparkle")
-        self.assertEqual(got[0], 1.0)
-        self.assertEqual(sum(t < 4 for t in got), 1)
-        self.assertEqual(sum(t >= 4 for t in got), 1)                     # the other line keeps its own
+    def test_one_for_the_picture_and_the_text_together(self):
+        got = [t for s, t, _ in self.sounds("build") if s == "sparkle"]
+        self.assertEqual(len(got), 1)
+        self.assertGreater(got[0], 4)                                     # no turn: the last one
 
     def test_beside_other_sounds(self):
         self.assertEqual([s for s, _, _ in self.sounds(sfx="coin", sfx_at=1.2)], ["coin"])
         self.assertEqual([s for s, _, _ in self.sounds(sfx="coin", sfx_at=2.0)], ["coin", "sparkle"])
-        for style, at in (("phrase", 1.5), ("build", 1.0)):               # "shiny": one of the two, never both
+        for style in ("phrase", "build"):                                 # one the user chose is the only one
             with self.subTest(style):
-                got = [t for s, t, _ in self.sounds(style, sfx="sparkle", sfx_at=1.5) if s == "sparkle" and t < 4]
-                self.assertEqual(got, [at])
+                got = [t for s, t, _ in self.sounds(style, sfx="sparkle", sfx_at=1.5) if s == "sparkle"]
+                self.assertEqual(got, [1.5])
 
     def test_squares_fly_out_and_miss_her_face(self):
         for style in ("phrase", "build"):

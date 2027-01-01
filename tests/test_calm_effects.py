@@ -1,0 +1,146 @@
+"""Calm sound effects: no meow for a word, one sparkle a video, all equally loud, none on a line's first letters.
+python -m unittest discover tests"""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import autodirect  # noqa: E402
+import pet  # noqa: E402
+import run_episode as R  # noqa: E402
+import settings as S  # noqa: E402
+import sfx  # noqa: E402
+
+PLAIN = ("Cats sleep all day", "They nap on my bed", "They snore very much", "So now you know", "See you around")
+TURN = (*PLAIN[:2], "But they hunt at night", *PLAIN[3:])
+
+
+def sounds(lines=PLAIN, style="phrase", sx=None, pops=(), **shots):
+    """The sounds of 4 s lines (24 fps, first letters at 4k + 0.15 s). pops: the lines with a picture 2 s in; s<k>: shot k's own fields."""
+    ep = {"cues": False, "shots": [{"line": t, "lead": .15, "talk": 3.5, "duration": 4.0, "beat_group": k, "sfx": "",
+                                    **shots.get(f"s{k}", {})} for k, t in enumerate(lines)]}
+    timing = {"fps": 24, "total_frames": 96 * len(lines), "shots": [{"f0": 1 + 96 * k, "n": 96} for k in range(len(lines))]}
+    for k in pops:
+        ep["shots"][k]["visual_on"] = {"kind": "icon", "t0": 2.0, "t1": 4.0, "pop": True}
+        timing["shots"][k]["visual"] = {"shown": 1, "side": "left", "boxes": [[f, .05, .15, .3, .3] for f in range(48, 96, 2)]}
+    with mock.patch.object(R.sfxlib, "path_for", lambda slot: "x.wav"):
+        return R.episode_sounds(ep, ep["shots"], timing, (216, 384), S.deep_merge(S.DEFAULTS["captions"], {"style": style}),
+                                {}, {**S.DEFAULTS["sfx"], **(sx or {})})
+
+
+AUTO = {"sfx": "sparkle", "sfx_auto": True}
+
+
+class Meow(unittest.TestCase):
+    def test_only_when_asked_or_for_her_cat(self):
+        self.assertIsNone(sfx.trigger("Nya! Meow, nyaa."))
+        shots = autodirect.direct("Nya, hello you!\n[sfx: meow] Look at that.\n[meow] And that.")["shots"]
+        self.assertEqual([s.get("sfx") for s in shots if s.get("sfx") == "meow"], ["meow"] * 2)
+        s = {"line": "Here is Mochi"}
+        pet._sfx(s)
+        self.assertEqual(s["sfx"], "meow")
+
+    def test_one_saved_over_her_nya_is_gone(self):
+        mine, hers = {"sfx": "meow"}, {"sfx": "meow", "sfx_auto": True}
+        meows = lambda line, shot: sum(s == "meow" for s, *_ in sounds((line,), s0=shot))      # noqa: E731
+        self.assertEqual([meows("It works, nya!", hers), meows("It works, nya!", mine), meows("Here is Mochi", hers)], [0, 1, 1])
+
+    def test_her_cat_meows_beside_a_nya(self):
+        ep = {"set": "home", "shots": [{"line": "Come here Mochi, nya!"}]}
+        pet.add_to_episode(ep, {"pet": {**S.DEFAULTS["pet"], "on": True, "name": "Mochi"}}, log=lambda *_: None)
+        self.assertEqual((ep["shots"][0]["sfx"], ep["shots"][0]["sfx_auto"]), ("meow", True))
+        self.assertFalse(R.word_meow(ep, ep["shots"][0]))
+        self.assertTrue(R.word_meow(ep, {"line": "It works, nya!"}))
+
+
+class OneSparkle(unittest.TestCase):
+    def at(self, *a, **k):
+        return [round(t, 2) for s, t, _ in sounds(*a, **k) if s == "sparkle"]
+
+    def test_the_first_from_the_turn_on(self):
+        self.assertEqual(self.at(TURN, pops=(0, 2, 4)), [10.0])
+        self.assertEqual(self.at(TURN, pops=(0, 3, 4)), [14.0])
+
+    def test_no_turn_or_nothing_after_it_is_the_last(self):
+        self.assertEqual(self.at(pops=(0, 1, 3)), [14.0])
+        self.assertEqual(self.at(TURN, pops=(0, 1)), [6.0])
+        self.assertEqual(self.at(), [])
+
+    def test_a_picture_beats_a_word(self):
+        self.assertEqual(self.at(TURN, pops=(4,), s3=dict(AUTO, sfx_at=1.0)), [13.0])    # timed by hand: kept
+        self.assertEqual(self.at(TURN, pops=(4,), s3=AUTO), [18.0])
+        self.assertEqual(len(self.at(TURN, s0=AUTO, s3=AUTO)), 1)
+
+    def test_sentence_text(self):
+        for lines in (PLAIN, TURN):
+            for mode in ("all", "big"):
+                got = self.at(lines, "build", {"sparkle": mode}, pops=(0,))
+                self.assertEqual(len(got), 1, (lines, mode))
+        self.assertGreaterEqual(self.at(TURN, "build")[0], 8)
+
+    def test_asked_for_is_kept_and_alone(self):
+        for mode in ("all", "big", "off"):
+            self.assertEqual(self.at(TURN, pops=(2, 4), sx={"sparkle": mode}, s0={"sfx": "sparkle"}, s1={"sfx": ["pop", "sparkle"]}, s3=AUTO),
+                             [0.05, 4.05], mode)
+
+    def test_modes(self):
+        self.assertEqual(self.at(pops=(1,), s3=AUTO, sx={"sparkle": "big"}), [6.0])
+        self.assertEqual(self.at(s3=AUTO, sx={"sparkle": "big"}), [])
+        self.assertEqual(self.at(pops=(1,), s3=AUTO, sx={"sparkle": "off"}), [])
+
+    def test_not_on_another_sound(self):
+        self.assertEqual(self.at(pops=(1, 3), s3={"sfx": "coin", "sfx_at": 2.2}), [6.0])
+
+
+class FirstLetters(unittest.TestCase):
+    def one(self, **shot):
+        return [round(t, 3) for _, t, _ in sounds(s1=shot)]
+
+    def test_the_studios_own_move(self):
+        self.assertEqual(self.one(sfx="boing", sfx_auto=True), [4.3])
+        self.assertEqual(self.one(events=[{"who": "cup", "do": "appear", "at": 0.2}]), [4.3])
+
+    def test_asked_for_or_timed_stay(self):
+        self.assertEqual(self.one(sfx="boing"), [4.05])
+        self.assertEqual(self.one(sfx="boing", sfx_auto=True, sfx_at=0.2), [4.2])
+        self.assertEqual(self.one(events=[{"who": "cup", "do": "appear", "at": 0.2, "sfx": "coin"}]), [4.2])
+
+    def test_a_moved_one_never_lands_on_another(self):
+        shot = {"sfx": "boing", "sfx_auto": True, "events": [{"who": "cup", "do": "appear", "at": 0.45}]}
+        self.assertEqual(self.one(**shot), [4.45])
+
+    def test_only_from_a_tenth_before_to_015_after(self):
+        spans = [{"start": 4.0}]
+        for at, want in ((3.89, 3.89), (3.9, 4.15), (4.0, 4.15), (4.14, 4.15), (4.2, 4.2)):
+            self.assertAlmostEqual(R.off_first_letters(at, spans), want)
+        self.assertEqual(R.off_first_letters(1.0, []), 1.0)
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+class EquallyLoud(unittest.TestCase):
+    def test_gain(self):
+        with tempfile.TemporaryDirectory() as d:
+            def gain(name, source):
+                p = Path(d) / f"{name}.wav"
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", source, str(p)], check=True)
+                return sfx.level_gain(p)
+            tone = "aevalsrc='{}*sin(2*PI*1000*t)':s=44100:d={}"
+            loud, quiet = gain("loud", tone.format(0.8, 1)), gain("quiet", tone.format(0.1, 1))
+            self.assertAlmostEqual(quiet - loud, 18.06, delta=0.3)                       # both come out the same
+            self.assertEqual(gain("faint", tone.format(0.01, 1)), 12.0)                  # no more than that
+            self.assertLess(gain("short", tone.format(0.8, 0.08)), loud + 10)
+            self.assertAlmostEqual(gain("click", tone.format(0.5, 0.02)), 5.0, delta=0.3)     # its peak stays under -1 dBFS
+            self.assertEqual(gain("silent", "anullsrc=d=1"), 0.0)
+            (Path(d) / "broken.wav").write_text("no sound", encoding="utf-8")
+            self.assertEqual(sfx.level_gain(Path(d) / "broken.wav"), 0.0)
+            with mock.patch.object(sfx.subprocess, "run", side_effect=AssertionError("measured twice")):
+                self.assertEqual(sfx.level_gain(Path(d) / "loud.wav"), loud)
+            self.assertEqual(sfx.level_gain(Path(d) / "gone.wav"), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

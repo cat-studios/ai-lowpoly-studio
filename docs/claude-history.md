@@ -5719,13 +5719,15 @@ it. Nothing is called that, so the render showed nothing.
   "a broken pump" became a gravestone. What comes after into / at / in is where it lands, not what flies.
 - Over all production scripts: 18 directions changed, all in party videos, 13 of them got a thing, 5 name nothing the studio has.
 
-## 2027-01-01: big events get their turn (Sherbet; checked by Pickles)
-The explosion, wave, meteor, quake and blackout of 2026-12-11 were in 2 of 413 finished videos: Story mode's rules offered only fire, a ghost, a guest or a thing to hold, and "no effects".
-- `llm_writer.big_note` adds them to the "one big moment", without a bracket: she says it in plain words, the director films it. Not for calm kinds, grim titles or method videos; wave and meteor only
-  where the place is outdoors.
-- `direct_story.big_events` reads the whole script line (with 4-word beats "the power goes | out" was missed), takes one a video (the user, was 3), nothing from a question ("Is that the Great
-  Flood?" had made the only wave ever), and no wave or meteor indoors or in a place not known yet.
-- Old facts, wishes and habits don't count either (`LONG_AGO`, `ONLY_IF`, `AS_A_RULE`): "an asteroid killed the dinosaurs", "if the lights go out". The page tells the writer if the place is outdoors
-  (`indoor` in `set_info`; without it meteors and waves were never offered). A shot without `set` is in the video's own place, not in the last one.
-- Over all production scripts without AI: 2,052 of 2,068 stay as they were; two missed blackouts and a blast come, 13 false ones go (a meteor shower in a list, "awake during an earthquake?").
-- Not tried: what the real model does with the note.
+
+
+## 2027-01-01: calm sound effects (Sesame, for Chime)
+25 videos had 224 effects: 123 sparkles and 46 synth meows, the meow over her own "nya" and 10 dB louder; the files were 16 dB apart. Now, in "She talks" videos:
+- No trigger words for the meow: only `[meow]`, `[sfx: meow]` and her cat play it. One saved in an older script is dropped
+  when its line says such a word and it isn't her cat's (`word_meow`); scripts from before 16 December 2026 have no `sfx_auto`, so theirs stay.
+- One sparkle a video (`run_episode.one_sparkle`): pictures, sentence text and trigger words together. From the turn on, a picture or big word first; no turn = the last
+  one. One the script or user chose is kept, then the studio adds none. `sfx.sparkle`: `all`, `big`, `off` mean once, once on a big word or picture, none.
+- `sfx.level_gain`: each file to -16 LUFS at its loudest moment, -18 to +12 dB, never pushed over -1 dBFS true peak (so pop, thud and click stay as they were).
+- `off_first_letters`, over the finished list: the studio's own sounds from 0.10 s before to 0.15 s after a line's start move to 0.15 s after it. Chosen or timed ones stay.
+- One that would be moved onto another sound (0.35 s) goes instead. The comic sound words follow `episode_sounds`, so no word without its sound; `review.py` still reads `sfx_events`.
+- Checked by Fennel on 200 finished videos, then on 146 after the fixes: no automatic meow, no second sparkle, no two effects within 0.35 s.
