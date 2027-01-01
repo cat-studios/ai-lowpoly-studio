@@ -23,6 +23,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 PROJECT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalog  # noqa: E402  (shared with the web app)
+import blender_keys  # noqa: E402
 import blender_people  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -769,7 +770,7 @@ class VRoidRig:
             return
         r = self.rest[name]
         self.pb[name].rotation_quaternion = r.inverted() @ q_world @ r
-        self.pb[name].keyframe_insert("rotation_quaternion", frame=fr)
+        blender_keys.key(self.pb[name], "rotation_quaternion", fr)
 
     def write(self, p, fr):
         E = lambda x, y, z: Euler((x, y, z), "XYZ").to_quaternion()
@@ -780,22 +781,22 @@ class VRoidRig:
         self._set("eyeR", E(-up, 0, across), fr)
         for b in self.blush:
             b.scale = (max(1e-4, p.get("blush", 0.0)),) * 3
-            b.keyframe_insert("scale", frame=fr)
+            blender_keys.key(b, "scale", fr)
         if getattr(self, "hats", None):
             import blender_hats
             blender_hats.write(self.hats, p.get("hat"), fr)
         em = p.get("emote")
         for n, h in getattr(self, "emotes", {}).items():
             h.scale = (max(1e-4, em[1] if em and em[0] == n else 0.0),) * 3
-            h.keyframe_insert("scale", frame=fr)
-        self.root.keyframe_insert("location", frame=fr)
-        self.root.keyframe_insert("rotation_euler", frame=fr)
+            blender_keys.key(h, "scale", fr)
+        blender_keys.key(self.root, "location", fr)
+        blender_keys.key(self.root, "rotation_euler", fr)
         write_shadow(self.shadow, lying_shadow(p), fr)
         leg_ik(p, self.thigh, self.shin)
         hp = self.pb["hips"]
         sh = p.get("shift", 0.0)
         hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"] + self.sole * math.sin(min(p["toesL"], p["toesR"])))) / self.unit
-        hp.keyframe_insert("location", frame=fr)
+        blender_keys.key(hp, "location", fr)
         half = E(p["lean"] / 2, p["sway"] / 2, p["twist"] / 2)
         self._set("spine", half, fr)
         self._set("chest", half, fr)
@@ -829,7 +830,7 @@ class VRoidRig:
         base = [-1.2 + 0.6 * p["tail_lift"], 0.45, 0.35]
         for i, o in enumerate(self.tail):
             o.rotation_euler = (base[i], (0.3 + p["tail_sway"]) * math.sin(tg * 2.4 * p["tail_speed"] + i * 0.8), 0)
-            o.keyframe_insert("rotation_euler", frame=fr)
+            blender_keys.key(o, "rotation_euler", fr)
         # face
         vals = dict.fromkeys(self.used_keys, 0.0)
         for k, v in FACE.get(p.get("expr", "neutral"), {}).items():
@@ -848,7 +849,7 @@ class VRoidRig:
             self.face_now[k] = v
             kb = self.keys[k]
             kb.value = v
-            kb.keyframe_insert("value", frame=fr)
+            blender_keys.key(kb, "value", fr)
         for side, chain in self.fingers.items():                # eased like the face: a fist closes in ~0.15 s
             want = HAND_SHAPES.get(p.get("hand_" + side) or "relax", HAND_SHAPES["relax"])
             for f, pb, rest, axis in chain:
@@ -863,7 +864,7 @@ class VRoidRig:
                     self.hand_now[side + "Spread"] = out
                     q = Quaternion((0, 0, 1), out if side == "R" else -out) @ q
                 pb.rotation_quaternion = rest.inverted() @ q @ rest
-                pb.keyframe_insert("rotation_quaternion", frame=fr)
+                blender_keys.key(pb, "rotation_quaternion", fr)
         self.springs.step(p, fr)
 
 
@@ -1021,14 +1022,14 @@ class ModelRig(VRoidRig):
                 sunk = max(sunk, -float((self.soles[side] @ m[2]).min()))
             if sunk > 0:
                 hp.location += self.rest["hips"].inverted() @ Vector((0, 0, sunk)) / self.unit
-                hp.keyframe_insert("location", frame=fr)
+                blender_keys.key(hp, "location", fr)
         self.frames[fr] = [(pb, pb.matrix_basis.copy()) for pb in self.arm.pose.bones]
         for side in "LR":                    # these feet don't hang on the shins (they were made for IK): taken along
             foot, want = self.pb["foot" + side], self._foot(side)
             foot.matrix_basis = Matrix()
             foot.matrix_basis = self._posed(foot).inverted() @ want
-            foot.keyframe_insert("location", frame=fr)
-            foot.keyframe_insert("rotation_quaternion", frame=fr)
+            blender_keys.key(foot, "location", fr)
+            blender_keys.key(foot, "rotation_quaternion", fr)
             self._hands_off(side, fr)
 
 
@@ -5868,6 +5869,7 @@ for who, tr in TRACKS.items():
                 tr.setdefault("pat", {})[fr] = max(0.0, 1 - abs((p["armR"] - down) / (up - down)))
             if "fall" in p:
                 tr.setdefault("fall", {})[fr] = p["fall"]
+blender_keys.flush()
 char_loc = TRACKS[PRIMARY]["loc"]
 import blender_void  # noqa: E402  (the Void: the frame the place goes on a fake-out's turn word, None = never)
 VOID_F = blender_void.void_frame(SHOTS, shot_info, FPS)

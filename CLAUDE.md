@@ -6,8 +6,7 @@ module promises, this file = the developer map: what is true **today**, by topic
 
 **Keeping this file**
 - Loaded into every session and sub agent: **under 50,000 characters**.
-- New work = change the topic's bullets here (a few lines), the long story dated at the end of `docs/claude-history.md`, README.md too.
-- Search `docs/claude-history.md` before redoing something. This file and the code win over it.
+- New work = change the topic's bullets here (a few lines), the long story dated at the end of `docs/claude-history.md` (search it before redoing something; this file and the code win), README.md too.
 
 ## Rules: working with this user
 
@@ -60,15 +59,14 @@ module promises, this file = the developer map: what is true **today**, by topic
   other platforms. Trial reel: ticked by default in the 📸 Instagram box, **unticked** by default in 📤 Post everywhere.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
 - The whole studio is intuitive: one clear first step, everyday words, undo. Create = idea + choice, then the editor. Not back: Series, Random / Batch buttons, Custom Video popup. Popups for choices,
-  logs only in the job panel and on 🔎 Logs. Emoji become line icons. Dark only.
+  logs only in the job panel and on 🔎 Logs. Line icons, dark only.
 - Auto-make is a plain on / off switch, no daily limit, pauses on low disk or no AI (`llm.writer_up`).
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
 - PowerShell commands. Sub agents, a second one checks.
 - **Every session and sub agent is a catgirl** with a name and a job (new = a free name, first in the agent's description or the session title; not a
   character's). She signs her commits: `git commit --author="Name <name@catgirl.email>"` (their domain; git config stays).
 
-Designs: `docs/superpowers/specs/`. Plans, our pages, house rules: `~/git/mindmap`
-(one-method = built; **gameplay-tab**: to do 3, the editor; **studio-redesign** = being built).
+Designs: `docs/superpowers/specs/`. Plans, our pages, house rules: `~/git/mindmap`.
 
 ## Run it
 
@@ -459,7 +457,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 - AI parts are at least 2 cm thick (stock 1.5 mm): text or pictures on a face sit further out.
 - A generated image: colour space BEFORE pixels (after = black).
 - Transparency: dithered alpha at 1-4 samples = speckles: hard cut-out for hair / clothes, `BLENDED` for glass, ghosts, shadows.
-- Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
+- One key a frame: `blender_keys.key`, then `flush` (`keyframe_insert` gets slower with every key). Key BOTH ends of an on / off span; Blender eases between keys. A fresh bmesh mesh has no material slot.
 - VRoid: T-pose, arms down by `arm_down`; bone parenting needs `matrix_parent_inverse`. A text's size is 0 before it's drawn.
 - Springs need small steps (`Smoother` <= 1/96 s, `blender_springs` >= 48 / s): at 2 fps fixed steps blew up.
 - `TRACK_TO` keeps the horizon; tilted cameras use `DAMPED_TRACK`.
@@ -477,5 +475,5 @@ Each file's promise: the `EGM.md` files. Not named above:
 
 ## Status and open items
 - Posting runs live in production; learning (`learn.on`) is off there.
-- **No real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM, a public TikTok direct post (needs an audit), Instagram token renewal and music, the Discord webhook, YouTube Analytics numbers,
-  ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, an auto-made skit, resuming after a reboot, dressed bases in a full video.
+- **No real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret as a DM, a public TikTok direct post (needs an audit), Instagram token renewal and music, the Discord webhook,
+  YouTube Analytics numbers, ElevenLabs, MDL converters, Lithuanian by a human, a real `.bsp` map, an auto-made skit, resuming after a reboot.

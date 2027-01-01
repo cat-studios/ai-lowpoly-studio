@@ -5851,3 +5851,10 @@ An auto-made video in her room played outside the front wall: the backs of the f
 - A point that was in an indoor room stays between its walls (`ROOM`), whatever pushes it. Somebody coming in from outside isn't moved.
 - A walk round furniture takes the side where the room is, else straight on: detours had led behind the walls in 81 places. (Many of them still zigzag round big props: one circle a prop is coarse.)
 - Recalculated over 1,547 marks of all places, production's too: 159 move, 11 had been outside a room. Her live room built in Blender without rendering: every mark right.
+
+## 2027-01-01: building a video four times as fast, and words in the 3D view (Pixel)
+The first look at the 3D view on a real video: shot 4 of 11 took 259 s to open and was then refused.
+- Refused for nothing: Blender lists every text object as a copy of itself, and `shot_read` stops at copies. Texts are left out of that question; their shape is compared like any other. `shot_measure.py` has a case
+  with words in the picture now. The real shot, both in sewn clothes: 11,739 points, at most 0.25 px off.
+- Slow because of `keyframe_insert`: it works its whole curve out again at every key, about 190 a frame and person. `blender_keys` collects them and writes each curve once: 223 s -> 52 s for that video. Every render gains that.
+- The same picture: all 7,078 curves of four shots, and the 286 of a guest with an imported skeleton, are the same to 0.00000003, old against new.

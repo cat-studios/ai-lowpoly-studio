@@ -5,6 +5,7 @@ head, hips or chest) speeds up, turns and spins: it lags, swings and settles - w
 games. Keyed every frame by VRoidRig.write, in the parent's frame (a rotation added on top of the posed parent)."""
 import math
 
+import blender_keys
 from mathutils import Euler, Quaternion, Vector
 
 # group: (anchor, stiffness Hz, damping ratio, how much the motion pushes it, the most it bends a bone, rad)
@@ -164,7 +165,7 @@ class Springs:
                 k = (i + 1) / total                                          # shared out, the tips bending most
                 rx, ry = tx * k, ty * k
                 pb.rotation_quaternion = rest.inverted() @ Euler((rx, ry, 0), "XYZ").to_quaternion() @ rest
-                pb.keyframe_insert("rotation_quaternion", frame=fr)
+                blender_keys.key(pb, "rotation_quaternion", fr)
         hz, zeta, gain, most = PUFF
         om, steps = 2 * math.pi * hz, max(2, math.ceil(96 * dt))
         push = max(-MAX_PUSH, min(MAX_PUSH, acc_w.z)) if vel.length <= RESET_SPEED else 0.0
@@ -211,7 +212,7 @@ class Springs:
             else:
                 c_open = Quaternion()
             pb.rotation_quaternion = own.inverted() @ c_open @ c["hang"] @ own @ pb.rotation_quaternion
-            pb.keyframe_insert("rotation_quaternion", frame=fr)
+            blender_keys.key(pb, "rotation_quaternion", fr)
 
 
 if __name__ == "__main__":                       # a self-check of the spring alone (no Blender scene needed)

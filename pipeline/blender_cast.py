@@ -16,6 +16,7 @@ import random
 import re
 import zlib
 
+import blender_keys
 import blender_visuals
 import catalog
 import blender_people
@@ -820,6 +821,7 @@ def animate_person(who, info, side, model=None):
             R.shadow["r"] = 0.34 * max(g, 1e-4)
             if s["anim"] in B.MOVE_ANIMS and not visible:
                 pass
+    blender_keys.flush()
     if model:
         # (the beats of one line are one take, mostly with one camera: no cut)
         R.ease_hands({i["f0"] for was, x, i in zip([{}, *B.SHOTS], B.SHOTS, B.shot_info)
