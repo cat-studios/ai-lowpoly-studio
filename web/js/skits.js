@@ -98,7 +98,7 @@ function skRow(s) {
   return `${s.video ? `<video src="${esc(s.video)}" ${s.cover ? `poster="${esc(s.cover)}"` : ""} controls preload="${s.cover ? "none" : "metadata"}" playsinline></video>` : ""}
     <div class="td-main"><b>${esc(s.title || "A new story")}</b>
       ${s.idea ? `<p class="muted small">Idea: ${esc(s.idea)}</p>` : ""}
-      ${s.weak ? `<p class="small warn">⚠ The AI wasn't happy with this story: ${esc(s.why || "it gave no reason")}</p>` : ""}
+      ${s.weak ? `<p class="small warn">⚠ ${s.second ? "The AI wasn't happy with this story" : "This story may be weak"}: ${esc(s.why || "no reason given")}</p>` : ""}
       ${state ? `<p class="small ${failed && !stopped ? "err" : ""}">${esc(state)}</p>` : ""}
       ${working ? "" : `<div class="btns">${s.video && !failed ? "" : s.video ? `<button class="primary" data-skmake>🔄 Try again</button>` : go}
         ${s.video && s.written ? `<button data-skpictures title="The same story and voices, with other rooms, colours and music">🎨 Other pictures</button>` : ""}

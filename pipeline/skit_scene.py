@@ -3,7 +3,7 @@
     scene(stage, shot) -> step(t, dur, v)      like a gag: nothing is remembered between two pictures
 
 stage (skit_kit's) also has:
-    a, b      the two Persons, `loud` already set for this picture
+    a, b      the two Persons, `loud` already set for this picture; b is None in a solo: what is big then stands on the free side
     at        for each line of the shot, when each of its caption pieces begins (seconds in the line)
     light     light(name, face) of skit_rooms
     rooms     {place: Room}, filled here: a room is built when the first scene plays in it
@@ -653,8 +653,8 @@ def _places(story, poses, room, things):
     room.bed(middle)
     room.couch(not sitting)
     for p, pose in poses.items():
-        if pose == "bed":
-            places[p] = (places[p][0] if len(beds) == 2 else middle, skit_rooms.BED_Y)
+        if pose == "bed":                                                 # alone in the middle, or on one side when something needs the other
+            places[p] = (places[p][0] if len(beds) == 2 or gap and room.stage.b is None else middle, skit_rooms.BED_Y)
         elif beds:
             places[p] = (SIDE[p] * .56, 0)
         elif table and pose in ("stand", "counter"):
@@ -679,13 +679,15 @@ def _spot(thing, room, poses, places, table, things):
     """Where a thing stands, so that it is in nobody and before no face."""
     x, y, z = room.spots[thing.at]
     wide, deep = (s * thing.size for s in thing.solid.size[:2])
-    low, bed = {"sit", "in_box"} & set(poses.values()), "bed" in poses.values()
+    low, bed, solo = {"sit", "in_box"} & set(poses.values()), "bed" in poses.values(), room.stage.b is None
     front = -(.72 if table else max(IN_FRONT[pose] for pose in low) if low else .18) - deep / 2           # as near as things come to those who stand or sit
     if thing.at == "beside" and not poses:                                # a picture of things alone: close together
         x = sum(it.wide for it in things if it is not thing) / 2 + wide / 2 + .12
     elif thing.at == "beside":
         last = max(places, key=lambda p: places[p][0])                    # who is next to it
         edge = places[last][0] + (.75 if bed and len(places) > 1 else .36 if low and not (room.seats and poses[last] == "stand") else .24)
+        if bed and solo:                                                  # next to the bed, whose middle is at 0
+            edge = .75
         x = edge + wide / 2
         if (room.seats or wide > .5 and not low) and thing.high < .95 and not bed:        # before their legs, all of it to be seen
             x, y = x - .24 - .15 * wide, front
@@ -708,8 +710,12 @@ def _spot(thing, room, poses, places, table, things):
         y, z = max(y, COUCH_Y + .40 + deep / 2), _lifted(room)
     elif thing.at == "behind":
         y = max(y, .3 + deep / 2)
-        if room.name in ("garden", "street", "space"):                    # there is room outside: far enough to see what it is
+        if room.name in ("garden", "street", "space") and not solo:       # there is room outside: far enough to see what it is (one alone would cover more of it)
             y += 1.3 * max(0, wide - 1.2)
+        if solo and bed:
+            y = max(y, skit_rooms.BED_Y + .3 + deep / 2)
+    if thing.at == "behind" and solo and poses:                           # on the side where nobody is; a very wide one less, to be all in the picture
+        x += min(.42, 1.1 - wide / 2)
     return V((x, y, z))
 
 
@@ -722,6 +728,11 @@ def _grows(thing, room, poses, places, table, things):
         thing.wide, thing.high = k * thing.wide, k * thing.high
         thing.grown = _spot(thing, room, poses, places, table, things)
         thing.size, thing.wide, thing.high = size, thing.wide / k, thing.high / k
+    elif room.stage.b is None:                                            # to where something that big stands in a solo; the couch is in its way
+        at, size = thing.at, thing.size
+        thing.at, thing.size = "behind", k * size
+        thing.grown = _spot(thing, room, poses, places, table, things)
+        thing.at, thing.size = "behind" if room.seats else at, size
     elif room.seats and (on_floor or thing.at == "behind"):               # there from the start: the couch is in its way
         thing.at = "behind"
         if thing.high < 1:
@@ -792,7 +803,7 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
             out = [a.side] if a.act == "wave" else [-1, 1]
             people += [(V((a.x + s * .34, a.y - .1, a.z + (1.52 if a.act != "shrug" else 1.1))), -.9) for s in out]
         if kind != "close":
-            people += [(V((a.x + s * .2, a.y, a.z + (.80 if a.z else .72))), -.97) for s in (-1, 1)]
+            people += [(V((a.x + s * (.2 if stage.b else .27), a.y, a.z + (.80 if a.z else .72))), -.97) for s in (-1, 1)]      # (alone, both arms are at an edge)
         if kind != "close" and (whole and a.pose != "bed" or a.pose == "sit"):          # down to the feet or the box's lower edge
             people.append((V((a.x, a.y - .1 - (.3 if a.z else 0), 0)), -.97))
         if kind != "close" and a.pose == "sit":
@@ -800,9 +811,14 @@ def _cameras(stage, view, number, actors, things, set_things, event, start, end,
     down = .21 if any(a.pose == "bed" for a in actors.values()) else .06 if kind == "close" else .13
     aside = any(it.at == "beside" for it in things)                       # the camera is far away: not all of the floor below
     top = .36 if all(a.pose == "bed" for a in actors.values()) else (.28 if aside else .5) if all(a.z for a in actors.values()) else .55 if kind == "close" else .66
-    for _ in range(14):
+    large = [it for it in things if it.at not in ("hands", "window")] if stage.b is None and event != "multiply" and not any(it.many for it in things) else ()
+    for tries in range(14):
         points = people if kind == "close" else people + before + after
         shot = Shot(points, turn, down, near, top=top)
+        if not shot.fits and kind != "close" and large and tries < 8:     # alone beside it she has to be seen with all of it: it gets smaller
+            max(large, key=lambda it: it.size).size *= .93
+            before, after = both()
+            continue
         if not shot.fits and kind != "close":                             # rather a part of the things than tiny people
             shot = Shot(people + before, turn, down, near, top=top)
             if not shot.fits:
@@ -919,6 +935,8 @@ def scene(stage, shot):
         if thing.at == "beside" and most < .7 * thing.size * thing.solid.size.x and "bed" not in poses.values():
             thing.at, most = "behind", 9                                  # as big as it is said to be
         thing.size = min(thing.size, most / thing.solid.size.x)           # not wider than its third of the picture
+        if event == "grow" and not i and poses and stage.b is None:       # grown it still has to fit beside one alone
+            thing.size = min(thing.size, .85)
         thing.wide, thing.high = (s * thing.size for s in (thing.solid.size.x, thing.solid.size.z))
         things.append(thing)
     if event == "swallow" and things[0].at != "beside":                  # next to who swallows it, not before it
@@ -997,7 +1015,7 @@ def scene(stage, shot):
         k = t / dur
         camera.look(1 + (.05 if actors else .16) * (1 - k if number % 3 else k), (-1) ** number * .05 * (k - .5),
                     camera_after, S(t, TOUCH, TOUCHING) if touch else S(t, start or 0, end or 0))
-        for p in "ab":
+        for p in "ab" if stage.b else "a":
             getattr(stage, p).show(p in actors)
         for p, a in actors.items():
             a.play(t, act, start if event in SURPRISES else None, jolt, [(x, y) for who, x, y in lines if who == p], a.y + (.30 + round_ if round_ else 0),

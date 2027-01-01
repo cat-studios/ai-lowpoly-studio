@@ -298,6 +298,76 @@ class Touching(unittest.TestCase):
         self.assertEqual(shot["dur"], 3)
 
 
+class Solo(unittest.TestCase):
+    """A story with one character: nobody and nothing is invented."""
+
+    def test_any_broken_story_stays_with_one(self):
+        rnd, fillers = random.Random(11), {x for xs in S.FILLERS.values() for x in xs} - {"Really?"}         # (that one is in SAID)
+        for n in range(600):
+            with self.subTest(n):
+                raw = {**broken(rnd), "typed": n % 3 == 0, "texts": n % 5 == 0}
+                kept = repr(raw)
+                story, _ = S.mend(raw, ["x"], find_most)
+                scenes, said = story["scenes"], texts(story)
+                self.assertEqual(repr(raw), kept)
+                self.assertEqual(S.mend(story, ["x"], find_most), (story, []))
+                self.assertFalse({"couple", "texts"} & set(story))
+                self.assertTrue(S.SCENES[0] <= len(scenes) <= S.SCENES[1])
+                self.assertFalse(fillers & set(said))
+                self.assertNotIn("{b}", " ".join(said))
+                for s in scenes:
+                    self.assertIsNone(s["b"])
+                    self.assertIn(s["view"], ("one_a", "close_a", "thing"))
+                    self.assertEqual({x["who"] for x in s["lines"]} - {"a"}, set())
+                    self.assertTrue("touch" not in s and (s["things"] if s["view"] == "thing" else s["a"] and s["a"]["act"] != "text"))
+                for three in zip(scenes, scenes[1:], scenes[2:]):       # a third time only where no other view shows what happens
+                    if len({s["view"] for s in three}) == 1:
+                        self.assertTrue(three[2]["event"] in S.DOOR_EVENTS or three[2]["a"]["act"] in ("walk_in", "walk_off"), three[2])
+                if n % 3:
+                    self.assertGreaterEqual(sum(not s["lines"] for s in scenes), 2)
+                    self.assertLessEqual(len(said), S.LINES[1])
+                    self.assertEqual(story["weak"], raw.get("weak") is True or len(said) < S.LINES[0])
+                    self.assertTrue(story["why"] or len(said) >= S.LINES[0])
+                shape = S.shape_of(story)
+                self.assertGreaterEqual(sum(x["dur"] for x in B.clock(shape, {k: S.guess_seconds(x["say"]) for k, x in shape["lines"].items()})), S.SECONDS[0])
+
+    def test_a_good_one_stays_as_it_is(self):
+        """Alone in bed is seen whole, and who isn't there has no lines and no name."""
+        def scene(view, say="", **more):
+            return {"place": "bedroom", "light": "night", "view": view, "a": None if view == "thing" else {"pose": "bed", "mood": "flat", "act": "talk"}, "b": None,
+                    "things": [{"name": "penguin", "looks": "", "size": "small", "alive": True, "at": "between", "text": ""}], "event": "none", "beyond": None,
+                    "lines": [{"who": "a", "say": say}] if say else [], **more}
+        scenes = [scene(v, f"This is line number {n}." if n not in (3, 7) else "", event="shake" if v == "thing" else "none")
+                  for n, v in enumerate(("one_a", "one_a", "thing", "close_a") * 3)]
+        story, notes = S.mend({"scenes": scenes}, ["x"], anything)
+        self.assertEqual((story["scenes"], notes, story["weak"]), (scenes, [], False))
+        scenes[0].update(view="both", b=scenes[0]["a"], lines=[{"who": "b", "say": "Hello, {b}!"}])
+        first = S.mend({"scenes": scenes}, ["x"], anything)[0]["scenes"][0]
+        self.assertEqual((first["view"], first["b"], first["lines"]), ("one_a", None, [{"who": "a", "say": "Hello!"}]))
+
+    def test_a_line_about_somebody_who_isnt_there(self):
+        for line, left in {"{b}, look!": "Look!", "Good night, {b}.": "Good night.", "{b}! Come here.": "Come here.", "No name.": "No name.",
+                           "That is {b}'s cup.": "", "I love {b}.": "", "{b}": "", "{b}, where is {b}?": ""}.items():
+            self.assertEqual(S.said_alone(line), left, line)
+        story, notes = S.mend({"typed": True, "scenes": [{"lines": [{"who": "b", "say": "That is {b}'s cup."}, {"who": "a", "say": "Mine."}]}]}, ["x"], anything)
+        self.assertEqual(texts(story), ["Mine."])
+        self.assertIn("Scene 1: a line about somebody who isn't there is out", notes)
+
+    def test_too_few_lines_are_counted_anew(self):
+        def mend(count, **more):
+            lines = [{"who": "a", "say": f"This is line number {n}."} for n in range(count)]
+            return S.mend({"scenes": [{"lines": lines[n:n + 1]} for n in range(12)], **more}, ["x"], anything)[0]
+        nine = mend(9)
+        self.assertEqual((nine["weak"], nine["why"]), (True, "The story has too few lines: 9, and it needs at least 10."))
+        ten = mend(10, weak=nine["weak"], why=nine["why"])
+        self.assertEqual((ten["weak"], ten["why"]), (False, ""))
+        for count in (9, 10):                                           # another reason stays
+            flat = mend(count, weak=True, why="The end is flat.")
+            self.assertEqual((flat["weak"], flat["why"]), (True, "The end is flat."))
+        typed = mend(3, typed=True, weak=nine["weak"], why=nine["why"])      # the user's own words: as long as they want
+        self.assertEqual((typed["weak"], typed["why"], len(texts(typed))), (False, "", 3))
+
+
 class Texting(unittest.TestCase):
     """They text each other from two rooms, until it comes out that they were close all along."""
 
@@ -369,7 +439,7 @@ class Mending(unittest.TestCase):
     def test_one_who_speaks_alone_stays_a_third_time(self):
         s = {**mended({"scenes": []})["scenes"][0], "view": "both", "event": "none", "lines": [{"who": "b", "say": "Hello!"}]}
         scenes = [{**s, "lines": list(s["lines"])} for _ in range(3)]
-        with mock.patch.object(S, "_allowed", lambda scene: ["both"]):
+        with mock.patch.object(S, "_allowed", lambda *_: ["both"]):
             S._views(scenes, False, lambda *a: None)
         self.assertEqual([(x["view"], len(x["lines"])) for x in scenes], [("both", 1)] * 3)
 

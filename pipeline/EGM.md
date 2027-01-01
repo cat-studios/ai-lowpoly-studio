@@ -236,6 +236,8 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - What is seen and heard at once has one moment, in `skit_beats` (a written story: `skit_story.moments`).
 - The idea and the lines are in the skit's files only: what is printed, traced or said on a failure has numbers and kinds; the title may be seen [skit.py:speak,kind].
 - A story in the file is never written again, and lines the user typed are never cut [skit.py:write_story, skit_story.py:mend].
+- A story with one id in `characters` is a solo: nobody else and no line is put in, with fewer than 10 lines it is weak and says why (not when the user typed them); without any line it isn't filmed. No view comes three times in a row, except the front door or a walk. The AI writes none yet; each kind remembers only its own last stories [skit_story.py:mend, skit.py:told,write_story].
+- In a solo a big thing stands on the free side and gets smaller until all of it fits beside the character; with a sun or moon in the story there is none in the sky [skit_scene.py:_spot,_cameras, skit_rooms.py:sky].
 - A character's voice is laid over the global one, never used alone; an engine that isn't installed stops the job instead of taking an online voice [skit.py:voice_of,players].
 - Pictures of other lines, characters or picture code are thrown away before new ones are made; a half-written picture is never taken for a whole one [skit.py:fresh, skit_film.py:picture].
 - Nothing is written to `output/` before the video is whole; the one before goes to `output/previous/` [skit.py:finish].

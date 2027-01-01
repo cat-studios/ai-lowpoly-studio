@@ -3,8 +3,8 @@
     blender -b --factory-startup --python-exit-code 1 -P skit_film.py -- <work folder> <part> <of> [--stills .1,.5,.9]
 
 Reads work/film.json, writes work/frames/<number>.png (the number in the whole video, four digits):
-    {"shots": skit_beats.clock's, "at": {line's key: when each caption piece begins, in the line}, "people": [blend of a, blend of b],
-     "place": a name in PLACES, "loud": {line's key: [0 to 1 for each picture of the line]}, "bodies": "fixed" only to compare
+    {"shots": skit_beats.clock's, "at": {line's key: when each caption piece begins, in the line}, "people": [blend of a, blend of b]
+     (only the first in a solo: stage.b is None), "place": a name in PLACES, "loud": {line's key: [0 to 1 for each picture of the line]}, "bodies": "fixed" only to compare
      with the video made by hand}
 A story (skit_story.shape_of) has a "scene" in every shot, and also "things": {name: definition of skit_things.find} and "seed".
 Its shots are played by skit_scene, each in its own place ("place" is not read); the others by their gag in skit_gags.
@@ -26,6 +26,7 @@ from bpy_extras.object_utils import world_to_camera_view
 import skit_kit as K
 import skit_rooms
 import skit_scene
+from propwords import head
 from skit_beats import FPS
 from skit_gags import GAGS
 from skit_people import FIXED, Person
@@ -45,7 +46,7 @@ def head_row():
     """The picture's row where the highest head on it begins."""
     scene, rows = K.stage.scene, [384]
     bpy.context.view_layer.update()
-    for person in (K.stage.a, K.stage.b):
+    for person in filter(None, (K.stage.a, K.stage.b)):
         bone = person.arm.pose.bones["J_Bip_C_Head"]
         there = person.arm.matrix_world @ bone.matrix @ person.rest[bone.name].inverted()
         for o in person.objects:
@@ -72,7 +73,9 @@ def play(film, shot, frames):
     stage.at = [film["at"][k] for k in shot["keys"]]
     step = skit_scene.scene(stage, shot) if "scene" in shot else GAGS[shot["id"]](stage)
     for path, t in frames.items():
-        stage.a.loud, stage.b.loud = loud(film, shot, "a", t), loud(film, shot, "b", t)
+        stage.a.loud = loud(film, shot, "a", t)
+        if stage.b:
+            stage.b.loud = loud(film, shot, "b", t)
         step(t, shot["dur"], shot["v"])
         if int(path.stem) == film.get("cover"):
             (Path(path).parents[1] / "cover.json").write_text(json.dumps({"head": head_row()}), encoding="utf-8")
@@ -90,10 +93,11 @@ def main(work, part, of, stills=()):
     K.setup()
     K.stage.scene.render.use_file_extension = False                       # the name stays .png.part
     bodies = (FIXED, {**FIXED, "shoe_cut": None}) if film.get("bodies") == "fixed" else (None, None)
-    K.stage.a, K.stage.b = (Person(blend, body) for blend, body in zip(film["people"], bodies))
+    K.stage.a, K.stage.b = [*(Person(blend, body) for blend, body in zip(film["people"], bodies)), None][:2]
     if "things" in film:
         K.stage.light, K.stage.rooms = skit_rooms.lights(K.stage), {}
         K.stage.things, K.stage.seed = film["things"], film["seed"]
+        K.stage.orb = bool(K.stage.b) or not {"sun", "moon"} & set(map(head, film["things"]))
         skit_scene.doors(film["shots"])
         skit_scene.rests(film["shots"], film["seed"])
     else:

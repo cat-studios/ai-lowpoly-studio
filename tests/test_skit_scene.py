@@ -45,9 +45,11 @@ def film(scenes):
         stage.scene.collection.children.link(mine)
         K.into(mine)
         step = skit_scene.scene(stage, shot)
-        now = lambda: [where(p, b) for p in (stage.a, stage.b) if not p.arm.hide_render for b in bones]
-        stage.a.loud = stage.b.loud = .4
-        r = {"what": [story["view"], story["a"], story["b"], story["event"]], "rest": {p: [w, len(skit_scene.MOODS[story[p]["mood"]][1])] for p, w in shot["rest"].items()}, "eye": 9, "down": 1, "faces": [], "hips": [], "jump": 0}
+        people = [p for p in (stage.a, stage.b) if p]
+        now = lambda: [where(p, b) for p in people if not p.arm.hide_render for b in bones]
+        for p in people:
+            p.loud = .4
+        r ={"what": [story["view"], story["a"], story["b"], story["event"]], "rest": {p: [w, len(skit_scene.MOODS[story[p]["mood"]][1])] for p, w in shot["rest"].items()}, "eye": 9, "down": 1, "faces": [], "hips": [], "jump": 0}
         frames = round(dur * 30)
         for start in range(0, frames - 3, max(1, frames // 4)):
             last = None
@@ -58,8 +60,8 @@ def film(scenes):
                 last = here
             r["eye"] = min(r["eye"], stage.camera.matrix_world.translation.z)
             r["down"] = min(r["down"], stage.camera.matrix_world.to_3x3().col[2].z)       # its back looks up = it looks down
-            for role in "ab":
-                p, how = getattr(stage, role), story[role]
+            for p, role in zip(people, "ab"):
+                how = story[role]
                 if not p.arm.hide_render:
                     if how["act"] not in ("walk_in", "walk_off"):
                         head = where(p, "J_Bip_C_Head")
@@ -360,6 +362,53 @@ for i, event in enumerate(T.EVENTS):
 out = film(scenes)
 '''
 
+K.CHECKS["solo"] = K.CHECKS["scenes"] + r'''
+stage.b.show(False)
+stage.b = None
+stage.things = {n: skit_things.find(n, "") for n in ("umbrella", "teapot", "fridge", "moon", "tree")}
+made, Thing = [], skit_scene.Thing
+skit_scene.Thing = lambda *a: made.append(Thing(*a)) or made[-1]
+
+def wide(points):
+    xs = [picture(p)[0] for p in points]
+    return min(xs), max(xs)
+
+moods, measured = list(skit_scene.MOODS), []
+scenes = [one(view, part(pose, moods[(i + j) % len(moods)], act), things=[thing("hands", "small")] if act == "hold" else [], place="living_room" if pose == "sit" else "bedroom")
+          for i, pose in enumerate(T.CAN) for j, act in enumerate(T.CAN[pose]["acts"]) for view in (("one_a",) if act in T.WIDE_ACTS else ("one_a", "close_a"))]
+out = {"scenes": film(scenes)}
+places = {"stand": "garden", "counter": "kitchen", "sit": "living_room", "in_box": "hallway", "bed": "bedroom"}
+n = 0
+for name in stage.things:
+    for size, event in (("big", "none"), ("giant", "none"), ("normal", "grow"), ("big", "grow")):
+        for pose, place in places.items():
+            n += 1
+            made.clear()
+            shot, = T._shots([one("one_a", part(pose), things=[{**thing(("behind", "beside")[n % 2], size), "name": name, "alive": False}], event=event, place=place)])
+            shot["id"], stage.seed = f"s{1 + n % 7:02d}", n % 6
+            skit_scene.doors([shot]); skit_scene.rests([shot], stage.seed)
+            stage.at, stage.a.loud = [[0]], 0
+            mine = bpy.data.collections.new("things"); stage.scene.collection.children.link(mine); K.into(mine)
+            step = skit_scene.scene(stage, shot)
+            step(shot["dur"] - .1, shot["dur"], shot["v"])
+            head, it = where(stage.a, "J_Bip_C_Head"), made[0]
+            bones = [stage.a.arm.matrix_world @ end for b in stage.a.arm.pose.bones if "Foot" not in b.name for end in (b.head, b.tail)]
+            her = wide([p + V((s * .05, 0, 0)) for p in bones for s in (-1, 1)] + [head + V((s * .11, 0, .08)) for s in (-1, 1)])
+            box = skit_scene.corners(it)
+            measured.append([[name, size, event, pose], her, wide(box), min(p.y for p in box) < head.y - .05, it.size])
+            for o in list(mine.objects):
+                bpy.data.objects.remove(o)
+out["measured"] = measured
+
+def orbs(room):
+    shine = stage.glows["orb"]
+    return sum(o.type == "MESH" and o.material_slots[0].material == shine for o in room.collection.all_objects)
+out["orbs"] = []
+for stage.orb in (True, False):
+    rooms = [skit_rooms.build(stage, name, 5) for name in skit_rooms.PLACES]
+    out["orbs"].append([orbs(r) for r in rooms])
+'''
+
 
 class FromSceneToScene(unittest.TestCase):
     @staticmethod
@@ -461,6 +510,20 @@ class Scenes(unittest.TestCase):
             with self.subTest(mood):
                 self.assertAlmostEqual(knees, hem, delta=.06)
                 self.assertGreater(below, .24)
+
+    def test_one_alone(self):
+        """stage.b is None: every pose and act can be filmed, a big thing isn't behind her, and no second sun or moon."""
+        r = K.blender("solo")
+        self.check(r["scenes"])
+        for what, (left, right), (a, z), before, size in r["measured"]:
+            with self.subTest(what):
+                if not before:                                            # at most a third of it is covered
+                    self.assertLessEqual(min(right, z) - max(left, a), (z - a) / 3)
+                self.assertTrue(-1.08 < left < right < 1, (left, right))  # (an elbow may touch the edge)
+                self.assertTrue(-1 < a < z < 1, (a, z))                   # all of it is in the picture, and it is still large
+                self.assertGreater(size, {"giant": 1.3, "big": .7, "normal": .4}[what[1]])
+        #                             living room, bedroom, kitchen, office, hallway (the street behind its door), street, garden, space
+        self.assertEqual(r["orbs"], [[1] * 7 + [0], [0] * 8])
 
     def test_every_touch(self):
         out = K.blender("touches")

@@ -1,5 +1,5 @@
 """
-Skits: a short joke story told in pictures by two characters becomes a finished video.
+Skits: a short joke story told in pictures by two characters, or by one alone (a solo), becomes a finished video.
 
     python pipeline/skit.py make --key skit_<name>_<stamp> --shape cake_heist [--with <character id>] [--stills]
     python pipeline/skit.py make --key skit_<stamp> [--stills]
@@ -8,6 +8,7 @@ Skits: a short joke story told in pictures by two characters becomes a finished 
 The first makes a story that is built in (skit_beats.SHAPES). The others are the Skits page's: skits/<key>.json holds the idea, the
 characters and, once it's written, the story (skit_story.STORY); `make` writes it first when it isn't there, `write` does only that.
 A story is never written a second time. The same key never runs twice at once.
+A story with one id in "characters" is a solo; its "scenes" are written by hand, the AI can't do that yet.
 
 The steps: characters -> their voices -> the clock (skit_beats) -> three Blenders side by side (skit_film) -> the sound (skit_sound) ->
 the video. The main character is the active one, --with is the other. The same --key again goes on where it was stopped; pictures of
@@ -25,6 +26,7 @@ import array
 import contextlib
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
@@ -109,7 +111,8 @@ def tools():
 
 
 def players(ids, cfg):
-    if len(ids) != 2 or ids[0] == ids[1]:
+    """Who plays: two different ones, or one alone."""
+    if len(ids) not in (1, 2) or len(set(ids)) < len(ids):
         sys.exit(f"A skit needs two characters: pick another one than '{ids[0]}' as the second.")
     people = [player(id, cfg) for id in ids]
     tools()
@@ -170,17 +173,24 @@ def mended(story, find):
     return {**story, **good, "seed": abs(good["seed"])}         # (the sound takes no negative one)
 
 
+def solo(story):
+    """One character plays alone."""
+    return len(story.get("characters") or []) == 1
+
+
 def told(root, key):
-    """The newest other stories, the newest last (skit_writer looks at their order)."""
+    """The newest other stories, the newest last (skit_writer looks at their order). A solo knows only solos, two know only those of two."""
     files = sorted((f for f in (root / "skits").glob("skit_*.json") if f.stem != key), key=lambda f: -f.stat().st_mtime)
-    return [x for x in (S.read_json(f, {}) for f in reversed(files[:REMEMBERED])) if x.get("scenes")]
+    kind = solo(S.read_json(root / "skits" / f"{key}.json", {}))
+    same = itertools.islice((x for x in (S.read_json(f, {}) for f in files) if solo(x) == kind), REMEMBERED)
+    return [x for x in reversed(list(same)) if x.get("scenes")]
 
 
 def described(people, story):
-    """The two for the writer, with what they were to each other when the skit was started (a story from before that has no "relation")."""
+    """Who plays, for the writer; two with what they were to each other when the skit was started (a story from before that has no "relation")."""
     sheets = [S.load_character(p["id"]).get("sheet") or {} for p in people]
     words, kiss = story.get("relation") or "", story.get("couple") is True
-    pair = "relation" in story and bool(words or kiss)                    # then only their own words say whether they are related
+    pair = len(people) == 2 and "relation" in story and bool(words or kiss)                    # then only their own words say whether they are related
     others = [[(people[1]["name"], words, kiss)] if pair else [], []]     # (said once)
     return [{"name": p["name"], "about": persona.note({**p, "sheet": sheet}, who),
              "related": persona.related(words) if pair else persona.names_kin(f"{p.get('about') or ''} {sheet.get('being') or ''}")}
@@ -198,6 +208,8 @@ def write_story(key, root=ROOT):
         return story
     if not story.get("characters") or story.get("shape"):
         sys.exit("There is no story for this skit any more. Make a new one on the Skits page.")
+    if solo(story):
+        sys.exit("The AI can't write a story for one character yet, only for two.")
     cfg = S.load_settings()
     people = players(story["characters"], cfg)
     if not llm.writer_up():
@@ -218,7 +230,7 @@ def write_story(key, root=ROOT):
 
 def thrown_out(key, story, root=ROOT):
     """A weak story that auto-make asked for ("auto") isn't filmed: nobody read it. It goes to skits/.trash. -> was it one?"""
-    if not (story.get("auto") and story["weak"]):
+    if not story.get("auto") or not (mended(story, finder()[0]) if solo(story) else story).get("weak"):       # (one written by hand wasn't looked at yet)
         return False
     file, trash = Path(root) / "skits" / f"{key}.json", Path(root) / "skits" / ".trash"
     trash.mkdir(exist_ok=True)
@@ -573,7 +585,7 @@ def finish(key, about, shape, people, count, video, pictures, issues, root):
 
 def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     """The whole video -> output/<key>.mp4 (with stills: only build/<key>/stills.png). A built-in shape with `other` beside the main
-    character, or a story (write_story's), which brings its own two."""
+    character, or a story (write_story's), which brings its own two, or its one."""
     named(key)
     if not story and shape not in B.SHAPES:
         sys.exit(f"There is no story called '{shape}'. There are: {', '.join(B.SHAPES)}.")
@@ -583,6 +595,8 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     if story:
         find, found = finder()
         story = mended(story, find)
+        if solo(story) and not any(s["lines"] for s in story["scenes"]):
+            sys.exit("Nobody says anything in this story. Write at least one line, then start it again.")
     work = root / "build" / key
     work.mkdir(parents=True, exist_ok=True)
     play = B.filled(Y.shape_of(story) if story else B.SHAPES[shape], names)
@@ -624,7 +638,7 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     report(.96, "Checking the video")
     issues = look(work, video, shots, play, at, lines)
     if story and story["weak"]:
-        issues.append({"level": "warn", "kind": "story", "what": f"The AI wasn't happy with this story: {story['why'] or 'no reason given'}", "shots": []})
+        issues.append({"level": "warn", "kind": "story", "what": f"{'This story may be weak' if solo(story) else "The AI wasn't happy with this story"}: {story['why'] or 'no reason given'}", "shots": []})
     head = S.read_json(work / "cover.json", {}).get("head") if story else 384           # (a built-in one has its title at the top)
     pictures = {"_cover.jpg": cover(work, frame, play["name"], watermark, head), "_shots.png": sheet(work, video, total)}
     about = story or {"title": play["name"], "shape": shape, "characters": [p["id"] for p in people]}
@@ -653,7 +667,7 @@ def alone(key, root=ROOT):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="A short joke story with two characters becomes a video")
+    ap = argparse.ArgumentParser(description="A short joke story with one or two characters becomes a video")
     sub = ap.add_subparsers(dest="do", required=True)
     m, w = sub.add_parser("make"), sub.add_parser("write", help="only the story, no video")
     for x in (m, w):

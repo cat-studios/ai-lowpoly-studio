@@ -29,7 +29,7 @@ from types import SimpleNamespace
 
 import bpy
 
-from skit_kit import V, ball, box, cup, cyl, empty, hexc, into, link, mat, mesh, node, obj, tree
+from skit_kit import V, ball, box, cup, cyl, empty, hexc, into, link, mat, mesh, node, obj, stage, tree
 from skit_places import _checker
 
 UP = (math.pi / 2, 0, 0)                                                  # lays a cylinder so that its round face looks at the camera
@@ -291,12 +291,13 @@ def fence(y, gap=(0, 0)):
 
 
 def sky(glows, y, top=7, orb=(1.6, 5.2, .7), clouds=((-1.6, 4.6, .5), (2.8, 3.7, .4)), stars=60, seed=2, colour="sky"):
-    """The sky at y with sun or moon, clouds and stars; x, z and size are as seen on it. `top` = how high the stars go."""
+    """The sky at y with sun or moon, clouds and stars; x, z and size are as seen on it. `top` = how high the stars go.
+    No sun or moon when stage.orb is False: then the story of one brings its own."""
     rng = random.Random(seed)
     box(8 * y, .1, 6 * y, (0, y, -3 * y), glows[colour])
     for _ in range(stars):
         ball(.004 * y, (rng.uniform(-.45, .45) * y, y - .15, rng.uniform(.15, 1) * top), glows["star"])
-    if orb:
+    if orb and getattr(stage, "orb", True):
         x, z, r = orb
         cyl(r, .05, (x, y - .3, z), glows["orb"], rot=UP, seg=16)
     for x, z, r in clouds:

@@ -126,6 +126,29 @@ class Api(unittest.TestCase):
         self.assertEqual(self.ask("POST", "", {"idea": ""})[0], 400)
         self.assertFalse((self.root / "skits").exists() or server.JOBS)
 
+    def test_a_new_skit_needs_two_different_ones(self):
+        for other, says in (("", "Pick the second"), ("one", "two characters")):
+            status, got = self.ask("POST", "", {"idea": "", "with": other})
+            self.assertEqual(status, 400)
+            self.assertIn(says, got["error"])
+        self.assertFalse((self.root / "skits").exists() or server.JOBS)
+
+    def test_a_story_with_one_character(self):
+        scenes = [{**s, "b": None, "a": s["a"] or s["b"]} for s in STORY["scenes"]]
+        scenes[0]["lines"] = [{"who": "b", "say": "That is {b}'s cup."}, {"who": "b", "say": "Hello, {b}!"}]                  # (written by hand, not looked at yet)
+        self.story(seed=3, characters=["two"], scenes=scenes)
+        card = self.ask("GET")[1]["skits"][0]
+        self.assertEqual((card["second"], card["written"]), ("", True))
+        d = self.ask("GET", f"/{KEY}")[1]
+        self.assertEqual({x["name"] for s in d["scenes"] for x in s["lines"]}, {"Two"})
+        self.assertEqual([x["say"] for x in d["scenes"][0]["lines"]], ["Hello!"])          # (as it is filmed)
+        lines = [[x["say"] for x in s["lines"]] for s in d["scenes"]]
+        lines[0][0] = "My own words."
+        status, got = self.ask("PUT", f"/{KEY}", {"title": "Mine", "lines": lines})
+        self.assertEqual((status, got["scenes"][0]["lines"]), (200, [{"name": "Two", "say": "My own words."}]))
+        self.assertFalse([s for s in self.story()["scenes"] if s["b"]])
+        self.assertEqual(self.ask("POST", f"/{KEY}/make", {"pictures": True})[0], 200)
+
     def test_other_pictures_are_the_same_story(self):
         self.story(seed=3)
         self.up = False                                 # (a written story needs no AI)
@@ -203,7 +226,8 @@ class Page(unittest.TestCase):
         self.assertEqual(row(job={"status": "running"})[0], set())
         failed = row(written=False, title="", job={"status": "failed", "last": "No AI <here>"})
         self.assertIn("No AI &lt;here&gt;", failed[1])
-        self.assertIn("flat end", row(weak=True, why="flat end")[1])
+        self.assertIn("The AI wasn't happy with this story: flat end", row(weak=True, why="flat end")[1])
+        self.assertIn("This story may be weak: flat end", row(weak=True, why="flat end", second="")[1])
 
 
 if __name__ == "__main__":

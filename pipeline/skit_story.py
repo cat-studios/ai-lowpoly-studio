@@ -17,6 +17,9 @@ sound maker all read it.
 
 A story with "texts": they text each other from two rooms, one of them in each picture with the phone in the hands (`texting`), and every line is
 a message that is also read aloud. The scenes at the end that have both are the turn: they were close all along, and talk like in any story.
+
+A solo is a story with one id in "characters": only "a" plays and says every line, "b" is always None. Nobody to touch or to text. The functions of
+`mend` know it by `cast`, who can be in a scene: "ab", or "a" in a solo.
 """
 import copy
 import itertools
@@ -283,13 +286,27 @@ def _list(value):
     return value if isinstance(value, list) else []
 
 
-def _scene(raw, last, typed, say):
+def said_alone(text):
+    """What a solo says of a line with {b}, who isn't there: only an address at its start or end goes. "" = such a line can't be said."""
+    left = re.sub(r"^\{b\}\s*[,!]\s*|,\s*\{b\}(?=[.!?]*$)", "", text)
+    return "" if "{b}" in left else text if left == text else left[:1].upper() + left[1:]
+
+
+def _scene(raw, last, typed, say, cast="ab"):
     """One scene in known words; what is missing is as in the scene before it (last)."""
     raw = raw if isinstance(raw, dict) else {}
-    lines = []
+    lines, view = [], _pick(raw.get("view"), VIEWS, "both")
+    if cast == "a" and view not in ("one_a", "close_a", "thing"):
+        view = "one_a"
     for x in _list(raw.get("lines")):
         x = x if isinstance(x, dict) else {}
         who, text = _pick(x.get("who"), ("a", "b"), None), re.sub(r"^([ab]\s*:\s*)+", "", clean(x.get("say")))
+        if cast == "a":                                 # everything is hers
+            who, left = "a", said_alone(text)
+            if text and not left:
+                say("a line about somebody who isn't there is out")
+                continue
+            text = left
         short = text if typed else _short(text)
         if not who or not any(c.isalnum() for c in short) or _bad(text):
             say("a line that can't be said is out" if text else "an empty line is out")
@@ -305,8 +322,8 @@ def _scene(raw, last, typed, say):
         if t["name"] and t["name"] not in [x["name"] for x in things]:
             things.append(t)
     return {"place": _pick(raw.get("place"), PLACES, last["place"] if last else "living_room"),
-            "light": _pick(raw.get("light"), LIGHTS, last["light"] if last else "day"), "view": _pick(raw.get("view"), VIEWS, "both"),
-            **{p: _person(raw[p]) if raw.get(p) else None for p in "ab"}, "things": things[:2],
+            "light": _pick(raw.get("light"), LIGHTS, last["light"] if last else "day"), "view": view,
+            **{p: _person(raw[p]) if p in cast and raw.get(p) else None for p in "ab"}, "things": things[:2],
             "event": _pick(raw.get("event"), EVENTS, "none"), "beyond": _pick(raw.get("beyond"), PLACES, None), "lines": lines,
             **({"touch": raw["touch"]} if raw.get("touch") else {})}
 
@@ -323,7 +340,7 @@ def _spots(scene, thing):
     return spots
 
 
-def _fit(scene, say):
+def _fit(scene, say, cast="ab"):
     """People, acts, event, things and light of one scene fit together."""
     place, lines, things = PLACES[scene["place"]], scene["lines"], scene["things"]
     event = scene["event"]
@@ -337,7 +354,7 @@ def _fit(scene, say):
 
     if scene["view"] != "thing" or not things or event in DOOR_EVENTS:
         wanted = {line["who"] for line in lines} | {p for p in "ab" if scene["view"] in ("close_" + p, "one_" + p)}
-        for p in sorted(wanted) or ([] if scene["a"] or scene["b"] else "ab"):
+        for p in sorted(wanted) or ([] if scene["a"] or scene["b"] else cast):
             scene[p] = scene[p] or _person(None)
     else:
         scene["a"] = scene["b"] = None
@@ -368,7 +385,7 @@ def _fit(scene, say):
         taken.append(thing["at"])
 
 
-def _touches(scenes, couple, say):
+def _touches(scenes, couple, say, cast="ab"):
     """A touch is a scene of its own, the last one of a story counts. Better none than a wrong one."""
     had = False
     for i, s in reversed(list(enumerate(scenes))):
@@ -377,7 +394,7 @@ def _touches(scenes, couple, say):
         raw = s.pop("touch")
         raw = raw if isinstance(raw, dict) else {}
         do = _pick(raw.get("do"), TOUCHES, None)
-        if not do or had or s["lines"] or any(s[p] and s[p]["mood"] == "asleep" for p in "ab"):
+        if cast == "a" or not do or had or s["lines"] or any(s[p] and s[p]["mood"] == "asleep" for p in "ab"):
             say(i, "no touch there")
             continue
         if do in KISSES and not couple:
@@ -413,7 +430,7 @@ def _two_rooms(scenes):
     scenes[:turn] = out
 
 
-def _allowed(scene):
+def _allowed(scene, cast="ab"):
     """The views that show everything the scene needs, the best one first."""
     if scene.get("touch"):
         return ["both"]
@@ -425,7 +442,7 @@ def _allowed(scene):
     wide = scene["event"] in THING_EVENTS | DOOR_EVENTS
     for kind in ("one_", "close_") if wide else ("close_", "one_"):
         views += [kind + p for p in there if speak <= {p} and not (kind == "close_" and (wide or scene[p]["act"] in WIDE_ACTS))]
-    views = [v for v in views if all(v in CAN[scene[p]["pose"]]["views"] for p in there)]
+    views = [v for v in views if cast == "a" or all(v in CAN[scene[p]["pose"]]["views"] for p in there)]       # (a solo's bed has the camera to itself)
     return views + (["thing"] if scene["things"] and scene["event"] not in DOOR_EVENTS else [])
 
 
@@ -447,16 +464,17 @@ def _after(scene):
     return s
 
 
-def _pause(scene):
+def _pause(scene, cast="ab"):
     """A scene in which nobody says anything: they only look."""
     s = _after(scene)
     if texting(s):
         return s
     alone = [p for p in "ab" if s[p]]
-    if len(alone) == 1 and s[alone[0]]["pose"] != "bed":            # who is alone stays alone: seen the other way
+    if len(alone) == 1 and (cast == "a" or s[alone[0]]["pose"] != "bed"):       # who is alone stays alone: seen the other way
         s["view"] = ("one_" if scene["view"] == "close_" + alone[0] else "close_") + alone[0]
         return s
-    s["a"], s["b"] = s["a"] or _person(None), s["b"] or _person(None)
+    for p in cast:
+        s[p] = s[p] or _person(None)
     s["view"] = "close_b" if scene["view"] == "close_a" else "close_a"
     return s
 
@@ -478,11 +496,11 @@ def _end(scenes):
     return len(scenes) - 1 - bool(scenes[-1].get("touch"))
 
 
-def _count(scenes, typed, say):
+def _count(scenes, typed, say, cast="ab"):
     while len(scenes) < SCENES[0]:
-        say(None, "the story was too short: a scene in which they only look at each other")
+        say(None, "the story was too short: a scene in which " + ("nobody says anything" if cast == "a" else "they only look at each other"))
         at = min(2 * (len(scenes) // 2) - 1, _end(scenes)) if len(scenes) > 1 else 0
-        scenes.insert(max(at, 0), _pause(scenes[max(at - 1, 0)]))
+        scenes.insert(max(at, 0), _pause(scenes[max(at - 1, 0)], cast))
     while len(scenes) > SCENES[1]:
         middle = len(scenes) / 2
         out = min((s for s in scenes[1:-1] if not s.get("touch")), key=lambda s: (len(s["lines"]), abs(_at(scenes, s) - middle)))
@@ -494,12 +512,12 @@ def _at(scenes, scene):
     return next(i for i, s in enumerate(scenes) if s is scene)
 
 
-def _enough_quiet(scenes, typed, say):
+def _enough_quiet(scenes, typed, say, cast="ab"):
     while len(_quiet(scenes)) < QUIET:
         if len(scenes) < SCENES[1] and (typed or _length(scenes) + 3 <= SECONDS[1]):
             end = _end(scenes)
             at = end if scenes[end - 1]["lines"] else len(scenes) // 2          # best right before the last joke
-            scenes.insert(at, _pause(scenes[at - 1]))
+            scenes.insert(at, _pause(scenes[at - 1], cast))
             say(None, "a scene without words was added")
         elif typed:
             return
@@ -522,19 +540,21 @@ def _enough_events(scenes, typed, say):
             say(_at(scenes, s), "an event was added")
 
 
-def _views(scenes, typed, say):
-    """Every scene has a view that shows it, and none comes three times in a row."""
+def _views(scenes, typed, say, cast="ab"):
+    """Every scene has a view that shows it, and none comes three times in a row. In a solo it may, where no other one shows what happens
+    (the front door, a walk): nobody else can be put in."""
     i = 0
     while i < len(scenes):
         s, last = scenes[i], [x["view"] for x in scenes[max(i - 2, 0):i]]
-        ok = _allowed(s)
+        ok = _allowed(s, cast)
         view = s["view"] if s["view"] in ok else ok[0]
         if last == [view, view] and not s.get("touch") and not texting(s):
             other = [v for v in ok if v != view]
-            if not other and not (s["a"] and s["b"]):
-                s["a"], s["b"] = s["a"] or _person(None), s["b"] or _person(None)
-                other = [v for v in _allowed(s) if v != view]
-            if not other and (len(scenes) < SCENES[1] and _length(scenes) + 2 <= SECONDS[1] or not typed):
+            if not other and not all(s[p] for p in cast):
+                for p in cast:
+                    s[p] = s[p] or _person(None)
+                other = [v for v in _allowed(s, cast) if v != view]
+            if not other and cast == "ab" and (len(scenes) < SCENES[1] and _length(scenes) + 2 <= SECONDS[1] or not typed):
                 first = s["lines"][0]["who"]
                 k = next((k for k, line in enumerate(s["lines"]) if line["who"] != first), None)
                 if k is None:                       # only one speaks: it stays a third time
@@ -579,6 +599,7 @@ def _trim(scenes, typed, say):
 
 
 FILLED = "too few lines: some were added"
+FEW = "The story has too few lines:"                    # how the reason of a solo begins
 FILLERS = {"a": ("I see.", "Go on.", "Interesting.", "I have questions.", "That explains a lot."),
            "b": ("Really?", "I love this!", "Look at that!", "Is this normal?", "Best day ever!")}
 
@@ -640,8 +661,10 @@ def mend(story, characters, find):
     Who texts is always seen from "one_a" or "one_b", also a third time in a row; waiting for an answer is what happens there, so no event is put in.
     `find(name, looks)` -> the thing's definition or None; its "face" None = it has no place for eyes.
     A story with "typed" was changed by the user: their words stay, so no line is cut, dropped for its length or invented there, and the
-    number of lines and the length are what they made them (only brackets, links, emoji and forbidden lines go)."""
-    story, notes = story if isinstance(story, dict) else {}, []
+    number of lines and the length are what they made them (only brackets, links, emoji and forbidden lines go).
+    A solo (one character) gets nobody and no line put in: with fewer than 10 lines it is weak, and "why" says so
+    (never a typed one: it is as long as the user wants it)."""
+    story, notes, cast = story if isinstance(story, dict) else {}, [], "a" if len(characters) == 1 else "ab"
 
     def say(i, what):
         note = what if i is None else f"Scene {i + 1}: {what}"
@@ -649,17 +672,17 @@ def mend(story, characters, find):
             notes.append(note)
     typed, scenes = story.get("typed") is True, []
     for i, raw in enumerate(_list(story.get("scenes")) or [{}]):
-        scenes.append(_scene(raw, scenes[-1] if scenes else None, typed, lambda what, i=i: say(i, what)))
-    couple, texts = story.get("couple") is True, story.get("texts") is True
+        scenes.append(_scene(raw, scenes[-1] if scenes else None, typed, lambda what, i=i: say(i, what), cast))
+    couple, texts = (cast == "ab" and story.get(k) is True for k in ("couple", "texts"))
     for person in (s[p] for s in scenes for p in "ab" if s[p] and not texts):
         person["act"] = "talk" if person["act"] == "text" else person["act"]
-    _touches(scenes, couple, say)
+    _touches(scenes, couple, say, cast)
     number = story.get("cover")
     cover = scenes[number - 1] if type(number) is int and 0 < number <= len(scenes) else None
 
     def fit():
         for i, s in enumerate(scenes):
-            _fit(s, lambda what: say(i, what))
+            _fit(s, lambda what: say(i, what), cast)
     _same_things(scenes, find, say)
     for _ in range(30):                 # what one rule changes, another one may have to look at again
         before = copy.deepcopy(scenes)
@@ -667,26 +690,34 @@ def mend(story, characters, find):
             _two_rooms(scenes)
         _places(scenes, say)
         fit()
-        _count(scenes, typed, say)
-        _enough_quiet(scenes, typed, say)
+        _count(scenes, typed, say, cast)
+        _enough_quiet(scenes, typed, say, cast)
         if not texts:
             _enough_events(scenes, typed, say)
         fit()
-        _views(scenes, typed, say)
+        _views(scenes, typed, say, cast)
         fit()
         _trim(scenes, typed, say)
-        _fill(scenes, typed, say)
+        if cast == "ab":
+            _fill(scenes, typed, say)
         if scenes == before:
             break
     if not any(s is cover for s in scenes):
         cover = scenes[0] if texts else next((s for s in scenes if s["event"] in THING_EVENTS and seen(s)), next((s for s in scenes if s["view"] == "both"), scenes[0]))
     idea, why, filled = story.get("idea"), story.get("why"), FILLED in notes
     idea = " ".join(idea.split()) if isinstance(idea, str) else ""
+    weak, why = story.get("weak") is True, why if isinstance(why, str) else ""
+    if cast == "a":                     # counted anew each time; another reason it is weak for stays
+        count = sum(len(s["lines"]) for s in scenes)
+        if why.startswith(FEW):
+            weak, why = False, ""
+        if not typed and count < LINES[0]:
+            weak, why = True, why if weak and why else f"{FEW} {count}, and it needs at least {LINES[0]}."
     out = {"title": _label(story.get("title"), 60) or "A small problem", "idea": idea,
            "song": _pick(story.get("song"), SONGS, "silly"), "seed": story["seed"] if type(story.get("seed")) is int else 1,
            "characters": list(characters), "cover": _at(scenes, cover) + 1, "scenes": scenes,
-           "weak": story.get("weak") is True or filled,
-           "why": why if isinstance(why, str) and why else "The story had too few lines, so some were added." if filled else ""}
+           "weak": weak or filled,
+           "why": why or ("The story had too few lines, so some were added." if filled else "")}
     if typed:
         out["typed"] = True
     if couple:

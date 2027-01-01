@@ -431,6 +431,17 @@ class Film(unittest.TestCase):
         self.run_film(0, 1, "--stills", "0,1")
         self.assertEqual(self.made(), ["0000.png", "0001.png", "0002.png", "0003.png", "0004.png", "0005.png"])
 
+    def test_a_story_of_one(self):
+        import skit_things
+        scene = {"place": "garden", "light": "night", "view": "one_a", "a": {"pose": "stand", "mood": "flat", "act": "talk"}, "b": None, "event": "none", "beyond": None,
+                 "things": [{"name": "moon", "looks": "", "size": "big", "alive": True, "at": "behind", "text": ""}], "lines": [{"who": "a", "say": "Oh."}], "last": True}
+        self.film.update(shots=[{"id": "s01", "start": 0, "dur": 2, "v": [[.5, 1]], "keys": ["a1"], "scene": scene}], at={"a1": [0]}, loud={"a1": [1] * 15},
+                         people=self.film["people"][:1], things={"moon": skit_things.find("moon")}, seed=3, cover=0)
+        p = self.run_film(0, 1, "--stills", "0,1")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(self.made(), ["0000.png", "0059.png"])
+        self.assertTrue(0 < json.loads((self.work / "cover.json").read_text(encoding="utf-8"))["head"] < 384)
+
     def test_a_broken_gag_stops_blender_and_is_named(self):
         self.film["shots"][1]["v"] = []
         p = self.run_film(0, 1, "--stills", "0")

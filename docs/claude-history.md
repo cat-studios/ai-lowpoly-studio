@@ -5887,3 +5887,12 @@ One page, Library -> Sound, instead of the tabs Music and Sounds on Assets; `#au
 - Macaron's check: `WAVES` was the name of two things in `sfx.py`, so no wave was ever drawn (the demo and the test had set that name themselves: one test now goes the real way). `openverse._get` looks at
   who answers after every redirect, as `source.py` does. A file in use is waited for (`sfx.move`). The list of own sounds is locked while it changes. Any name works, in any language (`slot_name`).
 - A new kept sound = one line in `sfx.KEPT` and its file(s) in `assets/sfx/real/`; a test looks that both are there.
+
+## 2027-01-01: a skit with one character (Toffee's step 1a, built by Nectarine, checked by Caramel)
+The user picked "one-person skit" for the new She talks videos. A story with one id in `characters` is a solo; its scenes are written by hand until step 2 brings a writer.
+- `mend` used to invent the second person in four helpers; they get `cast` ("a" or "ab") now. Too few lines = weak with the number, never a filler; a line about `{b}` is dropped, only an address goes alone.
+- No view three times in a row, except the front door or a walk. Alone in bed may be seen from `one_a`: the blanket problem was one of two people.
+- Big things stood behind her and were covered: they stand on the free side, and shrink until they fit (giants 1.67 to 2.4 m). A sun or moon in the story is taken out of the sky (`stage.orb`).
+- `told` keeps each kind's own last 30 stories, or solos would have pushed the two-person ones out of the writer's memory.
+- Two characters: 9,000 random stories, and 271 scenes in Blender, identical before and after. Framing of 350 solo scenes: at most a third of a thing is covered.
+- Learned from the first film, "The museum of tomorrow": "running shoes" is one shoe, a letter "nobody has opened" was an open sheet (`envelope` is the closed one), a mirror is a white area.

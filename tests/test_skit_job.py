@@ -550,6 +550,68 @@ class Story(unittest.TestCase):
         self.whole_way()
         self.assertEqual(self.asked, [("a secret idea", ["Catgirl", "Puppygirl"], ["Older", "Newest"])])
 
+    def solo(self, **more):
+        """The umbrella's story with everything given to one."""
+        scenes = [{**s, "b": None, "a": s["a"] or s["b"], "lines": [{"who": "a", "say": x["say"]} for x in s["lines"]]} for s in self.told["scenes"]]
+        K.S.write_json(self.file, {"title": "Alone", "idea": "a secret idea", "characters": ["puppygirl"], "seed": 7, "scenes": scenes, **more})
+
+    def test_one_character_makes_a_whole_video(self):
+        self.solo()
+        self.up = False                                 # (the story is written: no AI)
+        self.whole_way()
+        film, got = json.loads((self.work / "film.json").read_text(encoding="utf-8")), self.story()
+        self.assertEqual((film["people"], got["characters"]), (["puppygirl.blend"], ["puppygirl"]))
+        self.assertTrue(all(s["scene"]["b"] is None and {k[0] for k in s["keys"]} <= {"a"} for s in film["shots"]))
+        self.assertEqual({x["speaker"] for x in got["shots"]}, {"Puppygirl"})
+        self.assertEqual({v["ref"] for _, v in self.said}, {"puppygirl.wav"})
+        self.assertGreaterEqual(film["shots"][-1]["start"] + film["shots"][-1]["dur"], 30)
+
+    def test_a_story_for_one_is_not_written_yet(self):
+        self.solo(scenes=[])
+        with self.assertRaisesRegex(SystemExit, "one character yet"):
+            self.whole_way()
+        self.assertEqual(self.asked, [])
+
+    def test_a_weak_one_of_auto_make_for_one_isnt_filmed(self):
+        self.solo(auto=True)
+        self.assertFalse(K.thrown_out(self.KEY, self.story(), self.root))       # (no "weak" in it: written by hand)
+        scenes = self.story()["scenes"]
+        self.solo(auto=True, scenes=[{**s, "lines": []} for s in scenes[:-1]] + [{**scenes[-1], "lines": [{"who": "a", "say": "Oh."}]}])
+        self.assertTrue(K.thrown_out(self.KEY, self.story(), self.root))
+        self.assertFalse(self.file.exists())
+
+    def test_one_who_says_nothing_isnt_filmed(self):
+        self.solo(scenes=[{**s, "lines": []} for s in self.told["scenes"]])
+        with self.assertRaisesRegex(SystemExit, "Nobody says anything"):
+            self.whole_way()
+        self.assertFalse(self.work.exists() or self.said)
+
+    def test_a_weak_one_for_one_says_so_without_an_ai(self):
+        self.solo(weak=True, why="the end is flat")
+        self.whole_way()
+        self.assertIn("This story may be weak: the end is flat",
+                      [i["what"] for i in json.loads((self.root / "output" / f"{self.KEY}_check.json").read_text(encoding="utf-8"))["issues"]])
+
+    def test_who_plays(self):
+        for ids in (["catgirl"], ["catgirl", "puppygirl"]):
+            self.assertEqual([p["id"] for p in K.players(ids, K.S.load_settings())], ids)
+        for ids in (["catgirl", "catgirl"], ["catgirl", "puppygirl", "foxgirl"]):
+            with self.assertRaisesRegex(SystemExit, "two characters"):
+                K.players(ids, K.S.load_settings())
+        with mock.patch.object(K.S, "load_character", lambda c: {"sheet": {}}):
+            one, = K.described([{"id": "one", "name": "One"}], {"relation": "wives", "couple": True})
+        self.assertNotIn("wives", one["about"])
+
+    def test_each_kind_knows_its_own_last_stories(self):
+        for n in range(6):
+            file = self.file.with_name(f"skit_other_{n}.json")
+            K.S.write_json(file, {"title": str(n), "scenes": [1], "characters": ["catgirl", "puppygirl"][:1 + n % 2]})
+            os.utime(file, (10 ** 9 + n,) * 2)
+        with mock.patch.object(K, "REMEMBERED", 2):
+            self.assertEqual([x["title"] for x in K.told(self.root, self.KEY)], ["3", "5"])
+            self.solo()
+            self.assertEqual([x["title"] for x in K.told(self.root, self.KEY)], ["2", "4"])
+
     def test_a_title_is_never_the_idea(self):
         self.told["title"] = "a secret"
         self.whole_way()

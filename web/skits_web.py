@@ -34,7 +34,9 @@ def _file(key):
 
 
 def _read(key):
-    return S.read_json(_file(key), {}) if SV.ID_RE.fullmatch(key) and key.startswith("skit_") else {}
+    """The story; one for a single character may be written by hand, so it's as it will be filmed."""
+    story = S.read_json(_file(key), {}) if SV.ID_RE.fullmatch(key) and key.startswith("skit_") else {}
+    return {**story, **skit_story.mend(story, story["characters"], lambda *_: {})[0]} if skit.solo(story) and story.get("scenes") else story
 
 
 def jobs():
@@ -108,7 +110,7 @@ def _can(ids, story=False):
 def start(b, auto=None):
     """auto: only from auto-make, never from a request: {touch}, how it should end. A weak story of these isn't filmed (skit.thrown_out)."""
     idea, other = b.get("idea") or "", b.get("with")
-    if not isinstance(idea, str) or not isinstance(other, str):
+    if not isinstance(idea, str) or not isinstance(other, str) or not other:
         raise ValueError("Pick the second character first.")
     ids = [S.load_settings()["active_character"], other]
     _can(ids)
@@ -144,7 +146,7 @@ def story_of(story):
         do, by = (s.get("touch") or {}).get("do"), (s.get("touch") or {}).get("by")
         touch = skit_story.TOUCHES[do].format(by=names[by], other=names["ba"["ab".index(by)]]) if do else ""
         return {"where": f"{s['place'].replace('_', ' ')}, {s['light']}", "things": ", ".join(things), "touch": touch,
-                "lines": [{"name": names[x["who"]], "say": x["say"].replace("{a}", names["a"]).replace("{b}", names["b"])} for x in s["lines"]]}
+                "lines": [{"name": names[x["who"]], "say": x["say"].replace("{a}", names["a"]).replace("{b}", names.get("b", ""))} for x in s["lines"]]}
     return {"title": story["title"], "scenes": [scene(s) for s in story["scenes"]]}
 
 

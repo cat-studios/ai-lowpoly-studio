@@ -395,12 +395,13 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - The studio never deletes a recording; removing = `recordings/.trash`.
 
 ## Skits (`skit.py`, `skit_*.py`, page `skits_web.py` / `skits.js`)
-- No episode: idea or none + second character -> `skits/<key>.json` -> `skit.py write` / `make --key`. Never written twice; one key runs once. "Other pictures" = new seed.
+- No episode: idea or none + second character -> `skits/<key>.json` -> `skit.py write` / `make --key`. Written once.
 - **Writer** (`skit_writer.SITUATIONS`): jokes built by hand, the AI fits one, else the idea is its own story.
-- `skit_story.mend` makes any story filmable; lines the user typed (`typed`) are never cut.
+- `skit_story.mend` makes any story filmable; the user's own lines (`typed`) are never cut.
+- **Solo** = one id in `characters`: only `a`, nothing invented, under 10 lines = weak. Scenes by hand.
 - **The idea and lines stay in the files**, never in commands, logs, trace; the title may be seen.
-- **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only if the pair may (`persona.py`: sheet, relationships), none if the idea says no. `texts` = bubbles.
-- `skit_beats`: every moment seen AND heard, once; cuts on a 120 bpm beat. No file named `blender_*`.
+- **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only if the pair (`persona.py`) and the idea allow it. `texts` = bubbles.
+- `skit_beats`: every moment seen AND heard, once; cuts at 120 bpm. No file named `blender_*`.
 - Skirts: no crouched walk, a lap blanket, no open kneeling.
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
