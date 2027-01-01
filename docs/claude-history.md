@@ -5804,3 +5804,14 @@ envelope), so the kind has topics of its own, as the picky kinds have.
 - Deep theory brings rain wherever it is outdoors: not on the moon or on the campsite's fire (`NO_RAIN`). No giant wave on the moon either (`NO_WAVE`).
 - Pictures of every place with two people, from the front mark where videos start. A place's own particles (dust, sparkles, leaves, fireflies) are half as many now: all video long they flew across
   her face in the dungeon and the crystal cave. Asked-for ones and far stars stay as thick.
+
+## 2027-01-01: real places, and no more hole every 20 seconds (Chime)
+Every background loop faded out at its end and in at its start: 16-24 dB down for about half a second, every 20 s, in every video that is long enough ("What if dogs ran the world", 19.8 s).
+- `sfx.seamless` (used by `run_episode`'s ambience): the faded ends are cut off and the last 2 s glide into the first 2, made once into `build/loops/`. Measured over 62 s: the built-in room
+  19 dB -> 1 dB. Files in `assets/sfx/real` repeat as they are.
+- `one_air`: two places after each other with the same background are one stretch; two different ones fade into each other (they fell silent for 0.8 s).
+- Checked by Fennel: the kept files were 5 dB too quiet (measured in stereo, saved in mono), fixed; 44 of production's background files mended, no clicks. A limiter on the kept files
+  put 1 ms of silence at their start, a click at every repeat: only plain gain on a loop.
+- Nine real backgrounds the user heard and kept (earshot, from CC0 recordings, -26 LUFS, .ogg). `amb_room`, `amb_waves` and `amb_birds` replace the synthesised ones at once. Kitchen, café, crickets,
+  trees, rain and under water wait: a ready place's `ambience` is part of `picture_key`, so a new one there would film old videos again.
+- earshot's own "seamless" fridge clicked at its seam, and its forest and crickets fell almost silent between two birds: mended by hand. Measure the seam, don't believe the label.

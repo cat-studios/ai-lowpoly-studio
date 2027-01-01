@@ -333,9 +333,9 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - Engines: `local` (Chatterbox clone, Whisper QA), `kokoro`, `edge`, `elevenlabs`, `windows`. Other languages:
   Edge. `speakable` lower-cases shouted words (`SPELLED` abbreviations stay).
 - Mix: music + ambience ducked under speech (`duck_mix`); one fixed gain to -14 LUFS (`measure_lufs`) + limiter;
-  `dead_air` checks it, one redo. Never one-pass `loudnorm`.
-- Effects (`sfx_events`): trigger words (none for the meow), actions, arrivals, a fall's `thud`; `cue_events` (not in Story mode).
-  `episode_sounds` decides: one sparkle a video, the studio's own off a line's first letters. `sfx.level_gain`: equally loud.
+  `dead_air`: one redo. Never one-pass `loudnorm`.
+- Effects (`sfx_events`): trigger words, actions, arrivals, a fall's `thud`; `cue_events` (not in Story mode).
+  `episode_sounds` decides: one sparkle a video, the studio's own off a line's first letters. `sfx.level_gain`: equally loud, `sfx.seamless`: no hole in a loop.
 - Openverse: only `license=cc0`, title shares words with what was asked.
 
 ## Checks after a render (`review.py`)

@@ -2114,6 +2114,20 @@ def cue_events(ep, timing, sx, others=()):
     return out
 
 
+def one_air(parts):
+    """[(slot, start, end)] of the places' backgrounds: the same one carries on over the cut; where another one follows at
+    once, the first stays 0.4 s longer, so that they fade into each other."""
+    out = []
+    for slot, a0, a1 in parts:
+        if out and a0 - out[-1][2] < 0.05:
+            if out[-1][0] == slot:
+                out[-1] = (slot, out[-1][1], a1)
+                continue
+            out[-1] = (*out[-1][:2], out[-1][2] + 0.4)
+        out.append((slot, a0, a1))
+    return out
+
+
 def ambience_slot(ep, sx):
     amb = ep.get("ambience", sx.get("ambience", "auto"))
     if amb == "auto":
@@ -4338,6 +4352,7 @@ def main():
             slot = ambience_slot(sub, sx)
             if slot:
                 amb_parts.append((slot, a0, a1))
+        amb_parts = one_air(amb_parts)
     else:
         slot = ambience_slot(ep, sx)
         if slot:
@@ -4345,10 +4360,11 @@ def main():
     for k, (amb, a0, a1) in enumerate(amb_parts):
         ln = max(0.1, a1 - a0)
         # finite input (-t before -i): an endless loop here made ffmpeg buffer GBs while a delayed track waited
-        cmd += ["-stream_loop", "-1", "-t", f"{ln + 0.5:.3f}", "-i", str(sfxlib.path_for(amb))]
+        cmd += ["-stream_loop", "-1", "-t", f"{ln + 0.5:.3f}", "-i", str(sfxlib.seamless(sfxlib.path_for(amb), ffmpeg))]
         fi, fo = (1.0 if a0 == 0 else 0.4), (1.2 if a1 >= dur - 0.05 else 0.4)
         fc.append(f"[{n_in}:a]atrim=0:{ln:.3f},volume={float(sx['ambience_volume']):.2f},"
-                  f"afade=t=in:d={fi},afade=t=out:st={max(0, ln - fo):.3f}:d={fo},adelay={int(a0 * 1000)}:all=1[amb{k}]")
+                  f"afade=t=in:d={fi}:curve=qsin,afade=t=out:st={max(0, ln - fo):.3f}:d={fo}:curve=qsin,"
+                  f"adelay={int(a0 * 1000)}:all=1[amb{k}]")
         labels.append(f"[amb{k}]")
         n_in += 1
         print(f"  ambience: {amb}" + (f" ({a0:.1f}-{a1:.1f}s)" if len(amb_parts) > 1 else ""))

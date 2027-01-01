@@ -152,5 +152,42 @@ class EquallyLoud(unittest.TestCase):
             self.assertEqual(sfx.level_gain(Path(d) / "gone.wav"), 0.0)
 
 
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+class NoHole(unittest.TestCase):
+    def quietest(self, path):
+        """The lowest and the middle loudness (dB) of a file played three times in a row, a tenth of a second at a time."""
+        said = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-stream_loop", "2", "-i", str(path), "-af",
+                               "asetnsamples=4410,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-",
+                               "-f", "null", "-"], capture_output=True, text=True).stdout
+        rms = sorted(float(x.split("=")[1]) for x in said.split() if "RMS_level=" in x)[1:]      # (the last piece is short)
+        return rms[0], rms[len(rms) // 2]
+
+    def test_a_faded_loop_is_mended_once(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sfx, "LOOPS", Path(d) / "loops"):
+            f = Path(d) / "amb_x.wav"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anoisesrc=r=44100:a=0.3:d=12:s=1", "-af",
+                            "afade=t=in:d=1,afade=t=out:st=10.5:d=1.5", str(f)], check=True)
+            low, mid = self.quietest(f)
+            self.assertGreater(mid - low, 15)
+            out = sfx.seamless(f)
+            low, mid = self.quietest(out)
+            self.assertLess(mid - low, 3)
+            with mock.patch.object(sfx.awake, "run", side_effect=AssertionError("made twice")):
+                self.assertEqual(sfx.seamless(f), out)
+
+    def test_the_air_goes_on_over_a_cut(self):
+        self.assertEqual(R.one_air([("a", 0, 3), ("a", 3, 5), ("b", 5, 8), ("a", 8, 9), ("a", 12, 15)]),
+                         [("a", 0, 5.4), ("b", 5, 8.4), ("a", 8, 9), ("a", 12, 15)])
+
+    def test_short_broken_or_kept_ones_stay(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sfx, "LOOPS", Path(d) / "loops"):
+            short, broken = Path(d) / "short.wav", Path(d) / "broken.wav"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anoisesrc=r=44100:d=3", str(short)], check=True)
+            broken.write_text("no sound", encoding="utf-8")
+            for f in (short, broken, Path(d) / "gone.wav", sfx.REAL / "amb_room.ogg"):
+                self.assertEqual(sfx.seamless(f), f)
+        self.assertEqual(sfx.builtin_file("amb_room"), sfx.REAL / "amb_room.ogg")
+
+
 if __name__ == "__main__":
     unittest.main()

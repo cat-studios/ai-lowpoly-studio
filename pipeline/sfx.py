@@ -15,15 +15,17 @@ import shutil
 import subprocess
 import sys
 import time
+import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import awake  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SFX_DIR = ROOT / "assets" / "sfx"
 BUILTIN = SFX_DIR / "builtin"
 CUSTOM = SFX_DIR / "custom"
-REAL = SFX_DIR / "real"                # checked in, kept by ear: <slot>.wav plays instead of the synthesised one
+REAL = SFX_DIR / "real"                # checked in, kept by ear: <slot>.wav / .ogg plays instead of the synthesised one
 CUSTOM_SLOTS = SFX_DIR / "custom_slots.json"
 AUDIO_EXT = (".wav", ".mp3", ".ogg", ".m4a", ".flac")
 
@@ -150,7 +152,46 @@ def path_for(slot):
 
 
 def builtin_file(slot):
-    return next((p for p in (REAL / f"{slot}.wav", BUILTIN / f"{slot}.wav") if p.exists()), None)
+    return next((p for p in (REAL / f"{slot}.wav", REAL / f"{slot}.ogg", BUILTIN / f"{slot}.wav") if p.exists()), None)
+
+
+LOOPS = ROOT / "build" / "loops"
+
+
+def seamless(path, ffmpeg="ffmpeg"):
+    """The background sound as a file that repeats without a hole. The loops fade out at their end and in at their start:
+    heard as a gap every 20 s. Here the faded ends are cut off and the last 2 s glide into the first 2. The checked-in ones
+    repeat as they are. Too short or unreadable = the file itself. shortcut: of a longer one only the first 2 minutes."""
+    path, new = Path(path), None
+    if path.parent == REAL:
+        return path
+    try:
+        st = path.stat()
+        out = LOOPS / f"{path.stem}-{st.st_mtime_ns}-{st.st_size}.wav"
+        if out.exists():
+            return out
+        LOOPS.mkdir(parents=True, exist_ok=True)
+        new = out.with_suffix(f".{os.getpid()}.wav")
+        zero = "asetpts=PTS-STARTPTS"
+        awake.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(path), "-vn", "-filter_complex",
+                        f"[0:a]atrim=1:121,{zero},areverse,atrim=start=1.5,{zero},areverse,asplit[a][b];[a]atrim=start=2,{zero}[end];"
+                        f"[b]atrim=0:2[start];[end][start]acrossfade=d=2:c1=qsin:c2=qsin", "-ar", "44100", str(new)], timeout=120).check_returncode()
+        with wave.open(str(new)) as w:
+            long_enough = w.getnframes() >= 4 * w.getframerate()
+        if not long_enough:
+            return path
+        try:
+            new.replace(out)
+        except PermissionError:                  # another render made it meanwhile and is playing it
+            if not out.exists():
+                raise
+        return out
+    except (OSError, EOFError, wave.Error, subprocess.SubprocessError) as exc:
+        print(f"  (background {path.name} repeats as it is: {exc.__class__.__name__})")
+        return path
+    finally:
+        if new:
+            new.unlink(missing_ok=True)
 
 
 LEVEL = -9.0                     # LUFS at an effect's loudest moment, before its volume (-16 was lost under her voice)
