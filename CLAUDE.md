@@ -441,7 +441,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 **Tooling / Windows**
 - No patches through bash heredocs with backslashes (`\n`, `\b` turn into real characters): Write or Edit. Files are CRLF.
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. No long `python -c`.
-- Windows can't replace an open file: retry (`write_json`). Two writers never share one temp file name; a broken JSON list is never read as empty.
+- Windows can't replace an open file: retry (`write_json`). No shared temp file names; a broken JSON list is never read as empty.
 - Application Control can block voice-venv DLLs: report it, no workaround.
 - Jobs start with `NO_WINDOW` and `stdin=DEVNULL` (else every child opens a window).
 - HTTP headers are Latin-1: `encodeURIComponent`. A MutationObserver only writes on a change (else a freeze). `.empty` is global CSS.
@@ -468,7 +468,7 @@ Each file's promise: the `EGM.md` files. Not named above:
 - The 9:16 wide shot sees about |x| < 0.36·(y + 6), a medium shot ±1.5 m beside her: important props go in `showcase`.
 - `blender_cast.spot` reserves its place (`TAKEN`): peeks need `claim=False`. Side zones use `@` (`far@left`).
 - Walks go round `OBST` (`_route`); marks are pushed out of props.
-- A one-shot turn (seat, hug, lying) must end with its shot, or every later camera sees her back.
+- A one-shot turn (seat, hug, lying) ends with its shot.
 
 **AI models**
 - Models invent names, return objects for strings and drop JSON keys asked last: check types, the important key first. Small vision

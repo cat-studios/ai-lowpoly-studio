@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -28,6 +29,7 @@ KEEP = 40                 # read-outs kept (about 4 MB each); the ones not opene
 NOTES = ((r"isn't made yet - showing it in", "This place isn't made yet, so a similar one is shown."),
          (r"a simple stand-in|simple stand-in shape", "Something isn't made yet, so a simple shape stands in for it."),
          (r"the placeholder plays|a stand-in plays|using the placeholder", "A character has no clothes that work, so a stand-in plays."))
+QUIET = threading.Lock()  # print is silenced for the whole server: two at once could leave it silent for good
 GUESS = "The timing is a guess until the video is rendered."
 
 
@@ -91,7 +93,7 @@ def video_key(ep):
     data["_who"] = cfg["active_character"]
     places = {}
     for sid in {s.get("set") or ep.get("set", "cafe") for s in ep["shots"]}:
-        with contextlib.redirect_stdout(io.StringIO()):
+        with QUIET, contextlib.redirect_stdout(io.StringIO()):
             try:
                 places[sid] = R.place_recipe(ep, sid)
             except (SystemExit, Exception):       # not made yet: its name is all there is

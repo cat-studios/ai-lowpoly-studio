@@ -176,6 +176,24 @@ class Waiting(Files):
         self.assertEqual(said, ["shot.bin", 404, 404, 404])
 
 
+class Pin(unittest.TestCase):
+    def test_the_models_are_behind_the_pin(self):
+        import http.client
+        import threading
+        with mock.patch.object(SV, "current_pin", lambda: "4321"), mock.patch.object(SV.logs, "request", lambda *a: None), \
+                mock.patch.object(SV.Handler, "address_string", lambda s: "192.168.1.9"):
+            srv = SV.ThreadingHTTPServer(("127.0.0.1", 0), SV.Handler)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                with mock.patch.object(SV.ThreadingHTTPServer, "finish_request", lambda s, r, a: SV.Handler(r, ("192.168.1.9", a[1]), s)):
+                    c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
+                    c.request("GET", f"/api/shot3d/{'a' * 20}/shot.bin", headers={"Host": f"127.0.0.1:{srv.server_address[1]}"})
+                    self.assertIn(c.getresponse().status, (401, 403))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+
 class Space(Files):
     def test_free_up_disk_space_takes_them(self):
         d = self.root / "build" / "shot3d" / ("a" * 20)
