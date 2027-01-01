@@ -6021,15 +6021,15 @@ fire in gets `see_fire` (`direct_story.fire_pass`) and `blender_fire.close_up` f
 on her. Not for the hook, a chosen camera, a beat over 6 words, a fall or blast, the set's own furniture; no clear view = the wide shot. Picking
 another camera in the editor drops it. Cover and picture check skip the shot.
 
-## 2027-01-01: nothing under a skirt in skits (Toffee's Nectarine; found by Tofu for Pixel; checked by Caramel)
-The user's fixed rule, measured with rays from the lens in the shortest skirts, every picture: `laser` (on her heels, 45 pictures), the couch `pat`, single pictures of `high_five` and `pounce`.
-- `laser`: the camera goes along with her, its lower edge above her lap; one doesn't see her whole body on the floor any more. `pounce`: steeper from above.
-- The couch blanket stayed where it was while a touch moved the hips. It follows them now (`skit_scene.Actor.play`). Seated hands were aimed too low: they meet now (`skit_touch.py`).
-- **Walks are not done**: who walks in side-on shows shorts in mid-step (up to 65 px, about half a second), solo and maybe also with two. Found because one moment of 7 px was looked at closely;
-  the first round had measured only every fourth picture. All patterns of `skit_solo.py` are clean (nobody walks there). Skits don't use `blender_springs`' springs.
-- Left: 12 px in one picture of `pounce` (a hairline between triangles; one pixel of ours is 25). In one outfit the shorts stick out at the back of the waist in a standing hug: the garment.
-- `tests/test_skit_skirts.py` asks with rays on made-up bodies, 80 s (four minutes on a busy PC); it fails on the `laser` and the couch `high_five` from before, but not on the old `pounce`.
-- To know: at the top of her jump in `laser`, the beam she jumps over is below the picture now.
+## 2027-01-01: skirts in skits: no camera looks up (Toffee's Nectarine; found by Tofu for Pixel; checked by Caramel)
+- **The rule, in the user's words**: "it's really just the upskirt angles that were a bit of a problem", "it's okay to show skin!". Only a camera that looks UP under a skirt and sees shorts, underwear or a
+  bare bottom is a fault. What shows from the front or from above is none.
+- No camera of a skit looks up: every gag, touch, view and pose, one person and two (`tests/test_skit_skirts.py`, about a minute; `test_skit_scene.py` asks the same for every act and event).
+- **Tried and put back: the cameras of `laser` and `pounce`** (changed in ce98a952, before the user had said that). They look level or down, and some shorts can show from the front while she is on her heels.
+  The change cost more than it gave: a's face, low already, went further down towards the caption, the beam b jumps over was below the picture, her body on the floor was gone.
+- Stays: the couch blanket follows the hips when a touch moves them (`skit_scene.Actor.play`), it used to stay behind. Seated hands were aimed too low: they meet now (`skit_touch.py`).
+- Walks: in the old clothes shorts showed in mid-step, from the side (up to 65 px at 1080x1920). With Velvet's version 4 none were counted in 24 solo walks in the tennis outfit (1,320 pictures at 216x384).
+- To know: a ray or a pixel count is only worth something with a check that the head is in the picture too. A camera above the ceiling had "0 pixels".
 
 ## 2027-01-01: a plush shark, a real pudding, more of the story videos' models (Matcha)
 "Look! BLAHAJ is in the pudding!": nobody saw a shark (no model had that name), and the pudding looked like a bell.
