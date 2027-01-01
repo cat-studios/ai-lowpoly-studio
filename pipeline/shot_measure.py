@@ -11,6 +11,7 @@ import argparse
 import http.server
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -142,6 +143,7 @@ def main():
             print(f"FAILED {name}: {exc}")
         known.write_text(json.dumps(done, indent=1))
     (ROOT / "sets" / "zz_3d_check_map.json").unlink(missing_ok=True)      # (or it would be a place in the studio)
+    shutil.rmtree(ROOT / "sets" / "zz_3d_check_map", ignore_errors=True)
     served = {"/case/" + R.slug(n): Path(d) for n, d in done.items()}
 
     class Files(http.server.BaseHTTPRequestHandler):
