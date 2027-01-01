@@ -540,7 +540,7 @@ FACE = {
 }
 OPEN_SMILES = ("Fcl_MTH_Joy", "Fcl_MTH_Sorrow", "Fcl_MTH_Surprised")     # these part her lips by themselves
 # vowel -> mouth shapes: I and E alone hardly part the lips (1 and 6 mm, A 18): the jaw (A) goes down with them
-VOWEL_KEYS = {"A": {"A": 1.0, "O": 0.15}, "E": {"E": 0.4, "A": 0.95}, "I": {"I": 0.35, "A": 0.9}, "O": {"O": 0.95},
+VOWEL_KEYS = {"M": {}, "A": {"A": 1.0, "O": 0.15}, "E": {"E": 0.4, "A": 0.95}, "I": {"I": 0.35, "A": 0.9}, "O": {"O": 0.95},
               "U": {"U": 0.5, "A": 0.65}}
 
 
@@ -548,9 +548,12 @@ def talk_mouth(vals, p, tg):
     """The speaking mouth on top of the face's shape keys `vals`."""
     vis, amt = p.get("viseme"), p.get("talk_amt") or 0.0
     if p.get("talking"):
-        for k in OPEN_SMILES:                        # a smile opens and shuts with the words: the lips have to meet
+        # a smile opens and shuts with the words: the lips have to meet. A gasp only shuts on m, b and p ("M"),
+        # else nobody saw it: most scared lines end with their last word
+        gasp = p.get("expr") == "scared" and vis != "M"
+        for k in OPEN_SMILES:
             if k in vals:
-                vals[k] *= 0.1 + 0.6 * amt
+                vals[k] *= 1 - 0.3 * amt if gasp else 0.1 + 0.6 * amt
         if "Fcl_MTH_Down" in vals:                   # low and wide open at once: her lower teeth came through the chin
             vals["Fcl_MTH_Down"] *= 1 - amt
     for v, w in VOWEL_KEYS[vis or "A"].items():
@@ -4403,7 +4406,7 @@ CLOSED = set("mbp")                       # lips together
 
 
 def mouth_at(words, talk_t, loud=None):
-    """(open 0-1, vowel shape): how far is the voice's own loudness (`loud`, the shot's "mouth", see
+    """(open 0-1, vowel shape, "M" = lips together): how far is the voice's own loudness (`loud`, the shot's "mouth", see
     run_episode.mouth_track; without it a steady flap), the shape and m / b / p come from the word being said
     (`words`, word_spans). The word times alone are too rough: her mouth stayed shut through half of the speech."""
     amt = loud[min(round(talk_t * 30), len(loud) - 1)] / 100 if loud else abs(math.sin(talk_t * 13))
@@ -4414,7 +4417,7 @@ def mouth_at(words, talk_t, loud=None):
     letters = [c for c in unicodedata.normalize("NFKD", w.lower()) if c.isalpha()] or ["a"]
     i = min(len(letters) - 1, int((talk_t - s0) / max(s1 - s0, 1e-3) * len(letters)))
     if letters[i] in CLOSED and talk_t < s1:
-        return 0.0, None
+        return 0.0, "M"
     near = letters[i:] + letters[:i][::-1]             # a consonant: the next vowel's shape, else the last one's
     return amt, next((VOWEL_SHAPE[c] for c in near if c in VOWEL_SHAPE), None)
 

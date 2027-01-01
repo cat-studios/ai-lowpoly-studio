@@ -100,6 +100,21 @@ class LipSync(unittest.TestCase):
             self.assertLess(gap(0.0, "A", **face), 4.5)
             self.assertGreater(gap(1.0, "A", **face) - gap(0.0, "A", **face), 15)
 
+    def test_a_gasp_is_seen_while_she_talks(self):
+        """Most scared lines end with their last word: shut between the syllables, the gasp was hardly ever seen (2027-01-01)."""
+        face = re.search(r'"scared": *(\{[^}]*\})', _src).group(1)
+        mouth = {k: v for k, v in eval(face).items() if k.startswith("Fcl_MTH_")}
+        def parted(amt, vowel, expr="scared"):
+            vals = {**dict.fromkeys([*KEYS, "Fcl_MTH_Down"], 0.0), **mouth}
+            _ns["talk_mouth"](vals, {"talking": True, "talk_amt": amt, "viseme": vowel, "expr": expr}, 0.0)
+            return sum(GAP.get(k, 0) * v for k, v in vals.items())
+        self.assertGreater(parted(0.0, "A"), 10)              # between two syllables, and in a pause
+        self.assertGreater(parted(0.0, None), 10)             # no word times, before the first word, after "Hmm..."
+        self.assertLess(parted(0.0, "M"), 4.5)                # m, b, p: her lips meet
+        self.assertEqual(_ns["mouth_at"]([(0.0, 0.4, "moon")], 0.02, [0] * 30), (0.0, "M"))
+        self.assertLess(parted(0.0, "A", "surprised"), 4.5)   # any other face as before
+        self.assertGreater(parted(1.0, "A"), 15)
+
     def test_a_lowered_mouth_goes_back_as_it_opens(self):
         """Both at once pushed her lower teeth through the chin (the scared face, 2027-01-01)."""
         for talking, amt, want in ((True, 1.0, 0.0), (True, 0.5, 0.25), (True, 0.0, 0.5), (False, 0.0, 0.5)):
