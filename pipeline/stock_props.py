@@ -1563,7 +1563,8 @@ def stock_def(sid, kind=None, looks="", variant=None):
                 p["color"] = colour
     x0, x1, y0, y1, z0, z1 = _measure(parts)
     f = e["height"] / max(1e-6, z1 - z0)
-    ws -= {w for ph in e["words"] for w in ph} | set(sid.split("_"))   # its own name: "toy blocks"
+    if not sid.startswith("peg_"):                       # (a "toy knight" is a small one of these)
+        ws -= {w for ph in e["words"] for w in ph} | set(sid.split("_"))   # its own name: "toy blocks"
     tiny = {"tiny", "mini", "miniature", "pocket"} | (set() if sid in ("robot", "rocket") else {"toy"})
     f *=0.25 if ws & tiny else \
         0.55 if ws & {"small", "little"} else 1.8 if ws & {"giant", "huge", "enormous", "massive"} else 1.0

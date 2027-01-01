@@ -28,6 +28,7 @@ class SharkAndPudding(unittest.TestCase):
     def test_it_is_as_big_as_asked(self):                    # "toy" is its name, not a size
         for name in ("shark plush", "toy shark", "blahaj"):
             self.assertAlmostEqual(SP.find(name)["height"], .42, 2, name)
+        self.assertLess(SP.find("toy knight")["height"], .5)                       # a peg person is as tall as a child, a toy one is a toy
 
     def test_your_imported_shark_is_only_the_real_one(self):
         m = {"id": "s", "name": "Shark", "file": "s.obj", "format": "obj", "tags": ["shark"], "status": "ok", "height": 1, "width": 3,
