@@ -48,7 +48,7 @@ def hang(d, out, side, seated):
     free = out.dot(Vector((0, 0, -1)) - d)
     k = min(1.0, max(0.0, free / 0.25))
     side *= max(0.0, 1.0 - max(0.0, out.z) / 0.5)               # she lies on her side: that leg is under it
-    return max(k, 0.5 * side) * (1 - seated) + 0.2 * side * seated
+    return max(k, 0.5 * side) * (1 - seated)
 
 
 def _turned(pb):
@@ -73,18 +73,21 @@ def lap_room(arm, chain, head, out):
         groups = {g.index: g.name for g in o.vertex_groups}
         for v in o.data.vertices:
             n = groups.get(max(v.groups, key=lambda g: g.weight).group, "") if v.groups else ""
-            if n in names:
+            cloth = {groups.get(g.group, "") for g in v.groups if g.weight > 0.02 and group_of(groups.get(g.group, "")) == "skirt"}
+            if cloth & names and side in "".join(cloth & names) and sum(g.weight for g in v.groups if groups.get(g.group) in names) > 0.15:
                 hem.append(v.co)
-            elif side in n and ("UpperLeg" in n or "LowerLeg" in n) and n.startswith("J_Bip"):
+            elif not cloth and side in n and ("UpperLeg" in n or "LowerLeg" in n) and n.startswith("J_Bip"):
                 leg.append(v.co)
     if not hem or not leg:
         return 0.0
     low = min(v.z for v in hem)
-    edge = [(v - head).dot(out) for v in hem if v.z < low + 0.03]
+    hem = [v for v in hem if v.z < low + 0.03]
+    across = Vector((-out.y, out.x, 0))
+    middle = [(v - head).dot(out) for v in hem if abs((v - head).dot(across)) < 0.05] or [max((v - head).dot(out) for v in hem)]
     skin = [(v - head).dot(out) for v in leg if abs(v.z - low) < 0.08]
     if not skin or head.z - low < 0.05:
         return 0.0
-    return max(0.0, math.atan2(max(edge) - 0.02 - max(skin), head.z - low))
+    return max(0.0, math.atan2(sorted(middle)[len(middle) // 2] - 0.016 - max(skin), head.z - low))
 
 
 class Springs:
@@ -200,7 +203,7 @@ class Springs:
             out = c["turn"] @ c["out"]
             fall = d.rotation_difference(floor)
             q = Quaternion().slerp(fall, hang(d, out, abs(c["out"].x), seated))
-            press = c["room"] * max(0.0, out.z, seated * (1 - 0.5 * abs(c["out"].x)))
+            press = c["room"] * max(0.0, out.z, seated) * (1 + 0.7 * seated * max(0.0, c["out"].y))           # (the seat is right under her thighs: no cloth hangs into it)
             if press > 0.01:                       # on a lifted leg it sinks until it lies there; a seat presses the back to it
                 q = Quaternion(d.cross(-out).normalized(), press) @ q
             c["hang"] = q if c["hang"] is None else c["hang"].slerp(q, ease)

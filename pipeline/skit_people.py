@@ -20,6 +20,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Quaternion
 
+from blender_springs import group_of, lap_room
 from skit_kit import S, V, stage
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
@@ -174,6 +175,11 @@ class Person:
                     _plain(m)
         self.rest = {b.name: b.matrix_local.copy() for b in self.arm.data.bones}
         self.hair = [b.name for b in self.arm.pose.bones if "J_Sec_Hair1" in b.name]
+        # the front of a skirt: how far it can sink until it lies on the thigh
+        self.skirt = []
+        for b in self.arm.data.bones if body is None else ():             # (the handmade video stays as it is)
+            if group_of(b.name) == "skirt" and b.parent and b.parent.name.endswith("UpperLeg") and b.head_local.y < b.parent.head_local.y - .03:
+                self.skirt.append((b.name, b.parent.name, lap_room(self.arm, [(k, 0, 0) for k in (b, *b.children_recursive)], b.head_local, V((0, -1, 0)))))
         self.arm.rotation_mode = "XYZ"                                    # the VRM add-on leaves QUATERNION: then nobody turns, without a word
         for b in self.arm.pose.bones:
             b.rotation_mode = "QUATERNION"
@@ -262,11 +268,12 @@ class Person:
         hand.matrix = m
 
     def pose(self, loc=(0, 0, 0), yaw=0, head=(0, 0), tilt=0, gaze=(0, 0), L=None, R=None, lean=(0, 0), curl=(.25, .25),
-             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), wrist=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0, shoulders=0, hang=0):
+             poke=(0, 0), keys={}, t=0, breathe=1, elbow=(None, None), wrist=(None, None), hip=0, feet=None, knee=0, toes=(0, 0), twist=0, shoulders=0, hang=0, lap=1):
         """Every part of her, in the world. Pairs are (left, right).
 
         head, gaze: turned (to her left, down); tilt: head to the side; lean: body (sideways, forward); twist: body round; shoulders: pulled up
         hang: 1 = the hair behind her head hangs straight down, however she leans
+        lap: how flat a skirt lies on a lifted thigh: 1 = on it, more = pressed down under a blanket
         L, R: the middle fingertip, None = the arm hangs; elbow: where it points; curl: bent fingers; poke: 1 = index out
         wrist: (how much it bends, where the fingers point, where the palm faces), None = the hand goes straight on from the forearm
         hip: how far she sinks; feet: the ankles, None = legs as they were made; knee: outward; toes: + = pointed down
@@ -287,6 +294,9 @@ class Person:
                 m = (Matrix.Rotation(toe, 3, "X") @ self.rest[foot].to_3x3()).to_4x4()
                 m.translation = end
                 bones[foot].matrix = m
+            for name, leg, room in self.skirt:                            # the further the leg is up, the more it lies down
+                way = bones[leg].tail - bones[leg].head
+                self._turn(name, (X, lap * room * min(1, max(0, -way.y / way.length))))
         breath = math.sin(t * 1.9) * .012 * breathe
         self._turn("J_Bip_C_Spine", (Z, twist), (Y, lean[0] * .5), (X, lean[1] * .5))
         self._turn("J_Bip_C_Chest", (Y, lean[0] * .5), (X, lean[1] * .5 + breath))
@@ -390,7 +400,7 @@ class Person:
         turned, round_ = Matrix.Rotation(yaw, 3, "Z"), Matrix.Rotation(yaw + turn, 3, "Z")
         front, _, ankle = self.seated()
         hand = lambda given, side: round_ @ (V(given) if given is not None else self.hand(side, (.13, -.26, .98))) + spot
-        self.pose(spot, yaw=yaw, twist=turn, feet=[V((x, y, 0)) + turned @ V((s * .055, -front, ankle)) for s in (1, -1)],
+        self.pose(spot, yaw=yaw, twist=turn, lap=1.4, feet=[V((x, y, 0)) + turned @ V((s * .055, -front, ankle)) for s in (1, -1)],
                   L=hand(L, 1), R=hand(R, -1), t=t, **more)
 
     def loaf(self, x, y, t, k=1, h=0, L=None, R=None, **more):

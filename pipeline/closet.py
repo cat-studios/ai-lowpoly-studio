@@ -257,9 +257,17 @@ def _alone(name):
     try:
         yield
     finally:
-        with contextlib.suppress(OSError):
-            if lock.read_text(encoding="ascii") == str(os.getpid()):
-                lock.unlink()
+        for _ in range(100):               # Windows can't delete it while a waiting job reads it: left behind, everybody waited for good
+            try:
+                if lock.read_text(encoding="ascii") == str(os.getpid()):
+                    lock.unlink()
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                time.sleep(0.05)
+        else:
+            print(f"[closet] {lock.name} could not be removed", flush=True)
 
 
 def _digest(path):
@@ -293,7 +301,7 @@ def fitted(vrm, outfit, again=False, log=print):
                         outfit["pattern"], new)
             if not new.exists() or "SEWN" not in said or bare(new):
                 raise RuntimeError("Sewing failed: the outfit came out empty")
-            _run("Preparing the dressed model", "--python-exit-code", "1", "--python", PIPE / "prepare_character.py", "--", new, "--out",
+            _run("Preparing the dressed model", "--python-exit-code", "1", "--python", PIPE / "prepare_character.py", "--", new, "--decimate", "1", "--out",
                  new.with_suffix(".blend"))
             new.replace(out.with_suffix(".vrm"))
             new.with_suffix(".blend").replace(out)                # last: a .blend means that all of it is there

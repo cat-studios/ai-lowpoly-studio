@@ -268,8 +268,8 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 ## Closet (`closet.py`, `closet_sew.py`)
 - Main characters = **base models without clothes, never drawn as they are**: `resolve_character` -> `closet.dress` (episode `outfits` >
   profile `outfit` > default > `plain`).
-- **The clothing is private, never in the repo**: `assets/closet/patterns/`. Changed a pattern = raise its `version`. Nothing explicit.
-- Skirts hang and puff (`blender_springs`); limbs keep clear (`arm_room`, `knee_room`).
+- **Clothing is private, never in the repo**: `assets/closet/patterns/`. New pattern = new `version`. Nothing explicit.
+- Skirts hang and puff (`blender_springs`; skits `Person.skirt`); limbs keep clear (`arm_room`, `knee_room`).
 
 ## Props and models
 - **Stock props**: 1,073 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one

@@ -43,7 +43,6 @@ skin_i = {i for i, m in enumerate(body.data.materials) if m and 'Body_00_SKIN' i
 skin_m = body.data.materials[min(skin_i)]
 B = lambda n: arm.data.bones['J_Bip_' + n].head_local.copy()
 hip, neck, ua, wrist, knee = (B('C_Hips').z, B('C_Neck').z, B('L_UpperArm'), B('L_Hand'), B('L_LowerLeg').z)
-BROAD = ua.x > 0.11              # broad shoulders, legs further apart: a man's body
 rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 _m = {}
 
@@ -153,7 +152,26 @@ def uv_round(bm, at):
             l[uv].uv = ((u + 1 if hi - u > 0.5 else u) * n, v)
 
 
-def shell(name, cuts, off, mats, keep=None, smooth=2, at=None, weights=near, split=()):
+_falls = []
+
+
+def fall(bm):
+    """A tight top isn't painted on: under the bust it spans the hollow instead of copying it."""
+    if not _falls:
+        held, LAYERS[:] = LAYERS[:], []
+        _falls.append(body_form(hip - 0.02, 0.012, slope=0.24)[1])
+        LAYERS[:] = held
+    for v in bm.verts:
+        if hip - 0.01 < v.co.z < neck - 0.09 and abs(v.co.x) < 0.2:
+            d = V((v.co.x, v.co.y, 0))
+            hit = _falls[0].ray_cast(V((0, 0, v.co.z)) + d.normalized() * 0.3, -d.normalized())[0]
+            k = min(1, max(0, (v.co.z - WAIST + 0.01) / 0.08))                  # snug again at the waist
+            if hit and hit.xy.length > d.length:
+                v.co.x += (hit.x - v.co.x) * k
+                v.co.y += (hit.y - v.co.y) * k
+
+
+def shell(name, cuts, off, mats, keep=None, smooth=2, at=None, weights=near, split=(), falls=False):
     bm = bm0.copy()
     for p, n in cuts:
         cut(bm, p, n)
@@ -166,9 +184,14 @@ def shell(name, cuts, off, mats, keep=None, smooth=2, at=None, weights=near, spl
     inner = [v for v in bm.verts if not v.is_boundary]
     for _ in range(smooth):
         bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bust = [v for v in inner if v.co.y < cy - 0.03 and ua.z - 0.24 < v.co.z < neck - 0.09] if falls else []
+    for _ in range(8 if bust else 0):                                           # cloth is smooth there, whatever is modelled under it
+        bmesh.ops.smooth_vert(bm, verts=bust, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
     for v, d in [(v, v.normal * off(v.co)) for v in bm.verts]:
         v.co += d
+    if falls:
+        fall(bm)
     if at:
         uv_round(bm, at)
     bm.verts.layers.deform.clear() if hasattr(bm.verts.layers.deform, 'clear') else None
@@ -209,7 +232,7 @@ def knit(c):
     s = np.where(plait, 0.8 + 0.3 * np.abs(np.sin(math.pi * (v + wave * 0.5))), 1.0)
     s = np.where((u > 0.62) & (u < 0.7) | (u > 0.92), 0.74, s)
     return p * s[..., None]
-def tube(ringpts, r, k=10):
+def tube(ringpts, r, k=14):
     r_ = r if callable(r) else lambda p: r
     n = len(ringpts)
     out = []
@@ -232,8 +255,7 @@ def on(name, tr, x, z, parts, c, out=0.0, y0=-1):
     bm = bmesh.new()
     for dx, dz, rx, rz, th, turn, lift in parts:
         q = bmesh.new()
-        bmesh.ops.create_uvsphere(q, u_segments=12, v_segments=6, radius=1)
-        co = []
+        bmesh.ops.create_uvsphere(q, u_segments=20, v_segments=12, radius=1)
         for v in q.verts:
             a, b = (v.co.x * rx, v.co.z * rz)
             a, b = (a * math.cos(turn) - b * math.sin(turn), a * math.sin(turn) + b * math.cos(turn))
@@ -243,7 +265,8 @@ def on(name, tr, x, z, parts, c, out=0.0, y0=-1):
         q.free()
         bm.from_mesh(t)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return finish(name, bm, [mat(name, c=c)], near(p))
+    on_leg = tr is tree and p.z < hip - 0.02                       # a face on a stocking goes with her leg, not with the skirt
+    return finish(name, bm, [mat(name, c=c)], near(p, 6, True) if on_leg else both_w(p))          # it moves with the spot of cloth it's sewn on
 WAIST = hip + 0.075
 a_ = circle(64)
 cy = 0.012
@@ -280,12 +303,13 @@ def both_w(co):
     """on her hips and lower = the skirt's sway, above = the body right under it"""
     if abs(co.x) > 0.3:
         return near(co)
-    t = min(1, max(0, (hip + 0.04 - co.z) / 0.06))
+    # over trousers a top moves with the body like they do; only a skirt or a long coat's tail hangs and swings
+    t = min(1, max(0, (hip + 0.04 - co.z) / 0.06)) if SKIRTS else min(1, max(0, (hip - 0.10 - co.z) / 0.06))
     if t == 0:
-        return near(co)
+        return near(co, 6, True)
     out = {k: v * t for k, v in sway(co).items()}
     if t < 1:
-        for k, v in near(co).items():
+        for k, v in near(co, 6, True).items():
             out[k] = out.get(k, 0) + v * (1 - t)
     return out
 
@@ -320,10 +344,10 @@ def sway(co):
     for e, k in (('L', s), ('R', 1 - s)):
         if k * t < 0.004:
             continue
-        out[f'J_Bip_{e}_UpperLeg'] = t * k * 0.25
+        out[f'J_Bip_{e}_UpperLeg'] = t * k * 0.06         # nearly all on the swinging bones: with a quarter here it never sank onto her lap
         for part, p in (('Side', side), ('Front' if d.y < 0 else 'Back', front)):
             for bone, q in (('', 1 - low), ('_end', low)):
-                w = t * k * 0.75 * p * q
+                w = t * k * 0.94 * p * q
                 if w > 0.01:
                     out[f'J_Sec_{e}_Skirt{part}{bone}_01'] = w
     q = min(1, max(0, (knee + 0.02 - co.z) / 0.09))
@@ -344,8 +368,11 @@ def swing_bones():
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='EDIT')
     eb = arm.data.edit_bones
+    z0 = hip - 0.05                                                       # the hinges sit on the skin
+    skin = lambda p, d: (h := tree.ray_cast(V(p) - V(d), V(d))[0]) and h or V(p)
+    front, back, side = skin((0.075, 0, z0), (0, 1, 0)).y, skin((0.075, 0, z0), (0, -1, 0)).y, skin((0, 0.01, z0), (-1, 0, 0)).x
     for e, s in (('L', 1), ('R', -1)):
-        for part, x, y in (('Front', 0.075, -0.135), ('Side', 0.17, 0.01), ('Back', 0.075, 0.15)):
+        for part, x, y in (('Front', 0.075, front - 0.006), ('Side', side + 0.006, 0.01), ('Back', 0.075, back + 0.006)):
             a = eb.new(f'J_Sec_{e}_Skirt{part}_01')
             a.head = (s * x, y, hip - 0.05)
             a.tail = (s * x, y, mid)
@@ -361,7 +388,7 @@ def panel(name, ease, m, keep, out=0.0, low=None, uv=(8, 5), t=0.006, weights=No
     """a piece laid over a loose top: a bib, straps, an apron, a front of another colour. keep(co) = its faces, cuts = clean edges first"""
     key = round(ease, 4)
     if key not in _torso:
-        _torso[key] = melt([loft(torso_rows(hip - 0.06, ease))], 0.22)[0]
+        _torso[key] = body_form(hip - 0.06, ease, end=ua.x + 0.03)[0]
     bm = _torso[key].copy()
     for p, n in keep[1]:
         cut(bm, p, n, False)
@@ -369,6 +396,7 @@ def panel(name, ease, m, keep, out=0.0, low=None, uv=(8, 5), t=0.006, weights=No
     bm.normal_update()
     for v, n in [(v, v.normal.copy()) for v in bm.verts]:
         v.co += n * out
+    PANELS.append(BVHTree.FromBMesh(bm))
     uv_round(bm, lambda c, q: (around(c - V((0, cy, 0))), c.z * uv[1], uv[0]))
     return thick(finish(name, bm, [m], weights or both_w), t)
 _torso = {}
@@ -443,6 +471,117 @@ def neckhole(bm, z, w=0.056, rise=1.5):
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if (c := f.calc_center_median()).z > z + 0.42 * c.y + rise * max(0, abs(c.x) - w) and abs(c.x) < 0.16], context='FACES')
 
 
+def neckline(bm, closed, scoop=0.0):
+    """A round neckline round her neck, a little lower in front; its edge is moved onto the curve, so it's smooth."""
+    wide = 0.064 + max(0, -scoop) * 0.5
+    mid = V((0, B("C_Neck").y - 0.014, 0))
+    q = lambda c: math.hypot(c.x / wide, (c.y - mid.y) / (wide * 0.98))
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (c := f.calc_center_median()).z > neck - 0.040 + 0.40 * (c.y - mid.y) and q(c) < 1], context='FACES')
+    for v in [v for v in bm.verts if v.is_boundary and v.co.z > neck - 0.055 + 0.40 * (v.co.y - mid.y) and q(v.co) < 1.35]:
+        k = max(q(v.co), 1e-4)
+        to = closed.ray_cast(V((v.co.x / k, mid.y + (v.co.y - mid.y) / k, neck + 0.1)), DOWN)[0]
+        if to and (to - v.co).length < 0.016:
+            v.co = to
+
+
+def snug(ease):
+    """How far cloth stands off the skin (m). The patterns' ease only keeps layers in order: a coat over a shirt over the skin."""
+    return 0.0035 + 0.33 * ease
+
+
+SKIRTS = []
+HEMS = []
+GAPS = []                               # how far open the front of a jacket is: a belt under it shows only there
+TUCKED = []                             # (lower edge, distance from the skin) of tops sewn before the skirt or trousers: they go inside
+
+
+def over_tucked(top, e):
+    return max([e] + [t + 0.006 for low, t in TUCKED if top - 0.075 < low < top + 0.005])        # (a longer top is worn over them)
+
+
+BELOW = []                              # trees of the skirt or trousers
+PANELS = []                             # and of waistcoats, bibs, aprons: a jacket goes over them too
+
+
+def over(d, z):
+    hits = [h.xy.length for t in BELOW + PANELS if (h := t.ray_cast(V((0, 0, z)) + d * 0.5, -d, 0.5)[0])]
+    return max(hits, default=0)
+
+
+def drape(low, ease, flare=0, slope=None):
+    """Cloth from the chest down: it follows the body and falls softly from the bust instead of being sucked in under it."""
+    e, zs = snug(ease), np.arange(ua.z - 0.075, min(low, hip) - 0.03, -0.008)
+    fall = slope or max(0.18, 0.62 - 7 * ease)                      # how fast it may come in again going down: tight tops fast, loose ones slowly
+    rows, last = [], None
+    for z in zs:
+        dirs = [V((math.cos(a), math.sin(a), 0)) for a in a_]
+        r = np.array(even([radius(d, max(z, hip - 0.03)) + e for d in dirs], 3))
+        floor = np.array(wide([over(d, z) for d in dirs], 1)) + (0.007 if low > hip - 0.135 else 0.011) if BELOW or PANELS else 0
+        r += flare * min(1, max(0, (hip + 0.1 - z) / max(0.05, hip + 0.1 - low)))
+        if last is not None:
+            r = np.maximum(r * 0.6 + last * 0.4, last - fall * 0.008)            # (also no dents: a navel)
+        r = last = np.maximum(r, floor)
+        rows.append([V((math.cos(a) * q, math.sin(a) * q, z)) for a, q in zip(a_, r)])
+    return loft(rows)
+
+
+def skin_form(low, ease, end=None, sleeve=1.0):
+    """Her own shoulders, chest and arms, smoothed and grown by the cloth's distance: what makes a top fit like a second shape."""
+    bm = bm0.copy()
+    end = end or ua.x + 0.03
+    cut(bm, (0, 0, neck + 0.035), UP)
+    cut(bm, (0, 0, max(low, hip + 0.02) - 0.02), DOWN)
+    cut(bm, (end + 0.02, 0, 0), X)
+    cut(bm, (-end - 0.02, 0, 0), -X)
+    for _ in range(5):
+        bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bmesh.ops.holes_fill(bm, edges=[x for x in bm.edges if x.is_boundary], sides=0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    e = snug(ease)
+    for v, n in [(v, v.normal.copy()) for v in bm.verts]:
+        along = min(1, max(0, (abs(v.co.x) - ua.x) / max(0.05, end - ua.x)))        # a sleeve widens a little towards its cuff
+        full = along if end < wrist.x - 0.06 else math.sin(min(1, along / 0.8) * math.pi / 2) * (1 - 0.75 * max(0, along - 0.8) / 0.2)
+        v.co += n * (e + full * (0.004 + 0.35 * ease * sleeve + 0.05 * (sleeve - 1)))
+    return bm
+
+
+def outside(bm, dist):
+    """Smoothing pulls cloth into round places (hips, shoulders): whatever ended up closer than `dist` to the skin goes out again."""
+    for _ in range(2):
+        for v in bm.verts:
+            at, n, _i, _d = tree.find_nearest(v.co)
+            far = dist(v.co) if callable(dist) else dist
+            if at and (gap := (v.co - at).dot(n)) < far:
+                v.co += n * (far - gap)
+    bm.normal_update()
+    return bm, BVHTree.FromBMesh(bm)
+
+
+LAYERS = []                             # how far the tops sewn so far stand off the skin: the next one goes over them
+
+
+def body_form(low, ease, flare=0, end=None, sleeve=1.0, keep=0.30, slope=None):
+    if LAYERS:
+        ease = max(ease, (max(LAYERS) + 0.0045 - snug(0)) / 0.33)
+    LAYERS.append(snug(ease))
+    return outside(melt([skin_form(low, ease, end, sleeve), drape(low, ease, flare, slope)], keep, 0.0065, 6)[0], snug(ease) * 0.8)
+
+
+def tuck(bm, low, trim=0.0):
+    """A top that is sewn before the skirt or trousers and ends at the waist goes into them: there it lies close, however loose it hangs above."""
+    if BELOW:
+        return
+    TUCKED.append((low, LAYERS[-1] + trim))
+    if not WAIST - 0.075 < low < WAIST + 0.005:
+        return
+    for v in bm.verts:
+        k = min(1, (WAIST + 0.035 - v.co.z) / 0.03)
+        at, n, _i, _d = tree.find_nearest(v.co) if k > 0 else (None,) * 4
+        if at and (more := (v.co - at).dot(n) - LAYERS[-1]) > 0:
+            v.co -= n * more * k
+
+
 def torso_rows(low, ease, flare=0):
     rows = []
     prof = [(low - 0.03, ease + flare), (low + 0.03, ease + flare * 0.95)] + [(z, ease + flare * max(0, (hip + 0.1 - z) / (hip + 0.1 - low))) for z in (low + (hip - low) * 0.5, hip) if z > low + 0.05] + [(z, ease) for z in (hip + 0.08, hip + 0.17, ua.z - 0.19, ua.z - 0.14, ua.z - 0.1) if z > low + 0.04]
@@ -460,31 +599,36 @@ def wide(q, n=3):
 
 
 def vest(name, low, ease, m, neckz):
-    bm, closed = melt([loft(torso_rows(low, ease))], 0.16)
+    bm, closed = body_form(low, ease, end=ua.x + 0.03)
+    tuck(bm, low)
     cut(bm, (0, 0, low), DOWN)
     cut(bm, (0, 0, neckz), UP)
-    cut(bm, (ua.x + 0.006, 0, 0), X)
-    cut(bm, (-ua.x - 0.006, 0, 0), -X)
+    for d in (0.006, 0.045):
+        cut(bm, (ua.x + d, 0, 0), X, False)
+        cut(bm, (-ua.x - d, 0, 0), X, False)
+    for d in (0.06, 0.09):
+        cut(bm, (0, 0, ua.z - d), UP, False)
+    # armholes: only up there, her hips and a full chest are wider than that
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (c := f.calc_center_median()).z > ua.z - (0.06 if abs(c.x) < ua.x + 0.045 else 0.09) and abs(c.x) > ua.x + 0.006], context='FACES')
     uv_round(bm, lambda c, q: (around(c - V((0, cy, 0))), c.z * 5, 8))
-    thick(finish(name, bm, [m], both_w))
+    thick(finish(name, bm, [m], both_w), 0.005)
     return closed
 
 
 def jumper(name, low, ease, cloth, trim, end=None, gap=0, edge=0.024, flare=0, hem=0.035, cuff=0.055, neckcut=0.004, sleeve=1.0, tiles=(8, 3, 5), placket=0, band=0.011):
     """A loose top: cardigan (gap), pullover, coat (flare). Returns the closed shape to put things on."""
-    end = end or wrist.x + 0.022
-    rows = torso_rows(low, ease, flare)
-    solids = [loft(rows)]
-    for s in (1, -1):
-        out = []
-        for x, r in ((0.03, 0.062), (ua.x, 0.074), (ua.x + 0.07, 0.069), (ua.x + 0.16, 0.06 * sleeve), (ua.x + 0.26, 0.064 * sleeve), (wrist.x - 0.07, 0.068 * sleeve), (wrist.x - 0.03, 0.06 * sleeve), (wrist.x + 0.06, 0.052 * sleeve)):
-            out.append([V((s * x, ua.y + math.cos(a) * r * s, ua.z - (0.01 if x > ua.x + 0.1 else 0) + math.sin(a) * r)) for a in circle(28)])
-        solids.append(loft(out))
-    bm, closed = melt(solids)
+    end = min(end or wrist.x, wrist.x + 0.002)
+    if gap:
+        GAPS.append(gap)
+    HEMS.append(max(low, hip + 0.012) if SKIRTS and low > hip - 0.135 else low)
+    if SKIRTS and low > hip - 0.135:
+        low = max(low, hip + 0.012)              # over a skirt a top ends above the crease she sits in: longer, it caught inside the skirt
+    bm, closed = body_form(low, ease, flare, end, sleeve)
+    tuck(bm, low, 0.4 * band)
     cut(bm, (0, 0, low), DOWN)
     cut(bm, (end, 0, 0), X)
     cut(bm, (-end, 0, 0), -X)
-    neckhole(bm, neck + neckcut)
+    (neckhole(bm, neck + neckcut) if neckcut < -0.05 else neckline(bm, closed, neckcut))
     front = lambda c: c.y < cy - 0.03
     for x in [gap, gap + edge, -gap, -gap - edge] if gap else [placket, -placket] if placket else []:
         cut(bm, (x, 0, 0), X, False)
@@ -497,15 +641,17 @@ def jumper(name, low, ease, cloth, trim, end=None, gap=0, edge=0.024, flare=0, h
     for f in bm.faces:
         f.material_index = 1 if isT(f.calc_center_median()) else 0
     bm.normal_update()
-    for v, n in [(v, v.normal.copy()) for v in bm.verts if any((f.material_index for f in v.link_faces))]:
-        v.co += n * (band * 0.55 if abs(v.co.x) < end - cuff - 0.001 and v.co.z > low + hem + 0.001 else band)
+    for v in [v for v in bm.verts if any((f.material_index for f in v.link_faces))]:
+        cuffs = abs(v.co.x) > end - cuff - 0.001 and v.co.z > hip + 0.1
+        n = (V((0, v.co.y - ua.y, v.co.z - ua.z)) if cuffs else V((v.co.x, v.co.y - cy, 0))).normalized()
+        v.co += n * band * (0.25 if abs(v.co.x) < end - cuff - 0.001 and v.co.z > low + hem + 0.001 else 0.4)
 
     def at(c, m):
-        if abs(m.x) > ua.x + 0.045:
+        if abs(m.x) > ua.x + 0.045 and m.z > ua.z - 0.12:                 # a sleeve (her hips and a coat's tail are as wide)
             return (math.atan2(c.z - ua.z, c.y - ua.y) / (2 * math.pi) % 1, abs(c.x) * tiles[2], tiles[1])
         return (around(c - V((0, cy, 0))), c.z * tiles[2], tiles[0])
     uv_round(bm, at)
-    thick(finish(name, bm, [cloth, trim], both_w))
+    thick(finish(name, bm, [cloth, trim], both_w), 0.005)
     return closed
 
 
@@ -516,44 +662,45 @@ def legs_at(z, s):
 
 
 def trousers(name, bottom, ease, cloth, trim, cuff=0.03, wide=0, tiles=(4, 4)):
-    rows = []
-    for z in (hip - 0.118, hip - 0.085, hip - 0.04, hip, hip + 0.05, WAIST + 0.03):
-        rr = even([radius(V((math.cos(a), math.sin(a), 0)), max(z, hip - 0.05)) for a in a_], 3)
-        rows.append([V((math.cos(a) * (q + ease), math.sin(a) * (q + ease), z)) for a, q in zip(a_, rr)])
-    solids = [loft(rows)]
-    for s in (1, -1):
-        out = []
-        for i in range(9):
-            z = hip - 0.05 + (bottom - 0.02 - hip + 0.05) * i / 8
-            x, y, rx, ry = legs_at(max(z, LIFT + 0.1), s)
-            e = ease + wide * i / 8
-            if i < 2 and BROAD:
-                far = abs(x) + rx
-                rx = min(rx, 0.076)
-                x = s * (far - rx)
-            elif i < 2:
-                rx, x = (min(rx, 0.076), s * 0.08)
-            out.append([V((x + math.cos(a) * (rx + e * 0.8) + s * e * 0.25, y + math.sin(a) * (ry + e), z)) for a in circle(28)])
-        solids.append(loft(out))
-    solids.append(loft([[V((math.cos(a) * q, cy + 0.012 + math.sin(a) * (q + 0.035), z)) for a in circle(20)] for z, q in ((hip - 0.125, 0.022), (hip - 0.105, 0.05), (hip - 0.07, 0.06), (hip - 0.03, 0.06))]))
-    bm, closed = melt(solids, soft=6)
+    near_waist = over_tucked(WAIST, snug(ease)) - snug(ease)
+    tail = min([WAIST] + [low for low, _t in TUCKED if WAIST - 0.075 < low < WAIST + 0.005])        # as far down as what is tucked in
+    let_out = lambda z: near_waist * min(1, max(0, (z - tail + 0.07) / 0.055))
+    legs = bm0.copy()
+    cut(legs, (0, 0, WAIST + 0.03), UP)
+    cut(legs, (0, 0, bottom - 0.03), DOWN)
+    bmesh.ops.delete(legs, geom=[f for f in legs.faces if abs(f.calc_center_median().x) > 0.24], context='FACES')
+    for _ in range(8):
+        bmesh.ops.smooth_vert(legs, verts=[v for v in legs.verts if not v.is_boundary], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bmesh.ops.holes_fill(legs, edges=[x for x in legs.edges if x.is_boundary], sides=0)
+    bmesh.ops.recalc_face_normals(legs, faces=legs.faces)
+    legs.normal_update()
+    for v, n in [(v, v.normal.copy()) for v in legs.verts]:
+        down = min(1, max(0, (hip - 0.10 - v.co.z) / max(0.05, hip - 0.10 - bottom)))          # looser towards the hem
+        n.z *= 1 - down
+        inside = 0.45 if n.x * v.co.x < 0 else 1.0                                              # the legs don't grow into each other
+        v.co += n * (snug(ease) + let_out(v.co.z) + down * (wide + 0.45 * ease) * inside)
+    bm, closed = outside(melt([legs], 0.35, 0.0065, 6)[0], lambda c: snug(ease) * 0.8 + let_out(c.z))           # smoothing pulls them in over the belly
+    BELOW.append(closed)
     cut(bm, (0, 0, bottom), DOWN)
     cut(bm, (0, 0, WAIST + 0.005), UP)
     cut(bm, (0, 0, bottom + cuff), UP, False)
     for f in bm.faces:
         f.material_index = 1 if f.calc_center_median().z < bottom + cuff else 0
     bm.normal_update()
-    for v, n in [(v, v.normal.copy()) for v in bm.verts if any((f.material_index for f in v.link_faces))]:
-        v.co += n * 0.007
+    for v in [v for v in bm.verts if any((f.material_index for f in v.link_faces))]:
+        x, y, _rx, _ry = legs_at(max(v.co.z, LIFT + 0.1), 1 if v.co.x > 0 else -1)
+        v.co += V((v.co.x - x, v.co.y - y, 0)).normalized() * 0.004
     uv_round(bm, lambda c, m: (math.atan2(c.y - 0.02, c.x - math.copysign(0.085, m.x)) / (2 * math.pi) % 1, c.z * tiles[1], tiles[0] * 0.7))
-    thick(finish(name, bm, [cloth, trim]), 0.007)
+    thick(finish(name, bm, [cloth, trim], lambda c: near(c, 6, True)), 0.005)
     return closed
 
 
 def skirt(name, top, hem, rx, ry, mats, split=0.8, wave=(9, 0.018), ease=0.012, tiles=(8, 4, 6), bend=0.8, N=72):
     ring = []
-    for r in range(11):
-        t = r / 10
+    ease = over_tucked(top, snug(ease))
+    ease += 0.010 * len(SKIRTS)                                 # over a petticoat
+    for r in range(17):
+        t = r / 16
         z = top + (hem - top) * t
         row = []
         for i, a in enumerate(circle(N)):
@@ -567,6 +714,8 @@ def skirt(name, top, hem, rx, ry, mats, split=0.8, wave=(9, 0.018), ease=0.012, 
             row.append(V((d.x * rad, d.y * rad, z)))
         ring.append(row)
     bm = loft(ring, False)
+    BELOW.append(BVHTree.FromBMesh(bm))
+    SKIRTS.append(name)
     lim = top + (hem - top) * split
     for f in bm.faces:
         f.material_index = 1 if len(mats) > 1 and f.calc_center_median().z < lim else 0
@@ -619,7 +768,7 @@ def shoes(kind, main, cap, heel, sole, lace='#f6efe2', high=0.07, fat=1.12):
         pts, mid, y0, y1 = foot(s)
         wt = {f'J_Bip_{side}_Foot': 1}
         grow = lambda p, k, kz=1.06: V((mid.x + (p.x - mid.x) * k * 1.1, mid.y + (p.y - mid.y) * k, (p.z - LIFT) * kz + LIFT))
-        bm = hull([grow(p, fat, 1.06 if kind != 'slipper' else 1.3) for p in pts])
+        bm = melt([hull([grow(p, fat, 1.06 if kind != 'slipper' else 1.3) for p in pts])], 0.5, 0.004, 8)[0]
         capy = y0 + (y1 - y0) * 0.24
         cut(bm, (0, capy, 0), V((0, 1, 0)), False)
         cut(bm, (0, y1 - 0.035, 0), V((0, 1, 0)), False)
@@ -629,10 +778,10 @@ def shoes(kind, main, cap, heel, sole, lace='#f6efe2', high=0.07, fat=1.12):
             f.material_index = 1 if y < capy else 2 if y > y1 - 0.035 else 0
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         top = BVHTree.FromBMesh(bm)
-        finish('Shoes' + side, bm, [mat('Shoes', c=main), mat('ShoesCap', c=cap), mat('ShoesHeel', c=heel)], wt, kind == 'slipper')
+        finish('Shoes' + side, bm, [mat('Shoes', c=main), mat('ShoesCap', c=cap), mat('ShoesHeel', c=heel)], wt)
         flat = [grow(p, fat + 0.09) for p in pts if p.z < LIFT + 0.05]
         sh = lambda p, k, z: V((mid.x + (p.x - mid.x) * k, mid.y + (p.y - mid.y) * k, z))
-        finish('ShoesSole' + side, hull([sh(p, 1, z) for p in flat for z in (0.006, 0.03)] + [sh(p, 0.94, 0) for p in flat] + [sh(p, 0.955, 0.037) for p in flat]), [mat('ShoesSole', c=sole)], wt, False)
+        finish('ShoesSole' + side, melt([hull([sh(p, 1, z) for p in flat for z in (0.006, 0.03)] + [sh(p, 0.94, 0) for p in flat] + [sh(p, 0.955, 0.037) for p in flat])], 0.5, 0.0035, 3)[0], [mat('ShoesSole', c=sole)], wt)
         bars = range(4) if kind == 'sneaker' else [2.2] if kind == 'strap' else []
         for i in bars:
             y = capy + 0.012 + 0.02 * i
@@ -658,8 +807,8 @@ def shafts(top, ease, m, trim):
         rows = []
         for z in (LIFT + 0.035, LIFT + 0.075, LIFT + 0.12, (top + LIFT + 0.12) / 2, top - 0.022, top - 0.021, top):
             x, y, rx, ry = legs_at(max(z, LIFT + 0.1), s)
-            e = ease + (0.006 if z > top - 0.0215 else 0)
-            rows.append([V((x + math.cos(a) * (rx + e), y + math.sin(a) * (ry + e), z)) for a in circle(24)])
+            e = ease + (0.003 if z > top - 0.0215 else 0)
+            rows.append([V((x + math.cos(a) * (rx + e), y + math.sin(a) * (ry + e), z)) for a in circle(40)])
         bm = loft(rows, False)
         for f in bm.faces:
             f.material_index = 1 if f.calc_center_median().z > top - 0.022 else 0
@@ -671,11 +820,68 @@ def toe(name, shape, s, dx, dy, r, c, lift=0):
     top, mid, y0, _ = shape
     h = top.ray_cast(V((mid.x + dx, y0 + dy, 0.4)), DOWN)[0]
     q = bmesh.new()
-    bmesh.ops.create_uvsphere(q, u_segments=10, v_segments=6, radius=1)
+    bmesh.ops.create_uvsphere(q, u_segments=20, v_segments=12, radius=1)
     r = (r,) * 3 if isinstance(r, float) else r
     for v in q.verts:
         v.co = V((v.co.x * r[0], v.co.y * r[1], v.co.z * r[2])) + h + UP * lift
     finish(name, q, [mat(name, c=c)], {f"J_Bip_{('L' if s > 0 else 'R')}_Foot": 1})
+
+
+def waistband(name, c, z=None, h=0.021, out=0.0035, under_jacket=False):
+    """A belt or an apron's tie: an even band round everything that's already sewn there (or under an open jacket: only in its gap).
+    Returns its surface, for a buckle."""
+    z = z or WAIST
+    trees = [tree]
+    for o in coll.objects:
+        if o.type == 'MESH' and any(m in _m.values() for m in o.data.materials) and not (under_jacket and any('TopsOuter' in m.name for m in o.data.materials)):
+            trees.append(BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]))
+    turn = circle(96)
+    rows = []
+    for k in (-0.5, -0.17, 0.17, 0.5):
+        r = []
+        for a in turn:
+            d = V((math.cos(a), math.sin(a), 0))
+            hits = [p.xy.length for t in trees for up in (-0.0036, 0, 0.0036) if (p := t.ray_cast(V((0, 0, z + k * h + up)) + d * 0.24, -d, 0.24)[0])]        # (not the far side, from inside)
+            r.append(max(hits, default=0.1))
+        rows.append(even(wide(r, 1), 2))
+    rows = [even([max(q, (u + w) / 2) for q, u, w in zip(rows[i], rows[max(0, i - 1)], rows[min(3, i + 1)])], 2) for i in range(4)]        # over every fold, but close: no ledge where her hips begin
+    bm = loft([[V((math.cos(a) * (q + out), math.sin(a) * (q + out), z + k * h)) for a, q in zip(turn, r)] for k, r in zip((0.5, 0.17, -0.17, -0.5), rows[::-1])], False)        # downwards: its outside is out
+    if under_jacket and GAPS:
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) > GAPS[-1] + 0.006 or f.calc_center_median().y > cy], context='FACES')
+    top = BVHTree.FromBMesh(bm)
+    thick(finish(name, bm, [mat(name, c=c)], both_w), 0.004)
+    return top
+
+
+def patch(name, tr, x, z, pts, k, c, out=0.003, turn=0.0):
+    """A smooth flat shape sewn onto a surface: its outline (points round 0, 0 in units of k), laid on the cloth."""
+    ring = []
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:] + pts[:1]):
+        ring += [(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * i / 4) for i in range(4)]
+    for _ in range(2):                                                     # rounded corners
+        ring = [tuple((ring[i - 1][q] + 2 * ring[i][q] + ring[(i + 1) % len(ring)][q]) / 4 for q in (0, 1)) for i in range(len(ring))]
+    co, si = math.cos(turn), math.sin(turn)
+    rows, bm = [], bmesh.new()
+    deep = [(tr.ray_cast(V((x, -1, z)), V((0, 1, 0)))[0] or V((x, -0.12, z))).y] * len(ring)         # past the edge of the cloth: as deep as the last spot on it
+    for t in (0.02, 0.35, 0.7, 1.0):
+        row = []
+        for i, (a, b) in enumerate(ring):
+            u, w = (a * co - b * si) * k * t, (a * si + b * co) * k * t
+            h, n = tr.ray_cast(V((x + u, -1, z + w)), V((0, 1, 0)))[:2]
+            at = h + n * out if h else V((x + u, deep[i], z + w))
+            deep[i] = at.y
+            row.append(bm.verts.new(at))
+        rows.append(row)
+    bm.faces.new(rows[0])
+    for p, q in zip(rows, rows[1:]):
+        for i in range(len(p)):
+            bm.faces.new((p[i], q[i], q[(i + 1) % len(q)], p[(i + 1) % len(p)]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return finish(name, bm, [mat(name, c=c)], both_w)
+
+
+def disc(name, tr, x, z, rx, rz, c, out=0.003, turn=0.0):
+    return patch(name, tr, x, z, [(math.cos(a) * rx, math.sin(a) * rz) for a in circle(12)], 1, c, out, turn)
 
 
 def pixels(name, tr, x, z, rows, cell, c, out=0.003):
@@ -718,11 +924,17 @@ def undress(torso=True, arms=0, legs=None, feet=True):
 
 
 def shorts(c='#6f7a8c'):
-    shell('Shorts', [((0, 0, hip + 0.05), UP), ((0, 0, hip - 0.19), DOWN)], lambda q: 0.006, [mat('Shorts', c=c)], keep=lambda q: abs(q.x) < 0.2, weights=under_w)
+    shell('Shorts', [((0, 0, hip + 0.05), UP), ((0, 0, hip - 0.19), DOWN)], lambda q: 0.0035, [mat('Shorts', c=c)], keep=lambda q: abs(q.x) < 0.2, weights=under_w)
 
 
 def fitted(name, m, low, arm_to, off, high=None, smooth=6, tiles=(8, 4)):
-    return shell(name, [((0, 0, high or neck - 0.012), UP), ((0, 0, low), DOWN), ((arm_to, 0, 0), X), ((-arm_to, 0, 0), -X)], off if callable(off) else lambda c: off, [m], smooth=smooth, at=lambda c, q: (around(c), c.z * tiles[1], tiles[0]))
+    """The front of a shirt or a knit that an open jacket shows; `arm_to` = how far it goes sideways."""
+    bm, closed = body_form(low, off, end=ua.x + 0.03)
+    tuck(bm, low)
+    for p, n in (((0, 0, high or neck - 0.012), UP), ((0, 0, low), DOWN), ((arm_to, 0, 0), X), ((-arm_to, 0, 0), -X)):
+        cut(bm, p, n)
+    uv_round(bm, lambda c, q: (around(c), c.z * tiles[1], tiles[0]))
+    return finish(name, bm, [m], both_w)
 
 
 which = sys.argv[-2]
@@ -777,14 +989,21 @@ def hidden(keep='Shorts'):
         [t.insert(c, i) for i, c in enumerate(cs)]
         t.balance()
         trees[k] = t
-    gone = []
+    gone, under = [], {f for f, c in dark}
+    edge = {v for f in fs if f not in under for v in f.verts}
     for f, c in dark:
         k = piece[f.material_index]
-        if keep in k:
+        if keep in k or 'SKIN' in k and any(v in edge for v in f.verts):       # (a large face can be half out while its middle is under a hem)
             continue
-        if k not in trees or trees[k].find(c)[2] > (0.018 if c.z > hip - 0.02 and 'SKIN' in k else 0.11 if abs(c.x) < 0.26 and c.z < hip - 0.02 and ('Bottoms' not in k or 'Under' in k) else 0.035):
+        if k not in trees or trees[k].find(c)[2] > (0.018 if c.z > hip - 0.02 and 'SKIN' in k else 0.11 if abs(c.x) < 0.26 and c.z < hip - 0.02 and ('Bottoms' not in k or 'Under' in k) else 0.032 if 'Bottoms' in k else 0.022):
             gone.append(f)
     print('HIDDEN', len(gone), 'of', len(fs))
+    out = set(gone)
+    tuck = {v for f, c in dark if f not in out for v in f.verts}
+    lit = {v for f in fs if f not in out for v in f.verts} - {v for v in tuck if all(q in under for q in v.link_faces)}
+    for v in tuck - lit:                                                    # what stays under a hem is tucked in: it can't push through
+        skin = all('SKIN' in nm[f.material_index] for f in v.link_faces)
+        v.co -= v.normal * (0.0065 if not skin else 0.0075 if v.co.z < hip else 0.0055)
     bmesh.ops.delete(bm, geom=gone, context='FACES')
     bm.to_mesh(body.data)
     bm.free()

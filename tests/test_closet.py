@@ -208,6 +208,25 @@ class Closet(unittest.TestCase):
                 pass
         self.assertEqual(lock.read_text(encoding="ascii"), "999999")
 
+    def test_a_lock_that_is_being_read_is_still_released(self):
+        lock, tries, unlink = C.CLOSET / "fitted" / ".x.lock", [], Path.unlink
+
+        def busy(path, *a, **k):
+            tries.append(path)
+            if len(tries) < 3:
+                raise PermissionError(32, "used by another process")
+            return unlink(path, *a, **k)
+        with mock.patch.object(Path, "unlink", busy), C._alone("x"):
+            pass
+        self.assertFalse(lock.exists())
+        self.assertEqual(len(tries), 3)
+
+    def test_another_jobs_lock_stays(self):
+        lock = C.CLOSET / "fitted" / ".x.lock"
+        with C._alone("x"):
+            lock.write_text("1", encoding="ascii")
+        self.assertEqual(lock.read_text(encoding="ascii"), "1")
+
     def test_an_actors_base_model_is_dressed_too(self):
         src = (ROOT / "pipeline" / "run_episode.py").read_text(encoding="utf-8")
         i = src.index('if act["kind"] == "rigged":')

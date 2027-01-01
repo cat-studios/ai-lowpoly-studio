@@ -195,6 +195,45 @@ out["smile"] = p.face({"Fcl_MTH_Fun": 1})["Fcl_MTH_Fun"]
 p.show(False); out["hidden"] = all(o.hide_render for o in p.objects)
 p.show(True); out["shown"] = not any(o.hide_render for o in p.objects)
 ''',
+    # A flared skirt on a front bone of each leg, .2 m before a leg that is .06 thick.
+    "skirt": '''
+plain = person(1, 1)
+out = {"plain": len(plain.skirt)}
+bpy.ops.wm.open_mainfile(filepath=str(next(WORK.glob("person*.blend"))))
+rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode="EDIT")
+hip = rig.data.edit_bones["J_Bip_L_UpperLeg"].head.z
+points, names = [], []
+for e, s in (("L", 1), ("R", -1)):
+    b = rig.data.edit_bones.new(f"J_Sec_{e}_SkirtFront_01")
+    b.head, b.tail, b.parent = (s * .07, -.07, hip), (s * .07, -.07, hip - .3), rig.data.edit_bones[f"J_Bip_{e}_UpperLeg"]
+    points += [(s * .07, -.2, hip - .3), (s * .07, -.06, hip - .3)]; names += [b.name, f"J_Bip_{e}_UpperLeg"]
+bpy.ops.object.mode_set(mode="OBJECT")
+me = bpy.data.meshes.new("cloth"); me.from_pydata(points, [], [])
+o = bpy.data.objects.new("Cloth", me); bpy.context.scene.collection.objects.link(o); o.parent = rig
+for i, n in enumerate(names):
+    (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([i], 1, "REPLACE")
+bpy.ops.object.select_all(action="DESELECT")
+bpy.context.view_layer.objects.active = body = bpy.data.objects["Body"]; body.select_set(True); o.select_set(True)
+bpy.ops.object.join()
+blend = WORK / "skirt.blend"
+bpy.ops.wm.save_as_mainfile(filepath=str(blend), copy=True)
+K.setup()
+p = P.Person(blend)
+def hem(p):                                                               # how far the hem is above the middle of her thigh
+    bpy.context.view_layer.update()
+    b = p.arm.pose.bones["J_Sec_L_SkirtFront_01"]
+    at = p.arm.matrix_world @ b.matrix @ p.rest[b.name].inverted() @ V((.07, -.2, hip - .3))
+    a, c = where(p, "J_Bip_L_UpperLeg"), where(p, "J_Bip_L_LowerLeg")
+    way = (c - a).normalized()
+    return ((at - a) - way * (at - a).dot(way)).length
+p.stand(0, 0, 0); out["standing"] = hem(p)
+p.sit(0, 0, 0); out["sitting"] = hem(p)
+p.pose((0, 0, 0), hip=.3, feet=((.07, -.45, .2), (-.07, -.45, .2))); out["kneeling"] = hem(p)
+K.setup()
+out["handmade"] = len(P.Person(blend, P.FIXED).skirt)
+''',
     "glass": '''
 person()
 bpy.ops.wm.open_mainfile(filepath=str(next(WORK.glob("person*.blend"))))
@@ -258,7 +297,7 @@ def blender(what, work=None):
         script.write_text(START.format(pipeline=str(ROOT / "pipeline"), work=str(work or d)) + CHECKS[what] + '\nprint("OUT", json.dumps(out))\n',
                           encoding="utf-8")
         p = subprocess.run([str(BLENDER), "-b", "--factory-startup", "-P", str(script)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     for line in p.stdout.splitlines():
         if line.startswith("OUT "):
             return json.loads(line[4:])
@@ -296,6 +335,14 @@ class People(unittest.TestCase):
         self.assertEqual(r["skin"], ["Body_00_SKIN leg", "Shoes_01"])     # the foot in the shoe is gone
         self.assertEqual(r["barefoot"], [None, 2])                        # without shoes she keeps her feet
         self.assertEqual(r["given"], .4)
+
+    def test_a_skirt_lies_down_on_her_lap(self):
+        r = blender("skirt")
+        self.assertEqual((r["plain"], r["handmade"]), (0, 0))               # without skirt bones, and in the handmade video: as before
+        self.assertGreater(r["standing"], .19)
+        self.assertLess(r["sitting"], .11)                                # it stood up from her legs, through the blanket
+        self.assertGreater(r["kneeling"], .06)                            # without a blanket it lies on them, not in them
+        self.assertLess(r["kneeling"], .11)
 
     def test_the_second_character_stays_see_through_too(self):
         self.assertEqual(blender("glass"), ["BLENDED", "BLENDED"])
@@ -363,7 +410,7 @@ class Film(unittest.TestCase):
         (self.work / "film.json").write_text(json.dumps(self.film), encoding="utf-8")
         return subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(ROOT / "pipeline" / "skit_film.py"),
                                "--", str(self.work), str(part), str(of), *more],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
 
     def made(self):
         return sorted(p.name for p in self.frames.iterdir())

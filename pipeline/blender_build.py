@@ -594,7 +594,7 @@ def arm_room(arm, shoulder, side):
     need = 0.0
     for k, d in deep.items():
         if k * 0.04 > 0.22 and k in wide:                       # from the elbow down: at the armpit cloth always touches
-            need = max(need, math.asin(clamp((wide[k] + d + 0.01 - abs(shoulder.x)) / (k * 0.04), 0, 1)))
+            need = max(need, math.asin(clamp((wide[k] + d + 0.02 - abs(shoulder.x)) / (k * 0.04), 0, 1)))
     return min(need, ARM_OUT_MAX)
 
 

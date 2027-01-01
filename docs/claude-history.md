@@ -5730,6 +5730,18 @@ The explosion, wave, meteor, quake and blackout of 2026-12-11 were in 2 of 413 f
 - Over all production scripts without AI: 2,052 of 2,068 stay as they were; two missed blackouts and a blast come, 13 false ones go (a meteor shower in a list, "awake during an earthquake?").
 - Not tried: what the real model does with the note.
 
+## 2027-01-01: clothes that fit (Velvet, checked by Truffle)
+The user: clothes should sit snugly, in the characters' smooth anime style instead of low poly, and nothing may clip.
+- `closet_sew.py`: a top is the body's own shape, smoothed and grown (`skin_form` + `drape` -> `body_form`, `outside` keeps cloth off the skin). Layers keep their order
+  by themselves: `LAYERS` (each top 4.5 mm further out), `TUCKED` (waistbands let out over what is tucked in), `BELOW`, `PANELS` (waistcoats, aprons), `SKIRTS` (10 mm a skirt).
+- What can't be seen is cut away or pushed in (`hidden`). Belts (`waistband`) measure only the near side; going round the body they stood 6 cm off behind an apron.
+- A top over a skirt ends above the fold at her hips: longer, its hem slipped into the skirt when she sat.
+- A seat holds the whole skirt up (`blender_springs`): the back used to hang through the cushion and out in front. `lap_room` measures the middle fold, no longer skirt corners as leg.
+- Skits: nothing laid the skirt's front down, its hem stood up through the lap blanket. `skit_people.Person.skirt` turns it down with the thigh; not for the handmade video.
+- Dressed models aren't thinned out any more (`--decimate 1`), hair and skin neither: smooth cloth needs its corners.
+- The closet's lock: Windows can't delete a file another job is reading, so it was left behind and everybody waited for good. It tries for 5 s now.
+- How clipping was found: pose sit / walk / dance / spin with gravity on, count faces that cross and can be seen from around, then look: most counts are buttons, belts and an arm at her side.
+
 ## 2027-01-01: calm sound effects (Sesame, for Chime)
 25 videos had 224 effects: 123 sparkles and 46 synth meows, the meow over her own "nya" and 10 dB louder; the files were 16 dB apart. Now, in "She talks" videos:
 - No trigger words for the meow: only `[meow]`, `[sfx: meow]` and her cat play it. One saved in an older script is dropped
