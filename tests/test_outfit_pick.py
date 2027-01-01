@@ -124,6 +124,18 @@ class ForStory(unittest.TestCase):
         self.assertIn(self.wear(self.story(says=couch, place="living_room"), outfits=outfits), ("test_a", "test_b", "test_c"))
         self.assertEqual(self.wear(self.story(says=("A party!", "The party is over."), place="living_room"), outfits=outfits), "test_party")
 
+    def test_a_film_marathon_is_no_sport(self):
+        outfits = [*self.OUTFITS, {"id": "test_sport", "words": ["sport"]}, {"id": "test_school", "words": ["school"]}]
+        for says in (("A film marathon.", "Another marathon?"), ("My homework!", "The teacher.")):
+            self.assertIn(self.wear(self.story(says=says, place="living_room"), outfits=outfits), ("test_a", "test_b", "test_c"))
+
+    def test_the_title_counts_like_a_line(self):
+        outfits = [*self.OUTFITS, {"id": "test_xmas", "words": ["christmas"]}]
+        story = self.story("none", says=("Hello.",))
+        story["scenes"][0]["lines"][0]["say"] = "Christmas wishes, everyone!"
+        self.assertNotEqual(self.wear(story, outfits=outfits), "test_xmas")
+        self.assertEqual(self.wear({**story, "title": "Christmas wishes"}, outfits=outfits), "test_xmas")
+
     def test_what_fits_equally_well_takes_turns(self):
         outfits, worn = [*self.OUTFITS, {"id": "test_rain2", "words": ["rain"]}], []
         for n in range(6):

@@ -6011,6 +6011,8 @@ the last line that says it. Always in a pause, never over a sound that was chose
 - `skit.fetch` asks `closet.bare` once more about the very file that is drawn.
 - After Pretzel's check: an outfit that can't be sewn was picked 18 times in 20 skits, as it never counted as worn (`unworn` in the story). "You were asleep!"
   in the kitchen gave pyjamas: sleep and work clothes need half of the scenes in their place now, cosy ones are never called for. What fits equally well takes turns.
+- After Wasabi's: the title counts like a line (a Christmas story whose lines said it once got everyday clothes), and sport and school need their place too
+  ("a film marathon" on the couch gave sports clothes).
 - The plan keeps the share it was made with; another one = the turns are worked out again and only slots they still have stay.
 
 **2027-01-01, Sherbet: the burning thing is seen at "Oh no!"** The second real Party chaos video filmed her face at "Oh no!", the burning cake came

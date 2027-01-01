@@ -40,7 +40,7 @@ def _place(name):
 def _video(ep):
     """(the lines, [(weather, place) a shot]). A skit's story has scenes instead of shots, and its weather is an event."""
     if scenes := ep.get("scenes"):
-        return [x["say"] for s in scenes for x in s["lines"]], [(_words(s["event"]), s["place"]) for s in scenes]
+        return [ep.get("title") or "", *(x["say"] for s in scenes for x in s["lines"])], [(_words(s["event"]), s["place"]) for s in scenes]
     shots = [s for s in ep.get("shots") or [] if isinstance(s, dict)]
     if not shots:                                # not directed yet: the script and its brackets
         script = str(ep.get("script") or "")
@@ -106,7 +106,7 @@ def for_story(story, outfits, worn, today=None, indoor=lambda place: False, rng=
     places = [_place(s["place"]) for s in story["scenes"]]
 
     def called(theme):
-        if theme in ("sleep", "work"):           # a skit can play there, so half of it has to
+        if theme in ("sleep", "work", "sport", "school"):      # half of it has to be there ("a film marathon" on the couch is no sport)
             return 2 * sum(p in THEMES[theme][2].split() for p in places) >= len(places)
         return theme != "cosy"                   # (every other skit has a couch or a blanket in it)
     good = {why for theme, (*_, why) in THEMES.items() if called(theme)}
