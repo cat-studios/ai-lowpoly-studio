@@ -234,6 +234,19 @@ def tidy():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def put(part, out):
+    """The finished folder under its own name, in place of an older one."""
+    for k in range(50):
+        try:
+            shutil.rmtree(out, ignore_errors=True)
+            part.replace(out)
+            return
+        except PermissionError:                   # Windows: a virus scanner is still looking at the new files
+            if k == 49:
+                raise
+            time.sleep(0.1)
+
+
 def export(p, shot, truth=False):
     p, ep = Path(p), _read(p)
     key = key_of(p, shot)
@@ -267,8 +280,7 @@ def export(p, shot, truth=False):
         notes.append("The video bends this picture like a fisheye. Here it's straight.")
     S.write_json(part / "shot.json", {**meta, "notes": notes})
     S.write_json(part / "people.json", people)
-    shutil.rmtree(out, ignore_errors=True)
-    part.replace(out)
+    put(part, out)
     tidy()
     report(1.0, "Ready")
     return out

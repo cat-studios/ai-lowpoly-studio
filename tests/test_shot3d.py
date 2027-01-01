@@ -318,6 +318,25 @@ class Space(Files):
         self.assertEqual(storage_web.clean(self.root, "frames")["freed"], 4)
         self.assertFalse(d.exists())
 
+    def test_a_folder_windows_still_holds(self):
+        part, out = X.folder() / "b.part", X.folder() / "b"
+        for d, word in ((part, "new"), (out, "old")):
+            d.mkdir(parents=True)
+            (d / "shot.json").write_text(word)
+        real, tries = Path.replace, []
+
+        def held(p, to):
+            tries.append(to)
+            if len(tries) < 3:
+                raise PermissionError(5, "Access is denied")
+            return real(p, to)
+        with mock.patch.object(Path, "replace", held), mock.patch.object(X.time, "sleep"):
+            X.put(part, out)
+        self.assertEqual(((out / "shot.json").read_text(), len(tries), part.exists()), ("new", 3, False))
+        part.mkdir()
+        with mock.patch.object(Path, "replace", side_effect=PermissionError), mock.patch.object(X.time, "sleep"), self.assertRaises(PermissionError):
+            X.put(part, out)
+
     def test_only_the_last_ones_are_kept(self):
         for i in range(X.KEEP + 3):
             d = X.folder() / f"{i:020x}"
