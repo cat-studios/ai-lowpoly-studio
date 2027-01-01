@@ -58,7 +58,7 @@ CASES = {
 
 
 LENSES = [([0, -1.2, 0.35], [[0, -0.8, 0.5, 0]]), ([0, -4, 0.35], [[0, -2, 0.9, 1.15]]), ([0, -2.5, 0.25], [[0, -1.6, 0.66, 0], [1, 0, 0.7, 0]]),
-          ([0, -1.5, 1.2], [[0, -0.5, 1.86, 0]]), ([0, -1, 0.3], [[0, -0.9, 0.66, 1.15]], [0, -3, 1]), ([0, -1, 0.3], [[0, 0, 0.66, 0, [[0, -0.3, 0.66], [0, 0.3, 0.7]], 0.1]])]
+          ([0, -1.5, 1.2], [[0, -0.5, 1.86, 0]]), ([0, -1, 0.3], [[0, -0.9, 0.66, 1.15]], [0, -3, 1]), ([0, -1, 0.3], [[0, 0, 0.66, -1.58], [0, 0, 0.6, -1.7]], None, [True, False]), ([0, -1, 0.3], [[0, 0, 0.66, 0, [[0, -0.3, 0.66], [0, 0.3, 0.7]], 0.1]])]
 
 
 HEM = [[[0.3, -0.2, 0.7, 0.3, -0.2, 0.7], [0.5, -0.1, 0.9, 0.5, -0.4, 0.5]], [["legL", "legL", 1.0], ["all", "legR", 0.7]]]
@@ -73,8 +73,9 @@ def skirt(x, y, z, r=0.27, seat=0):
     return [x, y, z, seat, [[x + r * math.sin(a / 2), y - r * math.cos(a / 2), z] for a in range(12)], 0.0]
 
 
-def hopping(k):
-    return skirt(0, 0, 0.66 + 0.25 * max(0, math.sin(k / 3)))
+def hopping(k, size=0.7):
+    up = 0.25 * max(0, math.sin(k / 3))
+    return skirt(0, 0, 0.66 + up, seat=-2.2 * size if up > 0.15 else 0)
 
 
 ROOM = [[-3.5, -4.5, 0], [3.5, 3, 5]]
@@ -259,7 +260,7 @@ class Camera(unittest.TestCase):
     def test_it_says_what_held_it(self):
         why = lambda name: {x["why"] for x in filmed(name)[1]}        # noqa: E731
         self.assertEqual(why("round her"), {""})
-        self.assertEqual((why("low and nearer"), why("she hops"), why("out of the room"), why("through her")), ({"", "skirt"}, {"", "skirt"}, {"", "wall"}, {"", 0}))
+        self.assertEqual((why("low and nearer"), why("she hops"), why("out of the room"), why("through her")), ({"", "skirt"}, {"skirt"}, {"", "wall"}, {"", 0}))
 
     def test_it_never_pumps(self):
         """Somebody hops or sits down: one height, or a slow way along with its own. (It went up and down with every hop: Tofu, 2027-01-01.)"""
@@ -269,8 +270,10 @@ class Camera(unittest.TestCase):
         z = [x["pos"][2] for x in near]
         self.assertEqual(z, sorted(z))
         self.assertLess(max(abs(a - 2 * b + c) for a, b, c in zip(z, z[1:], z[2:])), 0.002)
+        self.assertAlmostEqual(filmed("she hops")[1][0]["pos"][2], 2.2 * 0.7)                 # (her jump height, from the first picture on)
         for name in ("she hops", "she hops, it comes nearer"):
             for k, x in enumerate(filmed(name)[1]):
+                self.assertGreaterEqual(x["pos"][2], -hopping(k)[3] - 1e-9)
                 self.assertLessEqual(H.steep(x["pos"], hopping(k)), math.tan(math.radians(8)) + 1e-9)
 
     def test_as_high_as_it_has_to_be(self):
@@ -315,6 +318,30 @@ class Cut(unittest.TestCase):
                               str(ROOT / "web/js/byhand.js")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(got.stderr, "")
         return json.loads(got.stdout)
+
+    def test_both_halves_stand_as_high_as_the_whole_shot(self):
+        """She hops in the first half only: the second knows nothing of it, and the camera fell by 0.49 m at the cut (Tofu, 2027-01-01)."""
+        for more in ({}, {"to": view((0.5, -1.5, 0.6))}):
+            cam = {"from": view((0, -1.9, 0.5)), **more}
+            people = [[hopping(k) if k < 30 else skirt(0, 0, 0.66)] for k in range(101)]
+            told = []
+            path = lambda C, a, b: H.way(H.sound_camera(C), b - a, [None] * (b - a), [LOW] * (b - a), people[a:b], told=told)        # noqa: E731
+            whole = path(cam, 0, 101)
+            self.assertEqual(len({round(x["pos"][2], 9) for x in whole}), 1)                  # (one height, also on a way)
+            cam["up"] = [round(x, 4) for x in told]
+            s, b = self.run_js(f"const s = {{hand: {{v: 1, camera: {json.dumps(cam)}}}}}, b = {{}}; byhand.split(s, b, 0.4, 3); console.log(JSON.stringify([s.hand.camera, b.hand.camera]))")
+            left, right = path(s, 0, 41), path(b, 40, 101)
+            for k, x in enumerate(whole):
+                for y in ([left[k]] if k <= 40 else []) + ([right[k - 40]] if k >= 40 else []):
+                    self.assertLess(math.dist(x["pos"], y["pos"]), 2e-3, (k, more))
+            joined = self.run_js(f"const h = (c) => ({{hand: {{v: 1, camera: c}}}}), s = h({json.dumps(s)}); byhand.merge(s, h({json.dumps(b)}), 1.2, 1.8); console.log(JSON.stringify(s.hand.camera))")
+            self.assertEqual(joined, cam)
+
+    def test_in_the_air_only_who_was_moved_lifts_the_studio_s_own_camera(self):
+        up = [skirt(0, 0, 0.9, seat=-1.58), skirt(1, 0, 0.9, seat=-1.58)]
+        self.assertEqual(H.raised([0, -2, 1.2], up, None, [False, False]), 0)
+        self.assertAlmostEqual(H.raised([0, -2, 1.2], up, None, [False, True]), 0.38)
+        self.assertEqual(H.raised([0, -5, 1.2], up, None, [True, True]), 0)                  # (too far away to see it)
 
     def test_split(self):
         moves = [move((0.5, 0, 0)), move((0.1, 0, 0), at=0.5), move((1.2, 0, 0), at=0.72), move((0.2, 0, 0), at=0.9, how="now"), move((0.1, 0.1, 0), at=0.6, how="soft", s=0.6)]

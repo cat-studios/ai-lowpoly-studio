@@ -25,7 +25,7 @@ function shot3dCam(S, v, h) {
   };
   const made = ({ from, to, still, i, part }) => {
     const back = (e, k) => shift(e, i < 0 ? [0, 0, 0] : flat(i, k), -1);
-    return { from: back(from, 0), ...(still ? {} : { to: back(to, last) }), ...(i < 0 ? {} : { follow: who[i].who }), ...(part && !still ? { part } : {}) };
+    return { ...(part && !still && h.camera()?.up ? { up: h.camera().up, cut: true } : {}), from: back(from, 0), ...(still ? {} : { to: back(to, last) }), ...(i < 0 ? {} : { follow: who[i].who }), ...(part && !still ? { part } : {}) };
   };
   // one that was cut from a longer shot: this shot's own ends, before one of them is changed
   const whole = (e) => { if (!e.part || e.still) return e; const a = S.view(0), b = S.view(last); return { from: a, to: b, still: false, i: e.i }; };      // (from and to are those of the longer shot: nobody here knows where anybody was then)
@@ -47,6 +47,8 @@ function shot3dCam(S, v, h) {
     const no_ = leaps();
     if (no_) { h.use(h.camera()); v.draw(); v.tell(no_, true); return false; }
     const no = held();
+    const up = S.told.map((x) => +x.toFixed(4));
+    if (!C.part && Math.max(...up) > 0.001) C.up = up;      // (for when the shot is cut: then neither half knows the other's limits)
     h.keep(C);
     v.tell(no || said, !!no);
     return true;

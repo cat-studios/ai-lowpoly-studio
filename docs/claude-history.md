@@ -6121,7 +6121,8 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
 
 ### After Pancake's and Tofu's checks
 - **Calm**: the lift went by the frame, and "feet off the floor" switched 2.2 m on and off: 0.76 m between two pictures with every hop, a still camera pumped by 46 cm. `lifts`: one height for the shot; on a way from one place to
-  another one for each end, evenly between. The jump height isn't used here any more (the real hem is known in every frame); the seat height stays: a seated skirt is open to the front, so its edge says too little.
+  another one for each end, evenly between. Somebody off the ground near it: their jump height for the whole shot (rays from the lens saw shorts in a jump although
+  the edge was under 8 degrees; at 2.0 to 2.2 m there are none, lower or higher there are). A cut shot keeps the height of the whole (`up`). Left: a fall filmed from her feet end, 18 x 18 px in three pictures, at any height; the seat height stays: a seated skirt is open to the front, so its edge says too little.
 - **The edge itself**: hips plus 0.2 m let 8.9 degrees through (10.7 in a fall), because the cloth stands out further. Limit and edge come from `blender_hems.py` now, one truth for every camera (`byhand.Hem` parts each point
   by the two joints that pull it, so a step moves it exactly). "Or the studio's own if steeper" is gone: over 8,000 looks at somebody by the studio's own cameras, none above 8 degrees.
 - **Through somebody** it had to jump round them (0.35 m in one picture): the page doesn't take that way and says who is in between, also when somebody is moved into it.

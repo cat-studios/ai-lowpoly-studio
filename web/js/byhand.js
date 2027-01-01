@@ -138,14 +138,14 @@ const byhand = (() => {
   // where the hem's points are with the change S: points = [[x, y, z, x, y, z]], hang = what the two parts hang on and how much the first counts
   const rimNow = (S, points, hang) => points.map((p, i) => { const a = atPoint(S[hang[i][0]] || S.all, p.slice(0, 3)), b = atPoint(S[hang[i][1]] || S.all, p.slice(3)); const w = hang[i][2]; return [a[0] * w + b[0] * (1 - w), a[1] * w + b[1] * (1 - w), a[2] * w + b[2] * (1 - w)]; });
   const rimOf = (p) => (p[4] ? [p[4], p[5]] : [[p], hem.near]);      // (somebody = [x, y, hem, seat] or [.., the hem's points, how much nearer it may be])
-  const raised = (at, now, own = at) => {
+  const raised = (at, now, own, moved) => {
     let up = 0;
-    for (const p of now) {
+    now.forEach((p, j) => {
       const [rim, out] = rimOf(p);
       let low = rim.reduce((s, h) => Math.max(s, h[2] - Math.max(0.05, Math.hypot(at[0] - h[0], at[1] - h[1]) - out) * hem.tilt), -Infinity);
-      if (Math.hypot(at[0] - p[0], at[1] - p[1]) < LOW_NEAR) low = Math.max(low, Math.min(p[3], own[2]));
+      if (Math.hypot(at[0] - p[0], at[1] - p[1]) < LOW_NEAR) low = Math.max(low, p[3] >= 0 ? Math.min(p[3], (own || at)[2]) : !moved || moved[j] ? -p[3] : low);
       up = Math.max(up, low - at[2]);
-    }
+    });
     return up > 1e-6 ? up : 0;
   };
   const lifts = (need, along) => {               // one height for the whole shot, or one for each end of its way
@@ -243,17 +243,22 @@ const byhand = (() => {
     }
     return [p, why];
   };
-  const way = (C, n, spots, own, now, room, near) => {
+  const way = (C, n, spots, own, now, room, near, told) => {
     const a = C.from, b = C.to || C.from, part = C.part || [0, 1], out = [], need = [], on = Array.from({ length: n }, (_, k) => smooth(part[0] + (part[1] - part[0]) * k / Math.max(1, n - 1)));
+    let high = 0;
     for (let k = 0; k < n; k++) {
       let [pos, look] = between(a, b, on[k]), why;
       if (C.follow) { const s = [spots[k][0], spots[k][1], 0]; pos = add(pos, s); look = add(look, s); }
       const want = pos;
       [pos, why] = clear(pos, now[k], room, near);
       out.push({ pos, look, up: 0, want, why });
-      need.push(raised(pos, now[k], own[k]));
+      need.push(raised(pos, now[k], own[k], now[k].map(() => false)));
+      for (const p of now[k]) if (p[3] < 0 && Math.hypot(pos[0] - p[0], pos[1] - p[1]) < LOW_NEAR) high = Math.max(high, -p[3]);
     }
-    const ups = lifts(need, C.to && on.map((u) => (u - on[0]) / Math.max(1e-9, on[n - 1] - on[0])));
+    let ups = lifts(need, C.to && on.map((u) => (u - on[0]) / Math.max(1e-9, on[n - 1] - on[0])));
+    told?.splice(0, 3, ups[0], ups[n - 1], high);
+    if (C.cut && C.up) { const [c, d, e] = C.up; ups = ups.map((up, k) => Math.max(up, c + (d - c) * on[k])); high = Math.max(high, e); }
+    ups = ups.map((up, k) => Math.max(up, high - out[k].pos[2]));
     out.forEach((x, k) => {
       const up = ups[k];
       if (!(up > 0)) return;
@@ -261,14 +266,14 @@ const byhand = (() => {
       p = add(p, [0, 0, raised(p, now[k], own[k])]);        // (the hem has the last word)
       x.up = p[2] - x.pos[2];
       x.pos = p;
-      if (x.up > 0.02 && need[k] > 0.02) x.why = "skirt";
+      if (x.up > 0.02 && (need[k] > 0.02 || high > x.want[2])) x.why = "skirt";
     });
     return out;
   };
   // can this be filmed? (byhand.py sound_camera: what can't be read, the studio's own camera films)
   const okCamera = (C) => {
     const view = (x) => ["pos", "look"].every((k) => Array.isArray(x?.[k]) && x[k].length === 3 && x[k].every(Number.isFinite)) && far3(x.pos, x.look) >= 0.05;
-    return !!C && view(C.from) && (!C.to || view(C.to)) && (!C.part || (Array.isArray(C.part) && C.part.length === 2 && C.part[0] >= 0 && C.part[0] < C.part[1] && C.part[1] <= 1));
+    return !!C && view(C.from) && (!C.to || view(C.to)) && (!C.part || (Array.isArray(C.part) && C.part.length === 2 && C.part[0] >= 0 && C.part[0] < C.part[1] && C.part[1] <= 1)) && (!C.up || (Array.isArray(C.up) && C.up.length === 3 && C.up.every(Number.isFinite)));
   };
   const partOf = (C) => (okCamera(C) && C.part) || [0, 1];
   const facing = (pos, look) => {                // right, up and back as columns
@@ -288,7 +293,7 @@ const byhand = (() => {
   const reach = (m) => Math.max(m.s || SOFT, Math.hypot(m.by[0], m.by[1]) < WALK ? 0 : PACE * (Math.ceil(Math.hypot(m.by[0], m.by[1]) / STEP) + 1)) + 0.3;      // s
   const split = (s, b, c, len) => {
     const moves = s.hand?.moves || [], cam = s.hand?.camera, [t0, t1] = partOf(cam), at = +(t0 + (t1 - t0) * c).toFixed(5);
-    const half = (part) => cam && (cam.to ? { ...cam, part } : { ...cam });      // (one that stands still, or only goes along, has no way to cut)
+    const half = (part) => cam && { ...cam, ...(cam.to ? { part } : {}), ...(cam.up ? { cut: true } : {}) };      // (one that stands still, or only goes along, has no way to cut)
     delete b.hand;
     const first = [], second = [], near = (m) => m.how !== "now" && Math.abs(m.at - c) * len < reach(m);      // (further off nothing of it is left)
     for (const m of moves) {
@@ -315,8 +320,8 @@ const byhand = (() => {
     for (const m of moves) if (!whole(m)) out.push({ ...m, at: +(c + m.at * (1 - c)).toFixed(5) });
     const a = s.hand?.camera, b = n.hand?.camera, [t0, t1] = partOf(a), [t2, t3] = partOf(b), same = (x) => JSON.stringify({ ...x, part: 0 });
     const one = a && b && same(a) === same(b) && (!a.to || t1 === t2);       // (two halves of one way, side by side again)
-    const { part, ...whole_ } = a || {};
-    keep(s, out, a && { ...whole_, ...(one ? (!a.to || t0 === 0 && t3 === 1 ? {} : { part: [t0, t3] }) : part ? { part } : {}) });
+    const { part, cut, ...whole_ } = a || {}, all_ = one && (!a.to || (t0 === 0 && t3 === 1));
+    keep(s, out, a && { ...whole_, ...(all_ ? {} : { ...(cut ? { cut } : {}), ...(one ? { part: [t0, t3] } : part ? { part } : {}) }) });
     return !!b && !one;
   };
   // a save took the changes of some people or things out (sent -> kept): out of the open video too, and nothing else of it, which may have

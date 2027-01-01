@@ -105,7 +105,7 @@ function shot3dScene(THREE, meta, bin) {
     return p;
   });
   const STAYS = { all: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
-  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null, rise = null;      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
+  let plans = [], always = [], own = [], inShot = false, lens = null, path = null, shown = null, rise = null, told = [];      // lens = the camera by hand, path = where it is at every frame, shown = what it hides
   const change = new THREE.Matrix4(), put2 = (X, a, at, M) => {        // a place with the change M on top
     put(X, a, at);
     return M ? X.premultiply(change.set(M[0], M[1], M[2], M[9], M[3], M[4], M[5], M[10], M[6], M[7], M[8], M[11], 0, 0, 0, 1)) : X;
@@ -140,7 +140,7 @@ function shot3dScene(THREE, meta, bin) {
     if (!lens || path || lost()) return path;
     const all = Array.from({ length: N }, (_, k) => everyone(k)), i = goes();
     path = byhand.way(lens, N, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
-      all.map((now, k) => people(k, now)), meta.room, near);
+      all.map((now, k) => people(k, now)), meta.room, near, told);
     // (blender_rooms.hide: nearer than what it looks at, at the start, in the middle or at the end = not there)
     const views = [0, (N - 1) >> 1, N - 1].map((k) => { const { pos, look } = path[k], d = byhand.add(look, pos, -1), far = Math.hypot(...d); return [pos, d.map((x) => x / far), far]; });
     shown = { lamps: !meta.cut && byhand.lampsSeen(path), around: (meta.around || []).map((a) => !views.some(([p, d, far]) => a.corners.some((c) => byhand.add(c, p, -1).reduce((s, x, n) => s + x * d[n], 0) < far))) };
@@ -148,7 +148,7 @@ function shot3dScene(THREE, meta, bin) {
   };
 
   // the studio's own goes up when somebody was moved so near that it would look up a skirt: one height for the whole shot
-  const risen = () => (rise ??= inShot ? byhand.lifts(Array.from({ length: N }, (_, k) => byhand.raised(studio(k), people(k, everyone(k)))))[0] : 0);
+  const risen = () => (rise ??= inShot ? byhand.lifts(Array.from({ length: N }, (_, k) => { const now = everyone(k); return byhand.raised(studio(k), people(k, now), null, (meta.below || []).map((i) => !!now[i])); }))[0] : 0);
 
   const camera = still(new THREE.PerspectiveCamera());
   const S = { meta, T, scene, camera, things, rigs, frames: meta.frames, fps: meta.fps, k: -1, who, P, at, now: [], up: 0,
@@ -164,6 +164,7 @@ function shot3dScene(THREE, meta, bin) {
     },
     aim: (k) => new THREE.Vector3(...S.view(k).look),
     get way() { return filmed(); },
+    get told() { filmed(); return told; },
     get lost() { return lost(); },
     // where the camera stands at frame k and what it looks at (on the line through the middle, as far off as what it aims at)
     view: (k) => {
@@ -177,7 +178,7 @@ function shot3dScene(THREE, meta, bin) {
       let low = 0.1;
       for (const q of people(k, S.now)) {
         const d = Math.hypot(p.x - q[0], p.y - q[1]), [rim, out] = byhand.rimOf(q), above = S3_ABOVE * Math.max(0, 1 - d / S3_CLOSE);
-        low = Math.max(low, d < 3.6 ? q[3] : 0, ...rim.map((h) => h[2] + above - Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - out) * byhand.hem.tilt));
+        low = Math.max(low, d < 3.6 ? Math.abs(q[3]) : 0, ...rim.map((h) => h[2] + above - Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - out) * byhand.hem.tilt));
       }
       return low;
     },

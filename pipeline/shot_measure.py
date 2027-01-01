@@ -188,7 +188,7 @@ def limits(before, now):
             over = max(over, byhand.WALL_OFF - min(math.dist(at, byhand.on_triangle(list(at), list(t))) for t in near))
         for was, p in zip(people0, people, strict=True):
             if math.dist(at[:2], p[:2]) < byhand.LOW_NEAR:
-                over = max(over, (min(p[3], own[2]) if math.dist(own[:2], was[:2]) < byhand.LOW_NEAR else p[3]) - at[2])
+                over = max(over, (-p[3] if p[3] < 0 else min(p[3], own[2]) if math.dist(own[:2], was[:2]) < byhand.LOW_NEAR else p[3]) - at[2])
     return over
 
 
