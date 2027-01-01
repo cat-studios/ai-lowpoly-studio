@@ -5776,3 +5776,13 @@ Ten sounds the user heard and kept: steps on wood, grass, stone and gravel (3 or
 - `sfx.builtin_file`: `real/<slot>.wav` plays before the synthesised one, the user's own file before both. Today only `meow` has such a slot; a script can name the others (`[sfx: page turn]`).
 - By ear: earshot's steps, meows and small things are good; its door "sounds like a creature", its rustling clothes "like chainmail". It is a tool for single sounds, no part of the studio.
 - Openverse without a key stopped after about a dozen searches with 20 results each (HTTP 429, for almost a day, for the whole PC).
+
+## 2027-01-01: more moves by topic, tried and not built (Sherbet; checked by Pickles)
+87 of 166 built-in moves were in no finished video: Story mode's writer knows 17, the director picks 35 from the moods' pools, and `GESTURE_CUES` (125 word cues) is off in Story mode. Two ways failed:
+- Word cues in Story mode. By any word they misfire ("our brains" = a zombie, "a soft silver metal" = headbanging); only for what she does herself ("I push") they fit, but hit 27 of 2,113 scripts.
+- A menu of 6 moves for the writer, those the title is about first. gemma3:12b used 5 in 8 test scripts, none on a line it belonged to ("zombie" on "That's... not water"), although told so.
+  The moves wait for stories built by hand and for typed brackets.
+What stayed:
+- Wink and eyeroll are faces the writer may use (one eyeroll in the 8, it fitted).
+- `blender_build.LEGS_UP`: a knee up or legs wide apart = no camera lower than while she sits. Before, `low` and `worm` (0.4 m) could film them, also when the move was typed.
+The same 8 scripts tried the big events: of 4 titles that lead to one 1 got it (the meteor, rightly), of 4 others none.

@@ -882,7 +882,7 @@ def silent(lines, others):
 # Story mode (the user, 2026-12-12, after an old video that flowed - one small story in her room: smoke, the windows
 # burn, her past self says "you did", she says sorry, the fire stops, she sleeps): ONE writing call with a short
 # brief, then only the cleanup. No plan, second draft, cold read, review or visual plan - each pass added noise.
-STORY_WORDS = ("her mood (happy, sad, surprised, scared, angry, think, smug), maybe one action (wave, point, sit, lie_down, "
+STORY_WORDS = ("her mood (happy, sad, surprised, scared, angry, think, smug, wink, eyeroll), maybe one action (wave, point, sit, lie_down, "
                "kneel, jump, dance, celebrate, facepalm, shrug, hug, think, " + MOVES_NOTE + ") and maybe one camera (wide, "
                "medium, closeup, low, high)")        # script_fix offers the same words
 METHOD_WORDS = STORY_WORDS.replace("medium, closeup, ", "")      # a method video's: 17 of 40 straight-on shots were the AI's own (2026-12-25)

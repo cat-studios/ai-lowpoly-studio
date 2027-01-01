@@ -1825,6 +1825,9 @@ SIT_LEGS_SIDE = 0.35
 SEAT_CAM_Z = 1.15       # m: the lowest a camera goes while she sits (x her camera scale)
 JUMP_CAM_Z = 2.2        # ... while she's off the ground: the close cameras looked up her skirt (production 2026-12-15)
 OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping_jacks", "jump_rope", "kick"}
+# a knee up or her legs wide apart: no camera lower than while she sits (the floor cameras, 2027-01-01)
+LEGS_UP = {"march", "tantrum", "rawr", "pom_poms", "karate_chop", "surf", "airplane", "tightrope", "ride_horse", "gorilla", "lift_weights",
+           "throw", "squat", "climb", "yoga_tree"}
 # close cameras look a little lower, so she sits higher in the frame: her head began at 40 % of it under bare wall / sky
 HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06,     # lens shift (share of the height)
             "desk_front": -0.19, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
@@ -6143,7 +6146,7 @@ for si, shot, f0, n in cam_spans():
         a0 = seat_[1]
         off = Vector((off.x * math.cos(a0) - off.y * math.sin(a0), off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
     # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up), moves included
-    seat_z = SEAT_CAM_Z * SP["cam_scale"] if seat_ or shot.get("action") == "sit" else -math.inf
+    seat_z = SEAT_CAM_Z * SP["cam_scale"] if seat_ or shot.get("action") in {"sit", *LEGS_UP} else -math.inf
     off = Vector((off.x, off.y, max(off.z, seat_z)))
     if OFF_GROUND & {shot.get("action"), *(a.get("anim") for a in shot.get("actions") or [] if isinstance(a, dict))} \
             and name != "pov" and math.hypot(off.x, off.y) < 3.6 and off.z < JUMP_CAM_Z * SP["cam_scale"]:

@@ -903,11 +903,12 @@ class Writer(unittest.TestCase):
 
     def test_writer_unchanged_without_a_mystery(self):
         import test_method_writer as TW
-        # generate_script's prompts and lines, taken before part 6 B (0bd05a3), and on 2026-12-25 without [medium] / [closeup]
-        want = {"My lazy cat": ("story", "dea98ef165dad676"),
-                "A room so quiet it scares you": ("story", "7ab4f69c32101433"),
-                "Why is the sky blue?": ("explainer", "128a03d090656857"),      # (a claim has its rule: ClaimWriter)
-                "The haunted bakery": ("fakeout", "9072dfa97ccf1178")}
+        # generate_script's prompts and lines, taken before part 6 B (0bd05a3), on 2026-12-25 without [medium] / [closeup],
+        # and on 2027-01-01 with wink and eyeroll
+        want = {"My lazy cat": ("story", "72722567ff040229"),
+                "A room so quiet it scares you": ("story", "9967df1e2ee4e488"),
+                "Why is the sky blue?": ("explainer", "320020c14699c16a"),      # (a claim has its rule: ClaimWriter)
+                "The haunted bakery": ("fakeout", "8c0847c6aa15d98b")}
         for title, (shape, h) in want.items():
             out, sent, _ = TW.write(title, shape)
             self.assertEqual(hashlib.sha256(json.dumps([out, sent], sort_keys=True).encode()).hexdigest()[:16], h, title)
