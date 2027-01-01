@@ -286,15 +286,17 @@ function methodPanel(o) {
     try {
       const r = await api("POST", "/api/method/job", { shots: sent, line: i, job, title: ep.title, captions: { ...META.settings.captions, ...ep.captions } });
       if (!ep.shots.includes(s)) return toast("That shot is gone, so nothing changed", true);
-      const got = r.shots[0];
+      const got = r.shots[0], cam = s.camera;
       o.undoPoint();
       if (s.act) { delete s.act; delete s.show; }
       if ("camera" in got && got.camera !== s.camera) delete s.zoom, delete s.see_fire;       // (as videos.js shotChange)
       for (const k of ["job", "job_mine", "job_cam", "camera"]) if (k in got) s[k] = got[k]; else if (k !== "camera") delete s[k];
+      const mine = s.hand?.camera && "camera" in got && got.camera !== cam;       // (another camera: the one by hand goes, as when it's picked)
+      if (mine) byhand.keep(s, s.hand.moves);
       if (!got.visual) delete s.visual;
       else if (!s.visual) s.visual = got.visual;     // (one you have stays as it is, a drawing on its way too)
       o.redraw();
-      toast(r.note || `Shot ${i + 1}: ${info.jobs[got.job] || got.job}`, !!r.note);
+      toast([r.note || `Shot ${i + 1}: ${info.jobs[got.job] || got.job}`, mine ? "The camera by hand was taken off. Undo brings it back" : ""].filter(Boolean).join(". "), !!r.note);
     } finally { el.disabled = false; paint(); }
   };
   const setStaging = async (el) => {

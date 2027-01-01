@@ -254,6 +254,12 @@ const byhand = (() => {
     });
     return out;
   };
+  // can this be filmed? (byhand.py sound_camera: what can't be read, the studio's own camera films)
+  const okCamera = (C) => {
+    const view = (x) => ["pos", "look"].every((k) => Array.isArray(x?.[k]) && x[k].length === 3 && x[k].every(Number.isFinite)) && far3(x.pos, x.look) >= 0.05;
+    return !!C && view(C.from) && (!C.to || view(C.to)) && (!C.part || (Array.isArray(C.part) && C.part.length === 2 && C.part[0] >= 0 && C.part[0] < C.part[1] && C.part[1] <= 1));
+  };
+  const partOf = (C) => (okCamera(C) && C.part) || [0, 1];
   const facing = (pos, look) => {                // right, up and back as columns
     const f = unit(add(look, pos, -1)), r = Math.hypot(f[0], f[1]) > 1e-4 ? unit([f[1], -f[0], 0]) : [1, 0, 0];
     return [r[0], r[1] * f[2] - r[2] * f[1], -f[0], r[1], r[2] * f[0] - r[0] * f[2], -f[1], r[2], r[0] * f[1] - r[1] * f[0], -f[2]];
@@ -270,7 +276,7 @@ const byhand = (() => {
   // shot s was cut: s is the first part now, b the second; c = where (share), len = how long it was (s)
   const reach = (m) => Math.max(m.s || SOFT, Math.hypot(m.by[0], m.by[1]) < WALK ? 0 : PACE * (Math.ceil(Math.hypot(m.by[0], m.by[1]) / STEP) + 1)) + 0.3;      // s
   const split = (s, b, c, len) => {
-    const moves = s.hand?.moves || [], cam = s.hand?.camera, [t0, t1] = cam?.part || [0, 1], at = +(t0 + (t1 - t0) * c).toFixed(5);
+    const moves = s.hand?.moves || [], cam = s.hand?.camera, [t0, t1] = partOf(cam), at = +(t0 + (t1 - t0) * c).toFixed(5);
     const half = (part) => cam && (cam.to ? { ...cam, part } : { ...cam });      // (one that stands still, or only goes along, has no way to cut)
     delete b.hand;
     const first = [], second = [], near = (m) => m.how !== "now" && Math.abs(m.at - c) * len < reach(m);      // (further off nothing of it is left)
@@ -296,7 +302,7 @@ const byhand = (() => {
       if (Math.hypot(...by) > 0.01 || Math.abs(turn) > 0.01) out.push({ ...m, by, turn, at: +c.toFixed(5) });
     }
     for (const m of moves) if (!whole(m)) out.push({ ...m, at: +(c + m.at * (1 - c)).toFixed(5) });
-    const a = s.hand?.camera, b = n.hand?.camera, [t0, t1] = a?.part || [0, 1], [t2, t3] = b?.part || [0, 1], same = (x) => JSON.stringify({ ...x, part: 0 });
+    const a = s.hand?.camera, b = n.hand?.camera, [t0, t1] = partOf(a), [t2, t3] = partOf(b), same = (x) => JSON.stringify({ ...x, part: 0 });
     const one = a && b && same(a) === same(b) && (!a.to || t1 === t2);       // (two halves of one way, side by side again)
     const { part, ...whole_ } = a || {};
     keep(s, out, a && { ...whole_, ...(one ? (!a.to || t0 === 0 && t3 === 1 ? {} : { part: [t0, t3] }) : part ? { part } : {}) });
@@ -331,5 +337,5 @@ const byhand = (() => {
   // where something is (at) without its change for the whole video, which counts in every shot by itself
   const shotOnly = (at, all) => (at && all ? { by: add(at.by, all.by, -1), turn: at.turn - (all.turn || 0) } : at);
   const unpin = (ep) => { for (const sid of Object.keys(ep.set_variants || {})) pin(ep, sid); };      // (its last changed shot may be gone)
-  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, hemNow, raised };
+  return { hem, between, nearest, nearIn, clear, way, facing, lampsSeen, okCamera, keep, split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, hemNow, raised };
 })();

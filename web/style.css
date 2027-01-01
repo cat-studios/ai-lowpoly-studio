@@ -155,6 +155,7 @@ img.sheet { width: 100%; border-radius: 8px; margin-top: 10px; image-rendering: 
   border: 1px solid var(--line-strong); padding: 10px 16px; border-radius: 10px; z-index: 60; max-width: 90vw;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
 .toast.error { border-color: var(--bad); }
+.toast { pointer-events: none; } .toast button { pointer-events: auto; }      /* (on a phone it lies over the 3D view's Undo: the second tap went into the message) */
 .toast .linklike { margin: -8px -4px -8px 8px; padding: 8px 4px; }
 details summary { cursor: pointer; color: var(--text2); }
 
@@ -948,6 +949,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
   .vt { display: flex; flex-direction: column; }
   .vt-top { display: contents; }
   .vt { --h: 34vh; } .vt.s3-on { --h: calc(100dvh - 165px); } .s3-tags .s3-turn, .s3-tags .s3-lift { width: 44px; height: 44px; } .s3-tags .s3-tag { padding: 8px 12px; } .s3-hand { min-height: 96px; align-content: center; }      /* (one height, or the picture jumps) */ .vt-stage { scroll-margin-top: 145px; }
+  body:has(.s3) .toast { bottom: 96px; }
   .s3-top { order: 1; padding-bottom: 8px; } .s3-top b { font-size: 13px; } .s3-notes ul { top: auto; bottom: 52px; }      /* (at the top the menu covers it when a job is running) */
   .vt-stage { order: 1; }
   .vt-bar { order: 2; } .vt-tracks { order: 3; }

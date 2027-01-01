@@ -133,10 +133,11 @@ function shot3dScene(THREE, meta, bin) {
   const hangs = new Set(meta.on_camera);
   const everyone = (k) => who.map((_, i) => at(i, k));
   // where the camera by hand is, worked out once for each change: [{pos, look, up, why}], null = the studio's own
+  const goes = () => who.findIndex((x, i) => x.who === lens?.follow && P[i].root.every((r) => r[2] > -10));       // (who waits off stage is far below it)
+  const lost = () => (!lens ? "" : !byhand.okCamera(lens) ? "broken" : lens.follow && goes() < 0 ? "gone" : "");      // why the studio's own camera films it after all
   const filmed = () => {
-    if (!lens || path) return path;
-    const all = Array.from({ length: N }, (_, k) => everyone(k)), i = who.findIndex((x) => x.who === lens.follow);
-    if (lens.follow && i < 0) return null;
+    if (!lens || path || lost()) return path;
+    const all = Array.from({ length: N }, (_, k) => everyone(k)), i = goes();
     path = byhand.way(lens, N, meta.fps, i < 0 ? [] : all.map((now, k) => byhand.add(row(T.roots, (k * W + i) * 4, 3), now[i]?.by || [0, 0, 0])), Array.from({ length: N }, (_, k) => studio(k)),
       all.map((_, k) => people(k, [])), all.map((now, k) => people(k, now)), meta.room, near);
     // (blender_rooms.hide: nearer than what it looks at, at the start, in the middle or at the end = not there)
@@ -159,6 +160,7 @@ function shot3dScene(THREE, meta, bin) {
     },
     aim: (k) => new THREE.Vector3(...S.view(k).look),
     get way() { return filmed(); },
+    get lost() { return lost(); },
     // where the camera stands at frame k and what it looks at (on the line through the middle, as far off as what it aims at)
     view: (k) => {
       const w = filmed()?.[k], c = T.cam.subarray(k * 32, k * 32 + 12), pos = studio(k), far = Math.hypot(...byhand.add(row(T.aim, k * 3, 3), pos, -1));
@@ -230,7 +232,7 @@ const s3Three = () => (window.__THREE ? Promise.resolve(window.__THREE) : import
 
 // o = { host (the editor's big place), id, shot (0-based), picture (css of the picture the timeline has, "" = none),
 //       changed() -> was the video changed since (but by hand here)?, again() -> open it anew, closed(), undo(),
-//       hand(), write(moves, whole, camera), next(), writeNext(shot, move), filmNext(shot, camera), done() (shot3d_hand.js) }  ->  { close, check }
+//       hand(), write(moves, whole, camera), next(), writeNext(shot, move), filmNext(shot, camera), lost(is), done() (shot3d_hand.js) }  ->  { close, check }
 function openShot3d(o) {
   const who = Math.random().toString(36).slice(2), vt = o.host.closest(".vt"), box = document.createElement("div");
   let S = null, R = null, THREE = null, k = 0, playing = false, last = 0, over = false, key = "", around = null, size = [0, 0, 0], raf = 0, job = "", strip = 0, hand = null, said = 0;

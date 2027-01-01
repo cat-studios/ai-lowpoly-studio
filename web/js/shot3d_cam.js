@@ -10,8 +10,11 @@ function shot3dCam(S, v, h) {
   const tidy = (x) => x.map((n) => +n.toFixed(4)), shift = (e, p, s) => ({ pos: tidy(add(e.pos, p, s)), look: tidy(add(e.look, p, s)) });
   const walkers = () => h.people.filter((i) => who[i].known !== false && h.seen(i, 0) && h.seen(i, last) && [0.25, 0.5, 0.75, 1].some((u) => far(flat(i, Math.round(u * last)), flat(i, 0)) > S3_WALKS));
   // from and to as places in the room, and who it goes along with (-1 = nobody): its own, or the studio's way as two ends
+  const own = () => (S.lost ? null : h.camera());       // the shot's own as long as it can be filmed
+  const lost = () => { const id = h.camera()?.follow || "", it = who.find((x) => x.who === id)?.label || titleCase(id);
+    return S.lost === "broken" ? "Your camera can't be read, so the studio's own films this shot" : `${it} isn't in this shot, so the studio's own camera films it, not yours`; };
   const ends = () => {
-    const C = h.camera();
+    const C = own();
     if (C) {
       const i = C.follow ? who.findIndex((x) => x.who === C.follow) : -1, put = (e, k) => (i < 0 ? e : shift(e, flat(i, k), 1));
       return { from: put(C.from, 0), to: put(C.to || C.from, last), still: !C.to, i, part: C.part };
@@ -25,7 +28,7 @@ function shot3dCam(S, v, h) {
     return { from: back(from, 0), ...(still ? {} : { to: back(to, last) }), ...(i < 0 ? {} : { follow: who[i].who }), ...(part && !still ? { part } : {}) };
   };
   // one that was cut from a longer shot: this shot's own ends, before one of them is changed
-  const whole = (e) => { if (!e.part || e.still) return e; const a = S.view(0), b = S.view(last); return { from: a, to: b, still: false, i: e.i }; };
+  const whole = (e) => { if (!e.part || e.still) return e; const a = S.view(0), b = S.view(last); return { from: a, to: b, still: false, i: e.i }; };      // (from and to are those of the longer shot: nobody here knows where anybody was then)
 
   const why = (x) => (x === "wall" ? "The wall is there" : x === "skirt" ? "Not lower: the camera never looks up her skirt" : `${who[S.meta.below[x]]?.label || "Somebody"} is in the way`);
   const held = () => {                           // what a limit does to it, at any moment of the shot
@@ -52,15 +55,16 @@ function shot3dCam(S, v, h) {
 
   const H = {
     why,
+    lost,
     html: () => {
-      const C = h.camera(), b = (a, label, title, more = "") => `<button data-s3="cam-${a}" title="${esc(title)}" ${more}>${esc(label)}</button>`;
+      const C = own(), b = (a, label, title, more = "") => `<button data-s3="cam-${a}" title="${esc(title)}" ${more}>${esc(label)}</button>`;
       const steps = b("nearer", "Nearer", v.around() ? "Come nearer" : "The camera comes nearer in the whole shot") + b("further", "Further", v.around() ? "Go further away" : "The camera goes further away in the whole shot");
       if (v.around()) return `<span class="s3-cam"><b>Camera</b><span>Look around, then tap:</span>${b("from", "Starts here", "In this shot the camera starts where you are now")}${b("to", "Ends here", "In this shot the camera ends where you are now")}${steps}</span>`;
-      return `<span class="s3-cam"><b>Camera</b>${steps}${walkers().slice(0, 3).map((i) => { const on = C?.follow === who[i].who; return b("follow", `${on ? "Following" : "Follow"} ${h.name(i)}`, on ? "Let the camera stay where it is" : `The camera goes along with ${h.name(i)}`, `data-i="${i}" aria-pressed="${on}"`); }).join("")}
-        ${C && v.o.next().length ? b("next", "In the next shot too", "In the next shot the camera stays where it ends here") : ""}${C ? b("own", "The studio's own", "Back to the studio's own camera in this shot") : ""}</span>`;
+      return `<span class="s3-cam"><b>Camera</b>${S.lost ? `<span class="warn-text">${esc(lost())}</span>` : ""}${steps}${walkers().slice(0, 3).map((i) => { const on = C?.follow === who[i].who; return b("follow", `${on ? "Following" : "Follow"} ${h.name(i)}`, on ? "Let the camera stay where it is" : `The camera goes along with ${h.name(i)}`, `data-i="${i}" aria-pressed="${on}"`); }).join("")}
+        ${C && v.o.next().length ? b("next", "In the next shot too", "In the next shot the camera stays where it ends here") : ""}${C || S.lost ? b("own", S.lost ? "Take mine off" : "The studio's own", "Back to the studio's own camera in this shot") : ""}</span>`;
     },
     act: (a, b) => {
-      const e = ends(), was = h.camera();
+      const e = ends(), was = own();
       if (a === "cam-nearer" || a === "cam-further") {
         const by = a === "cam-nearer" ? 0.85 : 1 / 0.85;
         if (v.around()) return v.near(by);
@@ -69,7 +73,7 @@ function shot3dCam(S, v, h) {
         h.use(made(next));                       // (held by a wall at both ends: nothing to keep; at one: it stays there, not behind it)
         if (!next.part) for (const [end, k] of [["from", 0], ["to", last]]) if (S.way[k].why === "wall") next[end] = { ...next[end], pos: tidy(S.way[k].pos) };
         const stuck = far(old[0], S.view(0).pos) + far(old[1], S.view(last).pos) < 0.02, no = held();
-        h.use(was);
+        h.use(h.camera());
         if (stuck) return v.tell(no || "It doesn't go further", true);
         return put(next, `The camera is ${by < 1 ? "nearer" : "further away"}`);
       }
@@ -80,7 +84,7 @@ function shot3dCam(S, v, h) {
       if (a === "cam-to" && put({ ...whole(e), to: here(), still: false }, "The camera goes there by the end. Play shows its way")) { v.look(false); v.seek(0); }
       if (a === "cam-follow") {
         const i = +b.dataset.i, on = e.i !== i || !was;
-        put(on ? { ...e, i, still: e.still || !was } : { ...e, i: -1 }, on ? `The camera goes along with ${h.name(i)}` : "The camera stays in its place");
+        put(on ? { ...whole(e), i, still: e.still || !was } : { ...whole(e), i: -1 }, on ? `The camera goes along with ${h.name(i)}` : "The camera stays in its place");
       }
       if (a === "cam-own") { h.keep(null); v.tell("The studio's own camera again"); }
       if (a === "cam-next") {

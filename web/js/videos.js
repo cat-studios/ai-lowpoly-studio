@@ -1149,7 +1149,7 @@ async function editorPage(id, root, preset) {
       const b = e.target.closest("[data-ev]");
       if (!b) return;
       const k = (s.events || []).findIndex((x) => (x.who || "") === b.dataset.who && (x.do || "") === b.dataset.do);      // (its place moves when a prop is removed)
-      if (k >= 0) s.events.splice(k, 1);
+      if (k >= 0) { VT.push(); s.events.splice(k, 1); }
       if (!s.events?.length) delete s.events;
       if (after) return after();
       b.closest(".tl-ev").hidden = true;
@@ -1168,8 +1168,8 @@ async function editorPage(id, root, preset) {
           vzKeep(ep.shots, () => { ep.shots.splice(ep.shots.indexOf(s), 1); });
         } },
         { label: "🧊 See it in 3D", value: "3d" }, { label: "Done", primary: true }],
-      onOpen: (pm) => bindFix($(".modal-body", pm), i),
-    }).then((v) => { draw(m); if (v === "3d") return VT.in3d(ep.shots.indexOf(s)); }).catch((err) => toast(err.message, true));
+      onOpen: (pm) => { const body = $(".modal-body", pm); VT.fields(body); bindFix(body, i); },
+    }).then((v) => { VT.settle(); draw(m); if (v === "3d") return VT.in3d(ep.shots.indexOf(s)); }).catch((err) => toast(err.message, true));
   };
   // what saving costs: a re-encode when only sound / text / look changed, else every 3D frame again
   let base = JSON.stringify(ep), baseKey = vtPicture(ep, true);      // the video as the last render drew it (its key again once it's known what they usually wear)

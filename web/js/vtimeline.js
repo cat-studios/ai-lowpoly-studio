@@ -45,7 +45,7 @@ const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, 
 // The editor lives on the Create page (#create/<id>); `c.id` is read each time (a new video gets its id on its first save).
 function veTimeline(c) {
   const { ep } = c;
-  const T = { z: 0, sel: ep.shots.length === 1 ? 0 : null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "", side: "tool", tab: {} };
+  const T = { z: 0, sel: ep.shots.length === 1 ? 0 : null, t: 0, undo: [], playing: false, raf: 0, m: null, lost: new Map(), panel: c.panel || "", side: "tool", tab: {} };
   const narrow = () => matchMedia("(max-width: 760px)").matches;
   // the times of a render belong to the shots as they were sent to it (T.sent): each finds its own, wherever it is now
   const says = (s) => JSON.stringify([s.line || "", s.speaker || "", s.beat_group ?? null]);
@@ -81,13 +81,22 @@ function veTimeline(c) {
   // (withScript: 🪄 Make it better changes the script too, and a script goes with its source; other edits leave it out, so undoing a trim keeps typed text)
   // (directing, withScript "direct" or true: also what directing sets on the video - its staging, place, start...)
   // ("wear": only the clothes)
+  const filmedBy = (s) => JSON.stringify([s.hand?.camera, s.events, ep.cast]);      // (T.lost is true only as long as this is)
+  const point = (now) => { if (T.undo[T.undo.length - 1] !== now) T.undo.push(now); if (T.undo.length > 60) T.undo.shift(); };      // (the field's own undo point may be there already)
+  const shotsNow = () => ({ shots: ep.shots, cast: ep.cast, hand: ep.hand || null, set_variants: ep.set_variants || null }), snap = () => JSON.stringify(shotsNow());
+  // a shot's fields, beside the video or in the phone's popup: every change is one undo, typed words as one (a field tells each letter first)
+  const fields = (el) => {
+    el.addEventListener("input", () => { T.pend ??= snap(); }, true);
+    el.addEventListener("change", () => { point(T.pend ?? snap()); T.pend = null; }, true);
+  };
+  const settle = () => { if (T.pend && T.pend !== snap()) point(T.pend); T.pend = null; };      // (typed, and the field was never left)
   const push = (withScript) => {
-    const now = JSON.stringify(withScript === "wear" ? { outfits: ep.outfits || null } : { shots: ep.shots, cast: ep.cast, hand: ep.hand || null, set_variants: ep.set_variants || null, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
-      ...(withScript ? { top: Object.fromEntries(VT_DIRECTED.map((k) => [k, ep[k]])) } : {}) });
-    if (T.undo[T.undo.length - 1] !== now) T.undo.push(now);         // (the inspector's own undo point may be there already)
-    if (T.undo.length > 60) T.undo.shift();
+    settle();
+    point(JSON.stringify(withScript === "wear" ? { outfits: ep.outfits || null } : { ...shotsNow(), ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
+      ...(withScript ? { top: Object.fromEntries(VT_DIRECTED.map((k) => [k, ep[k]])) } : {}) }));
   };
   const undo = () => {
+    settle();
     const u = T.undo.pop();
     if (!u) return toast("Nothing to undo");
     const v = JSON.parse(u);
@@ -147,7 +156,7 @@ function veTimeline(c) {
       const bad = c.issues(i);
       return `<div class="vt-clip vt-shot ${fresh(s) ? "" : "est"} ${T.sel === i ? "on" : ""} ${bad.some((x) => x.level === "warn") ? "warn" : ""}"
         data-i="${i}" style="left:${px(L.st[i])}px;width:${px(lenOf(s, i))}px" title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
-        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${s.hand?.camera ? "By hand" : esc(nameOfWord("camera", s.camera || "medium"))}${s.light ? ` · ${esc(nameOfWord("light", s.light))}` : ""}${bad.length ? " ⚠" : ""}
+        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${s.hand?.camera && T.lost.get(s._k) !== filmedBy(s) ? "By hand" : esc(nameOfWord("camera", s.camera || "medium"))}${s.light ? ` · ${esc(nameOfWord("light", s.light))}` : ""}${bad.length ? " ⚠" : ""}
           ${s.cutaway ? `<br>📷 ${esc(s.cutaway)}` : ""}${s.visual ? `<br>🖼 ${esc(s.visual.word)}` : ""}</span>
         <span class="vt-trim" data-trim="${i}" title="Drag to make it longer or shorter"></span></div>`;
     }).join("");
@@ -510,6 +519,12 @@ function veTimeline(c) {
         byhand.keep(ep.shots[n], own(n).moves, { ...camera, place: place(ep.shots[n]) });
       },
       done: () => { point = false; refresh(); },
+      lost: (is) => {                      // (who it follows isn't in the shot: the studio's own camera films it)
+        const x = here(), was_ = T.lost.get(key);
+        if (!x) return;
+        if (is) T.lost.set(key, filmedBy(x)); else T.lost.delete(key);
+        if (T.lost.get(key) !== was_) refresh();
+      },
       again: () => in3d(Math.max(0, ep.shots.indexOf(here()))).catch((err) => toast(err.message, true)),
       closed: () => { if (T.d3 === d3) T.d3 = null; } });
     if (narrow()) $(".vt-stage", T.m).scrollIntoView({ block: "start" }); else scrollTo({ top: 0 });      // (the title, Save and Render stay in reach)
@@ -644,9 +659,7 @@ function veTimeline(c) {
       if (b.dataset.vt === "blender") return inBlender(T.sel).catch((err) => toast(err.message, true));
       move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
     });
-    // undo for the inspector's fields: the shots as they were when a field got focus, kept once it changes
-    $(".vt-pick", m).addEventListener("focusin", () => { T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast, hand: ep.hand || null, set_variants: ep.set_variants || null }); });
-    $(".vt-pick", m).addEventListener("change", () => { if (T.pend) T.undo.push(T.pend); T.pend = null; }, true);
+    fields($(".vt-pick", m));
   };
   const key = (e) => {
     if (!T.m || !document.body.contains(T.m) || !$(".vt", T.m)) return document.removeEventListener("keydown", key);
@@ -667,5 +680,5 @@ function veTimeline(c) {
     else if (e.key === "Delete") del();
   };
   document.addEventListener("keydown", key);
-  return { mount, refresh, push, undo, canUndo: () => T.undo.length > 0, reload, order, panel, in3d, stop: () => { play(false); T.d3?.close(); } };
+  return { mount, refresh, push, undo, fields, settle, canUndo: () => T.undo.length > 0, reload, order, panel, in3d, stop: () => { play(false); T.d3?.close(); } };
 }

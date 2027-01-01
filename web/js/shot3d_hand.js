@@ -348,6 +348,8 @@ function shot3dHand(S, THREE, v) {
       use(hand);
       S.show(v.k());
       if (pick >= 0) mode = wayNow(pick);
+      if (S.lost) v.tell(lens.lost(), true);
+      o.lost?.(!!S.lost);
       row();
       v.draw();
       return true;
