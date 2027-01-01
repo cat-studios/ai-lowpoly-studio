@@ -5719,7 +5719,16 @@ it. Nothing is called that, so the render showed nothing.
   "a broken pump" became a gravestone. What comes after into / at / in is where it lands, not what flies.
 - Over all production scripts: 18 directions changed, all in party videos, 13 of them got a thing, 5 name nothing the studio has.
 
-
+## 2027-01-01: big events get their turn (Sherbet; checked by Pickles)
+The explosion, wave, meteor, quake and blackout of 2026-12-11 were in 2 of 413 finished videos: Story mode's rules offered only fire, a ghost, a guest or a thing to hold, and "no effects".
+- `llm_writer.big_note` adds them to the "one big moment", without a bracket: she says it in plain words, the director films it. Not for calm kinds, grim titles or method videos; wave and meteor only
+  where the place is outdoors.
+- `direct_story.big_events` reads the whole script line (with 4-word beats "the power goes | out" was missed), takes one a video (the user, was 3), nothing from a question ("Is that the Great
+  Flood?" had made the only wave ever), and no wave or meteor indoors or in a place not known yet.
+- Old facts, wishes and habits don't count either (`LONG_AGO`, `ONLY_IF`, `AS_A_RULE`): "an asteroid killed the dinosaurs", "if the lights go out". The page tells the writer if the place is outdoors
+  (`indoor` in `set_info`; without it meteors and waves were never offered). A shot without `set` is in the video's own place, not in the last one.
+- Over all production scripts without AI: 2,052 of 2,068 stay as they were; two missed blackouts and a blast come, 13 false ones go (a meteor shower in a list, "awake during an earthquake?").
+- Not tried: what the real model does with the note.
 
 ## 2027-01-01: calm sound effects (Sesame, for Chime)
 25 videos had 224 effects: 123 sparkles and 46 synth meows, the meow over her own "nya" and 10 dB louder; the files were 16 dB apart. Now, in "She talks" videos:
