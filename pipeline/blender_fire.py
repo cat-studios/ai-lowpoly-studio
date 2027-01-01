@@ -97,6 +97,25 @@ def _place(root, height=None):
     return [(cx, cy, hi.z - 0.04 * dz, w, h)]
 
 
+def _lying(root, first):
+    """(an upright empty on it, its patches) for a thing that lies tipped over when it catches fire: on the thing itself the flames
+    would point sideways or down. None while it stands."""
+    keep = B.scene.frame_current
+    B.scene.frame_set(first)
+    up = root.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0))
+    pts = [o.matrix_world @ Vector(c) for o in root.children_recursive
+           if o.type == "MESH" and not o.name.startswith(("flame_", "shadow")) for c in o.bound_box]
+    B.scene.frame_set(keep)
+    if not pts or up.length < 1e-3 or up.normalized().z > 0.85:
+        return None
+    lo, hi = (Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max))
+    e = bpy.data.objects.new(f"fire_on_{root.name}", None)
+    B.scene.collection.objects.link(e)
+    e.location = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0.0))
+    wide = max(hi.x - lo.x, hi.y - lo.y)
+    return e, [(0.0, 0.0, hi.z - 0.04 * (hi.z - lo.z), min(0.85 * wide, 3.0), max(0.4, min(1.8, 0.5 * min(wide, 2.0) + 0.3)))]
+
+
 def _burn(parent, patch, active, seed):
     """Tongues + a light for one patch, keyed on the frames it burns (scaled to nothing elsewhere)."""
     x, y, z, w, h = patch
@@ -200,15 +219,28 @@ def build(ns):
                     _burn(root, patch, arr, seed)
                 print(f"[fire] {who}: a fire thing")
             continue
-        slug = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")
-        roots = [bpy.data.objects[f"cast_{slug}"]] if f"cast_{slug}" in bpy.data.objects else []
+        said = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")
+        slug = re.sub(r"^(?:the|an?|my|your|our|his|her|their|whole)_", "", said)
+        last = slug.split("_")[-1]
+        last = last if (cast.get(last) or {}).get("type") != "person" else slug      # ("my snow man" is nobody's man)
+        # "the chocolate cake" is the cast's "cake": a fire of its own burned on the floor beside it (2027-01-01)
+        found = next((c for c in (f"cast_{said}", f"cast_{slug}", f"cast_{last}") if c in bpy.data.objects), None)
+        roots = [bpy.data.objects[found]] if found else []
         roots = roots or (_props_named(slug) if slug and slug != "here" else [])
         where = "cast thing" if roots and roots[0].name.startswith("cast_") else f"{len(roots)} set prop(s)"
         if not roots:
             roots, where = [_ground_spot(first)], "a ground fire beside her"
         for root in roots:
             seed += 1
-            patches = [(0.0, 0.0, 0.0, 0.8, 1.0)] if root.name.startswith("fire_spot") else _place(root)
+            lying = _lying(root, first) if found else None
+            if lying:
+                root, patches = lying
+                gone = min((B.shot_info[si]["f0"] for si, s in enumerate(shots) for ev in s.get("events") or []
+                            if f"cast_{ev.get('who')}" == found and ev.get("do") in ("vanish", "exit") and B.shot_info[si]["f0"] > first),
+                           default=B.TOTAL + 2)
+                arr = [on and fr < gone for fr, on in enumerate(arr)]
+            else:
+                patches = [(0.0, 0.0, 0.0, 0.8, 1.0)] if root.name.startswith("fire_spot") else _place(root)
             for patch in patches:
                 _burn(root, patch, arr, seed)
         print(f"[fire] {name}: {where}")

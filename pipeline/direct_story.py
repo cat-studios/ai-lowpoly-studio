@@ -2581,30 +2581,49 @@ def steady_cameras(shots):
 GROW_RX = re.compile(r"\b(grows?|growing|grew|grown|gets? (?:bigger|huge|massive)|getting bigger|swell(?:s|ed|ing)?|"
                      r"expand(?:s|ed|ing)?)\b(?! up)", re.I)
 SHRINK_RX = re.compile(r"\b(shrinks?|shrinking|shrank|shrunk|gets? (?:smaller|tiny)|getting smaller)\b", re.I)
+RISE_RX = re.compile(r"\b(?:ris(?:es|ing)|rose|(?:lift|tak)(?:s|es|ing) off|lifted off|took off|(?:goes|going|went|floats|floating|floated) up)\b", re.I)
+FLYERS = {"balloon", "rocket", "helicopter", "plane", "airplane", "kite", "drone", "ufo", "spaceship", "airship", "lantern", "bubble", "butterfly",
+          "bird", "pigeon", "bee", "dragon", "jetpack", "hoverboard", "umbrella"}
 GROW_BIG = re.compile(r"\b(fill(?:s|ed|ing)? (?:up )?the (?:whole |entire )?\w+|giant|enormous|"
                       r"massive|huge|twice|double)\b", re.I)
 SHRINK_TINY = re.compile(r"\b(tiny|mouse|ant|pocket|teeny|itty)\b", re.I)
 MAX_GROWS = 3
 
 
+def _rises(text):
+    """Who lifts off in these words ("the balloon rises" -> "balloon", "it's rising!" -> "it"), or None: a question, a maybe, long ago."""
+    for m in RISE_RX.finditer(text):
+        before, after = text[:m.start()].replace("\u2019", "'"), text[m.end():]
+        if "?" in text or NOT_YET.search(before) or _figure(before, after) or LONG_AGO.search(text) or re.search(r"\bof (?:\w+ )?\w+\s*$", before) \
+                or re.match(r" (?:in (?:flames|smoke|price)|(?:my|your|his|her|the|a|this|that|its)\b)", after, re.I):
+            continue
+        return _singular(_subject(re.sub(r"\bit(?:'s)?\s*$", "itself ", before, flags=re.I)).replace("itself", "it"))
+    return None
+
+
 def grow_shrink(shots, cast):
     """A line that says a cast member on stage grows / shrinks gets a grow / shrink event for them (named by a word
     of their name, else "it" when only one is on stage). Factor: x1.8 (x3 "fills the room", "giant"), x0.5
-    (x0.3 "tiny"). Her own growing ("I grew up") is left alone."""
-    on, n, done = [], 0, set()
+    (x0.3 "tiny"). "It's rising!" lifts a thing that flies (FLYERS). Her own growing ("I grew up") is left alone."""
+    on, n, done, held = [], 0, set(), {w for w, c in (cast or {}).items() if (c or {}).get("held")}
     full = False                                     # a building was full screen: "it" may be that one (only_full_screen)
     for s in shots:
         full = full or bool(s.get("cutaway") and s.get("cut_close"))
         for e in s.get("events") or []:
             if e.get("cutaway"):
                 continue
+            if e.get("do") == "hold":
+                held.add(e.get("who"))
             if e.get("do") in ON_VERBS and e.get("who") not in on:
                 on.append(e.get("who"))
             elif e.get("do") in OFF_VERBS and e.get("who") in on:
                 on.remove(e.get("who"))
         text = str(s.get("line") or "")
-        grow, shrink = _says(GROW_RX, text), _says(SHRINK_RX, text)
-        if n >= MAX_GROWS or not (grow or shrink) or not on:
+        grow, shrink, rise = _says(GROW_RX, text), _says(SHRINK_RX, text), None
+        if RISE_RX.search(text):                         # (the whole line decides: "goes up | in flames")
+            g = s.get("beat_group")
+            rise = _rises(" ".join(str(x.get("line") or "") for x in shots if g is not None and x.get("beat_group") == g) or text)
+        if n >= MAX_GROWS or not (grow or shrink or rise) or not on:
             continue
         low = text.lower()
         named = [w for w in on if any(len(p) >= 3 and re.search(rf"\b{re.escape(p.rstrip('s'))}s?\b", low)
@@ -2612,6 +2631,17 @@ def grow_shrink(shots, cast):
         who = named[0] if named else (on[-1] if len(on) == 1 and not full and re.search(r"\b(it|its|it's)\b", low) else None)
         g = s.get("beat_group")
         if not who or (g, who) in done or any(e.get("who") == who for e in s.get("events") or []):
+            continue
+        if rise:
+            own = {_singular(w) for w in str(who).split("_")}
+            if not FLYERS & own or who in held or ("up", who) in done or rise not in own | {"it"}:
+                continue                                 # (the dough and the prices rise too)
+            done.add(("up", who))
+            s.setdefault("events", []).append({"who": who, "do": "rise"})
+            if s.get("camera") in CLOSE_CAMS and not s.get("_set_cam"):
+                s["camera"] = "medium"                   # (it's beside her)
+            done.add((g, who))
+            n += 1
             continue
         if grow:
             fac = 3.0 if GROW_BIG.search(text) else 1.8

@@ -486,6 +486,7 @@ VERB_FORMS = {
                     "enter"),
     **dict.fromkeys("appears appearing appeared pops_up shows_up".split(), "appear"),
     **dict.fromkeys("grows growing grew grows_big gets_bigger swells expands".split(), "grow"),
+    **dict.fromkeys("rises rising lifts_off lifting_off lifted_off takes_off took_off flies_up floats_up".split(), "rise"),
     **dict.fromkeys("shrinks shrinking shrank shrunk gets_smaller".split(), "shrink"),
     **dict.fromkeys("vanishes vanishing vanished disappears disappearing disappeared".split(), "vanish"),
     **dict.fromkeys("exits exiting exited leaves leaving left_scene walks_out runs_out drives_off".split(), "exit"),

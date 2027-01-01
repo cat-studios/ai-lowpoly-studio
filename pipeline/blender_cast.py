@@ -939,6 +939,7 @@ def play_clips(root, who, plan, seen_at):
 
 
 # --------------------------------------------------------------------------- a made model's own body motion
+RISE = 0.8          # m: "it's rising!": still beside her in a medium shot
 HOVER = 1.2         # a flying version that isn't crossing the sky (it appears, it comes in) stays this high up
 
 
@@ -1016,12 +1017,28 @@ def measured(root):
     return hi[2] - max(0.0, lo[2]), max(0.05, max(abs(lo[0]), abs(hi[0]), abs(lo[1]), abs(hi[1])))
 
 
+FLAT_W = 0.9
+
+
+def front_spot(f, radius):
+    """Where a thing that tips over stands: in front of her to the side, where nobody covers it, or None (also for a big one:
+    half of it would be out of the picture). Her right first: it falls that way, so not onto her."""
+    h = her(f)
+    for dx in (1, -1) if radius <= 0.6 else ():
+        c = h + Vector((dx * (0.3 + radius), -0.6, 0.0))      # (near her: it rolls on by about a metre)
+        if all((c - p).length > r + radius + 0.1 for p, r in TAKEN) and all(math.hypot(c.x - x, c.y - y) > r + radius for x, y, r in B.OBST):
+            TAKEN.append((c.copy(), radius))
+            return c
+    return None
+
+
 def thing_size(who, info, height, radius, held, log=print):
     """How much bigger or smaller than its own `height` x `radius` (m) a thing is shown."""
     d = info.get("def")
     size = float(info.get("scale", 0) or 0) or min(1.0, 2.2 / max(radius, 0.01), 3.5 / max(height, 0.01))
     if not info.get("scale") and height * size < 0.55:     # tiny things (a pizza, a phone) are shown bigger
-        size = 0.55 / max(height, 0.01)
+        # by its height alone a flat thing grew as wide as a table (a cake 1.5 m, 2027-01-01): at most FLAT_W wide
+        size = max(size, min(0.55 / max(height, 0.01), FLAT_W / 2 / max(radius, 0.01)))
     strings = "balloon" in f"{who} {info.get('prop', '')}"      # balloons float above her hand on strings: full size
     if held and not info.get("scale") and not strings:
         # in her hand ("look at this cup"): hand-sized - the "show tiny things bigger" rule made it 5.5x. Measured on
@@ -1136,7 +1153,8 @@ def animate_thing(who, info, side):
     first = evs[0][1].get("do") if evs else None
     start = info.get("start")
     present = bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "fling", "appear", "hold"))
-    pos = Vector((*B.MARKS[start], 0.0)) if start in B.MARKS else spot({}, 1, side, r, claim=False)
+    first_at = Vector((*B.MARKS[start], 0.0)) if start in B.MARKS else (first == "tip_over" and front_spot(1, r)) or spot({}, 1, side, r, claim=False)
+    pos = first_at.copy()
     yaw = 0.0
     # build a per-frame track: (loc, yaw, tilt, scale)
     cur = 1
@@ -1144,7 +1162,11 @@ def animate_thing(who, info, side):
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
-        if verb in ("appear", "enter", "crash_in", "fall") and isinstance(e.get("to"), (list, tuple)) \
+        ahead = front_spot(f, r) if verb in ("appear", "enter", "crash_in", "fall") and not e.get("cutaway") and any(
+            e2.get("do") == "tip_over" for f2, e2 in evs if f2 > f) else None
+        if ahead is not None:                     # it tips over later on: where that is seen
+            tgt = ahead
+        elif verb in ("appear", "enter", "crash_in", "fall") and isinstance(e.get("to"), (list, tuple)) \
                 and len(e["to"]) >= 2:
             # a spot the director chose is checked for everything, not only demo things: an actor's dragon (not a
             # demo) took its spot 1.15 m beside her unchecked, with a 2.2 m radius
@@ -1183,6 +1205,8 @@ def animate_thing(who, info, side):
             if e.get("dropped"):                # out of her right hand as she trips (blender_build._drop_held)
                 p0 = her(f) + Vector((-0.3, -0.35, 0.9))
                 drops.add(f)
+        elif verb == "rise":                    # lifts off and stays up there
+            p0, p1 = pos.copy(), Vector((pos.x, pos.y, max(pos.z, RISE)))
         elif verb == "exit":
             p0, p1 = pos.copy(), offstage(pos, e, side, f, r)
         elif verb == "hold":                    # in her hand from now on (a constraint does the following)
@@ -1204,7 +1228,7 @@ def animate_thing(who, info, side):
         pos = p1
         present = verb not in ("vanish", "exit", "fly_by", "fling")
     # walk the timeline
-    pos, present, yaw = (Vector((*B.MARKS[start], 0.0)) if start in B.MARKS else spot({}, 1, side, r, claim=False)), \
+    pos, present, yaw = first_at.copy(), \
         bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "fling", "appear", "hold")), 0.0
     pi = 0
     down = 0.0                            # tipped over (tip_over): it stays lying on its side
@@ -1234,6 +1258,8 @@ def animate_thing(who, info, side):
             travel = yaw_to(p0, p1, yaw) if (p1 - p0).length > 1e-3 else yaw
             if verb in ("enter", "walk_to", "run_to", "sneak_to"):
                 loc, ry = p0.lerp(p1, ease_out(u)), travel
+            elif verb == "rise":
+                loc = p0.lerp(p1, B.smooth(u))
             elif verb == "exit":
                 loc, ry = p0.lerp(p1, ease_in(u)), travel
             elif verb == "crash_in":

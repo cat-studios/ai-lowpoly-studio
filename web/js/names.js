@@ -11,7 +11,7 @@ const SHOT_NAMES = {
   light: { day: "Day", sunset: "Sunset", night: "Night", dawn: "Early morning", stage: "Dark with a spotlight", lamp: "Dark room with a desk lamp", rays: "Sunbeams in the dust", backstage: "Dark red, like backstage" },
   // what people and things do as they come on or go (the timeline's Cast row); people can also do any action
   event: { enter: "comes in", exit: "leaves", crash_in: "crashes in", fall: "falls down", fly_by: "flies past", appear: "appears", vanish: "disappears", bounce: "bounces", spin: "spins", shake: "shakes",
-    hold: "in her hand", grow: "grows", shrink: "shrinks", fling: "is thrown away", tip_over: "tips over" },
+    hold: "in her hand", grow: "grows", shrink: "shrinks", rise: "rises", fling: "is thrown away", tip_over: "tips over" },
   // texts over the picture (overlays.KINDS)
   hud: { meter: "Meter", count: "Counter", label: "Sign", bubble: "Speech bubble", header: "Header", arrow: "Arrow", pov: "POV card", dialog: "Dialog box", card: "Title card", tag: "Corner tag", hp: "HP bar",
     gauge: "Dial", status: "Tag", search: "Search box", sticker: "Sound word" },

@@ -5927,3 +5927,13 @@ Mystery rules, dark places, scare endings and a claim's two signs stay. An older
 ## 2027-01-01: a solo sounds like its places (Toffee's step 1b, built by Nectarine, checked by Caramel)
 `skit.py` writes `song` null and `places` for a solo (Chime's half is in `skit_sound.py`). `skit_air.BACKGROUNDS` has one word per place, plus the garden at night and rain; street and space have
 the sounds the user picked from Chime's. An open front door keeps the hallway's sound. Rain is the recording, not the made-up `s_rain` of two-person skits, and goes on into the next scene there.
+
+## 2027-01-01: the cake, its fire and the balloon (Sherbet; checked by Pickles)
+What the first real Party chaos and How it works after the repairs showed. The user: "Repair them".
+- **Size** (`blender_cast.thing_size`): small things are shown bigger, by their height alone; a flat cake came out 1.5 m wide. Now at most `FLAT_W` 0.9 m wide. Of 508 things in finished videos 30 change,
+  all small or flat. Held, demo, explainer and scaled ones don't.
+- **Tipping over** (`front_spot`): a thing that tips stands in front of her to the side from the start, not behind whoever is there. Big ones (over 0.6 m radius) stay where they were: no room in the picture.
+- **Fire** (`blender_fire`): "the cake" finds the cast's "cake" (exact name, without the article, its last word unless that's a person). A toppled thing gets upright flames (`_lying`).
+- **Rise**: new verb for things, `[+rocket rise]`, and by itself when a line says that a thing that flies (`FLYERS`) goes up: once a video, never out of her hand, no figures ("the price went up").
+  Over all production scripts: 4 of 24 lines with such words would count, if a flyer stood there.
+- Known: a fire that starts before the thing tips still turns with it.

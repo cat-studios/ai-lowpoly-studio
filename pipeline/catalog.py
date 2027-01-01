@@ -324,6 +324,7 @@ CAST_VERBS = {
     "shake":    ("Rattles on the spot", "thing", 1.0, None, None),
     "hold":     ("She holds it (balloons, a sign, a cup...)", "thing", 0.1, None, None),
     "grow":     ("Grows bigger (\"its shadow grows\")", "both", 1.2, None, None),
+    "rise":     ("Lifts off and floats there (a balloon, a rocket)", "thing", 1.8, None, None),
     "shrink":   ("Shrinks smaller", "both", 1.0, None, None),
     # Party chaos (2026-12-12): anyone or anything thrown tumbling across the room, and things knocked over
     "fling":    ("Thrown tumbling across the room and out", "both", 1.1, None, "whoosh"),

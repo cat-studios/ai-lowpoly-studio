@@ -589,7 +589,7 @@ the app: **📖 Words you can use in [brackets]** in the Script panel. The main 
 | `[night]` `[sunset]` `[lamp]` `[rain]` `[confetti]` `[no_fx]` | light, weather and effects. After the first line, a time of day only counts on a line that talks about the time or the light |
 | `[@ park]` / `[@ new:haunted bakery]` | the story moves there, until the next `@`. In the sky, in space or under the sea there is no floor: she falls or floats |
 | `[+mom enter from_left]`, then `Mom: ...` | someone comes on and speaks. Also `exit`, `appear`, `vanish`, or any action |
-| `[+car crash_in]` `[+meteor fall]` | things: also `fly_by`, `bounce`, `spin`, `shake`, `grow`, `shrink`, `fling`, `tip_over` |
+| `[+car crash_in]` `[+meteor fall]` | things: also `fly_by`, `bounce`, `spin`, `shake`, `grow`, `shrink`, `rise`, `fling`, `tip_over` |
 | `[+robot appear object]` | it is a thing, not a person |
 | `[+mom enter ghost]` / `[+stranger appear shadow]` | a pale ghost, a dark silhouette |
 | `[+past_self appear]` | another her: also `future_me`, `evil_self` |
