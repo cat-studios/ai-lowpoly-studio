@@ -88,11 +88,11 @@ def listing():
     return {"main": cfg["active_character"], "characters": people, "note": _why(skit.tools), "skits": skits}
 
 
-def _submit(key, story):
+def _submit(key, story, auto=False):
     write = bool(story.get("read")) and not story.get("scenes")
     job = SV.submit(SV.Job("skit_write" if write else "skit", f"Skit: {story.get('title') or 'a new story'}",
                            [sys.executable, "-u", str(SV.PIPE / "skit.py"), "write" if write else "make", "--key", key],
-                           result={"skit": key, "video": key}))
+                           result={"skit": key, "video": key, **({"auto": True} if auto else {})}))      # (server.idle_info)
     return {"key": key, "job": job.to_dict(log_from=10 ** 9)}
 
 
@@ -105,7 +105,8 @@ def _can(ids, story=False):
         raise ValueError(skit.NO_AI)
 
 
-def start(b):
+def start(b, auto=None):
+    """auto: only from auto-make, never from a request: {touch}, how it should end. A weak story of these isn't filmed (skit.thrown_out)."""
     idea, other = b.get("idea") or "", b.get("with")
     if not isinstance(idea, str) or not isinstance(other, str):
         raise ValueError("Pick the second character first.")
@@ -116,9 +117,10 @@ def start(b):
         while _file(key := f"skit_{time.strftime('%y%m%d_%H%M%S')}").exists():
             time.sleep(.2)
         story = {"title": "", "idea": " ".join(idea.split())[:300], "characters": ids, "seed": random.randrange(1, 10 ** 6),
-                 "read": bool(b.get("read")), "couple": bond["kiss"], "relation": bond["is"], "texts": bool(b.get("texts"))}
+                 "read": bool(b.get("read")), "couple": bond["kiss"], "relation": bond["is"], "texts": bool(b.get("texts")),
+                 **({"auto": True, "touch": auto["touch"]} if auto else {})}
         S.write_json(_file(key), story)
-        return _submit(key, story)
+        return _submit(key, story, bool(auto))
 
 
 def make(key, b):

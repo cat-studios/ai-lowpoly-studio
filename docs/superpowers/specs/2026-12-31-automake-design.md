@@ -21,8 +21,8 @@ second main character, none is a skit, none uses the method and none has clothes
 ## How it works
 - **Turns**: whatever was used least lately comes next, counted when it's tried (a round of weak scripts doesn't block the other style). The slider sets the share of skits. No percent settings.
 - **She talks**: `weekly.pick`'s ideas and kinds stay, also three scripts for one video. Method and old kinds in turn.
-- **Skits**: `skit.py write` first; a weak story isn't filmed, the next one is tried. Mostly surprise stories (best in the trials), every third
-  from a fresh light idea, now and then texting. The second character and the touch take turns. Idea and lines never in commands, logs or trace.
+- **Skits**: a weak story isn't filmed, auto-make goes on. Only surprise stories (the jokes written by hand, best in the trials), now and then
+  texting. From ideas: later, when invented stories are better. The second character and the touch take turns. Idea and lines never in commands, logs or trace.
 - **Clothes**: `outfit_pick` when something clearly fits, else a favourite not worn lately, only outfits already fitted on that character.
 - **Company and places**: a second main character in about half of the old kinds; the place used least lately among those that fit; a new one only when none does.
 - **Looks**: only the ones ticked in Settings. The local crew works along when it's switched on.
@@ -37,7 +37,8 @@ Gameplay, posting, learning from skits, a daily limit, new kinds of video.
 
 ## Steps, each tested, checked by a second agent and pushed by itself
 1. **The plan**: `automake.py`, turns, reasons, the next three, one video a round, method without approvals. Old settings still there.
-2. **Skits by themselves**: written, weak ones skipped, filmed; second character, touches, kisses for the two pairs, texting.
+2. **Skits by themselves**: written, weak ones skipped, filmed; second character, touches, kisses for the two pairs, texting. Skits from ideas wait
+   until invented stories are better.
 3. **Clothes, company, places** in turn, for She talks and skits.
 4. **The page** (agreed with Pixel first): Now, Next, Made, Swap, slider; the moon in the top bar opens it.
 5. **Tidy up and the rule**: weekly plan, percent rows and calendar rows go; one line in CLAUDE.md: anything new is built into auto-make, or it says why not.

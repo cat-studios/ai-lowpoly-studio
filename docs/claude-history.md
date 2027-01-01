@@ -5815,3 +5815,14 @@ Every background loop faded out at its end and in at its start: 16-24 dB down fo
 - Nine real backgrounds the user heard and kept (earshot, from CC0 recordings, -26 LUFS, .ogg). `amb_room`, `amb_waves` and `amb_birds` replace the synthesised ones at once. Kitchen, café, crickets,
   trees, rain and under water wait: a ready place's `ambience` is part of `picture_key`, so a new one there would film old videos again.
 - earshot's own "seamless" fridge clicked at its seam, and its forest and crickets fell almost silent between two birds: mended by hand. Measure the seam, don't believe the label.
+
+## 2027-01-01: auto-make makes skits (Nougat; step 2 of `specs/2026-12-31-automake-design.md`)
+- `idle.skits` (50) is the share. `skit_next` looks only at the last few gaps, never at how many there were: with the 40 old videos in `turns`, counting would have given a row of skits.
+  A share that doesn't come out even gets one more She talks turn every so often (30 % = after 2, 2 and 3). 200 pretend rounds: 0, 10, 30, 50, 70 and 100 % came out exactly.
+- Only the jokes written by hand, no ideas: what the local AI invented from an idea was weak in the test skits.
+- Strict turns would have locked: with two characters, every fourth texting and every third touching, one of them would always text and the other always be touched. So nobody gets
+  the same thing twice in a row, and texting comes a little less often (a fifth of the skits with two characters).
+- `skit_writer.write(end=)`: 87 of the 89 jokes have no touch of their own. The joke's own wins, none after a cold last face; a reason says "should end with".
+- The reasons count turns, not videos: a round can come out empty. They have no names, so the log can have them.
+- No voice maker, or nobody who can play: She talks has all the turns, said once in the log.
+- A weak story with `auto` goes to `skits/.trash` and the job ends well; the user's own weak ones are filmed as before.

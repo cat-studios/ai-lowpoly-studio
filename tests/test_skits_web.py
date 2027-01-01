@@ -102,6 +102,11 @@ class Api(unittest.TestCase):
             self.assertIs(self.ask("GET")[1]["skits"][0]["texts"], box)
             server.JOBS.clear()
 
+    def test_a_request_cant_pass_as_auto_make(self):
+        got = self.ask("POST", "", {"idea": "", "with": "two", "auto": True, "touch": "kiss"})[1]
+        self.assertFalse({"auto", "touch"} & set(self.story(got["key"])))
+        self.assertNotIn("auto", server.JOBS[got["job"]["id"]].result)
+
     def test_reading_first_only_writes(self):
         got = self.ask("POST", "", {"idea": "", "with": "two", "read": True})[1]
         job = server.JOBS[got["job"]["id"]]

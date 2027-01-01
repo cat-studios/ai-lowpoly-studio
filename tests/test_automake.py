@@ -1,12 +1,15 @@
 """Auto-make's plan (pipeline/automake.py): three videos ahead, the new She talks style and the old kinds in turn, each with a
-true reason, and one video a round.  python -m unittest discover tests"""
+true reason, skits in the share the user set, and one video a round.  python -m unittest discover tests"""
 import contextlib
 import io
 import json
 import random
+import os
 import sys
 import tempfile
+import time
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
@@ -16,12 +19,16 @@ sys.path.insert(0, str(ROOT / "web"))
 import automake  # noqa: E402
 import autopick  # noqa: E402
 import learn  # noqa: E402
+import persona  # noqa: E402
 import randomvid  # noqa: E402
 import server  # noqa: E402
 import settings as S  # noqa: E402
+import skit  # noqa: E402
+import skit_story  # noqa: E402
+import skits_web  # noqa: E402
 import weekly  # noqa: E402
 
-PLAN = {"random_chance": 0, "guest_chance": 0, "co_star_chance": 100, "new_set_chance": 0, "brainrot_chance": 0}
+PLAN = {"skits": 0, "random_chance": 0, "guest_chance": 0, "co_star_chance": 100, "new_set_chance": 0, "brainrot_chance": 0}
 
 
 def idea(iid, **more):
@@ -40,7 +47,18 @@ class Base(unittest.TestCase):
         self.addCleanup(d.cleanup)
         self.dir = Path(d.name)
         self.videos, self.co, self.regs = [], ["rat"], []            # videos made without you: (kind, Big sentence text), newest first
-        for p in (mock.patch.object(automake, "FILE", self.dir / "automake.json"),
+        self.people, self.missing = {"catgirl": False, "pup": True, "rat": True}, {}      # may they kiss her; why somebody (or "tools") can't play
+
+        def player(c, cfg):
+            if c in self.missing:
+                raise self.missing[c]
+
+        def tools():
+            player("tools", None)
+        for p in (mock.patch.object(automake, "FILE", self.dir / "automake.json"), mock.patch.object(automake, "SKITS", self.dir / "skits"),
+                  mock.patch.object(skit, "player", player), mock.patch.object(skit, "tools", tools),
+                  mock.patch.object(S, "character_ids", lambda: list(self.people)),
+                  mock.patch.object(persona, "bonds", lambda c: {k: {"is": "", "kiss": v} for k, v in self.people.items()}),
                   mock.patch.object(autopick, "recent_videos", side_effect=lambda *a, **k: list(self.videos)),
                   mock.patch.object(autopick, "recent_stagings", return_value=[]), mock.patch.object(autopick, "used_topics", return_value=[]),
                   mock.patch.object(autopick, "co_star_ids", side_effect=lambda *a: list(self.co)),
@@ -243,8 +261,8 @@ class Why(Base):
         self.assertEqual(self.why("old", titles), "Made from an idea you had titles written for")
         self.assertEqual(self.why("old", {}, {}, lately=["party"]), "Auto-make hasn't made this kind for a while")
         self.assertEqual(self.why("old", {}, {"template": "desktop"}, lately=["party"]), "Auto-make hasn't made these kinds for a while")
-        self.assertEqual(self.why("old", {}, lately=["pov"]), "The two styles take turns: this is the old style")
-        self.assertEqual(self.why("method", {}, lately=["pov"]), "The two styles take turns: this is the new She talks style")
+        self.assertEqual(self.why("old", {}, lately=["pov"]), "She talks has two styles that take turns: this is the old one")
+        self.assertEqual(self.why("method", {}, lately=["pov"]), "She talks has two styles that take turns: this is the new one")
 
     def test_a_kind_made_lately_isnt_called_long_ago(self):
         self.videos = [("method", False)]
@@ -264,6 +282,148 @@ class Why(Base):
         self.assertEqual(self.fill(ideas)["next"][0]["why"], "It tries your own idea first")
         ideas[-1]["hidden"] = True
         self.assertNotIn("your own", self.fill(ideas, automake.load())["next"][0]["why"])
+
+
+class Skits(Base):
+    def rounds(self, n, share, st=None):
+        """n rounds as the server makes them. -> (the slots taken, the plan)"""
+        st, out, clock = st or automake.load(), [], time.time()
+        automake.SKITS.mkdir(exist_ok=True)
+        with mock.patch.object(weekly, "choose", side_effect=lambda plan, db, k, recent, style, planned: [
+                {"id": None, "topic": f"t{random.random()}", "template": "method" if style == "method" else "pov"} for _ in range(k)]):
+            self.fill((), st, skits=share)
+            for k in range(n):
+                slot = st["next"][0]
+                if slot["style"] == "skit":                          # (as skits_web.start and skit.write_story leave it)
+                    [i] = slot["items"]
+                    file = automake.SKITS / f"skit_{len(list(automake.SKITS.iterdir()))}.json"
+                    S.write_json(file, {"characters": ["catgirl", i["with"]], "texts": i["texts"], "scenes": [{"touch": {"do": i["touch"], "by": "a"}} if i["touch"] else {}]})
+                    os.utime(file, (clock + k,) * 2)
+                automake.take(st, f"j{k}")
+                st = automake.load()
+                self.fill((), st, skits=share)
+                out.append(slot)
+        return out, st
+
+    def skits(self, players, n):
+        """n skits one after the other."""
+        past = []
+        for _ in range(n):
+            i = automake.choose_skit(players, past)
+            past.insert(0, {**i, "who": ["catgirl", i["with"]]})
+        return past[::-1]
+
+    def test_what_was_made_and_what_is_planned_count(self):
+        items = [s["items"][0] for s in self.rounds(12, 100)[0]]
+        self.assertEqual(items, [{k: i[k] for k in ("with", "texts", "touch")} for i in self.skits({"pup": True, "rat": True}, 12)])
+
+    def test_the_share_is_what_the_slider_says(self):
+        for share in range(0, 101, 10):
+            st = {"next": [], "turns": ["old", "method"] * 20}      # everything made before there were skits
+            for _ in range(200):
+                st["turns"].insert(0, automake.next_style({**st, "turns": st["turns"][:automake.KEPT]}, share))
+            styles = st["turns"][199::-1]
+            self.assertAlmostEqual(styles.count("skit") / 2, share, delta=1)
+            runs = "".join("s" if s == "skit" else "t" for s in styles)
+            if 0 < share < 100:                                     # never many in a row, not at the start either
+                self.assertLessEqual(max(map(len, runs.split("t"))), max(1, -(-share // (100 - share))))
+            talks = [s for s in styles if s != "skit"]
+            self.assertTrue(all(a != b for a, b in zip(talks, talks[1:])))      # her two styles take turns, whatever is between
+        self.assertEqual([s["style"] for s in self.rounds(4, 50, {"next": [], "now": None, "turns": ["old"]})[0]], ["skit", "method", "skit", "old"])
+
+    def test_a_moved_slider(self):
+        st = self.rounds(3, 50)[1]
+        before = json.loads(json.dumps(st["next"]))
+        self.fill((), st, skits=30)
+        self.assertEqual([(s["id"], s["style"], s["items"]) for s in st["next"]], [(s["id"], s["style"], s["items"]) for s in before])
+        self.fill((), st, skits=0)
+        self.assertNotIn("skit", [s["style"] for s in st["next"]])
+        self.assertTrue({s["id"] for s in before if s["style"] != "skit"} <= {s["id"] for s in st["next"]})
+        self.fill((), st, skits=100)
+        self.assertEqual([s["style"] for s in st["next"]], ["skit"] * 3)
+        for a, b in ((10, 50), (90, 50), (0, 50)):                   # nothing is caught up
+            turns = []
+            for n in range(66):
+                turns.insert(0, automake.next_style({"next": [], "turns": turns}, a if n < 50 else b))
+            self.assertEqual(turns[:12].count("skit"), 6, (a, b))
+
+    def test_everybody_gets_some_of_everything(self):
+        for people in (["pup"], ["pup", "rat"], ["pup", "rat", "dog"]):
+            items = self.skits({p: True for p in people}, 200)
+            self.assertLessEqual(max(Counter(i["with"] for i in items).values()) - min(Counter(i["with"] for i in items).values()), 1)
+            self.assertTrue(.19 <= sum(i["texts"] for i in items) / 200 <= .26, sum(i["texts"] for i in items))
+            quiet = [i for i in items if not i["texts"]]
+            self.assertTrue(.24 <= sum(bool(i["touch"]) for i in quiet) / len(quiet) <= .35, sum(bool(i["touch"]) for i in quiet) / len(quiet))
+            self.assertFalse([i for i in items if i["texts"] and i["touch"]])
+            for p in people:
+                self.assertTrue([i for i in items if i["with"] == p and i["texts"]], p)
+                self.assertTrue(skit_story.KISSES <= {i["touch"] for i in items if i["with"] == p}, p)
+            self.assertEqual({i["touch"] for i in items} - {""}, set(skit_story.TOUCHES))
+
+    def test_only_who_may_kiss_does(self):
+        items = self.skits({"pup": False, "rat": True}, 120)
+        self.assertFalse([i for i in items if i["with"] == "pup" and i["touch"] in skit_story.KISSES])
+        self.assertTrue([i for i in items if i["with"] == "rat" and i["touch"] in skit_story.KISSES])
+
+    def test_what_doesnt_hold_any_more_is_planned_again_once(self):
+        def planned(**item):
+            slots = [{"id": "x", "style": "skit", "why": "", "items": [{"with": "pup", "texts": False, "touch": "", **item}]}]
+            return self.fill((), {"next": slots, "now": None, "turns": ["old"]}, skits=100)
+        kiss = planned(touch="kiss")["next"][0]
+        self.assertEqual(kiss["items"][0]["touch"], "kiss")
+        self.people["pup"] = False
+        for item in ({"touch": "kiss"}, {"with": "gone"}, {"with": "catgirl"}):
+            st = planned(**item)
+            self.assertEqual((st["next"][0]["id"], st["next"][0]["style"], len(st["next"][0]["items"])), ("x", "skit", 1))
+            self.assertIn(st["next"][0]["items"][0]["with"], ("pup", "rat"))
+            self.assertNotEqual(st["next"][0]["items"][0]["touch"], "kiss")
+            again = json.loads(json.dumps(st["next"]))
+            for _ in range(3):
+                self.assertEqual(self.fill((), automake.load(), skits=100)["next"], again)
+        self.assertEqual(planned(touch="hug")["next"][0]["items"][0]["touch"], "hug")
+        self.missing["pup"] = SystemExit("Pup has no VRM.")
+        self.assertEqual({s["items"][0]["with"] for s in planned()["next"]}, {"rat"})
+
+    def test_nobody_to_play_is_no_trouble(self):
+        for missing, says in (({"tools": SystemExit("no voice maker")}, "no voice maker"), ({"catgirl": SystemExit("Mia has no model")}, "main character"),
+                              ({"pup": SystemExit("Pup has no VRM"), "rat": KeyError("model")}, "no second character")):
+            self.missing = missing
+            st = automake.load()
+            for share in (50, 100):
+                why = automake.fill(st, {"ideas": []}, {**PLAN, "skits": share})
+                self.assertIn(says, why)
+                self.assertFalse("Pup" in why or "Mia" in why)
+                self.assertEqual(sorted({s["style"] for s in st["next"]}), ["method", "old"])
+            self.assertEqual(automake.fill(st, {"ideas": []}, PLAN), "")          # (not asked for: nothing to say)
+
+    def test_damaged_ones(self):
+        good = {"id": "x", "style": "skit", "why": "", "items": [{"with": "pup", "texts": False, "touch": "hug"}]}
+        bad = [{**good, "items": i} for i in ([], "ab", 5, None, [None], good["items"] * 2, [{"with": "pup"}], [{**good["items"][0], "with": ["pup"]}],
+                                              [{**good["items"][0], "touch": ["hug"]}], [{**good["items"][0], "touch": "bite"}], [{**good["items"][0], "texts": "no"}])]
+        for slot in bad:
+            automake.FILE.write_text(json.dumps({"next": [slot], "now": slot, "turns": ["skit"]}), encoding="utf-8")
+            self.assertEqual(automake.load(), {"next": [], "now": None, "turns": ["skit"]}, slot)
+        automake.FILE.write_text(json.dumps({"next": [good], "now": good, "turns": ["skit", "old"]}), encoding="utf-8")
+        st = automake.load()
+        self.assertEqual((st["next"], st["now"]), ([good], good))
+        automake.SKITS.mkdir()
+        for n, text in enumerate(("{oops", "[]", '{"characters": 5}', '{"characters": ["catgirl", "rat"], "scenes": [3]}', '{"characters": ["catgirl", "pup"], "shape": "cake"}')):
+            (automake.SKITS / f"skit_{n}.json").write_text(text, encoding="utf-8")
+        self.assertEqual(automake.skits_made(), [{"who": ["catgirl", "pup"], "texts": False, "touch": ""}])
+        self.assertEqual(len(self.fill(many(), st, skits=50)["next"]), 3)
+
+    def test_the_reasons_count_right(self):
+        def says(seq, **item):
+            return automake.why({"style": "skit", "items": [{"with": "pup", "texts": False, "touch": "", **item}]}, set(), seq)
+        self.assertEqual(says(["old", "method", "skit", "old"]), "A skit, after two She talks turns")
+        self.assertEqual(says(["old", "skit"], texts=True), "A skit, after one She talks turn, they text each other")
+        self.assertEqual(says(["skit", "old"], touch="hug"), "Another skit, it should end with a hug")
+        self.assertEqual(says(["old"] * 12 + ["skit"]), "A skit, after 12 She talks turns")
+        self.assertEqual(says(["old"] * 40), "A skit: there was none for a while")
+        self.assertEqual(set(automake.ENDS), set(skit_story.TOUCHES))
+        st = self.fill(many(), {"next": [], "now": None, "turns": ["old", "method", "skit"]}, skits=30)
+        self.assertEqual([s["style"] for s in st["next"]], ["method", "skit", "old"])
+        self.assertEqual(st["next"][1]["why"], "A skit, after three She talks turns")      # what is planned counts as well
 
 
 class Round(Base):
@@ -311,9 +471,42 @@ class Round(Base):
     def test_the_log_has_kinds_and_reasons_but_no_ideas(self):
         server.idle_round()
         line = self.event.call_args[0][0]
-        self.assertIn("IDLE AUTO-MAKE started: The method (The two styles take turns: this is the new She talks style)", line)
+        self.assertIn("IDLE AUTO-MAKE started: The method (She talks has two styles that take turns: this is the new one)", line)
         self.assertIn("Next: ", line)
         self.assertNotIn("space rock", line)
+
+    def test_a_skit_is_made_as_the_page_makes_it(self):
+        self.cfg = S.deep_merge(self.cfg, {"idle": {"skits": 50}})
+        S.write_json(automake.FILE, {"next": [{"id": "x", "style": "skit", "why": "", "items": [{"with": "pup", "texts": False, "touch": "kiss"}]}], "turns": ["old", "skit"]})
+        self.assertIsNone(server.idle_info()["last"])
+        with mock.patch.object(server, "submit", side_effect=lambda job: self.jobs.setdefault(job.id, job)):
+            server.idle_round()
+            [job] = self.jobs.values()
+            self.assertEqual((job.kind, job.cmd[-3:-1], job.title), ("skit", ["make", "--key"], "Skit: a new story"))
+            story = json.loads((self.dir / "skits" / f"{job.cmd[-1]}.json").read_text(encoding="utf-8"))
+            self.assertEqual({k: story[k] for k in ("idea", "characters", "couple", "texts", "auto", "touch", "read")},
+                             {"idea": "", "characters": ["catgirl", "pup"], "couple": True, "texts": False, "auto": True, "touch": "kiss", "read": False})
+            line = self.event.call_args[0][0]
+            self.assertIn("started: A skit, after one She talks turn, it should end with a kiss (job", line)
+            self.assertNotIn("pup", line)
+            self.assertEqual((server.idle_info()["making"], server.idle_info()["why"]), (True, "busy"))
+            server.idle_round()                                      # it waits for it
+            self.assertEqual(len(self.jobs), 1)
+            job.status, job.started = "done", 77
+            self.assertEqual((server.idle_info()["making"], server.idle_info()["last"]), (False, 77))
+            st = automake.load()
+            self.assertEqual((st["now"]["job"], st["turns"][:2], len(st["next"]), st["next"][0]["style"]), (job.id, ["skit", "old"], 3, "method"))
+            skits_web.make(job.cmd[-1], {})                          # the user's own press isn't auto-make's
+        self.assertFalse(server.idle_info()["making"])
+
+    def test_why_there_are_no_skits_is_said_once(self):
+        self.cfg = S.deep_merge(self.cfg, {"idle": {"skits": 50}})
+        self.missing = {"tools": SystemExit("no voice maker")}
+        for n in range(2):
+            with mock.patch.object(server, "stamp", return_value=f"s{n}"):
+                server.idle_round()
+        self.assertEqual([j.kind for j in self.sent], ["batch"] * 2)
+        self.assertEqual(len([c for c in self.event.call_args_list if "no voice maker" in c[0][0]]), 1)
 
     def test_nothing_starts_when_it_changed_while_planning(self):
         def off():

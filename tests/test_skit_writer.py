@@ -259,6 +259,20 @@ class Touches(unittest.TestCase):
                 W.write(idea, PEOPLE, [], find, lambda text: None, couple=couple)
         self.assertEqual([("\"touch\"" in x, "cheek_kiss" in x) for x in asked], [(True, False), (True, True), (False, False)])
 
+    def test_a_touch_that_is_asked_for(self):
+        def last(end, joke="two dots", couple=False, idea="", **faces):
+            ai = AI(faces=faces)
+            with mock.patch.object(W, "SITUATIONS", {e: [x for x in items if (joke in x[1]) == bool(joke)] for e, items in W.SITUATIONS.items() if any(joke in x[1] for x in items)}), \
+                    mock.patch.object(llm, "chat", ai), mock.patch.object(llm, "chat_json", ai):
+                story = W.write(idea, PEOPLE, [], find, lambda text: None, couple=couple, end=end)
+            return (story["scenes"][-1].get("touch") or {}).get("do")
+        plain_one = next(x[1] for items in W.SITUATIONS.values() for x in items if plain(x[2])[-1][0] != "touch" and plain(x[2])[-1][0] in "ab")
+        self.assertEqual([last(e, plain_one) for e in ("", "pat", "kiss")], [None, "pat", "hug"])
+        self.assertEqual(last("kiss", plain_one, True), "kiss")
+        self.assertEqual(last("pat", "can fly"), "hug")                                # the joke's own
+        self.assertEqual(last("pat", plain_one, touch="boop"), "pat")                  # nobody else is asked
+        self.assertEqual(last("pat", plain_one, faces={str(n): "a huffy talk" for n in range(1, 19)}), None)
+
     def test_marks_of_hand_built_jokes(self):
         rows = W.parse("a: Hello.\n(hug)\nb: Oh.\n(shake)\nb: You.\n(pat: b)")
         self.assertEqual(rows, [("a", "Hello."), ("b", "Oh."), ("see", "shake"), ("b", "You."), ("touch", "pat", "b")])

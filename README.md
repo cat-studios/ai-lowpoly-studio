@@ -190,9 +190,11 @@ Settings → This PC → **🎮 Gaming mode** gives your games the whole PC. It 
 
 Settings → Making videos → **🌙 Auto-make** makes videos by itself while the PC has nothing else to do. It is a plain on / off switch. It waits
 while less than 15 GB of disk is free or no AI can write, and goes on by itself.
-- For every video it writes three scripts and renders only the best. A script that doesn't hold together is skipped; its idea
+- **Skits, in %** sets how many of the videos are [skits](#skits), half of them at first. The others are She talks videos. The second character, texting and
+  how it ends take turns; a kiss only for two who may (Characters page). A skit whose story isn't good enough isn't filmed. Skits never go on the calendar.
+- For every She talks video it writes three scripts and renders only the best. A script that doesn't hold together is skipped; its idea
   moves to Ideas → Hidden (a starred one stays).
-- It plans three videos ahead and makes one at a time. The new She talks style (the method) and the old kinds take turns.
+- It plans three videos ahead and makes one at a time. Between the skits the new She talks style (the method) and the old kinds take turns.
 - For an old kind it takes the one made least lately, then an unused idea that fits it (Reddit and starred ideas first). Your own ideas
   keep their kind and get the next turn of the old kinds. An idea you hide or delete drops out of the plan, and another takes its place. Serious topics never get a funny kind. Titles naming a brand, a game or a person in the news are skipped.
 - A **regular** joins only when their role fits the topic. Another main character joins in the % you set: Duo vibe and

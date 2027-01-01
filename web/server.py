@@ -362,12 +362,11 @@ def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
 
 
 def run_idle_batch(cfg):
-    """One video of auto-make's plan (automake.py): the first slot goes to batch.py, then the plan is three long again. Old
+    """One video of auto-make's plan (automake.py): the first slot goes to batch.py or the Skits page's job, then the plan is three long again. Old
     trending ideas are refreshed first and waited for, as the weekly plan does. Planning can take a while (the AI may be asked
     for a topic): switched off or something queued meanwhile = nothing starts. Never reaches Postiz."""
     import automake
     import ideas as IDB
-    import weekly
     db = IDB.load()
     if time.time() - float(db.get("fetched") or 0) > 12 * 3600:
         fetch = submit(Job("ideas", "Trending ideas (idle auto-make)",
@@ -379,25 +378,38 @@ def run_idle_batch(cfg):
         if idle_ready(cfg, list(JOBS.values()), shutil.disk_usage(ROOT).free / 1e9):      # that took a while: no AI for nothing
             return None
     plan = automake.load()
-    automake.fill(plan, db, cfg)
+    no_skits = automake.fill(plan, db, cfg)
+    if no_skits and no_skits != IDLE.get("no_skits"):     # (once, not every round)
+        logs.event(f"IDLE AUTO-MAKE makes no skits, only She talks videos: {no_skits}")
+    IDLE["no_skits"] = no_skits
     now = S.load_settings()                               # as it is now: the switch, the length, 📅 the post calendar
     cfg = now.get("idle") or {}
     if idle_ready(cfg, list(JOBS.values()), shutil.disk_usage(ROOT).free / 1e9):
         return None
     slot = plan["next"][0]
-    items = slot["items"]
+    items, more = slot["items"], ""
+    if slot["style"] == "skit":
+        import skits_web
+        job = JOBS[skits_web.start({"idea": "", "with": items[0]["with"], "texts": items[0]["texts"]}, items[0])["job"]["id"]]
+    else:
+        job = _idle_batch(items, cfg, now, db)
+        guests = [r for i in items for r in i.get("regulars") or []]
+        more = f", {sum(1 for i in items if i.get('random'))} random" + (f", guest {', '.join(guests)}" if guests else "")
+    automake.take(plan, job.id)
+    logs.event(f"IDLE AUTO-MAKE started: {automake.says(slot)}{more} (job {job.id}). Next: {automake.says(plan['next'][0])}")
+    automake.fill(plan, db, cfg)
+    return job
+
+
+def _idle_batch(items, cfg, now, db):
+    """The job of a She talks slot: a script for each item, the best one is rendered."""
+    import weekly
     spec = weekly.spec_for({**cfg, "count": 1, "length": (now.get("plan") or {}).get("length", "medium"), "drafts": False}, db,
                            f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False, items=items)
     f = ROOT / "build" / "series" / f"{stamp()}-idle.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
-    job = submit(Job("batch", f"Idle auto-make: the best 1 of {len(items)} scripts", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
-    automake.take(plan, job.id)
-    guests = [r for i in items for r in i.get("regulars") or []]
-    logs.event(f"IDLE AUTO-MAKE started: {automake.says(slot)}, {sum(1 for i in items if i.get('random'))} random"
-               + (f", guest {', '.join(guests)}" if guests else "") + f" (job {job.id}). Next: {automake.says(plan['next'][0])}")
-    automake.fill(plan, db, cfg)
-    return job
+    return submit(Job("batch", f"Idle auto-make: the best 1 of {len(items)} scripts", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
 
 
 IDLE_MIN_FREE_GB = 15                           # idle auto-make pauses below this much free disk space
@@ -428,10 +440,10 @@ def idle_state(cfg, jobs, free_gb, ai=True):
 
 
 def idle_info():
-    """GET /api/idle: idle_state now + the idle batch that is making videos (if any) and when the last one started."""
+    """GET /api/idle: idle_state now + is auto-make's own job (a batch or a skit) running, and when the last one started."""
     jobs = list(JOBS.values())
     st = idle_state(S.load_settings().get("idle") or {}, jobs, shutil.disk_usage(ROOT).free / 1e9, IDLE["ai"])
-    mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make")]
+    mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make") or j.kind == "skit" and j.result.get("auto")]
     st["making"] = any(j.status in ("queued", "running") for j in mine)
     st["last"] = max([j.started or 0 for j in mine] + [0]) or None
     st["gaming"] = gaming.info()

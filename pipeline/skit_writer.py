@@ -1784,11 +1784,12 @@ TEXTING = re.compile(r"(?<!no more )(?<!stop )(?<!stops )(?<!without )(?<!instea
                      r"|chat(?:s|ted|ting)? (?:online|by phone|on (?:the|their) phones?)|group chat)\b", re.I)          # an idea in which they text
 
 
-def write(idea, people, avoid, find, log=print, couple=False, texts=False):
+def write(idea, people, avoid, find, log=print, couple=False, texts=False, end=""):
     """A story (see skit_story), mended, without characters and seed, plus "engine" and "premise": keep them, a later `avoid` reads them.
     people: [{"name", "about", "related": are they, else the About text says it}] of a and b; avoid: the last stories, the newest last (or just their titles); find: skit_things.find.
     couple: they may kiss. An idea in which they do says so too; relatives never.
     texts: they text each other; an idea may say so too.
+    end: one of S.TOUCHES that a story without an idea should end with; a joke's own goes first, and none comes after a COLD last face.
     NoStory with a sentence for the user when the AI can't be asked or writes nothing that can be used."""
     idea, alive, models = S.clean(idea)[:300], True, find
     names = {w for p in people for w in _words(p.get("name") or "") if len(w) > 1 and w not in SMALL}
@@ -1831,8 +1832,8 @@ def write(idea, people, avoid, find, log=print, couple=False, texts=False):
         props = {k: v for k, v in props.items() if not pile & set(_words(str(v)))}
     faces = _get(r, "faces", dict)
     scenes = (texted if texts else pictures)(rows, thing, alive, size, faces, props, find)
-    if may and _known(faces.get(str(len(said(rows)))), S.MOODS) not in COLD:
-        touch = _known(r.get("touch"), S.TOUCHES, ""), ""
+    if (may or end and not idea and not touch[0]) and _known(faces.get(str(len(said(rows)))), S.MOODS) not in COLD:
+        touch = _known(r.get("touch"), S.TOUCHES, "") if may else end, ""
     last = scenes[-1]
     if touch and touch[0] and last["a"] and last["b"]:      # who didn't say the last line answers it
         scenes.append({**S._after(last), "touch": {"do": touch[0], "by": touch[1] or "ba"["ab".index(rows[-1][0])]}})

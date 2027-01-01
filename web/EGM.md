@@ -140,6 +140,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 - **Skits:**
   - The idea is only in `skits/<key>.json`: not in a job's command or title, nor in the server's log. A job's command is only the key, so it goes on after a restart and never writes a second story. [skits_web.py:handle,_submit]
   - What the two are to each other comes from `pipeline/persona.py` when a skit is started, never from the request, and stays in its story. [skits_web.py:start]
+  - `auto` and `touch` in a story are only auto-make's (`start(b, auto)`), never from a request. [skits_web.py:start]
   - While a job of a skit waits or runs, its story can't be changed, removed or started again; `pipeline/skit.py:alone` holds that for every other way to start it. [skits_web.py:_free]
   - A job may name itself with a line `TITLE <name>`. [server.py:run_job]
 - **PIN:**

@@ -433,10 +433,10 @@ class Story(unittest.TestCase):
         self.asked, self.up, self.long = [], True, 1.2
         K.S.write_json(self.file, {"title": "", "idea": "a secret idea", "characters": ["catgirl", "puppygirl"], "seed": -77, "read": True})
 
-        def write(idea, people, avoid, find, log, couple, texts):
+        def write(idea, people, avoid, find, log, couple, texts, end):
             log(f"premise: {idea}")
             self.asked.append((idea, [p["name"] for p in people], [x["title"] for x in avoid]))
-            self.couple, self.texts, self.people = couple, texts, people
+            self.couple, self.texts, self.people, self.end = couple, texts, people, end
             return {k: v for k, v in self.told.items() if k not in ("characters", "seed")}
 
         def tts(text, wav, voice, *_, **__):
@@ -495,6 +495,44 @@ class Story(unittest.TestCase):
                                    ({"relation": "", "couple": False}, True), ({"couple": True}, True)):       # (nothing said, or from before: the old check)
                 self.assertEqual([p["related"] for p in K.described(two, story)], [related] * 2, story)
             self.assertIn("exes. They don't kiss.", K.described(two, {"relation": "exes", "couple": False})[0]["about"])
+
+    def auto(self, do="make", **told):
+        """A skit of auto-make's, as the job makes it. -> its exit code"""
+        K.S.write_json(self.file, {"title": "", "idea": "", "characters": ["catgirl", "puppygirl"], "seed": 7, "read": False, "auto": True, "touch": "pat"})
+        self.told.update(told)
+        make, write_story, alone, thrown = K.make, K.write_story, K.alone, K.thrown_out
+        with mock.patch.object(K, "make", lambda *a, **k: make(*a, **k, root=self.root)), mock.patch.object(K, "write_story", lambda key: write_story(key, self.root)), \
+                mock.patch.object(K, "alone", lambda key: alone(key, self.root)), mock.patch.object(K, "thrown_out", lambda key, story: thrown(key, story, self.root)), \
+                contextlib.redirect_stdout(self.out):
+            return K.main([do, "--key", self.KEY])
+
+    def test_auto_makes_skit(self):
+        self.auto()
+        self.assertEqual((self.end, self.story()["auto"], bool(self.story()["shots"])), ("pat", True, True))
+        self.assertTrue((self.root / "output" / f"{self.KEY}.mp4").exists())
+        self.whole_way()                                # made again: the same story
+        self.assertEqual((len(self.asked), self.story()["auto"]), (1, True))
+
+    def test_a_weak_one_of_auto_make_isnt_filmed(self):
+        self.auto(title="Zebra", weak=True, why="zebra")
+        self.assertFalse(self.file.exists() or (self.root / "output").exists())
+        [kept] = (self.file.parent / ".trash").glob(f"{self.KEY}-*.json")
+        self.assertEqual(json.loads(kept.read_text(encoding="utf-8"))["title"], "Zebra")
+        self.assertIn("wasn't good enough", self.out.getvalue())
+        self.assertNotIn("zebra", self.out.getvalue().lower())
+
+    def test_a_weak_one_stopped_before_it_was_thrown_out(self):
+        with mock.patch.object(K.os, "replace", side_effect=KeyboardInterrupt), self.assertRaises(SystemExit):
+            with mock.patch.object(K.S, "write_json", lambda f, d: Path(f).write_text(json.dumps(d), encoding="utf-8")):
+                self.auto(weak=True)
+        self.assertTrue(self.story()["weak"])
+        self.assertTrue(K.thrown_out(self.KEY, self.story(), self.root))
+
+    def test_yours_is_filmed_even_when_it_is_weak(self):
+        self.told.update(weak=True, why="flat")
+        self.whole_way()
+        self.assertFalse(K.thrown_out(self.KEY, self.story(), self.root))
+        self.assertTrue((self.root / "output" / f"{self.KEY}.mp4").exists())
 
     def test_a_story_is_written_once(self):
         self.whole_way()

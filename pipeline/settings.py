@@ -162,7 +162,7 @@ DEFAULTS = {
     # guest_chance: how often (0-100 %) one of your regulars joins (the one who fits the topic); new_set_chance: how often
     # a video gets a NEW set instead of a fitting one you have (pipeline/autopick.py); co_star_chance: how often another
     # of your main characters (Characters page) is in it with her - Duo vibe / Conversation need one
-    "idle": {"on": False, "random_chance": 50, "brainrot_chance": 0,   # no daily limit
+    "idle": {"on": False, "skits": 50, "random_chance": 50, "brainrot_chance": 0,   # no daily limit
              "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
              "calendar": "", "calendar_skip_warn": True},   # "instagram" = finished videos go on the post calendar
     "gaming": {"auto": True, "ignore": ""},     # freeze everything while a game runs (web/gaming.py); ignore = programs that aren't games

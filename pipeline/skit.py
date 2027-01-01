@@ -206,14 +206,24 @@ def write_story(key, root=ROOT):
     find, _ = finder()
     with llm.unkept(), contextlib.redirect_stdout(io.StringIO()):               # (what is said about an answer may repeat it)
         written = skit_writer.write(story["idea"], described(people, story), told(root, key), find, lambda *_: None,
-                                    couple=story.get("couple") is True, texts=story.get("texts") is True)
+                                    couple=story.get("couple") is True, texts=story.get("texts") is True, end=story.get("touch") or "")
     # (titles are in the logs: the idea never becomes one, as it was typed or cleaned)
     title = "" if Y._label(story["idea"], 300).casefold().startswith(written["title"].casefold()) else written["title"]
     story = {**mended({**written, "title": title, "idea": "", "seed": story["seed"], "characters": story["characters"]}, find),
-             "idea": story["idea"], "read": bool(story.get("read")), **({"relation": story["relation"]} if "relation" in story else {})}
+             "idea": story["idea"], "read": bool(story.get("read")), **{k: story[k] for k in ("relation", "auto") if k in story}}
     S.write_json(file, story)
     model3d.free_card(cfg.get("ollama"))
     return story
+
+
+def thrown_out(key, story, root=ROOT):
+    """A weak story that auto-make asked for ("auto") isn't filmed: nobody read it. It goes to skits/.trash. -> was it one?"""
+    if not (story.get("auto") and story["weak"]):
+        return False
+    file, trash = Path(root) / "skits" / f"{key}.json", Path(root) / "skits" / ".trash"
+    trash.mkdir(exist_ok=True)
+    os.replace(file, trash / f"{key}-{time.strftime('%Y%m%d-%H%M%S')}.json")
+    return True
 
 
 # ---- what they say
@@ -655,6 +665,9 @@ def main(argv=None):
     try:
         with alone(a.key):
             story = None if a.do == "make" and a.shape else write_story(a.key)
+            if story and a.do == "make" and thrown_out(a.key, story):
+                report(1, "Done")
+                return print("This story wasn't good enough, so there is no video of it. Auto-make goes on with the next one.")
             if story:
                 print(f"TITLE Skit: {story['title']}")           # (web/server.py: the job's name from now on)
             if a.do == "write":
