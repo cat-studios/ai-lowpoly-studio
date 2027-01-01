@@ -70,6 +70,44 @@ class Find(unittest.TestCase):
         self.assertIn(stock_props.COLOUR_WORDS["red"], [p["color"] for p in red["parts"]])
         self.assertEqual(brown["parts"][0]["color"], stock_props.COLOUR_WORDS["brown"])
 
+    def test_a_pair_or_a_closed_one_of_something_else(self):
+        for one, other in {"box with a pair of shoes": "shoes", "drawer with a pair of socks": "socks"}.items():
+            self.assertNotEqual(T.find(one)["parts"], T.find(other)["parts"], one)
+        self.assertEqual(T.find("letter", "from a closed shop")["parts"], T.find("letter")["parts"])
+        self.assertEqual(T.find("letter", "a closed letter from the bank")["parts"], T.find("envelope")["parts"])
+
+    def test_what_people_have_two_of(self):
+        with packs():
+            for one, pairs in {"shoe": ("shoes", "running shoes", "pair of shoes", "a pair of old boots", "sneakers", "pink sneakers"), "sock": ("socks", "striped socks", "two pairs of socks"),
+                               "glove": ("gloves", "mittens", "pair of mittens")}.items():
+                single = T.find(one)
+                for name in pairs:
+                    with self.subTest(name):
+                        d = T.find(name)
+                        self.assertEqual((d["by"], d["name"], len(d["parts"]), d["hold"]), ("made", name, 2 * len(single["parts"]), single["hold"]))
+                        (x0, _, w, dep, h), (x1, _, w1, dep1, h1) = T._box(single["parts"]), T._box(d["parts"])
+                        self.assertTrue(w1 > w and dep1 > dep and h1 == h)
+                        big, big1 = max(w, dep, h), max(w1, dep1, h1)                  # the face is where the front one has it
+                        for k, middle, middle1 in (("x", x0 + w / 2, x1 + w1 / 2), ("z", 0, 0), ("w", 0, 0)):
+                            self.assertAlmostEqual(d["face"][k] * big1 + middle1, single["face"][k] * big + middle)
+            self.assertIn(stock_props.COLOUR_WORDS["red"], [p["color"] for p in T.find("red socks")["parts"]])
+            self.assertEqual(T.find("pair of slippers")["parts"], T.find("slippers")["parts"])       # two already
+            for name in ("shoe", "running shoe", "sock", "glove", "boot", "mitten"):
+                self.assertEqual(len(T.find(name)["parts"]), len(T.find({"running shoe": "shoe", "boot": "shoe", "mitten": "glove"}.get(name, name))["parts"]))
+            self.assertEqual([T.find(n)["by"] for n in ("pile of socks", "baseball gloves", "shoe rack", "christmas stockings")], ["stock"] * 4)
+
+    def test_a_letter_nobody_has_opened_is_an_envelope(self):
+        with packs():
+            envelope = T.find("envelope")
+            for name, looks in (("sealed letter", ""), ("unopened love letter", ""), ("letter nobody has opened yet", ""), ("letter that nobody ever opened", ""), ("letter", "closed"),
+                                ("letter", "nobody has opened it"), ("letter", "never opened"), ("never opened letter", "")):
+                with self.subTest(name + looks):
+                    self.assertEqual(T.find(name, looks), {**envelope, "name": name, "looks": looks})
+            self.assertEqual(T.find("red sealed letter")["parts"], T.find("envelope", "red")["parts"])
+            for name, looks in (("letter", ""), ("love letter", ""), ("letter", "opened"), ("letter", "unsealed, with a closed box")):
+                self.assertTrue(T.find(name, looks)["panel"], name + looks)
+            self.assertNotEqual((T.find("closed umbrella") or {}).get("parts"), envelope["parts"])
+
     def test_an_imported_model_only_when_it_really_is_it(self):
         with packs(model("Lamp", "Lights")):
             self.assertEqual(T.find("lamp")["by"], "imported")
@@ -109,7 +147,7 @@ def box(it):
     points = [o.matrix_world @ v.co for o in it.shown if not o.hide_render for v in o.data.vertices]
     return [[f(p[i] for p in points) for i in range(3)] for f in (min, max)]
 
-for name in T.MADE:
+for name in (*T.MADE, *(name + "s" for name in T.PAIRS), "sealed letter"):
     d = T.find(name)
     it = T.Thing(d, .7, alive=True)
     it.place((0, 0, 0), 0)

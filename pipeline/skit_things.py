@@ -322,6 +322,12 @@ ELSE = {"door": "apartment_door", "table": "dining_table", "chair": "dining_chai
         "water": "glass", "sneaker": "shoe", "boot": "shoe", "stocking": "sock", "kitten": "cat", "kitty": "cat", "puppy": "dog", "bunny": "rabbit", "rat": "mouse",
         "hamster": "mouse", "goldfish": "fish", "chick": "duck", "hen": "chicken", "bumblebee": "bee", "remote control": "remote", "quilt": "blanket",
         "towel": "blanket", "tea": "teacup", "dinosaur": "plush_dino", "note": "paper", "card": "letter", "mitten": "glove", "fish flake": "fish food"}
+# Two of them when the word is a plural or "pair of": how far the second one stands aside and behind, -1 = it is the
+# mirrored one (a left and a right hand)
+PAIRS = {"shoe": (.22, .62, 1), "sock": (.5, .34, 1), "glove": (1.1, .1, -1)}
+_ABOUT = r"(?:with|about|from|of|for|to|in|on|under|and)"                     # what comes after is another thing's
+PAIR_OF = re.compile(rf"^\W*(?:(?!{_ABOUT}\b)[\w'-]+\s+){{0,4}}pairs? of\s+", re.I)
+CLOSED = re.compile(r"\b(?:closed|sealed|unopened|(?:(?:that|which) )?(?:nobody|no one) (?:(?:has|had) )?(?:ever )?opened(?: (?:it|yet))*|(?:never|not)(?: been)?(?: yet)? opened)\b", re.I)
 ODD = {"plant", "fern", "cloud", "egg", "towel", "mouse", "bee"}          # the packs' look like something else (a plant from space): ours first
 SPOILED = {"fbx_format"}                                                  # two packs in one folder share one colour picture: its red sock is blue
 SAME = {"dog", "puppy", "mouse", "goldfish", "bee"}                       # imported.NEAREST is good enough: a pug is a dog; an ambulance is no van
@@ -438,6 +444,16 @@ def _made(key, name, looks):
     return {"by": "made", "parts": parts, "face": face or _face(parts), "panel": panel, "hold": hold, "tip": False, "side": False}
 
 
+def _pair(key, name, looks):
+    """Two of them, the face on the front one."""
+    one, (x, y, side) = _made(key, name, looks), PAIRS[key]
+    parts = [*one["parts"], *({**p, "pos": [side * p["pos"][0] + x, p["pos"][1] + y, p["pos"][2]], "rot": [p["rot"][0], side * p["rot"][1], side * p["rot"][2]]} for p in one["parts"])]
+    (x0, _, w, d, h), (x1, _, w1, d1, h1) = _box(one["parts"]), _box(parts)
+    big, big1, face = max(w, d, h), max(w1, d1, h1), one["face"]
+    face = {**face, "x": (face["x"] * big + x0 + w / 2 - x1 - w1 / 2) / big1, "z": face["z"] * big / big1, "w": face["w"] * big / big1}
+    return {**one, "parts": parts, "face": face}
+
+
 def find(name, looks=""):
     """The definition of a thing (see the top), None when there's no model that really is it.
 
@@ -451,6 +467,16 @@ def find(name, looks=""):
     looks = " ".join(PW.without_with(said)[len(PW.words(name)):]) if "with" in said[1:] else looks
     if not PW.words(name) or PW.KNOWN.search(name.lower()) or PW.FRANCHISE & set(PW.words(name)):
         return None
+    rest = CLOSED.sub(" ", name)
+    if PW.head(rest) == "letter" and any(CLOSED.search(re.split(rf"\b{_ABOUT}\b", x, flags=re.I)[0]) for x in (name, looks)):        # nobody can read it: its envelope
+        return {**find("envelope", " ".join(w for w in PW.words(f"{rest} {looks}") if w in PW.COLOURS)), "name": name, "looks": looks}
+    many = PAIR_OF.sub("", name)
+    head = PW.head(many)
+    key = head if head in PAIRS else ELSE.get(head)
+    if key in PAIRS and (many != name or head not in PW.words(many)) and stock_props.match(many, looks) not in ("baseball_glove", "christmas_stocking"):
+        return {"name": name, "looks": looks, **_pair(key, many, looks), "floats": False}        # (nobody knows whether an imported model is one or two)
+    if many != name and head == "slipper":                                # a model of those is a pair already
+        return {**find(many, looks), "name": name, "looks": looks}
     whole, head = " ".join(PW.core_words(name)), PW.head(name)
     if "glasses" in PW.words(name):                                       # not two of what you drink from
         whole = head = "glasses"
