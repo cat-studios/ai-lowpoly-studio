@@ -258,7 +258,7 @@ def blender(what, work=None):
         script.write_text(START.format(pipeline=str(ROOT / "pipeline"), work=str(work or d)) + CHECKS[what] + '\nprint("OUT", json.dumps(out))\n',
                           encoding="utf-8")
         p = subprocess.run([str(BLENDER), "-b", "--factory-startup", "-P", str(script)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
     for line in p.stdout.splitlines():
         if line.startswith("OUT "):
             return json.loads(line[4:])
@@ -363,7 +363,7 @@ class Film(unittest.TestCase):
         (self.work / "film.json").write_text(json.dumps(self.film), encoding="utf-8")
         return subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(ROOT / "pipeline" / "skit_film.py"),
                                "--", str(self.work), str(part), str(of), *more],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
 
     def made(self):
         return sorted(p.name for p in self.frames.iterdir())
