@@ -102,6 +102,7 @@ CASES = {
     "second place": lambda: (one([{**STILL, "action": "idle"}, {**STILL, "camera": "medium", "action": "think", "set": "park", "light": "night"}]), 1),
     "skeleton person": lambda: (one([{**STILL, "camera": "medium", "both": True, "events": [{"who": "Bob", "do": "wave"}]}], cast={"Bob": {"type": "person"}}), 0),
     "fingers": lambda: (one([{**STILL, "camera": "closeup", "action": "finger_poke"}]), 0),
+    "words": lambda: (one([{**STILL, "camera": "medium", "action": "idle", "visual": {"kind": "words", "text": "MOON", "word": "stand", "where": "float"}}]), 0),
 }
 
 
@@ -122,6 +123,10 @@ def build(name):
     out = X.export(f, shot, truth=True)
     if name == "skeleton person" and "Man" not in json.loads((out / "shot.json").read_text(encoding="utf-8"))["objs"]:
         raise X.Sorry("the box person isn't in it: nothing was measured")
+    if name == "words":
+        told = json.loads((out / "shot.json").read_text(encoding="utf-8"))
+        if not any(told["objs"][s["o"]].startswith("visual_text") for s in told["shapes"]):
+            raise X.Sorry("no words are seen in it: nothing was measured")
     return out
 
 

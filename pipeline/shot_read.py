@@ -422,8 +422,8 @@ def compare(frames, per):
 
 
 compare(sorted({0, N // 2, N - 1}), (3, 40))
-if any(i.is_instance for i in bpy.context.evaluated_depsgraph_get().object_instances):
-    wrong["copies"] = "copies Blender makes by itself"
+if any(i.is_instance and not (i.parent and i.parent.type == "FONT") for i in bpy.context.evaluated_depsgraph_get().object_instances):
+    wrong["copies"] = "copies Blender makes by itself"         # (a text makes its letters that way: those are in its shape)
 if any(o.particle_systems for o in objs if hasattr(o, "particle_systems")):
     wrong["particles"] = "particles"
 if "--truth" in args:         # ten moments for pipeline/shot_measure.py, which asks the browser
