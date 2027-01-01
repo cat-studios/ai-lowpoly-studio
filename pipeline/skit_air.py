@@ -3,7 +3,7 @@
 # a recording of sfx.py for each place of skit_story, "<place> at night" where night or dark sounds otherwise
 BACKGROUNDS = {
     "living_room": "amb_room", "bedroom": "amb_room", "kitchen": "amb_kitchen", "office": "amb_room", "hallway": "amb_room",
-    "garden": "amb_trees", "garden at night": "amb_crickets", "street": "amb_room", "space": "amb_room",
+    "garden": "amb_trees", "garden at night": "amb_crickets", "street": "amb_street", "space": "amb_space",
     "rain": "amb_rain", "snow": "amb_room",
 }
 

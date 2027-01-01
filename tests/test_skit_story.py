@@ -350,7 +350,7 @@ class Solo(unittest.TestCase):
         self.assertEqual({k.removesuffix(" at night") for k in A.BACKGROUNDS}, {*S.PLACES, "rain", "snow"})
         for name in A.BACKGROUNDS.values():
             self.assertTrue((ROOT / "assets" / "sfx" / "real" / f"{name}.ogg").is_file(), name)
-        self.assertEqual({k for k, name in A.BACKGROUNDS.items() if name == "amb_room" and k in S.PLACES and not S.PLACES[k]["inside"]}, {"street", "space"})     # (until they have their own)
+        self.assertTrue(all(S.PLACES[k]["inside"] for k, name in A.BACKGROUNDS.items() if name == "amb_room" and k in S.PLACES))
 
     def test_the_sound_follows_the_places(self):
         scenes = [("kitchen", "day", "none"), ("garden", "day", "none"), ("garden", "night", "none"), ("garden", "dark", "rain"), ("garden", "day", "none"),
@@ -358,7 +358,7 @@ class Solo(unittest.TestCase):
                   ("garden", "dark", "snow"), ("garden", "night", "none"), ("garden", "dark", "hearts"), ("garden", "day", "rain"), ("kitchen", "day", "none")]
         shots = [{"start": 2.5 * n, "dur": 2.5, "scene": dict(zip(("place", "light", "event"), s))} for n, s in enumerate(scenes)]
         got = A.backgrounds(shots)
-        self.assertEqual([x[0] for x in got], ["amb_kitchen", "amb_trees", "amb_crickets", "amb_rain", "amb_rain", "amb_trees", "amb_trees", "amb_rain", "amb_room", "amb_room",
+        self.assertEqual([x[0] for x in got], ["amb_kitchen", "amb_trees", "amb_crickets", "amb_rain", "amb_rain", "amb_trees", "amb_trees", "amb_rain", "amb_room", "amb_street",
                                                 "amb_room", "amb_room", "amb_crickets", "amb_rain", "amb_kitchen"])
         self.assertEqual([x[1:] for x in got], [[2.5 * n, 2.5 * n + 2.5] for n in range(len(scenes))])
 

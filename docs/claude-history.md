@@ -5925,5 +5925,5 @@ made room for the bar (title card, watermark, Big sentence text, status tag, hea
 Mystery rules, dark places, scare endings and a claim's two signs stay. An older video loses the bar when it is rendered again; quick while its pictures are still there, else in full.
 
 ## 2027-01-01: a solo sounds like its places (Toffee's step 1b, built by Nectarine, checked by Caramel)
-`skit.py` writes `song` null and `places` for a solo (Chime's half is in `skit_sound.py`). `skit_air.BACKGROUNDS` has one word per place, plus the garden at night and rain; street and space are
-`amb_room` until the user has picked theirs. An open front door keeps the hallway's sound. Rain is the recording, not the made-up `s_rain` of two-person skits, and goes on into the next scene there.
+`skit.py` writes `song` null and `places` for a solo (Chime's half is in `skit_sound.py`). `skit_air.BACKGROUNDS` has one word per place, plus the garden at night and rain; street and space have
+the sounds the user picked from Chime's. An open front door keeps the hallway's sound. Rain is the recording, not the made-up `s_rain` of two-person skits, and goes on into the next scene there.
