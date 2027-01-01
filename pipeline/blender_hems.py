@@ -13,7 +13,8 @@ LOWER = 0.73              # somebody without a skeleton: a hem is this share of 
 WAYS = 72                 # round her: a coat may be longer behind than the skirt in front, and a lifted leg takes one side of it up
 EDGE = 0.005              # m: what still counts as the edge in each of them
 ROOM = 0.15               # m: how much higher a step or a puff may take it between the frames looked at first
-LIFTED = 0.35             # the sine between a thigh and straight down (20 degrees): a step, a trip, somebody who ducks
+LIFTED = 0.5              # the sine between a thigh and straight down (30 degrees): a big step, a trip, somebody who ducks
+LEGGED = 0.4              # m: more room than that and every picture is looked at, not ten a second
 WIDE = 0.3                # m: a skirt and a bit, from somebody's middle
 UPRIGHT = 0.985           # how straight up a skirt points on somebody who stands (1 = quite: 10 degrees)
 ABOVE = 0.1               # of the way to somebody: how far over the picture's edge still counts as in it (the lens may be shifted)
@@ -33,13 +34,21 @@ def least(at, hem):
     return hem[2] - max(0.05, math.hypot(at[0] - hem[0], at[1] - hem[1]) - (hem[3] if len(hem) > 3 else NEAR)) * TILT
 
 
-def floor(path, hems, looks):
+def floor(path, hems, looks, ease=0):
     """How high a camera has to be in each frame of its shot: one height, so that it stays as calm as it was. path = where it is, frame by frame,
     hems = everybody's in its picture, looks = the heights it looks at. It goes down with somebody who falls (never above what it looks at then),
     but somebody who floats over the one it looks at takes it up there."""
     need = [max((least(at, h) for h in hs), default=-math.inf) for at, hs in zip(path, hems)]
     above = max((n for n, look in zip(need, looks) if n > look), default=-math.inf)
-    return [min(max(need), max(look, above)) for look in looks]
+    return calm([min(max(need), max(look, above)) for look in looks], ease)
+
+
+def calm(heights, r):
+    """The same way without a jolt, nowhere lower: the highest within r frames, then the middle of r frames on both sides."""
+    if not r or max(heights) - min(heights) < 1e-6:
+        return heights
+    top = [max(heights[max(0, k - r):k + r + 1]) for k in range(len(heights))]
+    return [sum(part) / len(part) for k in range(len(top)) for part in [top[max(0, k - r):k + r + 1]]]
 
 
 def spot(q, z, p, look):
@@ -503,8 +512,8 @@ class Person:
             hips, *knees = [arm.matrix_world @ arm.pose.bones[rig.pb[k].name].head for k in ("hips", "kneeL", "kneeR")]
             kept = pose(arm)
             hems = self.edge.now(kept)
-            if any(math.hypot(k.x - hips.x, k.y - hips.y) > LIFTED * (k - hips).length for k in knees):
-                room = math.inf                                 # (a leg that comes up fast carries the shorts out in front of the cloth)
+            leg = max(math.hypot(k.x - hips.x, k.y - hips.y) / (k - hips).length for k in knees)
+            room = math.inf if leg > LIFTED else ROOM + 2 * max(0.0, leg - 0.1)        # (a leg that comes up fast carries the shorts out in front of the cloth)
             hems.append((hips.x, hips.y, max(h[2] for h in hems)) if hems else (hips.x, hips.y, (hips.z + max(k.z for k in knees)) / 2, NEAR * max(1.0, size)))
         elif getattr(rig, "torso", None):                       # a drawn body: its skirt is a cone, 0.24 m below the hips and 0.32 m wide there
             m = rig.torso.evaluated_get(scene).matrix_world
@@ -513,10 +522,16 @@ class Person:
             hems = [(body.x, body.y, root.translation.z + LOWER * (body.z - root.translation.z), NEAR * max(1.0, size))]
         return hems, (body.x, body.y, top, body.z), max(max(h[2] for h in hems) - root.translation.z, self.edge.stands * size if self.edge else 0.0), max(1.0, size), root.translation.z, room, kept
 
-    def face(self, scene):
-        """(the middle of their head, which way their face looks) in this frame."""
-        from mathutils import Vector
+    def face(self, scene, kept=None):
+        """(the middle of their head, which way their face looks) in this frame. kept = their now()'s pose: then the scene can be at any other."""
+        from mathutils import Matrix, Vector
         rig, head = self.rig, getattr(self.rig, "aim_head", None)
+        if kept:
+            bone, (at, now) = rig.pb["head"], kept
+            k = rig.arm.pose.bones.find(bone.name) * 16
+            turn = at @ now[k:k + 16].reshape(4, 4).T.astype(float)
+            way = Matrix(turn.tolist()).to_quaternion() @ rig.rest["head"].inverted()
+            return Vector(turn[:3, 3]) + way @ Vector((0, 0, 0.08)), way @ Vector((0, -1, 0))
         if head and getattr(rig, "pb", None) and "head" in rig.pb:
             arm = rig.arm.evaluated_get(scene)
             turn = (arm.matrix_world @ arm.pose.bones[rig.pb["head"].name].matrix).to_quaternion() @ rig.rest["head"].inverted()
@@ -577,7 +592,7 @@ def _lift(B, Vector, people, cam, frames, hidden, made):
                 for i, n in look(k)[0].items():
                     if people[i].edge and people[i].edge.bones and pictured(n[1], n[4], path[k], look(k)[1], cam.data.lens, n[3], several):
                         hole = opening([n[0][j] for j in people[i].edge.ring])
-                        if below(path[k], hole, max(spare, n[5]) if spare or n[5] > ROOM else 0.0):
+                        if below(path[k], hole, n[5] if spare or n[5] > LEGGED else 0.0):
                             return True
                         leans = leans or hole[2][2] < UPRIGHT
             return None if leans else False
@@ -595,7 +610,7 @@ def _lift(B, Vector, people, cam, frames, hidden, made):
 
     def up():
         hems[:] = [[h for n in picture(k, p) for h in n[0]] for k, p in enumerate(new)]
-        for p, low in zip(new, floor(new, hems, [at.z for at in aims])):
+        for p, low in zip(new, floor(new, hems, [at.z for at in aims], step(B) + 1)):
             p.z = max(p.z, low)
 
     def nearer(share):
@@ -650,9 +665,10 @@ def _lift(B, Vector, people, cam, frames, hidden, made):
         """Of everybody whose head is in the picture from p in the shot's frame k: {number: (how much of it, how far it is turned away from p, how far off)}."""
         here, at = look(k)
         if k not in heads:
-            B.scene.frame_set(frames[k])
+            if not all(n[6] for n in here.values()):
+                B.scene.frame_set(frames[k])
             scene = B.bpy.context.evaluated_depsgraph_get()
-            heads[k] = {i: people[i].face(scene) for i in here}
+            heads[k] = {i: people[i].face(scene, n[6]) for i, n in here.items()}
         return {i: (whole, heads[k][i][1].angle(p - heads[k][i][0]), (p - heads[k][i][0]).length) for i, n in here.items() for whole in [face(n[1], p, at, cam.data.lens)] if whole}
 
     def clear(p, k):
@@ -739,7 +755,7 @@ def _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, fa
                     return True
         return False
     some, every = sorted({*range(0, len(new), step(B)), len(new) - 1}), list(range(len(new)))
-    calm = not any(into(k, new[k]) and (h[2][2] < UPRIGHT or room > ROOM) for k in every for h, room in opened(k))
+    calm = not any(into(k, new[k]) and (h[2][2] < UPRIGHT or room > LEGGED) for k in every for h, room in opened(k))
     # (nobody leans or jumps, and ten looks a second show nothing, not even from a little lower: then there is nothing in between either)
     if calm and not shows([Vector((p.x, p.y, p.z - SPARE)) for p in new], some):
         return
@@ -767,6 +783,7 @@ def _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, fa
             and not (ps[0].xy != new[0].xy and any(B._view_blocked(ps[k], aims[k], frames[k]) for k in three)) and turned(ps)
 
     three, was = sorted({0, len(new) // 2, len(new) - 1}), {}
+    most = sorted({*range(0, len(new), 2), *three})
     far_off = {i: math.hypot(n[1][0] - aims[three[len(three) // 2]].x, n[1][1] - aims[three[len(three) // 2]].y) for i, n in look(three[len(three) // 2])[0].items()}
     films = {i for i, d in far_off.items() if d < 0.5} or set(far_off)      # (a point between several: all of them)
 
@@ -774,9 +791,9 @@ def _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, fa
 
     def turned(ps):
         """Is everybody's head who had it in the picture there still, as whole - and of those it films as big (SMALLER), their face turned to the lens?"""
-        was["faced"] = was.get("faced") or [faced(new[k], k) for k in three]
+        was["faced"] = was.get("faced") or [faced(new[k], k) for k in most]
         return all(i in b and b[i][0] >= a[i][0] and (i not in films or (a[i][1] > AWAY or b[i][2] * SMALLER <= a[i][2] and b[i][1] <= max(face_to[0], a[i][1] + 0.26)))
-                   for a, b in zip(was["faced"], [faced(ps[k], k) for k in three]) for i in a)
+                   for a, b in zip(was["faced"], (faced(ps[k], k) for k in most)) for i in a)
 
     about = next((Vector((*q[:2], q[2] + 0.2)) for q in [getattr(sys.modules.get("blender_cast"), "FOCUS", {}).get(B.SHOT_CAMS.index(next(s for s in B.SHOT_CAMS if s[0] == cam)))] if q is not None), None)
 
@@ -791,7 +808,7 @@ def _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, fa
         if over(ps, hems) > was["over"] + 0.01 or about and any(shown(new[k], aims[k]) and not shown(ps[k], aims[k]) for k in three):
             return True
         was["clear"] = was.get("clear") or clear(new, three)
-        return any(b[i] < a[i] for a, b, c in zip(was["clear"], clear(ps, three), was["faced"]) for i in c)
+        return any(b[i] < a[i] for a, b, c in zip(was["clear"], clear(ps, three), [faced(new[k], k) for k in three]) for i in c)
     stay, low = (False, True) if moving else (False,), min(p.z for p in new) - 0.5
     first = ways_out(3.0, still=stay, lower=low)
     further = ways_out(3.0, FURTHER, (1.0, 0.7, 1.35, 1.8), stay, low)
@@ -809,7 +826,9 @@ def _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, fa
     for h, turn, far, still in ways_out(2.0, FURTHER, (1.0, 0.7), (moving,), 1.2):
         if h in ROUGH and stands(ps := moved(h, turn, far, still)) and (n := seen(ps)) < (best[0] if best else now) and not worse(ps):
             best = n, ps
-    print(f"[cam] {cam.name}: {'STILL shows' if not best or best[0] else 'moved, else it would show'} something under a skirt: {best[0] if best else now} places instead of {now}")
+    bad = best[1] if best else new                              # (this sum knows nobody but themselves: is anything in front of it?)
+    still = (best or [now])[0] and really([k for k in every if into(k, bad[k]) and any(x.seen(bad[k], inside(bad[k], aims[k])) for x in nows_at(k))], bad)
+    print(f"[cam] {cam.name}: {'STILL shows' if still else 'moved, else it would show'} something under a skirt: {best[0] if best else now} places instead of {now}")
     if best:
         new[:] = best[1]
 

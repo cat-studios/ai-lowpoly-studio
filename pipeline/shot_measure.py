@@ -123,6 +123,8 @@ CASES |= {
     "your eyes, lifted": lambda: (one([{**STILL, "camera": "pov", "action": "idle"}]), 0),
     "lamp at night": lambda: (one([{**STILL, "camera": "wide", "action": "idle", "light": "night"}, {**STILL, "camera": "wide", "action": "idle"}]), 0),
     "hopping": lambda: (one([{**STILL, "camera": "wide", "action": "celebrate", "move": "static"}], set="park"), 0),
+    "rays lift it": lambda: (one([{**STILL, "camera": "waist", "action": "spin"}], set="park"), 0),
+    "rays lift the studio one": lambda: (one([{**STILL, "camera": "low", "action": "duck_down"}], set="park"), 0),
     "lamps from far": lambda: (one([{**STILL, "camera": "waist", "action": "idle"}], set="cafe"), 0),
     "lamps from near": lambda: (one([{**STILL, "camera": "wide", "action": "idle"}]), 0),
 }
@@ -144,6 +146,7 @@ HAND = {
     "low camera, far nearer": ([mv((0, -1.6, 0), 0, 0.7)], []),
     "your eyes, lifted": ([mv((0, -0.5, 1.2))], []),
     "hopping": ([mv((0, -0.9, 0))], []),
+    "rays lift the studio one": ([mv((0, -1.0, 0), 0.9)], []),
     "lamp at night": ([mv((0.6, -0.5, 0), 0.5, who="set:st_floor_lamp_tall:10")], [{"who": "set:st_monstera:13", "by": [0.9, -0.3, 0], "turn": 1}]),
 }
 
@@ -169,6 +172,7 @@ CAMERA = {
     "your eyes, lifted": ([mv((0, 0, 1.2))], [], {"from": eye(0, -2, 1), "to": eye(0.5, -1.5, 1)}),
     "lamp at night": ([], [], {"from": eye(2.9, 0.5, 1.6, look=(-1, 1, 1)), "to": eye(-9, 9, 7, look=(1, 0, 1))}),      # (out of the room, over its corner)
     "hopping": ([], [], {"from": eye(0.3, -1.7, 0.5)}),
+    "rays lift it": ([], [], {"from": eye(0.5, -0.9, 0.62, look=(0, 0, 0.9))}),                                      # (so near and low that only Blender's rays see what the angle misses)
     "lamps from far": ([], [], {"from": eye(0, -4.5, 1.8), "to": eye(0.5, -4.4, 2.2)}),
     "lamps from near": ([], [], {"from": eye(0, 2.2, 1.6), "to": eye(0.9, 1.9, 1.5)}),                                # (looking back at the front wall)
 }
@@ -245,6 +249,8 @@ def changed(name, out, cases):
         raise X.Sorry("the changed shot couldn't be read")
     own, most = looks_up(out, there)
     print(f"[hem] {name}: the camera looks up at a hem by {most:.2f} degrees at the most, the studio's own by {own:.2f}", flush=True)
+    found = (X._read(at / "timing.json")["shots"][shot] or {}).get("hand_up")
+    print(f"[rays] {name}: {found and (found['up'], found['aside'])}", flush=True)
     if most > 8.05:
         raise X.Sorry(f"the camera looks up at a hem by {most:.1f} degrees")
     if not camera and bumps(out, there) > 0.001:
@@ -258,7 +264,7 @@ def changed(name, out, cases):
     vis = raw[meta["parts"]["vis"][0]:][:meta["frames"] * len(names)]
     seen = {k: [n for j, n in enumerate(names) if j in shown and vis[k * len(names) + j]] for k in sorted({round(x * (n - 1) / 9) for x in range(10)})}
     (out / "truth_hand.json").write_text(json.dumps([{**p, "name": names[p["o"]]} for p in json.loads((there / "truth.json").read_text())]), encoding="utf-8")
-    (out / "hand.json").write_text(json.dumps({"moves": moves, "whole": whole, "camera": camera, "seen": seen, "found": X._read(at / "timing.json")["shots"][shot].get("hand_up"),
+    (out / "hand.json").write_text(json.dumps({"moves": moves, "whole": whole, "camera": camera, "seen": seen, "found": found,
                                                   **({"cam_cm": 100 * max(math.dist(a[0], b[0]) for a, b in zip(_rows(out)[2], _rows(there)[2]))} if camera else {})}), encoding="utf-8")
 
 

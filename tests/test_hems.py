@@ -70,6 +70,14 @@ class Floor(unittest.TestCase):
         self.assertEqual(H.floor(path, [[self.HEM, up_there]] * 3, [1.0] * 3), [want] * 3)
         self.assertEqual(H.floor(path, [[self.HEM], [self.HEM], [up_there]], [1.4, 1.0, 0.2]), [want] * 3)      # she falls, the other floats
 
+    def test_it_goes_down_without_a_jolt_and_nowhere_lower(self):
+        was = [1.06] * 12 + [0.9] * 12
+        now = H.calm(was, 4)
+        self.assertTrue(all(b >= a - 1e-9 for a, b in zip(was, now)))
+        self.assertLess(max(a - b for a, b in zip(now, now[1:])), 0.02)
+        self.assertEqual((now[0], round(now[-1], 9)), (1.06, 0.9))
+        self.assertIs(H.calm([1.0] * 5, 4)[0], 1.0)
+
     def test_nobody_in_the_picture(self):
         self.assertEqual(H.floor([(0, -2, 0.3)], [[]], [1.4]), [-math.inf])
 
@@ -225,7 +233,7 @@ class Lift(unittest.TestCase):
                 self.loc, self.rig, self.under = track["loc"], types.SimpleNamespace(arm=None, pb={"hips": types.SimpleNamespace(name="hips")}, aim_body=track["rig"].aim_body), None
                 self.rig.arm = types.SimpleNamespace(name="arm", evaluated_get=lambda now: self.ring())
                 self.edge, self.scene = types.SimpleNamespace(bones=["hips"], ring=range(24)), track["rig"].aim_body.scene
-            face = lambda self, scene: (V((0, 0, 1.4)), V((0, -1, 0)))
+            face = lambda self, scene, kept=None: (V((0, 0, 1.4)), V((0, -1, 0)))
             ring = lambda self: skirt(0.7 if self.scene.frame_current in (4, 5, 6) else 0.0)
 
             def now(self, scene):
