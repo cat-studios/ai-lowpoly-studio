@@ -6,7 +6,7 @@ sound maker all read it.
     mend              any story, however broken -> one that can be filmed, and notes about what was changed
     shape_of          a story as a shape of skit_beats, so its clock, voices, captions and encoder work as they are
     moments           when the event and the act of a scene happen: seen and heard, so written once, here
-    scene_cues, scene_cuts, turn_of   the sound effects, the sudden pictures and the song's turn, made from those moments
+    scene_cues, passages, story_cues, scene_cuts, turn_of   the sound effects, the sudden pictures and the song's turn, made from those moments
 
     STORY = {"title", "idea", "song", "seed": int, "characters": [id, id], "cover": number of a scene, from 1, "scenes": [SCENE],
              "weak": bool, "why", "typed": True (only when the user has changed the lines), "couple": True (only when they are one),
@@ -113,27 +113,28 @@ STORY_SOUNDS = {
     "s_fly": "it flies off: slide(400, 1600, long)",
     "s_vanish": "it is gone: boop(1300), then boop(900) .06 s later",
     "s_swallow": "gulp: slide(500, 160, .2), then thud(110, .2) .2 s later",
-    "s_door_open": "handle and hinge: wood(900), then slide(300, 420, .5) .1 s later",
-    "s_door_close": "the door shuts: thud(100, .25) with wood(500)",
     "s_switch": "light switch: wood(1900), then wood(1300) .03 s later",
-    "s_rain": "rain: noise 900-6000 Hz for long, fades .3 in and .3 out",
-    "s_wind": "wind in the snow: noise 200-700 Hz for long, 40 % slow swell at .4 Hz, fades .4 in and .4 out",
     "s_confetti": "party: boop(900), then vibe 79, 84 (.8) .08 s apart",
     "s_hearts": "warm: vibe 76, 79, 84 (1.2), .12 s apart",
     "s_wave": "a wave: slide(500, 700, .12), slide(700, 500, .12)",
     "s_point": "a finger: slide(500, 900, .12)",
     "s_hop": "a hop: slide(420, 820, .18)",
     "s_land": "feet after the hop: thud(120, .2)",
-    "s_step": "a footstep: wood(230)",
     "s_shock": "oh no: vibe 63 and 57 (.7) together",
     "s_turn": "a head turns: slide(600, 420, .1)",
-    "s_hug": "soft cloth: noise 200-1500 Hz, .35 s, up and down",
     "s_kiss": "a tiny pop: boop(1500)",
     "s_boop": "a finger on a nose: boop(1000)",
     "s_clap": "two hands: noise 800-5000 Hz, gone in a moment",
     "s_text": "a message: boop(820)",
     "s_end": "the last joke has landed: vibe 72, 76, 79, 84 (1.4), .09 s apart",
 }
+# what sounds in real life is a recording of sfx.py (assets/sfx/real). Its loudest moment lies on the cue's time
+RECORDED = {
+    "step_wood": "a footstep indoors", "step_stone": "a footstep on tiles or the pavement", "step_grass": "a footstep in the garden",
+    "step_gravel": "a footstep on a small planet", "door_open": "handle, latch and hinge", "door_close": "the door falls shut",
+    "cloth": "two who hug", "amb_rain": "rain, for long", "amb_gale": "the wind in the snow, for long",
+}
+FLOORS = {"kitchen": "step_stone", "street": "step_stone", "garden": "step_grass", "space": "step_gravel"}        # the others: wood
 # How a joke works. The jobs in order: every story does all of them
 ENGINES = {
     "person": {"name": "a thing treated as a person", "jobs": {
@@ -178,6 +179,7 @@ EVENT_SECONDS = {"appear": .6, "drop": .7, "grow": 1.5, "shrink": 1.2, "multiply
 DROP_LANDS = .6             # the falling thing touches the floor after this part of its event; the rest is the bounce
 COPIES = (0, .25, .5, .75)  # multiply: the parts of the event at which another one is there
 WALK, STEP = 1.5, .375      # walking in or off; a foot lands every STEP
+HURRY = .27                 # the same, off screen from one place to the next
 TOUCH, TOUCHING = .4, 1.2   # two who touch begin to move, and are there
 TOUCH_SECONDS = 3, 3.5      # such a scene, and when it is the last one
 HOP = .5                    # a hop, from the floor to the floor
@@ -841,7 +843,8 @@ def moments(shot, at):
 
 
 def scene_cues(shot, at):
-    """The sound effects of a scene, like `skit_beats.cues`, with names of STORY_SOUNDS."""
+    """The sound effects of a scene, like `skit_beats.cues`, with names of STORY_SOUNDS and RECORDED. One clear sound for a thing that
+    happens; a hand or a head that moves while somebody speaks makes none."""
     scene, dur, out = shot["scene"], shot["dur"], []
     m = moments(shot, at)
 
@@ -859,12 +862,12 @@ def scene_cues(shot, at):
         sound, loud, has_length = {
             "appear": ("s_appear", .1, False), "grow": ("s_grow", .1, True), "shrink": ("s_shrink", .1, True), "shake": ("s_shake", .06, True),
             "roll_in": ("s_roll", .2, True), "fly_off": ("s_fly", .1, True), "vanish": ("s_vanish", .12, False), "pop_up": ("s_pop", .14, False),
-            "swallow": ("s_swallow", .25, False), "open": ("s_door_open", .2, False), "close": ("s_door_close", .4, False),
-            "lights_off": ("s_switch", .6, False), "lights_on": ("s_switch", .6, False), "rain": ("s_rain", .12, True), "snow": ("s_wind", .12, True),
+            "swallow": ("s_swallow", .25, False), "open": ("door_open", .2, False), "close": ("door_close", .24, False),
+            "lights_off": ("s_switch", .6, False), "lights_on": ("s_switch", .6, False), "rain": ("amb_rain", .09, True), "snow": ("amb_gale", .1, True),
             "confetti": ("s_confetti", .12, False), "hearts": ("s_hearts", .1, False)}[event]
         put(sound, t, loud, **({"long": end - t} if has_length else {}))
     if scene.get("touch"):
-        sound, before, loud = {"hug": ("s_hug", .25, .3), "kiss": ("s_kiss", 0, .12), "cheek_kiss": ("s_kiss", 0, .12), "boop": ("s_boop", 0, .16),
+        sound, before, loud = {"hug": ("cloth", .1, .14), "kiss": ("s_kiss", 0, .12), "cheek_kiss": ("s_kiss", 0, .12), "boop": ("s_boop", 0, .16),
                                "high_five": ("s_clap", 0, .4)}.get(scene["touch"]["do"], (None, 0, 0))
         if sound:
             put(sound, m["touch"] - before, loud)
@@ -874,8 +877,8 @@ def scene_cues(shot, at):
         act, side = scene[p]["act"], {"a": -.2, "b": .2}[p] if scene["view"] == "both" else 0
         if act in ("walk_in", "walk_off"):
             for k in range(int(WALK / STEP)):
-                put("s_step", m["act"] + (k + .5) * STEP, .13, side)
-        elif act in ("wave", "point", "hands_up", "look_away"):
+                put(FLOORS.get(scene["place"], "step_wood"), m["act"] + (k + .5) * STEP, .16, side)
+        elif act in ("wave", "point", "hands_up", "look_away") and not any(a - .05 < m["act"] < z for a, z in shot["v"]):
             put({"wave": "s_wave", "look_away": "s_turn"}.get(act, "s_point"), m["act"], .1, side)
         elif act == "hop":
             put("s_hop", m["act"], .1, side)
@@ -885,6 +888,43 @@ def scene_cues(shot, at):
     if scene.get("last"):
         put("s_end", (shot["v"][-1][1] if shot["v"] else dur - 1.4) + .2, .1)
     return out
+
+
+def passages(shots, at):
+    """Steps when somebody hurries from one place to the next: two to four round the cut, on the floor that is seen at that moment, in the
+    pause between two lines and away from every other sound. None when they walk in the picture, lie, sit in a box, when nobody is in both
+    scenes (two who text), or when the light says that time has passed."""
+    out = []
+    for old, new in zip(shots, shots[1:]):
+        x, y, cut = old["scene"], new["scene"], new["start"]
+        both = [p for p in seen(x) if p in seen(y)]
+        if x["place"] == y["place"] or x["light"] != y["light"] or not both or any(s[p]["act"] in ("walk_in", "walk_off") or s[p]["pose"] in ("bed", "in_box") for s in (x, y) for p in both):
+            continue
+        before, after = ([shot["start"] + c["t"] for c in scene_cues(shot, at) if "amb_" not in c["sound"]] for shot in (old, new))
+        quiet = (max([cut - .8, old["start"]] + [old["start"] + z + .1 for _, z in old["v"]] + [t + .25 for t in before]),
+                 min([cut + .5, cut + new["dur"]] + [cut + a - .2 for a, _ in new["v"]] + [t - .1 for t in after]))
+        count = min(4, int((quiet[1] - quiet[0]) / HURRY) + 1)
+        if count >= 2:
+            first = quiet[1] - (count - 1) * HURRY
+            for t in (first + k * HURRY for k in range(count)):
+                out.append({"sound": FLOORS.get((x if t < cut else y)["place"], "step_wood"), "t": round(t, 3), "loud": .13, "side": 0})
+    return out
+
+
+def story_cues(shots, at):
+    """Every sound effect of the story, in seconds of the video: each scene's own, the steps between places, and rain or snow as long as it
+    falls in the picture (skit_scene.stays)."""
+    out, weather, last = [], None, None
+    for shot in shots:
+        scene, own = shot["scene"], [{**c, "t": round(shot["start"] + c["t"], 3)} for c in scene_cues(shot, at)]
+        if weather and scene["place"] == last and scene["event"] in ("none", weather[0]):
+            weather[1]["long"] = round(weather[1]["long"] + shot["dur"], 3)
+            own = [c for c in own if c["sound"] != weather[1]["sound"]]
+        else:
+            weather = next(((scene["event"], c) for c in own if scene["event"] in WEATHER and "long" in c), None)
+        last = scene["place"]
+        out += own
+    return out + passages(shots, at)
 
 
 def scene_cuts(shot, at):

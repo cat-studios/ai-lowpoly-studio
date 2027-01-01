@@ -180,6 +180,32 @@ class SoundTest(unittest.TestCase):
             with self.subTest(places):
                 self.assertEqual(silences(self.song(None, seconds=5, turn=None, places=places)[:int(4.3 * RATE) * 2], floor=-52, least=.1), [])
 
+    def test_a_recording_is_loudest_on_its_cue(self):
+        """Takes in turn, a door that begins softly, and one that is missing: the loud moment lies on the picture, and nothing stops."""
+        cues = [{"sound": s, "t": t, "loud": .2, "side": 0} for s, t in (("step_grass", 2), ("step_grass", 4), ("door_close", 7), ("cloth", 9))]
+        mix = self.song(None, seconds=12, turn=None, cues=[*cues, {"sound": "amb_rain", "t": 9.5, "loud": .09, "side": 0, "long": 1.5}])
+        for c in cues[:3]:
+            parts = {k: level(mix, c["t"] + k / 20, c["t"] + k / 20 + .05) for k in range(-12, 12)}
+            self.assertLessEqual(abs(max(parts, key=parts.get) + .5), 1.5, c)
+        self.assertGreater(level(mix, 9.9, 10.6), 5 * level(mix, 11.1, 11.3))
+        self.assertGreater(level(mix, 1.98, 2.08), 3 * level(mix, 1.4, 1.7))
+
+    def test_every_recording_is_there(self):
+        import sfx
+        for name in skit_story.RECORDED:
+            self.assertTrue(sfx.builtin_takes(name) and sfx.builtin_takes(name)[0].parent == sfx.REAL, name)
+
+    def test_a_place_goes_on_when_it_comes_back(self):
+        code = """import sys
+sys.path.insert(0, sys.argv[1])
+import numpy as np, skit_sound as K
+K.background = lambda name: np.arange(5. * K.SR) if name == "garden" else np.zeros(K.SR)
+track = K.backgrounds(8 * K.SR, [["garden", 0, 2], ["kitchen", 2, 4], ["garden", 4, 6], ["kitchen", 6, 8]])[:, 0] / K.PLACE
+for second in (1, 4.5, 5.5):
+    assert abs(track[int(second * K.SR)] - (second % 5) * K.SR) < 1, second"""
+        done = subprocess.run([str(PY), "-B", "-c", code, str(ROOT / "pipeline")], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_a_broken_background_is_replaced(self):
         code = """import sys, tempfile, pathlib
 sys.path.insert(0, sys.argv[1])

@@ -582,14 +582,14 @@ class Story(unittest.TestCase):
         self.assertTrue(all(a[2] == b[1] for a, b in zip(places, places[1:])))
         self.assertIn("amb_rain", [p[0] for p in places])
         self.assertTrue(sound["cues"])
-        self.assertNotIn("s_rain", [c["sound"] for c in sound["cues"]])         # never both
+        self.assertNotIn("amb_rain", [c["sound"] for c in sound["cues"]])         # never both
 
     def test_two_keep_their_music(self):
         K.S.write_json(self.file, {**self.told, "characters": ["catgirl", "puppygirl"], "seed": 7, "scenes": self.rainy()})
         sound = self.sound_of()
         self.assertEqual(list(sound), ["seconds", "turn", "song", "seed", "cues", "voices"])
         self.assertEqual((sound["song"], sound["turn"] is None), (self.told["song"], False))
-        self.assertIn("s_rain", [c["sound"] for c in sound["cues"]])
+        self.assertIn("amb_rain", [c["sound"] for c in sound["cues"]])
 
     def test_a_story_for_one_has_its_own_writer(self):
         self.solo(title="", idea="Alone again", scenes=[])               # (its title is ours, it may be like the idea)

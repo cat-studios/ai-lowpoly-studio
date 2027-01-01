@@ -636,8 +636,8 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
     starts = {k: shot["start"] + v[0] for shot in shots for k, v in zip(shot["keys"], shot["v"])}
     S.write_json(work / "sound.json", {
         "seconds": total, **music,
-        "cues": [{**c, "t": round(shot["start"] + c["t"], 3)} for shot in shots for c in (Y.scene_cues if story else B.cues)(shot, at)
-                 if "places" not in music or c["sound"] != "s_rain"],          # (the place has recorded rain)
+        "cues": [c for c in (Y.story_cues(shots, at) if story else [{**c, "t": round(s["start"] + c["t"], 3)} for s in shots for c in B.cues(s, at)])
+                 if "places" not in music or c["sound"] != "amb_rain"],          # (the place has its rain)
         "voices": [[k, str(work / "voice" / f"{k}.wav"), round(t, 3)] for k, t in starts.items()]})
     lines = sound(work)
     report(.87, "Encoding the video")

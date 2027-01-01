@@ -291,7 +291,7 @@ class Touching(unittest.TestCase):
         m = S.moments(shot, {})
         self.assertEqual((m["touch"], m["event"], m["event_end"]), (1.2, 1.2, 3.5))
         sounds = {do: {c["sound"] for c in S.scene_cues(shots_of(mended(self.told(do)))[-1], {})} for do in S.TOUCHES}
-        for do, sound in {"hug": "s_hug", "kiss": "s_kiss", "cheek_kiss": "s_kiss", "boop": "s_boop", "high_five": "s_clap"}.items():
+        for do, sound in {"hug": "cloth", "kiss": "s_kiss", "cheek_kiss": "s_kiss", "boop": "s_boop", "high_five": "s_clap"}.items():
             self.assertIn(sound, sounds[do])
         early = self.told()
         early["scenes"].insert(6, early["scenes"].pop())
@@ -535,7 +535,7 @@ class Film(unittest.TestCase):
                     self.assertTrue(0 < m["event"] < m["event_end"] <= shot["dur"])
                     self.assertTrue(event in S.TO_THE_END or not any(a < m["event_end"] and m["event"] < z for a, z in shot["v"]))
                 for c in S.scene_cues(shot, {}):
-                    self.assertIn(c["sound"], S.STORY_SOUNDS)
+                    self.assertIn(c["sound"], {**S.STORY_SOUNDS, **S.RECORDED})
                     self.assertTrue(0 <= c["t"] < shot["dur"] and c["loud"] > 0 and -1 <= c["side"] <= 1)
                     self.assertTrue(0 < c.get("long", 1) <= shot["dur"])
 
@@ -552,7 +552,7 @@ class Film(unittest.TestCase):
         self.assertTrue(late["v"][0][1] < S.moments(late, {})["event"] < late["v"][1][0])
 
     def test_acts(self):
-        for act, sounds in {"hop": ["s_hop", "s_land"], "walk_in": ["s_step"] * 4, "wave": ["s_wave"], "talk": [], "nod": []}.items():
+        for act, sounds in {"hop": ["s_hop", "s_land"], "walk_in": ["step_wood"] * 4, "wave": [], "talk": [], "nod": []}.items():
             shot = self.shot(act=act)
             self.assertEqual([c["sound"] for c in S.scene_cues(shot, {}) if c["sound"] != "s_end"], sounds)
         start, end = self.shot(act="walk_in"), self.shot(act="walk_off")
@@ -561,6 +561,45 @@ class Film(unittest.TestCase):
         self.assertTrue(end["v"][-1][1] < S.moments(end, {})["act"] <= end["dur"] - S.WALK)
         up = self.shot(act="hands_up")
         self.assertAlmostEqual(S.moments(up, {"b1": [0, .5]})["act"], up["v"][1][0] + .38)
+
+    def test_a_hand_makes_a_sound_only_in_silence(self):
+        sounds = lambda **scene: [c["sound"] for c in S.scene_cues(self.shot(act="wave", **scene), {}) if c["sound"] != "s_end"]           # noqa: E731
+        self.assertEqual((sounds(), sounds(lines=0)), ([], ["s_wave"]))
+
+    def two(self, *scenes):
+        """The clock of some scenes, each {} or what is different in it."""
+        raw = [{**self.shot()["scene"], **x} for x in scenes]
+        for x in raw:
+            x.pop("last", None)
+        return shots_of({"scenes": raw})
+
+    def test_steps_from_one_place_to_the_next(self):
+        shots = self.two({"place": "garden"}, {"place": "hallway"}, {"place": "hallway"}, {"place": "street"})
+        steps = S.passages(shots, {})
+        self.assertTrue(4 <= len(steps) <= 8)
+        for c in steps:
+            self.assertFalse(any(x["start"] + a - .1 < c["t"] < x["start"] + z + .09 for x in shots for a, z in x["v"]), c)
+            x = next(x for x in shots if x["start"] <= c["t"] < x["start"] + x["dur"])
+            self.assertEqual(c["sound"], {"garden": "step_grass", "hallway": "step_wood", "street": "step_stone"}[x["scene"]["place"]])
+        alone = {"place": "garden", "view": "one_a", "b": None}
+        self.assertEqual(S.passages(self.two(alone, {"place": "hallway", "view": "one_b", "a": None}), {}), [])        # two who text
+        walks = {"place": "street", "a": {"pose": "stand", "mood": "flat", "act": "walk_in"}}
+        self.assertEqual(S.passages(self.two({"place": "garden"}, walks), {}), [])
+        self.assertEqual(S.passages(self.two({"place": "garden"}, {"place": "hallway", "light": "night"}), {}), [])          # time has passed
+
+    def test_steps_keep_away_from_other_sounds(self):
+        for event in S.EVENTS:
+            for lines in (0, 1, 2):
+                shots = self.two({"place": "garden"}, {"place": "hallway", "event": event, "lines": self.shot(lines=lines)["scene"]["lines"]})
+                steps, others = S.passages(shots, {}), [c["t"] for c in S.story_cues(shots, {}) if "step" not in c["sound"] and "amb_" not in c["sound"]]
+                self.assertFalse([1 for c in steps for t in others if abs(c["t"] - t) < .099], (event, lines))
+
+    def test_rain_is_heard_as_long_as_it_falls(self):
+        shots = self.two({"place": "garden", "event": "rain"}, {"place": "garden"}, {"place": "garden", "event": "vanish"}, {"place": "garden", "event": "snow"})
+        rain, = [c for c in S.story_cues(shots, {}) if c["sound"] == "amb_rain"]
+        self.assertAlmostEqual(rain["long"], shots[0]["dur"] + shots[1]["dur"], places=2)
+        self.assertEqual(rain["t"], 0)
+        self.assertEqual([c["t"] for c in S.story_cues(shots, {}) if c["sound"] == "amb_gale"], [round(shots[3]["start"], 3)])
 
     def test_sudden_pictures_are_cuts(self):
         for event in S.EVENTS:

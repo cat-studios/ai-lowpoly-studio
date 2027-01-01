@@ -5910,6 +5910,8 @@ A sound with several takes (`step_wood_1`, `_2`...) always played its first one.
 the same when it is rendered again. The user's own file still wins.
 - Fifteen more sounds the user heard and kept (earshot, its recorded designs: `door/opening`, not the invented `door/open` that "sounds like a creature"): doors, clothes, a curtain, falls, a bag, picking
   up, sitting down, a drawer, a busy street. The far city and the spaceship replace the synthesised `amb_city` and `amb_space`, so places that exist get them without being filmed again.
+- From Toffee's check: a place that comes back in a skit goes on where the recording would be by then (`skit_sound.backgrounds`; its first seconds came again at every visit). Single sharp ticks in trees,
+  rain and under water (half a millisecond, up to 29 dB over what is around them) turned down by hand.
 
 ## 2027-01-01: no Edge any more (Pixel; the user: "Yes, fix it")
 The user's Windows account was locked 7 times in a day and they had to reboot. 58 of the last 60 wrong passwords came from Edge, most at the moment of our checks: about 140 headless starts that day, each with a
@@ -5980,3 +5982,13 @@ Pancake saw it: on a walk-off the light slid after her. Measured here at 30 fps:
   for a value that changes between two keys further apart than a frame. Left over: the flood and the blast's light, which should, and flames and specks that turn while they're hidden. The Void's `energy` was right.
   Skit files set no keys at all. Pictures on cue and explainers key both sides (read, not built with a moving one).
 - `blender_keys.flush` holds what is made to hold already; its self-check has two such curves now.
+
+## 2027-01-01: skits: what you see is what you hear (Chime)
+The sounds of real things in skits, for one and for two, are recordings the user kept (`skit_story.RECORDED`), no longer made in code: steps on the floor of the place, the front door, clothes in a hug,
+rain, wind in the snow.
+- `passages`: two to four quick steps round a cut to another place, in the pause between two lines, on the floor that is seen at that moment. Away from every
+  other sound, none for two who text, who walk in the picture, lie or sit in a box, or when the light says that time has passed.
+- `story_cues`: rain and snow are heard as long as they fall (`skit_scene.stays`); before, the sound ended with the first scene.
+- `skit_sound.recorded`: the loudest moment lies on the cue, at most 0.25 s is heard before it (a door falls shut 1 s after its recording begins). Takes go round. A missing one = a sound less.
+- A waving hand, a pointing finger, a turned head: no sound while somebody speaks (they always began on a line's first word).
+- Measured on the first auto-made skit: no step under a word, steps between -5 dB and far above the song, rain and wind 2 to 5 dB under it (the old wind: 17), voices 11 to 17 dB over the rest.

@@ -8,8 +8,8 @@ Reads sound.json there:
      "song": one of SONGS (missing = "sneak", null = no music), "seed": whole number, the song's key and order (missing = 0; "sneak" has none),
      "places": [[name, start, end]] in seconds, one after the other: the recorded background of each place (sfx.py: "amb_room") instead
                of the soft air made in code (missing = that air). A name without a sound gets amb_room,
-     "cues": [{"sound" (skit_beats.SOUNDS, skit_story.STORY_SOUNDS), "t" seconds in the video, "loud", "side" -1 left to 1 right,
-               "long" seconds, only for what LASTS}],
+     "cues": [{"sound" (skit_beats.SOUNDS, skit_story.STORY_SOUNDS, or a recording of sfx.py like "step_wood"), "t" seconds in the video,
+               "loud", "side" -1 left to 1 right, "long" seconds, only for what LASTS and for a recording that goes on}],
      "voices": [[key, wav file (from the work folder, or a full path), start in seconds]]}
 Writes mix.wav (48 kHz stereo, exactly `seconds` long) and, last, sound_check.json:
     {"lines": [{"key", "above_db" (the voice against everything else), "whole" (all of it is heard)}], "peak" (dBFS)}
@@ -21,6 +21,7 @@ its name. The loudness of the whole video is not made here.
 import functools
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,7 @@ import soundfile as sf
 
 import sfx
 from skit_beats import BEAT
+from skit_story import RECORDED
 
 SR = 48000
 RNG = np.random.default_rng(5)
@@ -35,6 +37,7 @@ VOICE = .13                 # how loud the loud part of every line is
 QUIET = .02                 # under this a voice sample is silence
 PLACE = .19                 # how loud a place's background is: 21 dB under a voice, as the user liked it in She talks
 GLIDE = .4                  # seconds in which one place's background goes over into the next one's
+LEAD = .25                  # so much of a recording may be heard before its loudest moment, which lies on the picture
 
 
 # ---- small tools
@@ -153,23 +156,9 @@ def roll(seconds):
     return fade(noise(len(t), None, 300) * (1 + .3 * sine(7, t)), .1, .2)
 
 
-def rain(seconds):
-    return fade(noise(int(seconds * SR), 900, 6000), .3, .3)
-
-
-def cloth(seconds):
-    t = times(seconds)
-    return noise(len(t), 200, 1500) * np.sin(np.pi * t / seconds) ** 2
-
-
 def clap():
     t = times(.15)
     return fade(noise(len(t), 800, 5000) * np.exp(-t * 45), .001)
-
-
-def wind(seconds):
-    t = times(seconds)
-    return fade(noise(len(t), 200, 700) * (1 + .4 * sine(.4, t)), .4, .4)
 
 
 SOUNDS = {                  # name: maker and its numbers
@@ -195,16 +184,15 @@ SOUNDS = {                  # name: maker and its numbers
     "s_appear": (chime, 0, .07, 1.0, 84, 88, 91), "s_vanish": (together, (0, boop, 1300), (.06, boop, 900)), "s_pop": (boop, 700),
     "s_drop": (slide, 1100, 330, .4), "s_thud": (thud, 90, .3), "s_grow": (slide, 220, 660), "s_shrink": (slide, 880, 294),
     "s_shake": (tremble,), "s_roll": (roll,), "s_fly": (slide, 400, 1600), "s_swallow": (together, (0, slide, 500, 160, .2), (.2, thud, 110, .2)),
-    "s_door_open": (together, (0, wood, 900), (.1, slide, 300, 420, .5)), "s_door_close": (together, (0, thud, 100, .25), (0, wood, 500)),
-    "s_switch": (together, (0, wood, 1900), (.03, wood, 1300)), "s_rain": (rain,), "s_wind": (wind,),
+    "s_switch": (together, (0, wood, 1900), (.03, wood, 1300)),
     "s_confetti": (confetti, 0), "s_hearts": (chime, 0, .12, 1.2, 76, 79, 84),
     "s_wave": (together, (0, slide, 500, 700, .12), (.12, slide, 700, 500, .12)), "s_point": (slide, 500, 900, .12),
-    "s_hop": (slide, 420, 820, .18), "s_land": (thud, 120, .2), "s_step": (wood, 230),
+    "s_hop": (slide, 420, 820, .18), "s_land": (thud, 120, .2),
     "s_shock": (together, (0, vibe, 63, .7), (0, vibe, 57, .7)), "s_turn": (slide, 600, 420, .1),
-    "s_hug": (cloth, .35), "s_kiss": (boop, 1500), "s_boop": (boop, 1000), "s_clap": (clap,), "s_text": (boop, 820),
+    "s_kiss": (boop, 1500), "s_boop": (boop, 1000), "s_clap": (clap,), "s_text": (boop, 820),
     "s_end": (chime, 0, .09, 1.4, 72, 76, 79, 84),
 }
-LASTS = ("hum", "s_grow", "s_shrink", "s_shake", "s_roll", "s_fly", "s_rain", "s_wind")     # they get the cue's `long` as their last number
+LASTS = ("hum", "s_grow", "s_shrink", "s_shake", "s_roll", "s_fly")     # they get the cue's `long` as their last number
 
 
 # ---- the instruments
@@ -560,9 +548,33 @@ def background(name):
     return noise(20 * SR, 150, 900) * .018 / PLACE
 
 
+def recorded(name, turn, long=None):
+    """(one recording, mono, its loudest tenth of a second at 1, the second in it that lies on the cue). long: seconds of one that goes on,
+    even loud at 1. None when it isn't there: a sound less, never a video less."""
+    for path in (sfx.path_for(name, turn), sfx.builtin_file(name, turn)):           # the user's own one first
+        try:
+            y, sr = sf.read(sfx.seamless(path) if long else path, always_2d=True) if path else ([], SR)
+        except sf.LibsndfileError:
+            continue
+        if len(y) and np.abs(y).max() > 1e-4:
+            break
+    else:
+        print(f"  (no sound called {name})")
+        return None
+    y = at_mix_rate(y.mean(1), sr)
+    if long:
+        y = np.resize(y, max(1, int(long * SR)))
+        return fade(y / rms(y), .3, .3), 0
+    w = np.ones(SR // 10) / (SR // 10)
+    loud = np.sqrt(np.convolve(y ** 2, w, "same").clip(0))
+    hit = int(np.abs(y).argmax())
+    start = max(0, hit - int(LEAD * SR))
+    return fade(y[start:] / loud.max(), .02 if start else .002, .03), (hit - start) / SR
+
+
 def backgrounds(count, places):
     """Every place's background from its start to the next one's, without a hole: the same one goes on over a cut, two
-    different ones glide into each other."""
+    different ones glide into each other. Each recording runs on all the time, heard or not: coming back isn't its start again."""
     track, parts = np.zeros(count), []
     for name, start, _ in sorted(places, key=lambda p: p[1]):
         a = max(0, round(start * SR)) if parts else 0
@@ -571,7 +583,8 @@ def backgrounds(count, places):
     for i, (name, a) in enumerate(parts):
         b = parts[i + 1][1] if i + 1 < len(parts) else count
         n = min(int(GLIDE * SR), count - b)
-        x = np.resize(background(name), b + n - a)
+        y = background(name)
+        x = np.resize(np.roll(y, -(a % len(y))), b + n - a)
         up = np.sin(np.linspace(0, np.pi / 2, int(GLIDE * SR)))[:len(x)]
         if i:
             x[:len(up)] *= up
@@ -611,7 +624,7 @@ def main(work):
     if song is not None and song not in SONGS:
         sys.exit(f"Skit sound: there is no song called {song}")
     for cue in job["cues"]:
-        if cue["sound"] not in SOUNDS:
+        if cue["sound"] not in SOUNDS and cue["sound"] not in RECORDED:
             sys.exit(f"Skit sound: there is no sound called {cue['sound']}")
     for key, _, start in job["voices"]:
         if not 0 <= start < job["seconds"]:
@@ -621,7 +634,14 @@ def main(work):
     count = round(job["seconds"] * SR)
     music, effects, voice = (np.zeros((count, 2)) for _ in range(3))
     key = song and SONGS[song](music, job["seconds"], turn, job.get("seed", 0)) or 0
-    for cue in job["cues"]:
+    played = Counter()
+    for cue in sorted(job["cues"], key=lambda c: c["t"]):
+        if cue["sound"] in RECORDED:
+            take = recorded(cue["sound"], played[cue["sound"]], cue.get("long"))
+            played[cue["sound"]] += 1
+            if take:
+                put(effects, take[0], max(0, cue["t"] - take[1]), cue["loud"], cue["side"])
+            continue
         maker, *numbers = SOUNDS[cue["sound"]]
         if cue["sound"] in LASTS:
             numbers.append(max(.1, cue["long"]))

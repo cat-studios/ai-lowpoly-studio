@@ -118,7 +118,7 @@ KEPT = {
     "sit_down": ("Sitting down on a sofa", "people"),
     "door_open": ("Door opens", "things"), "door_close": ("Door closes", "things"), "curtain": ("Curtain pulled open", "things"),
     "bag_drop": ("Bag dropped", "things"), "drawer": ("Drawer", "things"),
-    "amb_street": ("Ambience: busy street", "places"),
+    "amb_street": ("Ambience: busy street", "places"), "amb_gale": ("Ambience: strong wind", "places"),
     "amb_cafe": ("Ambience: caf\u00e9", "places"), "amb_kitchen": ("Ambience: kitchen", "places"),
     "amb_rain": ("Ambience: rain", "places"), "amb_trees": ("Ambience: wind in the trees", "places"),
     "amb_crickets": ("Ambience: crickets", "places"), "amb_underwater": ("Ambience: under water", "places"),

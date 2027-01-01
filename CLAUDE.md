@@ -400,7 +400,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **Solo** = one id in `characters`: only `a`, under 10 lines = weak, no music (`skit_air.py`). `skit_solo.py`: words by hand, the AI only chooses.
 - **The idea and lines stay in the files**, never in commands, logs, trace; the title may be seen.
 - **Touches** (`skit_touch.py`, `skit_story.TOUCHES`): a silent last scene; kisses only if the pair (`persona.py`) and the idea allow it. `texts` = bubbles.
-- `skit_beats`: every moment seen AND heard, once; cuts at 120 bpm. No file named `blender_*`.
+- `skit_beats`: every moment seen AND heard, once; cuts at 120 bpm. No file named `blender_*`. `story_cues`.
 - Skirts: no crouched walk, a lap blanket, no open kneeling.
 - No song added on Instagram, not in `learn.py` (`stats.NO_SCRIPT`).
 
