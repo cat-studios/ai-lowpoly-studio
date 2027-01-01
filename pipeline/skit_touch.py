@@ -15,7 +15,7 @@ from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 
 from skit_kit import S, V
-from skit_people import JOY, OH, SOFT
+from skit_people import JOY, OH, SEAT, SOFT
 from skit_story import TOUCH, TOUCHING
 
 HEAD, CHEST = "J_Bip_C_Head", "J_Bip_C_Chest"
@@ -112,7 +112,7 @@ class One:
         fingers, palm = V(fingers).normalized(), V(palm).normalized()
         palm = (palm - fingers * palm.dot(fingers)).normalized()
         tip = V(place) - palm * PALM + fingers * .45 * self.who.body["hand"]
-        self.how["LR"[i]] = self.local(tip - V((self.how["x"], self.how["y"], 0)))
+        self.how["LR"[i]] = self.local(tip - V((self.how["x"], self.how["y"], self.who.sunk(SEAT) if self.sits else 0)))       # (see Person.sit)
         self.hands[i] = self.local(fingers), self.local(palm), over and self.how["LR"[i]] + self.local(over)
         self.how["curl"][i] = curl
         if elbow:

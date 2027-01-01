@@ -5944,7 +5944,7 @@ What the first real Party chaos and How it works after the repairs showed. The u
 `{x|+hint}` puts what stands in it into that line's picture, when there is a model of it. The whole filling is asked for, never its words: the last one of "hot dogs" gave a live pug.
 Only three are marked (the picnic, the glass, the old bread): most blanks name what is gone, wished for or in a close-up. The picnic's door stands open to the garden, and the basket is there.
 
-## 2027-01-01: stories for one character, and why the AI writes none of their words (Toffee's step 2, judged by Macaron and Brioche, checked by Caramel)
+## 2027-01-01: stories for one character, and why the AI writes none of their words (Toffee's step 2, judged by Cannoli and Brioche, checked by Caramel)
 The user's "story bank yes": patterns by hand, the local AI fills the blanks. Measured first, gemma3:12b, text only, ten ideas:
 - Free to name things, 49 of 144 fillings could be used: 80 named something without a model. Choosing from lists of what we have, nearly all could.
 - It is no judge: every idea "fits", every own line is good. A riddle (guess the thing from the line) didn't agree with the judges either.
@@ -6017,3 +6017,13 @@ the last line that says it. Always in a pause, never over a sound that was chose
 fire in gets `see_fire` (`direct_story.fire_pass`) and `blender_fire.close_up` films it near, from above, round whoever stands there; the next beat is
 on her. Not for the hook, a chosen camera, a beat over 6 words, a fall or blast, the set's own furniture; no clear view = the wide shot. Picking
 another camera in the editor drops it. Cover and picture check skip the shot.
+
+## 2027-01-01: nothing under a skirt in skits (Toffee's Nectarine; found by Tofu for Pixel; checked by Caramel)
+The user's fixed rule, measured with rays from the lens in the shortest skirts, every picture: `laser` (on her heels, 45 pictures), the couch `pat`, single pictures of `high_five` and `pounce`.
+- `laser`: the camera goes along with her, its lower edge above her lap; one doesn't see her whole body on the floor any more. `pounce`: steeper from above.
+- The couch blanket stayed where it was while a touch moved the hips. It follows them now (`skit_scene.Actor.play`). Seated hands were aimed too low: they meet now (`skit_touch.py`).
+- **Walks are not done**: who walks in side-on shows shorts in mid-step (up to 65 px, about half a second), solo and maybe also with two. Found because one moment of 7 px was looked at closely;
+  the first round had measured only every fourth picture. All patterns of `skit_solo.py` are clean (nobody walks there). Skits don't use `blender_springs`' springs.
+- Left: 12 px in one picture of `pounce` (a hairline between triangles; one pixel of ours is 25). In one outfit the shorts stick out at the back of the waist in a standing hug: the garment.
+- `tests/test_skit_skirts.py` asks with rays on made-up bodies, 80 s (four minutes on a busy PC); it fails on the `laser` and the couch `high_five` from before, but not on the old `pounce`.
+- To know: at the top of her jump in `laser`, the beam she jumps over is below the picture now.

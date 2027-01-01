@@ -301,7 +301,7 @@ def blender(what, work=None):
         script.write_text(START.format(pipeline=str(ROOT / "pipeline"), work=str(work or d)) + CHECKS[what] + '\nprint("OUT", json.dumps(out))\n',
                           encoding="utf-8")
         p = subprocess.run([str(BLENDER), "-b", "--factory-startup", "-P", str(script)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)         # (several of us share the PC)
     for line in p.stdout.splitlines():
         if line.startswith("OUT "):
             return json.loads(line[4:])

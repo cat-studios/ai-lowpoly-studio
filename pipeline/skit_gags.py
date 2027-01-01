@@ -11,7 +11,7 @@ stage (skit_kit's) also has:
 
 Moments that are heard too stand in skit_beats. A shot gets longer with its lines, never the moves in it: whatever goes on to
 the end (a slow camera, a walk) must stop or slow down, see `drift`.
-Skirts: no crouched walk; going down on the knees and up again only from the waist up; jumps on the knees only from above;
+Skirts: no crouched walk; going down on the knees, up again and sitting on the heels only from the waist up; jumps on the knees only from above;
 whoever kneels towards the camera has a table in front of the lap.
 """
 import math
@@ -292,11 +292,10 @@ def laser(stage):
         stage.b.walk(.36, 1.05 - gone, steps + .5, t, A=stride, lift=.1, bob=.02, m=walks, up=up, L=(.21 + .18 * out, -.12, high),
                      R=(-.21 - .12 * out, -.12, high), keys=stage.b.face(JOY if walks < .5 else FUN))
 
-        if B.LASER_CUTS[0] <= t < B.LASER_CUTS[1]:                                                  # all of them, only while a is down
-            back = -.36 * max(0, t - 2.2)
-            cam((0, back - 3.0, 1.5), (0, back, 1.0))
+        if B.LASER_CUTS[0] <= t < B.LASER_CUTS[1]:                                                  # nearer and lower, only while a is down
+            cam((0, y - 2.4, 1.50), (0, y, 1.23))                         # its lower edge is above her lap: on her heels a skirt is open to the front
         else:                                                             # waist up: a skirt opens on the way down and up
-            cam((0, y - 2.75, 1.62), (0, y, 1.60))
+            cam((0, y - 2.75, 1.70), (0, y, 1.70))
     return step
 
 
@@ -345,7 +344,7 @@ def pounce(stage):
         stage.a.loaf(x, .05, t, h=h, L=(.13, front, high), R=(-.13, front, high), lean=(0, .85 - .65 * reach), head=(.5 * away, -.45),
                      gaze=(.5 * away, .1), curl=(.3, .3),
                      keys={"Fcl_EYE_Spread": .8, "Fcl_MTH_O": .35 if i % 2 else 0, "Fcl_MTH_Fun": .8})
-        cam((0, -1.72, 2.25), (0, -.17, .56), 46)
+        cam((0, -1.5, 2.5), (0, -.17, .53), 46)                           # steep: from 1.7 m her shorts show at the side of her lap
     return step
 
 

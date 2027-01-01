@@ -218,6 +218,7 @@ def blanket(who, x, y, yaw, colours):
     for i, (a, b) in enumerate(zip(parts, parts[1:])):
         key = "blanket", i, round(front, 4), round(knee, 4), round(top, 4), round(wide, 4)
         obj(mesh(key, loft(ring(a, 0), ring(b, i == len(parts) - 2))), mat(colours[i % 2]), (0, 0, 0), e)
+    return e
 
 
 def carton(x, y, colour, w=.62, d=.56, h=.50):
@@ -321,6 +322,7 @@ class Actor:
         self.around = .13 if rest in ("behind", "hip", "hips") and not low else .03      # hands go round the body, not through it
         self.eyes = V((self.x, self.y - .06, self.z + who.rest["J_Bip_C_Head"].translation.z + .06))
         self.phone = phone() if self.act == "text" else None
+        self.blanket = None
         self.focus = []                                                   # [(second, where to: a function of t)]
 
     def rehearse(self, lines, heard, silent, dur, rng):
@@ -593,7 +595,11 @@ class Actor:
             turned = Matrix.Rotation(yaw + body, 3, "Z")
             self.phone.location = V((how["x"], how["y"], self.z)) + turned @ V((how.get("sway", 0), 0, 0)) + turned @ ((hands[0] + hands[1]) / 2 + V((0, -.012, .03)))
             self.phone.rotation_euler = .45, 0, yaw + body
-        put(t=t, **(touch(t, how) if touch else how))
+        how = touch(t, how) if touch else how
+        if self.blanket:                                                  # it goes along when two who sit move to each other: nobody sees past it
+            self.blanket.location = how["x"], how["y"], 0
+            self.blanket.rotation_euler.z = how["yaw"]
+        put(t=t, **how)
 
     @property
     def legs(self):
@@ -971,7 +977,7 @@ def scene(stage, shot):
     for p, a in actors.items():
         n = stage.seed + 3 * number_of(p)
         if a.pose == "sit":
-            blanket(a.who, a.x, a.y, a.legs, BLANKETS[n % len(BLANKETS)])
+            a.blanket = blanket(a.who, a.x, a.y, a.legs, BLANKETS[n % len(BLANKETS)])
         elif a.pose == "in_box":
             carton(a.x, a.y, CARTONS[n % len(CARTONS)])
     falls = shot["wet"] or (event if event in ("confetti", "hearts") else None)
