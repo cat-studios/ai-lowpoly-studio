@@ -97,6 +97,46 @@ class Thing:
         self.keys[frame] = V(getattr(self, path))
 
 
+def skirt(lean=0.0, high=0.8, wide=0.2):
+    """The edge of a skirt round (0, 0), counted round as seen from above; leaning back shows what's under it to somebody in front (-y)."""
+    ring = [(wide * math.cos(a), wide * math.sin(a), 0.0) for a in (k * math.tau / 24 for k in range(24))]
+    return [(x, y * math.cos(lean), high - y * math.sin(lean)) for x, y, _ in ring]
+
+
+class Under(unittest.TestCase):
+    """What a straight look reaches under a skirt (a thigh at 0.83 m, its edge at 0.8)."""
+    THIGH = (0.05, -0.05, 0.83)
+
+    def enters(self, lens, point=THIGH, **k):
+        hole = H.opening(skirt(**k))
+        return H.below(lens, hole) and H.enters(lens, point, hole)
+
+    def test_from_below_the_edge(self):
+        for y in (-2, 2):
+            self.assertTrue(self.enters((0.1, y, 0.2)))
+        self.assertFalse(self.enters((0, -2, 0.85)))                      # from further up than the edge
+        self.assertFalse(self.enters((0, -2, 0.6), (0.05, -0.05, 0.75)))      # a leg below it
+        self.assertFalse(self.enters((0, -2, 0.79), self.THIGH))            # so flat that the cloth in front is in the way
+
+    def test_eight_degrees_do_not_say_it_all(self):
+        lens = (0, -2, 1.0)                                                # a jump: the camera is over the edge, she leans back
+        self.assertLess(up(lens, (0, 0, 0.8)), H.TILT_DEG)
+        self.assertFalse(self.enters(lens))
+        self.assertTrue(self.enters(lens, (0, 0.06, 0.88), lean=0.7))
+
+    def test_what_is_in_the_picture(self):
+        inside = lambda p, edges=(-0.3, 0.3, -0.5, 0.5): all(H._dot(n, p) >= far for n, far in H.picture((0, -2, 1), (0, 2, 0), edges))        # noqa: E731
+        for p, there in (((0, 0, 1), True), ((0.59, 0, 1), True), ((0.61, 0, 1), False), ((0, 0, 1.99), True), ((0, 0, 2.01), False), ((0, -3, 1), False)):
+            self.assertEqual(inside(p), there, p)
+        self.assertFalse(inside((0, 0, 1.9), (-0.3, 0.3, -0.9, 0.1)))         # a lens that is shifted down
+
+    def test_the_smallest_change_first(self):
+        ways = H.ways_out(1.0)
+        self.assertEqual(ways[0], (0.0, 0.0, 1.0, False))
+        self.assertEqual([w for w in ways if w[1:] == (0.0, 1.0, False)][-1][0], 1.0)
+        self.assertLess(ways.index((0.4, 0.0, 1.0, False)), ways.index((0.0, 0.4, 1.0, False)))
+
+
 class Lift(unittest.TestCase):
     """blender_hems.lift on two people without skeletons, hips at 1.1 m: their hems are at 0.8 m."""
     N = 10
@@ -116,7 +156,7 @@ class Lift(unittest.TestCase):
         for k, (z, aim, keyed) in enumerate(cams):
             what = Thing(scene, "both0", lambda f, aim=aim: (0.65, 0, aim)) if not isinstance(aim, str) else \
                 Thing(scene, "aim_head", lambda f, x=ups[aim][0], rises=ups[aim][1]: (x, 0, rises(f) + 1.4), roots[aim])
-            cam = Thing(scene, f"cam{k}", None, constraints=[types.SimpleNamespace(target=what)], data=types.SimpleNamespace(lens=28), location=None, animation_data=keyed)
+            cam = Thing(scene, f"cam{k}", None, constraints=[types.SimpleNamespace(target=what, type="TRACK_TO")], data=types.SimpleNamespace(lens=28, shift_y=0.0), location=None, animation_data=keyed)
             shots.append((cam, k * self.N + 1, (k + 1) * self.N))
             pos.update({f: V((ups[aim][0] if isinstance(aim, str) else 0.65, -4.4, z)) for f in range(shots[-1][1], shots[-1][2] + 1)})
         B = types.SimpleNamespace(scene=scene, TRACKS=people, CAST_TRACKS={}, SHOT_CAMS=shots, CAM_POS=pos, MAP_BVH=None,
@@ -162,6 +202,36 @@ class Lift(unittest.TestCase):
         self.assertEqual([H.pictured(up_there, 2.2, (0.6, -2, 0.55), (0, 0, z), 26) for z in (0.55, 1.5)], [False, True])
         pos, cams = self.film([(1.4, "other", False)], her=lambda f: 7.0, other=lambda f: 0.0)
         self.assertEqual((pos[1], cams[0].location), ([1.3, -4.4, 1.4], None))
+
+    def test_it_leaves_no_look_under_a_skirt(self):
+        """Somebody in a skirt (pretend bones and rays, the real sum): in frames 4 to 6 she leans back, and the camera at 1 m sees up it."""
+        thigh, asked = (0.0, 0.06, 0.88), []
+
+        class Now:
+            def __init__(self, ring):
+                self.hole = H.opening(ring)
+
+            def seen(self, lens, inside=None, rough=1):
+                asked.append(tuple(lens))
+                return [V(thigh)] if H.below(lens, self.hole) and all(H._dot(n, thigh) >= far for n, far in inside) and H.enters(lens, thigh, self.hole) else []
+
+        class Wearer:
+            def __init__(self, track):
+                self.loc, self.rig, self.under = track["loc"], types.SimpleNamespace(arm=None, pb={"hips": types.SimpleNamespace(name="hips")}), None
+                self.rig.arm = types.SimpleNamespace(name="arm", evaluated_get=lambda now: self.ring())
+                self.edge, self.scene = types.SimpleNamespace(bones=["hips"], ring=range(24)), track["rig"].aim_body.scene
+            ring = lambda self: skirt(0.7 if self.scene.frame_current in (4, 5, 6) else 0.0)
+
+            def now(self, scene):
+                return [(*p, 0.0) for p in self.ring()], (0, 0, 1.6, 1.0), 0.8, 1.0, 0.0
+        with mock.patch.object(H, "Person", Wearer), mock.patch.object(H, "Under", lambda *a: types.SimpleNamespace(now=Now)), \
+                mock.patch.object(H, "look_under", return_value=["something"]):
+            pos, cams = self.film([(1.15, "her", False), (2.6, "her", False)])
+        self.assertGreater(pos[5][2], 1.15)
+        self.assertEqual({tuple(pos[f]) for f in range(1, 11)}, {tuple(pos[5])})                       # one height for the whole shot
+        self.assertFalse(H.below(pos[5], H.opening(skirt(0.7))) and H.enters(pos[5], thigh, H.opening(skirt(0.7))))
+        self.assertEqual((pos[15], cams[1].location), ([0, -4.4, 2.6], None))                          # the other one never could
+        self.assertTrue(all(p[2] < 2.6 for p in asked))                                                # and nobody looked at it with rays
 
     def test_it_goes_down_with_a_fall(self):
         pos, cams = self.film([(0.1, "her", False)], her=lambda f: 0.0 if f < 6 else -1.2)

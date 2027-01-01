@@ -13,9 +13,14 @@ WAYS = 72                 # round her: a coat may be longer behind than the skir
 EDGE = 0.005              # m: what still counts as the edge in each of them
 ROOM = 0.15               # m: how much higher a step or a puff may take it between the frames looked at first
 WIDE = 0.3                # m: a skirt and a bit, from somebody's middle
+UPRIGHT = 0.985           # how straight up a skirt points on somebody who stands (1 = quite: 10 degrees)
 ABOVE = 0.1               # of the way to somebody: how far over the picture's edge still counts as in it (the lens may be shifted)
 UNSEEN = 1.2              # m: somebody who is in none of those
 FULL = 0.8                # of the picture's height is for the people in it, when a camera had to go above what it looked at
+PAST = 0.012              # m: so far past its edge a skirt covers nothing that the leg below it does not show anyway
+GRAIN = 0.005            # m: what is under a skirt is looked for in places this far apart
+SPARE = 0.03              # m: a camera that had to move goes this much higher than it takes
+DOWN = math.radians(55)    # a camera never looks down steeper than this to hide something
 FREE_AIMS = ("both", "focus", "beside", "duo")        # what a camera looks at when it films several: a point of its own between them
 
 
@@ -75,38 +80,356 @@ def between(path, folk, looks):
     return sum(p[2] + math.hypot(p[0] - x, p[1] - y) * math.tan((hi + lo) / 2) for p, (x, y, *_) in zip(path, looks)) / len(path), hi - lo
 
 
+def _x(a, b):
+    return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def opening(ring):
+    """What a skirt is open with: its middle, the pieces [(side that faces the body, edge point, the next one)] between that and the edge, and the way
+    into it. ring = the edge's points, counted round them as seen from above."""
+    mid = [sum(p[i] for p in ring) / len(ring) for i in range(3)]
+    rim = [[p[i] - mid[i] for i in range(3)] for p in ring]
+    pieces = [(_x(a, b), a, b) for a, b in zip(rim, [*rim[1:], rim[0]])]
+    way = [sum(n[i] for n, _, _ in pieces) for i in range(3)]
+    size = math.sqrt(_dot(way, way)) or 1e-9
+    return mid, pieces, [x / size for x in way]
+
+
+def below(lens, hole, spare=0.0):
+    """Can a lens see into the opening at all: is it less far up than the edge is somewhere? (A straight look from further up to something further up
+    never comes under the edge.) Somebody who bends over or lies can always be one: the cloth falls off them. spare = metres to be on the safe side."""
+    mid, pieces, way = hole
+    return way[2] < 0.75 or _dot([lens[i] - mid[i] for i in range(3)], way) < max(_dot(a, way) for _, a, _ in pieces) + spare
+
+
+def enters(lens, point, hole):
+    """Does a straight look from the lens to the point go in through the opening, and is that point further up than the edge: where the look goes in under
+    it, and on its own side? (A leg that shows because one side of the skirt swings up is no more than that leg.)"""
+    mid, pieces, way = hole
+    o, d = [lens[i] - mid[i] for i in range(3)], [point[i] - lens[i] for i in range(3)]
+    for n, a, b in pieces:
+        down, side = _dot(n, d), _dot(n, o)
+        if down > 0 > side and -side < down:                        # from below, and the point is past it
+            at, size = [o[i] - d[i] * side / down for i in range(3)], _dot(n, n)
+            u, v = _dot(_x(at, b), n) / size, _dot(_x(a, at), n) / size
+            if u >= 0 and v >= 0 and u + v <= 1:
+                break
+    else:
+        return False
+    p = [point[i] - mid[i] for i in range(3)]
+    deep, along = _dot(p, way), _dot(d, way)
+    flat = [d[i] - along * way[i] for i in range(3)]                # the look and the edge as seen along the way in
+    far, own, under = math.sqrt(_dot(flat, flat)) or 1e-9, (math.inf, 0.0), (math.inf, -math.inf)
+    for _, a, _ in pieces:
+        up = _dot(a, way)
+        own = min(own, (sum((p[i] - a[i] - (deep - up) * way[i]) ** 2 for i in range(3)), up))
+        q = [a[i] - o[i] for i in range(3)]
+        ahead, lies = _dot(q, flat) / far, _dot(q, way)
+        if _dot(q, q) - lies * lies - ahead * ahead < 0.03 ** 2:
+            under = min(under, (ahead, up))
+    return deep > max(own[1], under[1]) + PAST
+
+
+TURNS = (0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 2.0, -2.0, 2.6, -2.6, 3.14)       # (a short skirt on somebody who sits only hides them from the side)
+
+
+ROUGH = (0.0, 0.2, 0.4, 0.8, 1.2, 2.0, -0.4, -0.8, -1.2, -1.6, -2.0)        # m higher, where it is turned or nearer as well
+
+
+def ways_out(high, turns=TURNS, far=(1.0, 1.35, 1.8, 0.7, 0.5), still=(False, True), lower=0.0):
+    """Where else a camera could stand, the smallest change first: [(metres higher, turned by, times as far, without its move)], up to `high` m higher
+    and `lower` m lower (somebody who fell is best seen from low down and from her head's end)."""
+    ups = [k * 0.04 for k in range(11)] + [0.4 + k * 0.1 for k in range(1, 31)] + [-0.4 * k for k in range(1, 8) if 0.4 * k <= lower]
+    return sorted(((h, a, f, s) for a in turns for f in far for s in still
+                   for h in (ups if a == 0 and f == 1 else ROUGH) if -lower <= h <= high), key=lambda x: abs(x[0]) + 1.3 * abs(x[1]) + 1.5 * abs(x[2] - 1) + 0.3 * x[3])
+
+
+def picture(lens, way, edges):
+    """The sides of what a level camera sees, as planes [(way in, how far)]: a point is in the picture when way . point >= how far for all of them.
+    edges = (left, right, bottom, top) of the picture 1 m in front of the lens."""
+    size = math.sqrt(_dot(way, way)) or 1e-9
+    ahead = [x / size for x in way]
+    side = _x(ahead, (0.0, 0.0, 1.0))
+    size = math.sqrt(_dot(side, side)) or 1e-9
+    side = [x / size for x in side]
+    up = _x(side, ahead)
+    sides = [[a * sign - x * edge * sign for x, a in zip(ahead, along)] for along, edge, sign in
+             ((side, edges[0], 1), (side, edges[1], -1), (up, edges[2], 1), (up, edges[3], -1))]
+    return [(n, _dot(n, lens)) for n in [ahead, *sides]]
+
+
 # ---------------------------------------------------------------------------- in Blender
+def posed(arm, numbers, rest):
+    """How far bones are moved in the frame `arm` (evaluated) is at, as an array (all at once: one by one it took longer than everything else)."""
+    import numpy as np
+    now = np.empty(len(arm.pose.bones) * 16, "f4")
+    arm.pose.bones.foreach_get("matrix", now)
+    return np.array(arm.matrix_world) @ now.reshape(-1, 4, 4).transpose(0, 2, 1)[numbers].astype(float) @ rest
+
+
 class Edge:
     """The edge of somebody's skirt (or a coat's tail), from the model as it was sewn: all its points and what each hangs on. Worked out from
     the bones, so that the meshes can stay out of it (a frame with them costs ten times as much). hips = that bone's name."""
 
-    def __init__(self, arm, hips):
+    def __init__(self, arm, hips, meshes=None):
         import numpy as np
         mid, ways = arm.data.bones[hips].head_local, {}
-        for o in arm.children_recursive:
-            names = {g.index: g.name for g in o.vertex_groups} if o.type == "MESH" else {}
+        self.meshes = [(o, arm.matrix_world.inverted() @ o.matrix_world) for o in meshes or arm.children_recursive if o.type == "MESH"]      # (asked now: hidden ones don't follow)
+        for m, (o, to) in enumerate(self.meshes):
+            names = {g.index: g.name for g in o.vertex_groups}
             skirt = {i for i, n in names.items() if "Skirt" in n or "TopsUpperLeg" in n}
-            to = arm.matrix_world.inverted() @ o.matrix_world if skirt else None
             for v in o.data.vertices if skirt else ():
                 if sum(g.weight for g in v.groups if g.group in skirt) > 0.3:
                     way = round(math.atan2(v.co.x - mid.x, v.co.y - mid.y) / math.tau * WAYS) % WAYS
-                    ways.setdefault(way, []).append((v.co.z, to @ v.co, [(names[g.group], g.weight) for g in v.groups if names[g.group] in arm.pose.bones]))
-        points = [(co, on) for vs in ways.values() for z, co, on in vs if z < min(v[0] for v in vs) + EDGE]         # [] = no skirt
-        self.bones = sorted({n for _, on in points for n, _ in on})
-        self.share, self.co = np.zeros((len(points), len(self.bones))), np.array([(*co, 1.0) for co, _ in points])
-        for k, (_, on) in enumerate(points):
+                    ways.setdefault(way, []).append((v.co.z, to @ v.co, [(names[g.group], g.weight) for g in v.groups if names[g.group] in arm.pose.bones], (m, v.index)))
+        points = [(co, on, at) for vs in ways.values() for z, co, on, at in vs if z < min(v[0] for v in vs) + EDGE]         # [] = no skirt
+        first = [min(ways[w], key=lambda v: v[0])[1] for w in sorted(ways, reverse=True)]                            # (counted round them seen from above)
+        self.ring = [next(k for k, p in enumerate(points) if p[0] is co) for co in first]
+        self.bones = sorted({n for _, on, _ in points for n, _ in on})
+        self.share, self.co = np.zeros((len(points), len(self.bones))), np.array([(*co, 1.0) for co, _, _ in points])
+        for k, (_, on, _) in enumerate(points):
             for n, x in on:
                 self.share[k, self.bones.index(n)] = x / sum(y for _, y in on)
         self.rest = np.array([arm.data.bones[n].matrix_local.inverted() for n in self.bones])
-        self.stands = max((co.z for co, _ in points), default=0.0)           # how high it is when they just stand
+        self.numbers = [arm.pose.bones.find(n) for n in self.bones]
+        self.stands = max((co.z for co, _, _ in points), default=0.0)           # how high it is when they just stand
+        self.source = [at for _, _, at in points]                            # (number of the mesh, of its point)
 
     def now(self, arm):
         """[(x, y, height, 0)] of every point of the edge in the frame `arm` (evaluated) is at, [] = no skirt: the hem is as high as the highest."""
         import numpy as np
         if not self.bones:
             return []
-        moved = np.array(arm.matrix_world) @ np.array([arm.pose.bones[n].matrix for n in self.bones]) @ self.rest
+        moved = posed(arm, self.numbers, self.rest)
         return [(x, y, z, 0.0) for x, y, z, _ in np.einsum("pb,bij,pj->pi", self.share, moved, self.co).tolist()]
+
+
+class Under:
+    """What is under somebody's skirt: shorts, underwear, the thighs from its edge up, whatever it is called. Like Edge it goes by the bones.
+
+        under = Under(arm, hips)              once a model: 0.3 s. under.skirt = False: there is none, nothing to hide
+        now = under.now(evaluated arm)        in every frame; several can be kept
+        now.seen(lens, inside)                [where something is seen from `lens`], inside = picture(...), None: everything counts
+        rise([(lens, inside, [now, ...])])    how much higher the lenses of a shot have to be for nothing to be seen in any frame
+    """
+
+    def __init__(self, arm, hips, edge=None, meshes=None):
+        import numpy as np
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        edge = edge or Edge(arm, hips, meshes)
+        self.skirt, self.edge = bool(edge.bones), edge
+        if not self.skirt:
+            return
+        high, mid = arm.data.bones[hips].head_local.z + 0.03, arm.data.bones[hips].head_local
+        rim = [edge.co[k] for k in edge.ring]
+        turn = lambda x, y: math.atan2(x - mid.x, y - mid.y)        # noqa: E731
+        rims = [(turn(x, y), z) for x, y, z, _ in rim]
+        names, on, co, self.faces, goals, cloth, self.source = sorted(b.name for b in arm.data.bones), [], [], [], {}, [], []
+        number = {n: k for k, n in enumerate(names)}
+        for m, (o, to) in enumerate(edge.meshes):
+            groups = {g.index: g.name for g in o.vertex_groups}
+            kind = {i: 2 if "Skirt" in n or "TopsUpperLeg" in n else 1 if "UpperLeg" in n or "Hips" in n else 0 for i, n in groups.items() if n in number}
+            if not {1, 2} & set(kind.values()):
+                continue
+            new, sort = {}, []
+            for v in o.data.vertices:
+                w = [(kind[g.group], g.weight, number[groups[g.group]]) for g in v.groups if g.group in kind and g.weight > 0]
+                sort.append((sum(x for k, x, _ in w if k == 1), sum(x for k, x, _ in w if k == 2), w))
+            for f in o.data.polygons:
+                ks = list(f.vertices)
+                if not any(sort[k][0] + sort[k][1] > 0.1 for k in ks):
+                    continue
+                for k in ks:
+                    if k not in new:
+                        new[k] = len(co)
+                        self.source.append((m, k))
+                        co.append((*(to @ o.data.vertices[k].co), 1.0))
+                        on.append(sorted(((x, n) for _, x, n in sort[k][2]), reverse=True)[:4])
+                ks = [new[k] for k in ks]
+                self.faces.append(ks)
+                if all(sort[k][1] > 0.1 for k in f.vertices):
+                    cloth.append(ks)
+                if all(sort[k][0] > 0.5 and sort[k][1] < 0.1 for k in f.vertices):
+                    x, y, z = (sum(co[k][i] for k in ks) / len(ks) for i in range(3))
+                    a = turn(x, y)
+                    edge_z = min(rims, key=lambda q: abs((q[0] - a + math.pi) % math.tau - math.pi))[1]
+                    if edge_z - 0.015 < z < high:
+                        cell = tuple(round(q / GRAIN) for q in (x, y, z))
+                        look = o.data.materials[f.material_index] if o.data.materials else None
+                        if cell not in goals or z < goals[cell][0]:
+                            goals[cell] = z, ks, bool(look) and "SKIN" not in look.name     # (the lowest one of each is seen first)
+        used = sorted({n for ws in on for _, n in ws})
+        names, number, self.co = [names[n] for n in used], {n: k for k, n in enumerate(used)}, np.array(co)
+        self.numbers, self.goals, self.worn = [arm.pose.bones.find(n) for n in names], [], []
+        skirt = BVHTree.FromPolygons([p[:3] for p in co], cloth)
+        for _, ks, worn in goals.values():                            # (a shirt over the skirt isn't under it: cloth is further out from what is)
+            at = Vector([sum(co[k][i] for k in ks) / len(ks) for i in range(3)])
+            if skirt.ray_cast(at, Vector((at.x - mid.x, at.y - mid.y, 0.0)), 0.4)[0]:
+                self.goals.append(ks)
+                self.worn.append(worn)                          # shorts, not a leg: nobody sees them, however the skirt falls
+        self.worn, self.sizes = np.array(self.worn, bool), np.array([len(ks) for ks in self.goals], int)
+        self.goals = np.array([k for ks in self.goals for k in ks], int)         # (the corners of all of them in a row)
+        self.bone, self.share = np.zeros((len(co), 4), int), np.zeros((len(co), 4))
+        for k, ws in enumerate(on):
+            for i, (x, n) in enumerate(ws):
+                self.bone[k, i], self.share[k, i] = number[n], x / sum(x for x, _ in ws)
+        self.rest = np.array([arm.data.bones[n].matrix_local.inverted() for n in names])
+
+    def now(self, arm):
+        edge = self.edge.now(arm)
+        return Now(self, posed(arm, self.numbers, self.rest), [edge[k][:3] for k in self.edge.ring])
+
+
+    def evaluated(self, scene):
+        """The same as now(), but from the meshes as the depsgraph `scene` has them: slower, and right whatever else moves them."""
+        import numpy as np
+        places = []
+        for o, _ in self.edge.meshes:
+            o = o.evaluated_get(scene)
+            co = np.empty(len(o.data.vertices) * 3, "f4")
+            o.data.vertices.foreach_get("co", co)
+            m = np.array(o.matrix_world)
+            places.append(co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3])
+        pick = lambda source: np.array([places[m][k] for m, k in source], float)        # noqa: E731
+        return Now(self, None, [pick(self.edge.source)[k].tolist() for k in self.edge.ring], pick(self.source))
+
+
+class Now:
+    """That in one frame. The body is only worked out when a lens could see into the skirt."""
+
+    def __init__(self, under, moved, ring, co=None):
+        self.co = co                                            # (where its points are, when somebody knows already)
+        self.under, self.moved, self.hole, self.tree, self.goals = under, moved, opening(ring), None, None
+
+    def _place(self, which):
+        """Where points of the body are, all or some."""
+        import numpy as np
+        u = self.under
+        if self.co is not None:
+            return self.co[which]
+        return sum(u.share[which, i, None] * np.einsum("pij,pj->pi", self.moved[u.bone[which, i]], u.co[which])[:, :3] for i in range(4))
+
+    def _under(self):
+        """(how far up, where, is it worn, its number), an array each, of what is further up than the edge on its side, and of everything worn there."""
+        import numpy as np
+        if not len(self.under.goals):
+            return np.zeros(0), np.zeros((0, 3)), np.zeros(0, bool), np.zeros(0, int)
+        sizes = self.under.sizes
+        at = np.add.reduceat(self._place(self.under.goals), np.cumsum(sizes) - sizes) / sizes[:, None]
+        mid, pieces, way = self.hole
+        rim, way = np.array([a for _, a, _ in pieces]), np.array(way)
+        up, deep = rim @ way, (at - mid) @ way
+        flat = (at - mid - deep[:, None] * way)[:, None] - (rim - up[:, None] * way)
+        past = np.nonzero((deep > up[(flat * flat).sum(2).argmin(1)] + PAST) | self.under.worn)[0]                 # (`enters` asks the same again, one by one: slower)
+        return deep[past], at[past], self.under.worn[past], past
+
+    def seen(self, lens, inside=None, rough=1):
+        """rough = n: only every n-th place, and the first one found is enough."""
+        if not below(lens, self.hole, ROOM):                    # (a skirt that flies up shows the shorts from a little higher too)
+            return []
+        if self.goals is None:
+            self.goals = self._under()
+        import numpy as np
+        from mathutils import Vector
+        (mid, _, way), (deep, at, worn, _) = self.hole, self.goals
+        # (whoever looks down into it sees nothing that lies further up than the edge)
+        asked = worn | (deep > _dot([lens[i] - mid[i] for i in range(3)], way)) & below(lens, self.hole)
+        for n, far in inside or ():
+            asked &= at @ np.array(n) >= far
+        asked, out = np.nonzero(asked)[0][::rough], []
+        if len(asked) and self.tree is None:
+            from mathutils.bvhtree import BVHTree
+            self.tree = BVHTree.FromPolygons(self._place(slice(None)).tolist(), self.under.faces)
+        for p, free in zip(at[asked].tolist(), worn[asked].tolist()):
+            p = Vector(p)
+            there = p - lens
+            hit = self.tree.ray_cast(lens, there, there.length + 0.01)
+            if (hit[0] is None or hit[3] > there.length - 0.004) and (free or enters(lens, p, self.hole)):
+                out.append(p)
+                if rough > 1:
+                    break
+        return out
+
+
+def look_under(scene, camera, people=None, made=None, video=(1080, 1920)):
+    """What a camera sees under skirts in the frame the scene is at, with everything in the scene that stands in the way. The one answer for
+    everybody: the videos (`lift`), cameras and people moved by hand, the skits. Nothing may be seen: [] is the only good answer.
+
+        camera   a camera object, or (place, direction, (left, right, bottom, top)): the picture's edges 1 m in front of the lens, e.g. +-18 / lens up
+        people   their armatures, or (armature, [meshes]) where the meshes aren't its children; None = every armature with hips and a skirt
+        made     a dict that keeps what was found out about the models (0.5 s each): give the same one in every frame
+        -> [{"who": armature's name, "what": "shorts" (anything worn) or "thigh", "pixels": of a video of that size, "places": [Vector]}], most first"""
+    import bpy
+    from mathutils import Vector
+    now, made, found = bpy.context.evaluated_depsgraph_get(), {} if made is None else made, []
+    if hasattr(camera, "matrix_world"):
+        turn = camera.evaluated_get(now).matrix_world
+        corners = [(c.x / -c.z, c.y / -c.z) for c in camera.evaluated_get(now).data.view_frame(scene=scene)]
+        edges = min(x for x, _ in corners), max(x for x, _ in corners), min(y for _, y in corners), max(y for _, y in corners)
+    else:
+        place, way, edges = camera
+        turn = Vector(way).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        turn.translation = place
+    lens, back = turn.translation.copy(), turn.inverted()
+
+    def flat(p):
+        """Where a point is in the picture 1 m in front of the lens, None = behind it."""
+        q = back @ p
+        return (q.x / -q.z, q.y / -q.z) if q.z < -1e-3 else None
+
+    # (a camera that is turned on its side: the picture's own planes)
+    side, up, ahead = (turn.to_3x3() @ Vector(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, -1)))
+    inside = [(n, n.dot(lens)) for n in (ahead, side - ahead * edges[0], ahead * edges[1] - side, up - ahead * edges[2], ahead * edges[3] - up)]
+    scale = video[0] / (edges[1] - edges[0]) * video[1] / (edges[3] - edges[2])
+    for one in people if people is not None else [o for o in scene.objects if o.type == "ARMATURE"]:
+        arm, meshes = one if isinstance(one, (tuple, list)) else (one, None)
+        if arm.name not in made:
+            hips = next((b.name for b in arm.data.bones if b.name.endswith("Hips")), None)
+            made[arm.name] = Under(arm, hips, None, meshes) if hips else None
+        under = made[arm.name]
+        if not under or not under.skirt or arm.evaluated_get(now).matrix_world.to_scale().x < 0.01:
+            continue
+        body = under.evaluated(now)
+        seen = {tuple(p) for p in body.seen(lens, inside)}
+        sums = {}
+        for p, worn, n in zip(map(Vector, body.goals[1].tolist()), body.goals[2].tolist(), body.goals[3].tolist()) if seen else ():
+            if tuple(p) not in seen:
+                continue
+            hit = scene.ray_cast(now, lens, p - lens)
+            if hit[0] and (hit[1] - lens).length < (p - lens).length - 0.01:
+                continue                                        # (a bench, an arm, somebody else)
+            first = int(under.sizes[:n].sum())
+            rim = [flat(Vector(q)) for q in body._place(under.goals[first:first + under.sizes[n]])]
+            size = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(rim, rim[1:] + rim[:1]))) / 2 if None not in rim else 0.0
+            places, pixels = sums.setdefault("shorts" if worn else "thigh", ([], [0.0]))
+            places.append(p)
+            pixels[0] += size * scale
+        found += [{"who": arm.name, "what": what, "pixels": round(pixels[0]), "places": places} for what, (places, pixels) in sums.items()]
+    return sorted(found, key=lambda x: -x["pixels"])
+
+
+def hidden(frames, rough=1):
+    """Is nothing seen in any frame = (lens, inside, [Now])? The frame that failed goes to the front: it will the next time too."""
+    for k, (lens, inside, nows) in enumerate(frames):
+        if any(n.seen(lens, inside, rough) for n in nows):
+            frames.insert(0, frames.pop(k))
+            return False
+    return True
+
+
+def rise(frames, most=3.0):
+    """How many metres higher all the lenses of a shot have to be for nothing to be seen, None = more than `most`."""
+    from mathutils import Vector
+    for h, *_ in ways_out(most, (0.0,), (1.0,), (False,)):
+        up = [(lens + Vector((0, 0, h - (SPARE if h else 0))), inside, nows) for lens, inside, nows in frames]
+        if hidden(up, 7) and hidden(up):
+            return h
+    return None
 
 
 class Person:
@@ -115,6 +438,7 @@ class Person:
     def __init__(self, track):
         self.loc, self.rig = track["loc"], track["rig"]
         self.edge = Edge(self.rig.arm, self.rig.pb["hips"].name) if getattr(self.rig, "pb", None) else None
+        self.under = None                                       # (made when a camera could see into the skirt)
 
     def now(self, scene):
         """(hems, (x, y, top of the head, hips), the highest hem over where they stand, size, feet) in this frame, None = they aren't
@@ -144,19 +468,25 @@ def lift(B):
     import blender_cast
     from mathutils import Vector
     people = [Person(t) for t in (*B.TRACKS.values(), *B.CAST_TRACKS.values(), *blender_cast.SILENT.values())]
+    made = {}                                                   # (what look_under found out about them)
     was, hidden = B.scene.frame_current, [o for o in B.scene.objects if o.type == "MESH" and not o.hide_viewport]
     for o in hidden:                                            # (not worked out in the frames looked at)
         o.hide_viewport = True
     try:
         for cam, f0, f1 in B.SHOT_CAMS:
-            _lift(B, Vector, people, cam, range(f0, f1 + 1))
+            _lift(B, Vector, people, cam, range(f0, f1 + 1), hidden, made)
     finally:
         for o in hidden:
             o.hide_viewport = False
         B.scene.frame_set(was)
 
 
-def _lift(B, Vector, people, cam, frames):
+def step(B):
+    """Every how many frames a look is enough at first: ten times a second."""
+    return max(1, round(getattr(B, "FPS", 30) / 10))
+
+
+def _lift(B, Vector, people, cam, frames, hidden, made):
     aim = next(c.target for c in cam.constraints if c.target)
     several = aim.name.startswith(FREE_AIMS)
     path, seen = [B.CAM_POS[fr].copy() for fr in frames], {}
@@ -177,12 +507,27 @@ def _lift(B, Vector, people, cam, frames):
 
     def free(p, at):
         return B._wall_k([(Vector(), Vector((at.x, at.y, 0.0)), None)], p - Vector((at.x, at.y, 0.0)))
+    def peeks():
+        """Could it see into anybody's skirt from where it is? Ten looks a second say so while they stand upright; once somebody leans, every frame."""
+        def asked(ks, spare):
+            leans = False
+            for k in ks:
+                for i, n in look(k)[0].items():
+                    if people[i].edge and people[i].edge.bones and pictured(n[1], n[4], path[k], look(k)[1], cam.data.lens, n[3], several):
+                        hole = opening([n[0][j] for j in people[i].edge.ring])
+                        if below(path[k], hole, spare):
+                            return True
+                        leans = leans or hole[2][2] < UPRIGHT
+            return None if leans else False
+        said = asked([*range(0, len(path), step(B)), len(path) - 1], ROOM)
+        return asked(range(len(path)), 0.0) if said is None else said
     # three looks first: most cameras are far too high for everybody, and every frame costs time. Then only the frames in which one could be too low
     some = [look(k)[0] for k in {0, len(path) // 2, len(path) - 1}]
     above = [max((here[i][2] for here in some if i in here), default=UNSEEN) + ROOM for i in range(len(people))]
     close = [k for k, (fr, p) in enumerate(zip(frames, path)) if any(
         at.z > -10 and p.z < least(p, (at.x, at.y, at.z + up)) for q, up in zip(people, above) for at in [q.loc[fr]])]
-    if all(p.z >= least(p, h) for k in close for p in [path[k]] for n in picture(k, p) for h in n[0]):
+    steep = not all(p.z >= least(p, h) for k in close for p in [path[k]] for n in picture(k, p) for h in n[0])
+    if not steep and not peeks():
         return
     aims, new, hems = [look(k)[1] for k in range(len(path))], [p.copy() for p in path], []
 
@@ -194,36 +539,59 @@ def _lift(B, Vector, people, cam, frames):
     def nearer(share):
         for p, at in zip(new, aims):
             p.xy = at.xy + (p.xy - at.xy) * share
-    for _ in range(4):
-        up()
-        # higher up there may be a wall where there was none: in front of it then, and higher again
-        share = min((free(q, at) for p, q, at in zip(path, new, aims) if p != q and free(p, at) > 0.999), default=1.0) if B.MAP_BVH else 1.0
-        if share > 0.999:
-            break
-        nearer(share)
-    up()                                                        # (a wall never keeps it down)
     faces = lambda ps: [sum(face(h[i][1], p, at, cam.data.lens) for p, at, (h, _) in zip(ps, aims, map(look, range(len(ps)))) if i in h) for i in range(len(people))]        # noqa: E731
-    lost = [] if several else [i for i, (a, b) in enumerate(zip(faces(path), faces(new))) if a > len(path) / 2 > b]
-    if lost:                                                    # it filmed somebody in the air too, and looks down past them now: a shot of both
-        there = [h[i][1] for k in range(len(path)) for h in [look(k)[0]] for i in lost if i in h]
-        mid = [(sum(q[i] for q in there) / len(there) + sum(at[i] for at in aims) / len(aims)) / 2 for i in (0, 1)]
-        aim, several = B.empty(f"both_{cam.name}", None, (*mid, sum(at.z for at in aims) / len(aims))), True
-        for c in cam.constraints:
-            c.target = aim
-        aims[:] = [aim.location.copy() for _ in aims]
-        for k in seen:
-            seen[k] = seen[k][0], aim.location.copy()
-        up()
-    if several and any(p.z > at.z + 1e-6 and p.z > q.z for p, q, at in zip(new, path, aims)):
-        # somebody floats over the others: it looks between them now, from further back when they don't fit
-        for _ in range(6):
-            z, tall = between(new, [[n[1] for n in picture(k, p)] for k, p in enumerate(new)], aims)
-            if tall < FULL * 2 * math.atan(18 / cam.data.lens) or B.MAP_BVH and min(free(at + (p - at) * 1.1, at) for p, at in zip(new, aims)) < 0.999:
-                break
-            nearer(1.1)
+    if steep:
+        for _ in range(4):
             up()
-        aim.delta_location.z += z - sum(at.z for at in aims) / len(aims)
-    print(f"[cam] {cam.name}: {max(q.z - p.z for p, q in zip(path, new)) * 100:.0f} cm higher, or it would look up a skirt")
+            # higher up there may be a wall where there was none: in front of it then, and higher again
+            share = min((free(q, at) for p, q, at in zip(path, new, aims) if p != q and free(p, at) > 0.999), default=1.0) if B.MAP_BVH else 1.0
+            if share > 0.999:
+                break
+            nearer(share)
+        up()                                                        # (a wall never keeps it down)
+        lost = [] if several else [i for i, (a, b) in enumerate(zip(faces(path), faces(new))) if a > len(path) / 2 > b]
+        if lost:                                                    # it filmed somebody in the air too, and looks down past them now: a shot of both
+            there = [h[i][1] for k in range(len(path)) for h in [look(k)[0]] for i in lost if i in h]
+            mid = [(sum(q[i] for q in there) / len(there) + sum(at[i] for at in aims) / len(aims)) / 2 for i in (0, 1)]
+            aim, several = B.empty(f"both_{cam.name}", None, (*mid, sum(at.z for at in aims) / len(aims))), True
+            for c in cam.constraints:
+                c.target = aim
+            aims[:] = [aim.location.copy() for _ in aims]
+            for k in seen:
+                seen[k] = seen[k][0], aim.location.copy()
+            up()
+        if several and any(p.z > at.z + 1e-6 and p.z > q.z for p, q, at in zip(new, path, aims)):
+            # somebody floats over the others: it looks between them now, from further back when they don't fit
+            for _ in range(6):
+                z, tall = between(new, [[n[1] for n in picture(k, p)] for k, p in enumerate(new)], aims)
+                if tall < FULL * 2 * math.atan(18 / cam.data.lens) or B.MAP_BVH and min(free(at + (p - at) * 1.1, at) for p, at in zip(new, aims)) < 0.999:
+                    break
+                nearer(1.1)
+                up()
+            aim.delta_location.z += z - sum(at.z for at in aims) / len(aims)
+            for at in aims:
+                at.z = z
+        print(f"[cam] {cam.name}: {max(q.z - p.z for p, q in zip(path, new)) * 100:.0f} cm higher, or it would look up a skirt")
+    hems[:] = hems or [[h for n in picture(k, p) for h in n[0]] for k, p in enumerate(new)]
+
+    def really(ks, ps):
+        """Is anything seen from ps in one of the shot's frames ks, with everything in the scene in the way?"""
+        f, shift, rolled = cam.data.lens, cam.data.shift_y * 36 / cam.data.lens, 0.3 * 18 / cam.data.lens if cam.constraints[0].type == "DAMPED_TRACK" else 0.0
+        picture = -10.125 / f - rolled, 10.125 / f + rolled, shift - 18 / f - rolled, shift + 18 / f + rolled
+        for o in hidden:
+            o.hide_viewport = False
+        try:
+            for k in ks:
+                B.scene.frame_set(frames[k])
+                if look_under(B.scene, (ps[k], aims[k] - ps[k], picture), [p.rig.arm for p in people if p.edge and p.edge.bones], made):
+                    return True
+            return False
+        finally:
+            for o in hidden:
+                o.hide_viewport = True
+    _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, made)
+    if new == path:
+        return
     worst = over(new, hems)
     if worst > TILT_DEG + 0.01:
         print(f"[cam] {cam.name}: STILL looks {worst:.1f} degrees up at a hem")
@@ -232,3 +600,205 @@ def _lift(B, Vector, people, cam, frames):
         B.CAM_POS[fr] = cam.location = p
         if keyed:
             cam.keyframe_insert("location", frame=fr)
+
+
+def _hide(B, people, cam, aims, new, hems, faces, look, free, frames, really, made):
+    """Moves the camera's way `new` until nothing under a skirt is seen: a little higher, turned round them or further back, whatever changes least."""
+    rings = {i: p.edge.ring for i, p in enumerate(people) if p.edge and p.edge.bones}
+    if not any(below(p, opening([n[0][j] for j in rings[i]]), ROOM) for k, p in enumerate(new) for i, n in look(k)[0].items() if i in rings):
+        return
+    from mathutils import Vector
+    f, shift, rolled = cam.data.lens, cam.data.shift_y * 36 / cam.data.lens, 0.3 * 18 / cam.data.lens if cam.constraints[0].type == "DAMPED_TRACK" else 0.0
+    holes, nows = {}, {}
+
+    def nows_at(k):
+        """Everybody's Now in the shot's frame k."""
+        if k not in nows:
+            B.scene.frame_set(frames[k])
+            scene, nows[k] = B.bpy.context.evaluated_depsgraph_get(), []
+            for i in rings:
+                if i in look(k)[0]:
+                    arm = people[i].rig.arm
+                    people[i].under = made[arm.name] = people[i].under or Under(arm, people[i].rig.pb["hips"].name, people[i].edge)
+                    nows[k].append(people[i].under.now(arm.evaluated_get(scene)))
+        return nows[k]
+
+    def opened(k):
+        if k not in holes:
+            holes[k] = [opening([n[0][j] for j in rings[i]]) for i, n in look(k)[0].items() if i in rings]
+        return holes[k]
+
+    def into(k, p):
+        """Could it see into anybody's skirt from p in frame k?"""
+        return any(below(p, h, ROOM) for h in opened(k))
+
+    wide, tall = (10.125 / f + 0.01) + rolled, 18 / f + 0.01 + rolled
+
+    def inside(p, at):
+        return picture(p, at - p, (-wide, wide, shift - tall, shift + tall))
+
+    def shows(ps, ks):
+        """The first of the frames ks in which something is seen from the way ps. It is asked first the next time: it will most likely fail again."""
+        for rough in (7, 1):
+            for n, k in enumerate(ks):
+                if into(k, ps[k]) and any(x.seen(ps[k], inside(ps[k], aims[k]), rough) for x in nows_at(k)):
+                    ks.insert(0, ks.pop(n))
+                    return True
+        return False
+    some, every = sorted({*range(0, len(new), step(B)), len(new) - 1}), list(range(len(new)))
+    calm = not any(into(k, new[k]) and h[2][2] < UPRIGHT for k in every for h in opened(k))
+    # (nobody leans or jumps, and ten looks a second show nothing, not even from a little lower: then there is nothing in between either)
+    if calm and not shows([Vector((p.x, p.y, p.z - SPARE)) for p in new], some):
+        return
+    if not shows(new, some) and not shows(new, every):
+        return
+    if not really([k for k in sorted(every) if into(k, new[k]) and any(x.seen(new[k], inside(new[k], aims[k])) for x in nows_at(k))], new):
+        return                                                  # (a bench, an arm or somebody else is in front of it)
+    had = faces(new)
+    steepest = max(math.atan2(p.z - at.z, math.hypot(p.x - at.x, p.y - at.y)) for p, at in zip(new, aims))
+    moving = max(math.hypot((p.x - at.x) - (new[0].x - aims[0].x), (p.y - at.y) - (new[0].y - aims[0].y)) for p, at in zip(new, aims)) > 0.1
+    def moved(h, turn, far, still):
+        ps = []
+        for p, at in zip([new[len(new) // 2]] * len(new) if still else new, [aims[len(aims) // 2]] * len(aims) if still else aims):
+            x, y = (p.x - at.x) * far, (p.y - at.y) * far
+            q = p.copy()
+            q.x, q.y, q.z = at.x + x * math.cos(turn) - y * math.sin(turn), at.y + x * math.sin(turn) + y * math.cos(turn), p.z + h
+            ps.append(q)
+        return ps
+
+    def stands(ps):
+        """May it stand there: not too steep, in no wall, nothing in front, and everybody who was in the picture still is?"""
+        return max(math.atan2(p.z - at.z, math.hypot(p.x - at.x, p.y - at.y)) for p, at in zip(ps, aims)) <= max(DOWN, steepest) \
+            and not any(a > len(ps) / 2 > b for a, b in zip(had, faces(ps))) and over(ps, hems) <= max(TILT_DEG, over(new, hems)) + 0.01 \
+            and not (B.MAP_BVH and any(free(q, at) < 0.999 <= free(p, at) for p, q, at in zip(new, ps, aims))) \
+            and not (ps[0].xy != new[0].xy and any(B._view_blocked(ps[k], aims[k], frames[k]) for k in (0, len(ps) // 2, len(ps) - 1)))
+    for h, turn, far, still in ways_out(3.0, still=(False, True) if moving else (False,), lower=min(p.z for p in new) - 0.5):
+        ps = moved(h, turn, far, still)
+        lower = [Vector((p.x, p.y, p.z - SPARE)) for p in ps]
+        if shows(lower, some) or shows(lower, every) or shows(ps, every) or not stands(ps):
+            continue
+        print(f"[cam] {cam.name}: {h * 100:.0f} cm higher, turned {math.degrees(turn):.0f} degrees, {far:.2f} x as far{', standing still' if still else ''}, or something under a skirt would be seen")
+        new[:] = ps
+        return
+    # nowhere is nothing seen: where there is least of it
+    seen = lambda ps: sum(len(x.seen(ps[k], inside(ps[k], aims[k]))) for k in every if into(k, ps[k]) for x in nows_at(k))        # noqa: E731
+    now, best = seen(new), None
+    for h, turn, far, still in ways_out(2.0, TURNS[::2], (1.0, 1.8), (moving,), 1.2):
+        if h in ROUGH and stands(ps := moved(h, turn, far, still)) and (n := seen(ps)) < (best[0] if best else now):
+            best = n, ps
+    print(f"[cam] {cam.name}: STILL shows something under a skirt: {best[0] if best else now} places instead of {now}")
+    if best:
+        new[:] = best[1]
+
+
+if __name__ == "__main__":        # blender -b --factory-startup --python-exit-code 1 --python pipeline/blender_hems.py
+    # A pretend figure (skirt, shorts, two legs) does what the limit of 8 degrees let through: she jumps and leans back, lifts a leg, crouches, floats.
+    # Blender's own rays say what each camera sees of the shorts, before and after.
+    import sys
+    import types
+
+    import bpy
+    from mathutils import Vector
+    sys.modules["blender_cast"] = types.SimpleNamespace(SILENT={})
+    scene, at = bpy.context.scene, {"J_Bip_C_Hips": (0, 0, 1.0), "J_Bip_L_UpperLeg": (0.08, 0, 0.95), "J_Bip_R_UpperLeg": (-0.08, 0, 0.95),
+                                    "J_Bip_L_LowerLeg": (0.08, 0, 0.5), "J_Bip_R_LowerLeg": (-0.08, 0, 0.5), "J_Sec_Skirt": (0, 0, 0.98)}
+
+    def thing(name, data=None, parent=None, where=(0, 0, 0)):
+        o = bpy.data.objects.new(name, data)
+        scene.collection.objects.link(o)
+        o.parent, o.location = parent, where
+        return o
+    for o in list(scene.objects):
+        bpy.data.objects.remove(o)
+    root = thing("root")
+    arm = thing("arm", bpy.data.armatures.new("arm"), root)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for n, head in at.items():
+        b = arm.data.edit_bones.new(n)
+        b.head, b.tail = head, (head[0], head[1], head[2] - 0.1)
+        if n != "J_Bip_C_Hips":
+            b.parent = arm.data.edit_bones[n.replace("Lower", "Upper") if "Lower" in n else "J_Bip_C_Hips"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    def tube(name, bone, x, rings):
+        """rings = [(height, width)]; all of it hangs on one bone."""
+        n, me = 24, bpy.data.meshes.new(name)
+        me.from_pydata([(x + w * math.cos(k * math.tau / n), w * math.sin(k * math.tau / n), z) for z, w in rings for k in range(n)], [],
+                       [(r * n + k, r * n + (k + 1) % n, r * n + n + (k + 1) % n, r * n + n + k) for r in range(len(rings) - 1) for k in range(n)])
+        o = thing(name, me, arm)
+        o.vertex_groups.new(name=bone).add(list(range(len(me.vertices))), 1.0, "REPLACE")
+        o.modifiers.new("arm", "ARMATURE").object = arm
+        return o
+    tube("skirt", "J_Sec_Skirt", 0, [(0.8, 0.22), (0.9, 0.18), (1.0, 0.14)])
+    tube("shirt", "J_Bip_C_Hips", 0, [(0.97, 0.15), (1.3, 0.15), (1.3, 0.001)])
+    shorts = tube("shorts", "J_Bip_C_Hips", 0, [(0.84, 0.13), (0.88, 0.13), (0.92, 0.13), (0.99, 0.13)])
+    for s, x in (("L", 0.08), ("R", -0.08)):
+        tube("leg" + s, f"J_Bip_{s}_UpperLeg", x, [(0.1, 0.05), (0.5, 0.05), (0.7, 0.06), (0.85, 0.07), (0.95, 0.07)])
+    N, MOVES = 12, {"jump": (0.4, 0.6, 0), "kick": (0, 0.25, 1.2), "crouch": (-0.3, 0.9, 0.9), "float": (1.5, 0.3, 0.3)}      # up, leaning back, a leg lifted
+    CAMS, shots, loc, pos = [(0.55, 2.1, 22), (1.1, 1.6, 35), (1.6, 2.1, 22)], [], {}, {}
+    for move in MOVES:
+        for cam in CAMS:
+            shots.append((move, cam, len(shots) * N + 1))
+    arm.rotation_mode = "XYZ"
+    leg = arm.pose.bones["J_Bip_L_UpperLeg"]
+    leg.rotation_mode = "XYZ"
+    for (rise, lean, lift_), f0 in ((MOVES[m], f) for m, _, f in shots):
+        for k in range(N):
+            u = math.sin(math.pi * k / (N - 1))
+            root.location.z = rise * u if rise > 0 else 0.0
+            arm.rotation_euler.x, arm.location.z, leg.rotation_euler.x = -lean * u, min(0.0, rise * u), lift_ * u
+            loc[f0 + k] = root.location.copy()
+            for o, path in ((root, "location"), (arm, "rotation_euler"), (arm, "location"), (leg, "rotation_euler")):
+                o.keyframe_insert(path, frame=f0 + k)
+    who = types.SimpleNamespace(arm=arm, pb={k: arm.pose.bones[n] for k, n in (("hips", "J_Bip_C_Hips"), ("kneeL", "J_Bip_L_LowerLeg"), ("kneeR", "J_Bip_R_LowerLeg"))},
+                                aim_body=thing("body", None, root, (0, 0, 1)), aim_head=thing("head", None, root, (0, 0, 1.45)))
+    cams = []
+    for move, (z, far, lens), f0 in shots:
+        cam = thing(move, bpy.data.cameras.new(move), None, (0.25 * far, -far, z))
+        cam.data.lens = lens
+        con = cam.constraints.new("TRACK_TO")
+        con.target = who.aim_head
+        cams.append((cam, f0, f0 + N - 1))
+        pos.update({f: cam.location.copy() for f in range(f0, f0 + N)})
+
+    def shows():
+        """{camera: how many places of the shorts it sees in all its frames}"""
+        out = {}
+        for k, (cam, f0, f1) in enumerate(cams):
+            out[k] = 0
+            for f in range(f0, f1 + 1):
+                scene.frame_set(f)
+                now = bpy.context.evaluated_depsgraph_get()
+                lens, body = cam.matrix_world.translation, shorts.evaluated_get(now)
+                for p in body.data.polygons:
+                    there = body.matrix_world @ p.center
+                    q, edge = cam.matrix_world.inverted() @ there, 18 / cam.data.lens
+                    if abs(q.y) > -q.z * edge or abs(q.x) > -q.z * edge * 9 / 16:
+                        continue
+                    hit = scene.ray_cast(now, lens, there - lens)
+                    out[k] += hit[4] is not None and hit[4].name == "shorts" and (hit[1] - there).length < 0.005
+        return out
+    bpy.context.view_layer.update()
+    shorts.data.materials.append(bpy.data.materials.new("cloth"))
+
+    def told():
+        """{camera: pixels of the shorts in its worst frame}, from look_under"""
+        out = {}
+        for k, (cam, f0, f1) in enumerate(cams):
+            out[k] = 0
+            for f in range(f0, f1 + 1):
+                scene.frame_set(f)
+                out[k] = max([out[k], *(x["pixels"] for x in look_under(scene, cam, [arm], made) if x["what"] == "shorts")])
+        return out
+    made, (scene.render.resolution_x, scene.render.resolution_y) = {}, (1080, 1920)
+    before, pixels = shows(), told()
+    print("pixels of the shorts, from look_under:", list(pixels.values()))
+    assert all(bool(pixels[k]) == bool(n) for k, n in before.items()), (pixels, before)
+    lift(types.SimpleNamespace(bpy=bpy, scene=scene, TRACKS={"her": {"rig": who, "loc": loc}}, CAST_TRACKS={}, SHOT_CAMS=cams, CAM_POS=pos, MAP_BVH=None,
+                               empty=lambda name, parent, where: thing(name, None, parent, where), _view_blocked=lambda *a: False))
+    after = shows()
+    print("places of the shorts seen, before and after:", {f"{m} {c[0]}": (before[k], after[k]) for k, (m, c, _) in enumerate(shots)})
+    assert all(any(before[k] for k, s in enumerate(shots) if s[0] == m) for m in MOVES), "the figure shows nothing in some move: nothing was tried"
+    assert not any(after.values()) and not any(told().values()), after
+    print("hems ok")

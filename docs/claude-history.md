@@ -6053,3 +6053,16 @@ Open: her spirit "board" became an imported cutting board; a horror idea is made
 A test through the API must not send `staging` the first time: that means "directed before", and no pictures or numbers are chosen.
 The next try was a story, but staged on the theatre stage (a number and things score high there), which is no mystery either: `method.stage` now picks a scary
 idea's staging from `case_file.STORY_STAGINGS` only. Seen in passing: a writer's "loser_l" stayed in the spoken words.
+
+
+## 2027-01-01: nothing under a skirt is seen, from any camera (Sprinkle)
+Tofu shot rays from the lens: in a jump `low` showed the shorts, though the hem was within 8 degrees. The angle says nothing about somebody who leans, kicks, crouches or sits.
+- The rule in `blender_hems`: a straight look may not go in under the edge and reach something further up than the edge (`opening`, `below`, `enters`: plain sums, tested without Blender). Shorts never
+  count as "a leg that shows because the skirt swings". 1.2 cm past the edge is allowed (`PAST`): that much is the leg one sees below it anyway.
+- `look_under` is the one shared check (any scene, any camera, any armatures; `byhand` and the skits take it from here). `lift` asks it before it moves a camera.
+- `Under` knows what a skirt covers from the model itself (not from names), `Now.seen` asks with rays against the body worked out from the bones.
+- `_hide` comes after the 8 degrees: the smallest change of the camera's whole way that shows nothing: higher, turned round her, further or nearer, at last without its move. Nobody leaves the picture.
+  When there is no such place it takes the one with the least, and the log says STILL.
+- Short skirts sitting down are open to the front at every height: those shots are filmed from the side now.
+- Only cameras that are below an edge somewhere, or people who lean, are looked at with rays.
+- `python pipeline/blender_hems.py` in Blender is the self-check: a pretend figure jumps, kicks, crouches and floats, Blender's own rays count before and after.
