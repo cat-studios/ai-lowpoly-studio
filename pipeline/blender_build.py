@@ -529,7 +529,8 @@ FACE = {
     "angry":     {"Fcl_EYE_Angry": 1.0, "Fcl_BRW_Angry": 1.0, "Fcl_MTH_Angry": 0.7},
     "sad":       {"Fcl_EYE_Sorrow": 1.0, "Fcl_BRW_Sorrow": 1.0, "Fcl_MTH_Sorrow": 0.6},
     "smug":      {"Fcl_EYE_Fun": 0.8, "Fcl_BRW_Fun": 1.0, "Fcl_MTH_Fun": 0.8},
-    "scared":    {"Fcl_EYE_Surprised": 0.7, "Fcl_BRW_Sorrow": 1.0, "Fcl_MTH_Small": 0.6},
+    # (the brows are behind her fringe: eyes and mouth have to show it; the user picked this gasp, 2027-01-01)
+    "scared":    {"Fcl_EYE_Surprised": 1.0, "Fcl_EYE_Spread": 0.6, "Fcl_BRW_Sorrow": 1.0, "Fcl_MTH_Surprised": 0.5, "Fcl_MTH_Down": 0.5},
     # close-up reactions (2026-11-26): one eye shut + a sly smile; a shy smile with worried brows (+ the cheek
     # blush discs); half-lidded "ugh" (+ the eye bones rolling up, face_extras)
     "wink":      {"Fcl_EYE_Close_R": 1.0, "Fcl_MTH_Fun": 0.8, "Fcl_BRW_Fun": 0.7},
@@ -550,6 +551,8 @@ def talk_mouth(vals, p, tg):
         for k in OPEN_SMILES:                        # a smile opens and shuts with the words: the lips have to meet
             if k in vals:
                 vals[k] *= 0.1 + 0.6 * amt
+        if "Fcl_MTH_Down" in vals:                   # low and wide open at once: her lower teeth came through the chin
+            vals["Fcl_MTH_Down"] *= 1 - amt
     for v, w in VOWEL_KEYS[vis or "A"].items():
         if "Fcl_MTH_" + v in vals:
             vals["Fcl_MTH_" + v] = w * amt
@@ -844,7 +847,7 @@ class VRoidRig:
         for k, v in vals.items():       # ease between expressions instead of popping (blinks stay quick)
             prev = self.face_now.get(k, v)
             rate = 0.75 if (k == "Fcl_EYE_Close" or k.startswith("Fcl_MTH_") and k[-1] in "AIUEO"
-                            or k in OPEN_SMILES and p.get("talking")) else 0.3
+                            or k in (*OPEN_SMILES, "Fcl_MTH_Down") and p.get("talking")) else 0.3
             v = prev + (v - prev) * rate
             self.face_now[k] = v
             kb = self.keys[k]

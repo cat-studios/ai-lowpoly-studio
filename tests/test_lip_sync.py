@@ -100,6 +100,13 @@ class LipSync(unittest.TestCase):
             self.assertLess(gap(0.0, "A", **face), 4.5)
             self.assertGreater(gap(1.0, "A", **face) - gap(0.0, "A", **face), 15)
 
+    def test_a_lowered_mouth_goes_back_as_it_opens(self):
+        """Both at once pushed her lower teeth through the chin (the scared face, 2027-01-01)."""
+        for talking, amt, want in ((True, 1.0, 0.0), (True, 0.5, 0.25), (True, 0.0, 0.5), (False, 0.0, 0.5)):
+            vals = {"Fcl_MTH_A": 0.0, "Fcl_MTH_Down": 0.5}
+            _ns["talk_mouth"](vals, {"talking": talking, "talk_amt": amt, "viseme": "A"}, 0.0)
+            self.assertAlmostEqual(vals["Fcl_MTH_Down"], want, msg=(talking, amt))
+
     def test_opens_with_the_loudness_lips_together_on_m(self):
         loud = [100] * 30
         words = [(0.0, 0.4, "moon"), (0.5, 0.9, "ėjo")]
