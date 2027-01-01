@@ -16,6 +16,7 @@ import uuid
 import autodirect
 import catalog
 import desk
+import direct_places
 import igreply
 import llm
 import settings as S
@@ -202,7 +203,7 @@ def handle(h, method, parts):
             story_editor.LAST.read = False                          # (stays so without Story mode: nobody reads it there)
             lines = llm.generate_script(o["url"], model, b.get("title") or "an ordinary day", char,
                                         {"name": s["name"], "description": s["description"],
-                                         "marks": list(s["marks"])},
+                                         "marks": list(s["marks"]), "indoor": direct_places._indoor(chosen, sets)},
                                         lines=int(b.get("lines", 6)), tone=b.get("tone") or tpl["tone"],
                                         extra=extra, temperature=o["temperature"], others=others,
                                         scenes=str(tpl.get("scenes") or b.get("scenes") or "auto"),

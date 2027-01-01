@@ -7,7 +7,7 @@ import catalog
 import llm_lines as LL
 import visual_plan
 from direct_lines import (  # noqa: F401
-    GROUP_WORDS, LIE_ON_WORDS, VERB_FORMS, _says, cast_kind)
+    GROUP_WORDS, LIE_ON_WORDS, NEGATION, VERB_FORMS, _says, cast_kind)
 from direct_places import (  # noqa: F401
     ABSTRACT_THINGS, BODY_PARTS, _indoor)
 
@@ -106,9 +106,9 @@ me him us them who everyone everybody someone nobody people half body brain brai
 ear ears cheek cheeks eye eyes nose throat lungs stomach tummy belly gut guts blood bones nerves neurons muscles legs feet
 foot hands fingers metabolism career love life relationship inbox phone dms notifications chat comments timeline feed internet
 twitter tiktok sales popularity song beat track game outfit fit vibe mood party crowd team show emotions feelings memories
-anxiety panic oxytocin dopamine serotonin cortisol adrenaline hormones video post""".split())
+anxiety panic flavour flavor taste oxytocin dopamine serotonin cortisol adrenaline hormones video post""".split())
 HELPERS = set("""is are was were am be been being has have had just so still now all already also too even then suddenly
-finally kind sort of like start starts started begin begins began to come comes came coming up straight right""".split())
+finally really kind sort of like start starts started begin begins began to come comes came coming up straight right""".split())
 BESIDE = set("under behind around near beside above below over inside with".split())    # "the ground under me": the ground
 PRONOUNS = set("me you him her us them it".split())
 NOT_REALLY = re.compile(r"\b(?:(?:feel|feels|felt|feeling|sound|sounds|sounded|as) (?:like|if|though)\b[^.!?]*|(?:almost|nearly|basically|"
@@ -2621,21 +2621,29 @@ def grow_shrink(shots, cast):
     return shots
 
 
-# shot "big": blender_events draws it. Checked on the line's own words, first match per line, MAX_BIG a video.
+# shot "big": blender_events draws it. Checked on the whole script line, one a video.
 BIG_EVENTS = [
     ("wave", re.compile(r"\b(tsunami|tidal wave|(?:giant|huge|massive|big|monster) wave|engulf(?:s|ed|ing)?|"
                         r"flood(?:s|ed|ing)?(?! of)|under ?water now)\b", re.I)),
-    ("quake", re.compile(r"\b(earthquake|quake|(?:ground|floor|earth|everything|building) (?:is )?"
-                         r"(?:shak(?:es|ing)|trembl(?:es|ing)|rumbl(?:es|ing)))\b", re.I)),
+    ("quake", re.compile(r"\b(earthquake|quake|(?:ground|floor|earth|everything|building) (?:is |was |starts? |started |begins? |began )?(?:to )?"
+                         r"(?:shak(?:es?|ing)|shook|trembl(?:es?|ed|ing)|rumbl(?:es?|ed|ing)))\b", re.I)),
     ("meteor", re.compile(r"\b(meteor(?:ite)?s?|asteroids?|fireball|f[ae]ll(?:s|ing)? from the sky)\b", re.I)),
     ("blast", re.compile(r"\b(explo(?:de|des|ded|ding|sion)(?! of)|blows? up|blew up|ka-?boom)\b", re.I)),
-    ("blackout", re.compile(r"\b(blackout|power (?:goes|went|is) out|power cut|lights? (?:go|goes|went|are) (?:out|off)|"
+    ("blackout", re.compile(r"\b(blackout|power (?:just |suddenly |all )?(?:goes|went|is) out|power cut|"
+                            r"lights? (?:just |suddenly |all |flicker(?:s|ed)? and (?:then )?)?(?:go|goes|went|are) (?:out|off)|"
                             r"pitch black|(?:everything|it all) (?:goes|went) dark)\b", re.I)),
 ]
 NOT_YET = re.compile(r"\b(could|might|may|can|not|never|n't)\s+(?:\w+\s+){0,1}$", re.I)   # "could explode any day"
 BIG_SFX = {"wave": "whoosh", "quake": "stomp", "meteor": "boom", "blast": "boom", "blackout": "click"}
-MAX_BIG = 3                         # of the built ones (BUILT); a quake / blackout costs nothing
 BUILT = ("wave", "meteor", "blast")
+UNDER_THE_SKY = ("wave", "meteor")
+# an old fact, a wish, a habit ("An asteroid killed the dinosaurs", "if the lights go out", "popcorn explodes at 180 degrees")
+LONG_AGO = re.compile(r"\b(?:1\d{3}|20[0-2]\d)\b|\bdinosaurs?\b|\b(?:years|centuries|decades) ago\b|\bancient\b", re.I)
+ONLY_IF = re.compile(r"\b(?:if|whenever|every time|unless|imagine|dream\w*|pretend)\b[^.!?\u2026]*$|\b(?:nothing|nobody|no one) (?:\w+ )?$|"
+                     r"(?<!oh )\b(?:no|without) (?:an? )?$", re.I)
+PAST = re.compile(r"ed\b|\b(?:went|blew|shook|was|were)\b", re.I)
+AS_A_RULE = re.compile(r"^\s*(?:at \d|(?:in|on|with|into) (?:(?:my|your|the|their|his|her) )?(?:mouth|tongue|face|head|brain|mind)\b)", re.I)
+WEATHER_FALLS = {"snow", "rain", "hail", "snowflakes", "raindrops", "leaves", "ash", "water", "confetti"}
 NOT_HAPPENING = re.compile(r"\b(?:before|until|till|(?:about|going|threaten\w*|want\w*|ready|supposed) to|gonna) (?:\w+ )?$", re.I)
 LIQUID = re.compile(r"\b(?:water|rivers?|seas?|oceans?|rain|lakes?|dam|tides?|waves?|storm|pipes?|juice|milk|lava|soup|coffee|"
                     r"tea|beer|wine|slime)\b", re.I)
@@ -2653,7 +2661,9 @@ def _happens(kind, word, before, after):
     """Does it really happen here? before / after = the rest of the script line round the word ("my brain explodes",
     "oxytocin floods in", "before I explode": no)."""
     before, word = before.replace("\u2019", "'"), word.lower()
-    if NOT_YET.search(before) or _figure(before, after):
+    if NOT_YET.search(before) or _figure(before, after) or LONG_AGO.search(f"{before} {after}") or ONLY_IF.search(before) \
+            or AS_A_RULE.match(after) or re.search(r"\bwhen\b[^.!?\u2026]*$", before, re.I) and not PAST.search(word) \
+            or "sky" in word and _subject(before) in WEATHER_FALLS:
         return False
     cop = COPULA.search(before)
     if cop and _subject(before[:cop.start()]) in FIGURE_SUBJECTS:
@@ -2674,27 +2684,43 @@ def _happens(kind, word, before, after):
     return True
 
 
-def big_events(shots, cast=None):
-    """Wave / tsunami / flood, earthquake, meteor, explosion, blackout from the line's words -> shot "big" on the
-    beat that says it (+ its sound unless the beat has one; a quake shakes the camera, a blast too; a blackout
-    stays dark to the end of the line and the next line has the lights on again)."""
-    n, used = 0, set()
-    for k, s in enumerate(shots):
-        g = s.get("beat_group", f"s{k}")
-        if g in used or s.get("big"):
+def _event_of(line, allowed):
+    """(kind, where its words end) of the first big event that really happens in a whole script line, or None."""
+    for kind, rx in BIG_EVENTS:
+        for m in rx.finditer(line) if kind in allowed else ():
+            asked = re.match(r"[^.!?\u2026]*\?(?!!)", line[m.end():])                # "Is that the Great Flood?"
+            if not asked and not NEGATION.search(line[:m.start()]) and _happens(kind, m.group(0), line[:m.start()], line[m.end():]):
+                return kind, m.end()
+    return None
+
+
+def big_events(shots, cast=None, set_name="", title="", calm=False):
+    """Wave / tsunami / flood, earthquake, meteor, explosion, blackout from a line's words -> shot "big" on the beat that says it
+    (+ its sound unless the beat has one; a quake shakes the camera, a blast too; a blackout stays dark to the end of the line and
+    the next line has the lights on again). One a video; waves and meteors only under the sky; a calm or serious video only goes dark."""
+    import autopick
+    if any(s.get("big") for s in shots):
+        return shots
+    sets = catalog.all_sets()
+    quiet = calm or autopick.is_grim(title)
+    seen = set()
+    for s in shots:
+        g = s.get("beat_group")
+        if g is not None and g in seen:
             continue
-        text = str(s.get("line") or "")
-        line = [x for x in shots if g == x.get("beat_group", None)] if "beat_group" in s else [s]
-        at = next(i for i, x in enumerate(line) if x is s)        # a beat alone hides what it's about ("my hair | exploded")
-        pre = "".join(f"{x.get('line') or ''} " for x in line[:at])
-        post = "".join(f" {x.get('line') or ''}" for x in line[at + 1:])
-        kind = next((kind for kind, rx in BIG_EVENTS if any(
-            _happens(kind, m.group(0), pre + text[:m.start()], text[m.end():] + post)
-            for m in rx.finditer(text)) and _says(rx, text)), None)
-        if not kind or (n >= MAX_BIG and kind in BUILT):
+        seen.add(g)
+        line = [x for x in shots if x.get("beat_group") == g] if g is not None else [s]
+        sky = _indoor(s.get("set") or set_name, sets) is False             # (no "set" = the video's own)
+        found = _event_of(" ".join(str(x.get("line") or "") for x in line),
+                          {"blackout"} if quiet else {k for k, _ in BIG_EVENTS if sky or k not in UNDER_THE_SKY})
+        if not found:
             continue
-        used.add(g)
-        n += kind in BUILT
+        kind, end = found
+        for s in line:                     # the beat that says its last word ("the power goes | out")
+            end -= len(str(s.get("line") or "")) + 1
+            if end < 0:
+                break
+        k = next(i for i, x in enumerate(shots) if x is s)
         s["big"] = kind
         rx = dict(BIG_EVENTS)[kind]
         if rx.search(str(s.get("cutaway") or "")):       # a stand-in rock cutaway hid the meteor itself
@@ -2721,6 +2747,7 @@ def big_events(shots, cast=None):
             j = k + 1 + len(rest)
             if j < len(shots) and not shots[j].get("light"):
                 shots[j]["light"] = "lights_on"
+        break
     return shots
 
 

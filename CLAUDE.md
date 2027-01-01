@@ -221,7 +221,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - `MAX_WALKS` 2. First line = a hook close-up with push-in. Talkers face each other (`talk_to`).
 - **Moves and faces vary** (`vary_moves`): a pool per mood, a new opening; a grim line (`is_grim`) = all calm. Typed
   ones win; the AI's feeling word on line 1 goes (`free_opening`).
-- Big events a line names happen (`BIG_EVENTS` -> `blender_events.py`), figures of speech don't (`_figure`).
+- Big events a line names happen (`big_events`): one a video, no figures or questions, wave / meteor outdoors, calm: blackout only.
 - Sit / lie only on furniture (`run_episode.furniture_poses`; floor if said).
 
 ## Cameras (`blender_build`: `CAMS`, director: `steady_cameras`)

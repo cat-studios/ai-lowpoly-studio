@@ -902,6 +902,18 @@ STORY_RULES = (
     "also the one they come in on. A line without that is hers, and she never repeats or tells what they say.\n")
 
 
+def big_note(kind, set_info, title=""):
+    """What else the story's one big moment may be: an event the studio films when a line says it (direct_story.big_events)."""
+    import autopick
+    import templates
+    pace = templates.get(kind)["direct"]
+    if kind == "method" or pace.get("calm") or autopick.is_grim(title):
+        return ""
+    sky = "a meteor falls, a giant wave comes, " if set_info.get("indoor") is False and not pace.get("places") else ""      # (places: another one every line)
+    return ("Instead of a bracket the big moment may be a disaster, only when the title or the story leads to it: something explodes, "
+            f"{sky}the ground shakes, or the lights go out. She says it in a short line of its own, in those plain words, as it happens. ")
+
+
 JUDGE = ("You pick the better of two scripts for the same short vertical video. Better = every line is about the "
          "title and follows from the one before, it sounds like natural speech, it's funnier or more surprising, and "
          "the ending lands. Ignore the [brackets]. Answer with JSON only: {\"better\": 1 or 2, \"why\": \"a few "
@@ -1008,6 +1020,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
         f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
+    rules = rules.replace("for a small thing she holds. ", "for a small thing she holds. " + ("" if shape else big_note(kind, set_info, title)))
     if grounded.GUESS in extra or grounded.UNANSWERED in extra:
         rules = rules.replace("A real question in the title gets a true answer inside the story. ", "")
     if shape:                              # a method video: its staging picks the straight-on views

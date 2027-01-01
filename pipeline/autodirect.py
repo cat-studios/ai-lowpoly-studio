@@ -684,7 +684,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
         direct_story.frame_holds(shots, cast)  # a close-up while she holds something cut the thing out of frame
     if story_fx:                           # "a giant wave engulfed the city": it happens (after the cameras: a quake shakes)
-        direct_story.big_events(shots, cast)
+        direct_story.big_events(shots, cast, set_name, title, calm)
     direct_story.trips(shots)              # last: whatever chose the camera, a fall is filmed whole
     if camera == "pov":                    # POV videos: you look through your own eyes to the end, whatever happens
         for s in shots:

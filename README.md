@@ -477,7 +477,7 @@ gestures ("huge" = arms wide), emotes, name and place signs, a framed picture wh
 step headers, a wink or blush close-up, her reaction sounds (gasp, giggle, "hmm"), the story sound cues, a cold open, and her cat's own shots.
 
 These work in both:
-- **Big events really happen**: "a giant wave engulfed the city", a meteor, an explosion, an earthquake, the lights go out. Figures of speech don't count.
+- **Big events really happen**: "a giant wave engulfed the city", a meteor, an explosion, an earthquake, the lights go out. One a video; waves and meteors need a place outdoors. Questions and figures of speech don't count.
 - **Growing and shrinking**, fire ("the house is on fire!"), hugs ("come here for a hug") and balloons ("look at me go up" lifts her, "it popped" brings her down).
 - **Weather** that a line says ("it's raining").
 - **Few things**: at most 3 things a video, and each stays at least two lines. Things in her hand are hand-sized.

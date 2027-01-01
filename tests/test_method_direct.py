@@ -358,7 +358,7 @@ NASTY = {
     "hold": ("[hold: coffee] Coffee is my only friend.\nIt never lets me down.\nUnlike my alarm.\nWhy do I even sleep?", "face_to_face", "feeling"),
     "hug": ("I missed my mom so much.\n[hug mom] She finally came home.\nShe brought cookies.\nBest day ever.", "face_to_face", "feeling"),
     "quake": ("It was a calm morning.\nThen a huge earthquake shook the city.\nEverything fell down.\nI hid under the table.", "face_to_face", "feeling"),
-    "meteor": ("It was a calm morning.\nThen a meteor fell from the sky.\nEverything burned.\nI hid under the table.", "face_to_face", "feeling"),
+    "blast": ("It was a calm morning.\nThen the old oven exploded.\nEverything burned.\nI hid under the table.", "face_to_face", "feeling"),
     "jump": ("[jump] I passed my exam!\nI studied for weeks.\nNo more books.\nParty time.", "face_to_face", "her"),
     "show": ("[show: engine] This is an engine.\nIt burns fuel.\nThe pistons go up.\nThat is all.", "face_to_face", "feeling"),
     "phone": ("[phone: lock] My phone lights up.\nIt is my ex.\nI ignore it.\nGood choice.", "face_to_face", "feeling"),
@@ -388,7 +388,7 @@ class Nasty(unittest.TestCase):
         for name in ("trip_feeling", "trip_stage"):
             fall = next(s for s in self.shots(name) if s.get("action") == "trip")
             self.assertEqual((fall["camera"] in ("wide", "medium"), fall["move"]), (True, "static"), name)
-        for name in ("quake", "meteor"):
+        for name in ("quake", "blast"):
             big = next(s for s in self.shots(name) if s.get("big"))
             self.assertNotIn(big["camera"], ("closeup", "dramatic", "selfie"), name)
 
