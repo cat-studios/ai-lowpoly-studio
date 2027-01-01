@@ -124,7 +124,8 @@ def players(ids, cfg, outfits=None):
 
 def fetch(profile, root=ROOT):
     """The character as a .blend for skit_people, made from its .vrm once, and again when that file changes. Another outfit is another .vrm,
-    and its path is in the name: two never share one."""
+    and its path is in the name: two never share one.
+    shortcut: nothing is ever cleaned there, about 11 MB an outfit, when it grows over some GB."""
     vrm = vrm_of(profile)
     if closet.bare(vrm):                        # (closet.dress never lets one through; this is what is drawn, so it's asked once more)
         sys.exit(f"{profile['name']} has nothing on that works, so this skit isn't made.")
@@ -250,7 +251,7 @@ def thrown_out(key, story, root=ROOT):
 # ---- what they wear
 def _wore(story):
     """(settings.glance)"""
-    return list(story.get("characters") or []), dict(story.get("outfits") or {})
+    return list(story.get("characters") or []), {**(story.get("unworn") or {}), **(story.get("outfits") or {})}
 
 
 def outfits_for(key, story, root=ROOT):
@@ -260,6 +261,8 @@ def outfits_for(key, story, root=ROOT):
         return {}
     if isinstance(story.get("outfits"), dict):
         return story["outfits"]
+    if story.get("shots"):                      # (made before auto-make chose clothes: made again it looks the same)
+        return {}
     out = {}
     try:
         files = sorted((f for f in (Path(root) / "skits").glob("skit_*.json") if f.stem != key), key=lambda f: -f.stat().st_mtime)
@@ -267,7 +270,7 @@ def outfits_for(key, story, root=ROOT):
         for id in story["characters"]:
             if closet.is_base(id) and (can := [o for o in every if id in o["tried"] and o["id"] != closet.PLAIN]):
                 usual = closet.default_for(id)
-                pick = outfit_pick.for_story(story, can, [on.get(id, usual) for who, on in before if id in who], usual,
+                pick = outfit_pick.for_story(story, can, [on.get(id, usual) for who, on in before if id in who],
                                              indoor=lambda place: Y.PLACES[place]["inside"])
                 out |= {id: pick} if pick else {}
     except Exception as exc:
@@ -637,6 +640,8 @@ def make(key, shape=None, other=None, root=ROOT, stills=False, story=None):
 
     def keep(worn):                             # (before anything slow)
         if story and story.get("auto") and story.get("outfits") != worn:
+            if failed := {id: o for id, o in outfits.items() if id not in worn}:
+                story["unworn"] = failed        # its turn is over all the same, or every next skit would try it again
             story["outfits"] = worn
             S.write_json(root / "skits" / f"{key}.json", story)
     keep(outfits)

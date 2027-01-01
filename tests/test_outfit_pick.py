@@ -97,7 +97,7 @@ class ForStory(unittest.TestCase):
 
     def wear(self, story=None, worn=(), outfits=None, seed=1, **more):
         import random
-        return P.for_story(story or self.story(), self.OUTFITS if outfits is None else outfits, list(worn), "test_a", today=SPRING, rng=random.Random(seed), **more)
+        return P.for_story(story or self.story(), self.OUTFITS if outfits is None else outfits, list(worn), today=SPRING, rng=random.Random(seed), **more)
 
     def test_the_everyday_ones_take_turns(self):
         worn = []
@@ -113,6 +113,27 @@ class ForStory(unittest.TestCase):
         self.assertNotEqual(self.wear(short), "test_rain")
         self.assertNotEqual(self.wear(self.story("rain", "rain", place="kitchen"), indoor=lambda p: p == "kitchen"), "test_rain")
         self.assertEqual(self.wear(self.story(says=("Time to sleep.", "Good night.", "I was asleep."), place="bedroom")), "test_night")
+
+    def test_a_word_alone_isnt_enough(self):
+        """Nobody looks at this choice: what belongs to a place needs half of the skit there."""
+        outfits = [*self.OUTFITS, {"id": "test_suit", "words": ["office"]}, {"id": "test_cosy", "words": ["cosy"]}, {"id": "test_party", "words": ["party"]}]
+        slept, boss, couch = ("You were asleep!", "I was asleep."), ("The boss!", "My boss is here."), ("My couch.", "The blanket is mine.", "Cosy.")
+        for says, place, theirs in ((slept, "bedroom", "test_night"), (boss, "office", "test_suit")):
+            self.assertEqual(self.wear(self.story(says=says, place=place), outfits=outfits), theirs)
+            self.assertIn(self.wear(self.story(says=says, place="living_room"), outfits=outfits), ("test_a", "test_b", "test_c"))
+        self.assertIn(self.wear(self.story(says=couch, place="living_room"), outfits=outfits), ("test_a", "test_b", "test_c"))
+        self.assertEqual(self.wear(self.story(says=("A party!", "The party is over."), place="living_room"), outfits=outfits), "test_party")
+
+    def test_what_fits_equally_well_takes_turns(self):
+        outfits, worn = [*self.OUTFITS, {"id": "test_rain2", "words": ["rain"]}], []
+        for n in range(6):
+            worn.insert(0, self.wear(self.story("rain", "rain"), worn, outfits, seed=n))
+        self.assertEqual({x: worn.count(x) for x in worn}, {"test_rain": 3, "test_rain2": 3})
+
+    def test_the_rule_of_two_scenes_is_only_for_skits(self):
+        """`propose` stays as it was: two wet shots of twelve are a short shower in an episode."""
+        ep = {"set": "garden", "shots": [{"line": "Hello.", "particles": "rain" if n < 2 else ""} for n in range(12)]}
+        self.assertIsNone(P.propose(ep, self.OUTFITS, today=SPRING))
 
     def test_nothing_everyday_is_no_choice(self):
         self.assertIsNone(self.wear(outfits=[o for o in self.OUTFITS if "everyday" not in o["words"]]))

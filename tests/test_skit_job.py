@@ -571,7 +571,23 @@ class Story(unittest.TestCase):
         self.closet(("test_a", "everyday"))
         self.dressed = lambda id, outfit: {"outfit": "usual"} if id == "catgirl" else {"outfit": outfit, "dressed": True}
         self.auto()
-        self.assertEqual(self.story()["outfits"], {"puppygirl": "test_a"})
+        self.assertEqual((self.story()["outfits"], self.story()["unworn"]), ({"puppygirl": "test_a"}, {"catgirl": "test_a"}))
+
+    def test_one_that_cant_be_sewn_isnt_tried_in_every_skit(self):
+        self.closet(("test_a", "everyday"), ("test_b", "everyday"))
+        K.S.write_json(self.file.with_name("skit_1.json"), {"characters": ["catgirl"], "title": "", "outfits": {}, "unworn": {"catgirl": "test_a"}, "scenes": [1]})
+        self.assertEqual(K.outfits_for(self.KEY, {"auto": True, "characters": ["catgirl"], "scenes": self.told["scenes"]}, self.root), {"catgirl": "test_b"})
+
+    def test_indoor_rain_calls_for_nothing(self):
+        self.closet(("test_a", "everyday"), ("test_rain", "rain"))
+        def worn(place):
+            scenes = [{**s, "place": place, "event": "rain", "lines": []} for s in self.told["scenes"]]
+            return K.outfits_for(self.KEY, {"auto": True, "characters": ["catgirl"], "scenes": scenes}, self.root)["catgirl"]
+        self.assertEqual((worn("garden"), worn("kitchen")), ("test_rain", "test_a"))
+
+    def test_one_made_before_there_were_clothes_looks_the_same_again(self):
+        self.closet(("test_a", "everyday"))
+        self.assertEqual(K.outfits_for(self.KEY, {"auto": True, "characters": ["catgirl"], "scenes": self.told["scenes"], "shots": [1]}, self.root), {})
 
     def test_one_alone_gets_clothes_too(self):
         self.closet(("test_a", "everyday"))

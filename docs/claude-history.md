@@ -6008,4 +6008,6 @@ the last line that says it. Always in a pause, never over a sound that was chose
 - A skit's weather is an event of single scenes: a story that is rained on twice in twelve scenes was no rain story by the share of shots, so two scenes are enough there and one never is.
 - `build/skit_people` was named by size and second: two outfits sewn together could have shared a file. The path of the .vrm is in the name now.
 - `skit.fetch` asks `closet.bare` once more about the very file that is drawn.
+- After Pretzel's check: an outfit that can't be sewn was picked 18 times in 20 skits, as it never counted as worn (`unworn` in the story). "You were asleep!"
+  in the kitchen gave pyjamas: sleep and work clothes need half of the scenes in their place now, cosy ones are never called for. What fits equally well takes turns.
 - The plan keeps the share it was made with; another one = the turns are worked out again and only slots they still have stay.

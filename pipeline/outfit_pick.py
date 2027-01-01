@@ -99,10 +99,17 @@ def propose(ep, outfits, worn=None, today=None, indoor=lambda place: False):
     return {"outfit": oid, "why": THEMES[theme][4]}
 
 
-def for_story(story, outfits, worn, usual, today=None, indoor=lambda place: False, rng=random):
-    """What a character wears in a skit nobody picked clothes for: what the story clearly calls for (propose), else the outfit with the word
-    "everyday" that wasn't worn for longest; only those take turns. None = what is usual. worn: what they wore lately, the newest first."""
-    if got := propose(story, outfits, usual, today, indoor):
-        return got["outfit"]
-    everyday = [o["id"] for o in outfits if "everyday" in (o.get("words") or [])]
-    return max(everyday, key=lambda o: (worn.index(o) if o in worn else len(worn), rng.random()), default=None)
+def for_story(story, outfits, worn, today=None, indoor=lambda place: False, rng=random):
+    """What a character wears in a skit nobody picked clothes for: what the story clearly calls for (propose), else one with the word "everyday".
+    Of several the one not worn for longest. None = what is usual. worn: what they wore lately, the newest first.
+    Nobody looks at this choice, so a word alone isn't enough: "You were asleep!" in the kitchen is no reason for pyjamas."""
+    places = [_place(s["place"]) for s in story["scenes"]]
+
+    def called(theme):
+        if theme in ("sleep", "work"):           # a skit can play there, so half of it has to
+            return 2 * sum(p in THEMES[theme][2].split() for p in places) >= len(places)
+        return theme != "cosy"                   # (every other skit has a couch or a blanket in it)
+    good = {why for theme, (*_, why) in THEMES.items() if called(theme)}
+    fits = [o["id"] for o in outfits if (got := propose(story, outfits, o["id"], today, indoor)) and got["outfit"] == o["id"] and got["why"] in good]
+    return max(fits or [o["id"] for o in outfits if "everyday" in (o.get("words") or [])],
+               key=lambda o: (worn.index(o) if o in worn else len(worn), rng.random()), default=None)
