@@ -847,6 +847,7 @@ a.tab { text-decoration: none; }
 .s3-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 48px; padding: 5px 10px; color: var(--text2); }
 .s3-hand b { color: var(--text); font-weight: 500; } .s3-hand label { display: flex; align-items: center; gap: 8px; } .s3-hand select { width: auto; } .s3-hand button { padding: 6px 10px; }
 .s3-cam { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .s3-cam button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 480px) { .s3-hand, .s3-cam { gap: 6px; } .s3-hand button { padding: 5px 8px; font-size: 14px; } }
 .s3-say.warn { border-color: var(--accent2); } .s3-tags ~ .s3-say:not(.bad) { top: auto; bottom: 12px; }
 .s3-times { width: fit-content; max-width: 100%; margin: 0 auto; padding: 0 10px; } .s3-times .s3-strip { padding: 0 0 3px; } .s3-span { position: relative; height: 4px; margin-bottom: 6px; } .s3-span i { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--accent); }
 .s3-side { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(15, 15, 16, .6); pointer-events: none; } .s3-side + .s3-side { left: auto; right: 0; }

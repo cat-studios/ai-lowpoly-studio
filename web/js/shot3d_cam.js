@@ -66,7 +66,8 @@ function shot3dCam(S, v, h) {
         if (v.around()) return v.near(by);
         if (by < 1 && Math.min(far(e.from.pos, e.from.look), far(e.to.pos, e.to.look)) <= S3_NEAREST + 0.001) return v.tell("It doesn't go nearer", true);
         const next = { ...e, from: nearer(e.from, by), to: nearer(e.to, by) }, old = [S.view(0).pos, S.view(last).pos];
-        h.use(made(next));                       // (held by a wall at both ends: nothing to keep)
+        h.use(made(next));                       // (held by a wall at both ends: nothing to keep; at one: it stays there, not behind it)
+        if (!next.part) for (const [end, k] of [["from", 0], ["to", last]]) if (S.way[k].why === "wall") next[end] = { ...next[end], pos: tidy(S.way[k].pos) };
         const stuck = far(old[0], S.view(0).pos) + far(old[1], S.view(last).pos) < 0.02, no = held();
         h.use(was);
         if (stuck) return v.tell(no || "It doesn't go further", true);

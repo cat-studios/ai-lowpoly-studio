@@ -6107,7 +6107,7 @@ Way A of the design: Blender builds the shot without the changes, the page puts 
 - Not in the page: smoke, sparkles and pictures on cue stay where they were (they go along in the video), and hair and skirts don't swing from a walk made by hand.
 
 ## 2027-01-01: the camera by hand, step 7c (Bonbon)
-`hand.camera` = where it starts and ends; `byhand.way` works out every frame, in Blender and in the page alike. `shot_measure.py --camera`: sixteen kinds of shot, NUMBERS.
+`hand.camera` = where it starts and ends; `byhand.way` works out every frame, in Blender and in the page alike. `shot_measure.py --camera`: sixteen kinds of shot, at most 0.001 px apart; `--by-hand` 0.003 px, and `--others` 0.000 cm in every shot nobody changed.
 - **The way** goes round what the camera looks at when both ends look at about the same spot (a straight line from her front to her side passed her at 1.7 m instead of 2.4), straight when they don't.
 - **Limits at every frame**, asked in Blender after the build: walls, floor, hem, seated, in the air. First out of bodies and walls, then up, the hem last. Somebody who jumps would have made the camera
   jump too: the lift begins 0.6 s before. A room is the inside of its four walls (the old box counted the walls' thickness: 10 cm off instead of 30); a game map's walls are its triangles, and the side they show is the inside.

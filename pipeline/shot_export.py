@@ -316,7 +316,7 @@ def export(p, shot, truth=False):
     if ep["shots"][shot].get("camera") == "fisheye":
         notes.append("The video bends this picture like a fisheye. Here it's straight.")
     if any(ep["shots"][shot].get(k) for k in ("particles", "visual", "fire", "puff", "big")):
-        notes.append("Smoke, sparkles and pictures go along with who you move only in the video, not here.")
+        notes.append("Smoke, sparkles and pictures find their place round who you move, and for your own camera, only in the video, not here.")
     done = _read(build / "resolved.json")["shots"]           # the place's shots, by their number in the video (None = her room at the ends)
     numbers, scenes = [], [i.get("scene") if i else None for i in _read(build / "timing.json")["shots"]] if (build / "timing.json").exists() else []
     own = [i for i, s in enumerate(done) if not s.get("bookend")]
