@@ -172,6 +172,31 @@ def _counted(text):
     return out
 
 
+def _count_words(line):
+    """[(which word of the line, number)] of the first time somebody counts out loud in it, one word a number; [] = nobody does.
+    Bare whole numbers only: "$3, $4, $5" and "1.5, 2.5, 3.5" are amounts."""
+    run, numbers, k = [], _counted(line), 0                # k: how many words come before it, a dash isn't one
+    for i, w in enumerate([*str(line or "").split(), ""]):
+        if w and not _parts(w):
+            continue
+        k += 1
+        said = [n for n, _, _ in _numbers(w.lower())] if numbers else []
+        n = int(said[0]) if len(said) == 1 and said[0] in numbers and said[0] == int(said[0]) and len(_parts(w)) == 1 and not re.search(r"[$€£¥%°]", w) else None
+        if n is not None and run and k == run[-1][2] + 1 and abs(n - run[-1][1]) == 1 and (len(run) < 2 or n - run[-1][1] == run[-1][1] - run[-2][1]):
+            run.append((i, n, k))
+            continue
+        if len(run) > 2:
+            break
+        run = [(i, n, k)] if n is not None else []
+    return [(i, n) for i, n, _ in run] if len(run) > 2 else []
+
+
+def aloud(line):
+    """"One... two... three": the number that counts along with her, each one as she says it (set_times). Or None."""
+    run = _count_words(line)
+    return {"kind": "number", "word": _parts(str(line).split()[run[0][0]])[0], "where": "auto", "value": run[-1][1], "aloud": True} if run else None
+
+
 def _parts(text):
     """The words in a text, lower case, without punctuation: "Heart-shaped" -> heart, shaped; "4,003" -> 4003."""
     text = re.sub(r"(?<=\d),(?=\d{3})", "", str(text or "").lower().replace("’", "'"))
@@ -319,8 +344,10 @@ def clean(visual, line):
         out["text"] = " ".join(text.split())
     elif kind == "number":
         out["value"] = _number(visual.get("value"), spoken_numbers(line))
-        if out["value"] is None or out["value"] in _counted(line):    # "One... two... three... tap": a big "1" says nothing
+        if out["value"] is None:
             return None
+        if out["value"] in _counted(line):            # "One... two... three... tap": a big "1" says nothing, it counts along or goes
+            return aloud(line)
         import act                                    # "Number 2: ... Always one": only the entry's own number, never the 1
         entry = act.ENTRY_RX.match(line)
         if entry and out["value"] not in spoken_numbers(entry.group(1) or entry.group(2)):
@@ -547,7 +574,7 @@ part or detail, a word of the sentence. None of them names one: leave it out."""
         if n in have or len(have) >= MAX_PICTURES or n == 0 and not sentence_text.is_on(captions) \
                 or any(two <= have for two in ({n - 2, n - 1}, {n - 1, n + 1}, {n + 1, n + 2})) or any(screen[a:b]) or any(map(_busy, shots[a:b])):
             continue
-        visual = clean(got.get(str(n + 1)), text)
+        visual = aloud(text) or clean(got.get(str(n + 1)), text)
         visual = visual and _about(visual, text, title, auto)
         if visual:
             visual.pop("file", None)                  # never a path the model made up
@@ -568,13 +595,28 @@ def _word_at(word, shots):
         hit = next((i for i, w in enumerate(src) if _said(word, w)), None)
         if hit is None:
             continue
-        i, at = hit * len(words) // len(src), 0.0
-        if words:
-            weights = [len(w) + 2 for w in words]
-            times = sentence_text.word_times(s, len(words))
-            at = times[i] if times else float(s.get("talk") or 0) * sum(weights[:i]) / sum(weights)
-        return k, float(s.get("lead") or 0) + at
+        return k, _time_of(hit, s)
     return None
+
+
+def _time_of(word, shot):
+    """Seconds into the shot at which its English line's word number `word` is said."""
+    src, words, at = str(shot.get("line_src") or shot.get("line") or "").split(), str(shot.get("line") or "").split(), 0.0
+    if words:
+        i, weights = word * len(words) // len(src), [len(w) + 2 for w in words]
+        times = sentence_text.word_times(shot, len(words))
+        at = times[i] if times else float(shot.get("talk") or 0) * sum(weights[:i]) / sum(weights)
+    return float(shot.get("lead") or 0) + at
+
+
+def _counts_at(beats):
+    """[(seconds into the sentence, number)] of somebody counting out loud over its beats; [] = she doesn't (any more)."""
+    where, t = [], 0.0
+    for s in beats:
+        where += [(s, i, t) for i in range(len(str(s.get("line_src") or s.get("line") or "").split()))]
+        t += float(s.get("duration", 2.0))
+    run = _count_words(" ".join(str(s.get("line_src") or s.get("line") or "") for s in beats))
+    return [(where[w][2] + _time_of(where[w][1], where[w][0]), n) for w, n in run]
 
 
 # a place's own board or screen, by the prop's kind (TVs: later). A blackboard only counts in a classroom: made shops have theirs
@@ -716,8 +758,9 @@ def _shown(visual, shots, a, b, title=(0, 0)):
     """[(beat, from, to, pops in there?)] of the beats of its sentence (shots[a:b]) a visual is seen in: from its word to the end,
     not over a cutaway. It waits for the title card (title = its seconds in the video); under a phone screen it isn't shown."""
     beats = shots[a:b]
-    hit = _word_at(visual.get("word"), beats)
-    if not hit:
+    counts = _counts_at(beats) if visual.get("aloud") else []
+    hit = (0, next((t for t, n in counts if n in spoken_numbers(visual.get("word"))), counts[0][0])) if counts else _word_at(visual.get("word"), beats)
+    if not hit:                                       # (a count: seconds into the sentence, "No one knows. One, two, three!")
         return []
     ends = [0.0]
     for s in beats:
@@ -746,9 +789,18 @@ def set_times(shots, on={}, title=(0, 0), log=print):
     """Writes visual_on on every shot a visual is seen in. on: surfaces()."""
     for s in shots:
         s.pop("visual_on", None)
-    for a, b, _ in lines(shots):
+    for a, b, text in lines(shots):
         visual = shots[a].get("visual")
+        if visual and visual.get("kind") == "number" and "aloud" not in visual and visual.get("value") in _counted(text):
+            visual = {**visual, **{k: v for k, v in (aloud(text) or {}).items() if k != "where"}}       # (videos from before it counted along; False = set by hand)
+        counts = _counts_at(shots[a:b]) if visual and visual.get("aloud") else []
+        if visual and visual.get("aloud") and not counts:           # the line was changed: she counts nothing now
+            log(f"[pictures] shot {a + 1}: nobody counts in it any more, so its number isn't shown")
+            continue
         seen = _shown(visual, shots, a, b, title) if visual else []
+        if counts and seen:                                          # (drawn in the room the longest number needs)
+            start = sum(float(s.get("duration", 2.0)) for s in shots[a:a + seen[0][0]]) + seen[0][1]
+            visual = {**visual, "value": max((n for _, n in counts), key=lambda n: (len(str(n)), -str(n).count("1"))), "at": [[round(t - start, 3), n] for t, n in counts]}
         if visual and not seen:
             log(f"[pictures] shot {a + 1}: its picture isn't shown (the title, a phone screen or a cutaway is over it)")
         for k, t0, t1, pop in seen:

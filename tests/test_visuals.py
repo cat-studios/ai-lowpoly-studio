@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import blender_visuals  # noqa: E402
 import visuals  # noqa: E402
 from visuals import clean, spoken_numbers  # noqa: E402
 
@@ -453,9 +454,72 @@ class CountingOutLoud(unittest.TestCase):
     def number(self, value, word, line):
         return clean({"kind": "number", "word": word, "value": value, "count": True}, line)
 
-    def test_no_number_picture_for_counting(self):
-        self.assertIsNone(self.number(1, "one", "One\u2026 two\u2026 three\u2026 tap, tap, tap, nya!"))
-        self.assertIsNone(self.number(3, "3", "3, 2, 1, go!"))
+    def test_it_counts_along(self):
+        self.assertEqual(self.number(1, "one", "One\u2026 two\u2026 three\u2026 tap, tap, tap, nya!"),
+                         {"kind": "number", "word": "one", "where": "auto", "value": 3, "aloud": True})
+        self.assertEqual(self.number(3, "3", "3, 2, 1, go!")["value"], 1)
+        self.assertIsNone(visuals.aloud("3,2,1, go!"))                             # one word: nobody knows when each is said
+        for line in ("It takes 2 or 3 days.", "In 2018, 2019, 2020 it snowed.", "One, two.", "Three cats, two dogs and one bird.",
+                     "It rose 1.5, 2.5, 3.5 degrees.", "$3, $4, $5!", "5%, 6%, 7%.", ""):
+            self.assertIsNone(visuals.aloud(line), line)
+
+    def shots(self, visual=None):
+        return [{"line": "One\u2026 two\u2026", "duration": 2.0, "lead": 0.3, "talk": 1.5, "word_t": [0, 1.0], "beat_group": 1,
+                 "visual": visual or visuals.aloud("One\u2026 two\u2026 three\u2026 tap, nya!")},
+                {"line": "three\u2026 tap, nya!", "duration": 2.0, "lead": 0, "talk": 1.5, "word_t": [0.2, 0.8, 1.2], "beat_group": 1}]
+
+    def test_each_number_comes_as_it_is_said(self):
+        for old in (None, {"kind": "number", "word": "one", "where": "float", "value": 1, "count": True, "side": "left"}):     # (a video from before)
+            shots = self.shots(old)
+            visuals.set_times(shots)
+            for s in shots:
+                self.assertEqual(s["visual_on"]["at"], [[0.0, 1], [1.0, 2], [1.9, 3]])
+            times = [t for t, _ in shots[0]["visual_on"]["at"]]
+            self.assertEqual([blender_visuals.said_at(age, times) for age in (-1, 0, 0.99, 1.0, 1.89, 1.9, 9)], [0, 0, 0, 1, 1, 2, 2])
+            self.assertEqual(shots[0]["visual_on"].get("side"), "left" if old else None)
+            self.assertNotIn("at", shots[0]["visual"])                              # (the video's file stays as it was)
+
+    def test_dashes_between_the_numbers(self):
+        self.assertEqual(visuals._count_words("One \u2014 two \u2014 three!"), [(0, 1), (2, 2), (4, 3)])
+
+    def test_it_waits_for_the_count(self):
+        line = "No one knows. One, two, three!"
+        shots = [{"line": line, "duration": 4.0, "lead": 0, "talk": 3.0, "word_t": [0, 0.3, 0.6, 1.5, 2.0, 2.5], "visual": visuals.aloud(line)}]
+        visuals.set_times(shots)
+        self.assertEqual((shots[0]["visual_on"]["t0"], shots[0]["visual_on"]["at"]), (1.5, [[0.0, 1], [0.5, 2], [1.0, 3]]))
+
+    def test_a_number_set_by_hand_stays(self):
+        mine = {"kind": "number", "word": "three", "where": "auto", "value": 3, "aloud": False}
+        shots = self.shots(mine)
+        visuals.set_times(shots)
+        on = next(s["visual_on"] for s in shots if "visual_on" in s)
+        self.assertEqual((on["value"], "at" in on), (3, False))
+
+    def test_behind_the_title_it_starts_where_she_is(self):
+        shots = self.shots()
+        visuals.set_times(shots, title=(0, 1.5))
+        times = [t for t, _ in shots[0]["visual_on"]["at"]]
+        self.assertEqual(blender_visuals.said_at(0, times), 1)
+
+    def test_a_changed_line_shows_nothing(self):
+        shots, said = self.shots(), []
+        shots[1]["line"] = "knocks, nya!"
+        shots[1]["word_t"] = [0.2, 0.8]
+        visuals.set_times(shots, log=said.append)
+        self.assertFalse(any("visual_on" in s for s in shots))
+        self.assertIn("nobody counts", said[0])
+
+    def test_a_countdown_has_room_for_its_longest_number(self):
+        line = "Ten, nine, eight, go!"
+        shots = [{"line": line, "duration": 3.0, "lead": 0, "talk": 2.0, "word_t": [0, 0.5, 1, 1.5], "visual": visuals.aloud(line)}]
+        visuals.set_times(shots)
+        self.assertEqual((shots[0]["visual_on"]["value"], [n for _, n in shots[0]["visual_on"]["at"]]), (10, [10, 9, 8]))
+
+    def test_it_is_chosen_without_the_ai(self):
+        shots = [{"line": "I knock back."}, {"line": "One, two, three!"}]
+        for answer in ({}, {"2": {"kind": "icon", "word": "three", "subject": "a door"}}):
+            with mock.patch.object(visuals.llm, "chat_json", return_value=answer):
+                self.assertTrue(visuals.choose([dict(s) for s in shots], ollama={"url": "u", "model": "m"}, log=lambda *a: None)[1]["aloud"])
 
     def test_other_numbers_stay(self):
         for value, word, line in ((4, "four", "But the house answered with four taps."), (2, "2", "It takes 2 or 3 days."),

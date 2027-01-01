@@ -119,6 +119,7 @@ function vzBuild(old, kind, f, sentence) {
   } else if (kind === "number") {
     out.value = vzNumber(f.value, "Type the number in digits");
     if (text("unit")) out.unit = text("unit");
+    out.aloud = !!keep.aloud && keep.value === out.value && !f.count;              // it counts along with her: kept while the number is; false = by hand
     if (f.count) out.count = true;
   } else {
     const rows = [0, 1, 2, 3].map((k) => ({ label: text("label" + k), value: String(f["value" + k] ?? "").trim() })).filter((r) => r.label || r.value);

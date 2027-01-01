@@ -59,6 +59,13 @@ class Sentences(unittest.TestCase):
         self.assertEqual([s["visual"]["subject"] for s in got], ["first"])
         self.assertEqual(where(self.keep(join, ("So.", None, False), ("You take", 1, True), ("a pill", 1, False))), ["a pill"])
 
+    def test_a_number_that_counts_along_stays_so(self):
+        old = {"kind": "number", "word": "one", "where": "auto", "value": 3, "aloud": True}
+        keep, other, up = js("""const b = (f) => vzBuild($v.old, "number", f, "One, two, three!"); return [b({ value: "3", cross: true }), b({ value: "5" }), b({ value: "3", count: true })];""", old=old)
+        self.assertEqual((keep.get("aloud"), keep.get("cross")), (True, True))
+        self.assertIs(other["aloud"], False)
+        self.assertEqual((up["aloud"], up.get("count")), (False, True))
+
     def test_a_second_picture_in_one_sentence_is_counted(self):
         join = "const [n] = s.splice(1, 1); s[0].line += ' ' + n.line; return [n, s[0]];"
         lost = lambda op, *b: js(f"const s = $v.s; return vzKeep(s, () => {{ {op} }})", s=shots(*b))        # noqa: E731
@@ -114,7 +121,7 @@ class Sentences(unittest.TestCase):
         self.assertEqual(build(pic, "icon", subject="a red pill")["file"], pic["file"])            # an upload is never lost by Save
         self.assertEqual(build(pic, "picture", subject="a red pill"), {**pic, "kind": "picture", "subject": "a red pill"})
         self.assertNotIn("file", build(pic, "words", text="men"))
-        self.assertEqual(build({}, "number", value="1,200", unit="$"), {"kind": "number", "word": "men", "where": "auto", "value": 1200, "unit": "$"})
+        self.assertEqual(build({}, "number", value="1,200", unit="$"), {"kind": "number", "word": "men", "where": "auto", "value": 1200, "unit": "$", "aloud": False})
         for typed, value in (("3,5", 3.5), ("1,234,567", 1234567), ("1,234.5", 1234.5), ("46,25%", 46.25), ("0,375", .375), ("-2,5", -2.5),
                              ("12,34,567", None), ("1.234,5", None), ("1234,567", 1234.567), ("7", 7)):
             got = build({}, "number", value=typed)

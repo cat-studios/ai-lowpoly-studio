@@ -119,6 +119,11 @@ def step_at(age, steps):
     return int(min(1.0, age / COUNT) * (steps - 1) + 1e-6)
 
 
+def said_at(age, times):
+    """Which number of somebody counting out loud is up: the last one said by now."""
+    return max([i for i, t in enumerate(times) if t <= age], default=0)
+
+
 def figure(value, unit=""):
     """(the number with its sign, the unit as words): 46 % -> "46%", 3 minutes -> "3" and "MINUTES"."""
     text = f"{value:,}" if abs(value) >= 10000 else str(value)                # (1601 may be a year)
@@ -485,7 +490,9 @@ def group(visual, w, h, style="float"):
             _plate(root, x0, 0, 0, sheet["w"] * k, sheet["h"] * k, _mat(DARK))
         for x, y, long, high, colour in sheet["bars"]:
             _plate(root, x0 + x * k, y0 - y * k, z, long * k, high * k, _mat(ink(colour)))["grows"] = long * k
-        steps = counted(visual["value"]) if visual.get("count") and visual["kind"] == "number" else []
+        steps = [n for _, n in visual.get("at") or []] or (counted(visual["value"]) if visual.get("count") and visual["kind"] == "number" else [])
+        if visual.get("at"):
+            root["at"] = [float(t) for t, _ in visual["at"]]
         root["steps"], unit = len(steps), visual.get("unit") or ""
         final = figure(visual["value"], unit)[0] if steps else ""
         for n, (text, x, y, size, colour, align) in enumerate(sheet["rows"]):
@@ -580,7 +587,7 @@ def _move(root, age, fr, first):
             o.scale.x = o["grows"] * max(0.01, B.smooth(age / GROW))
             o.keyframe_insert("scale", index=0, frame=fr)
         if "step" in o:
-            hide = o["step"] != step_at(age, root["steps"])
+            hide = o["step"] != (said_at(age, root["at"]) if "at" in root else step_at(age, root["steps"]))
             if hide != o.hide_render or first:
                 o.hide_render = hide
                 o.keyframe_insert("hide_render", frame=fr)

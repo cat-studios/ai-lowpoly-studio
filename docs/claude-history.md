@@ -5870,3 +5870,8 @@ The first look at the 3D view on a real video: shot 4 of 11 took 259 s to open a
   with words in the picture now. The real shot, both in sewn clothes: 11,739 points, at most 0.25 px off.
 - Slow because of `keyframe_insert`: it works its whole curve out again at every key, about 190 a frame and person. `blender_keys` collects them and writes each curve once: 223 s -> 52 s for that video. Every render gains that.
 - The same picture: all 7,078 curves of four shots, and the 286 of a guest with an imported skeleton, are the same to 0.00000003, old against new.
+
+## 2027-01-01: a number that counts along (Ginger)
+The user on an older video: "the counter doesn't count up with her counting". "One... two... three" had put a big 1 on screen that stayed; since the fix of 2026-12-25 new videos showed nothing there.
+Now code sees somebody counting out loud (three numbers in a row, one apart, up or down, no years), picks the number without the AI (`visuals.aloud`), and `set_times` writes when each
+one is said (`visual_on.at`), so `blender_visuals` changes it on the word, also over two shots. An older video gets it when it is rendered again. A changed line that no longer counts shows nothing.
