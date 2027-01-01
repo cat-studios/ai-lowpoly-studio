@@ -271,6 +271,7 @@ Long lists come a page at a time; the search looks through all of it. Tap a card
 ### Sound
 
 Every sound and all music in five groups: **Places** (they lie under a whole video), **People**, **Things**, **Effects** and **Music**. Press play to hear one; only one plays at a time.
+Backgrounds the studio made for one of your sets stand under **Made for your places**, by the name of the place.
 - **Find a sound** looks through all five groups. Not there? **Look for** it among free recordings (Openverse, CC0), listen, then **Keep**. That site only answers a few searches
   a day; the page says when you can look again. What you keep is used by scripts and by auto-make.
 - **More** beside a sound makes a new one, takes your own file, goes back to the built-in one or deletes yours. The old one goes to the trash, and **Undo** brings it back.

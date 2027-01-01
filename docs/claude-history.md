@@ -5900,3 +5900,7 @@ The user picked "one-person skit" for the new She talks videos. A story with one
 ## 2027-01-01: floors, sofas and rugs in their own colour in the 3D view (Pixel)
 Real frames laid beside the 3D view (the user's yes) showed a blue sofa beige, a brown floor pale and a rug gone: `blender_detail.material` is a grey pattern times the thing's colour, and `shot_read.look_of`
 took the pattern and dropped the colour. It multiplies what stands between picture and light now; `shot_measure.py` (`--truth`) says "not exact" when a pattern isn't in its own colour. Places had been exact all along.
+
+## 2027-01-01: Sound page, backgrounds made for a place (Dumpling, for Pixel)
+45 of 59 rows under Places were sounds the AI had made for the user's sets, called by the first 40 characters of their prompt. They stand under "Made for your places" now, by the name of the place
+(`assets_web.sounds`: `made_for`, `text`). Display only, no file changes. Known by: a background of one's own without a `group` (the page writes one, `make_set` doesn't), generated or from Openverse.

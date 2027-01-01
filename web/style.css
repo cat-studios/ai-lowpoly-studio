@@ -1159,7 +1159,7 @@ details.cl-sec { display: block; } details.cl-sec > label, details.cl-sec > .row
 .snd-wave { height: 32px; }
 .snd-wave[style] { background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--muted) var(--p, 0%)); -webkit-mask: var(--w) 0 / 100% 100% no-repeat; mask: var(--w) 0 / 100% 100% no-repeat; }
 .snd-loud { margin-left: auto; font-size: 13px; }
-#snd-tabs { margin: 8px 0; } .snd-list > .empty { margin: 0; padding: 16px; }
+.snd-head { margin: 32px 0 8px; } #snd-tabs { margin: 8px 0; } .snd-list > .empty { margin: 0; padding: 16px; }
 #snd-free { margin-top: 24px; } #snd-free h3 { margin: 0 0 8px; } #snd-free .snd-list { margin-top: 8px; }
 @media (max-width: 760px) {
   .snd-row { grid-template-columns: 40px minmax(0, 1fr) auto; } .snd-wave { grid-row: 2; grid-column: 2; height: 24px; } .snd-wave:not([style]) { display: none; }

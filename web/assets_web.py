@@ -132,9 +132,30 @@ def sound_uses():
     return out
 
 
+def _sound_text(s, grouped):
+    """What a sound is, in full. The label of one made for a set is the first 40 characters of its description (make_set)."""
+    label, desc = s["label"].removeprefix("Ambience: "), s["description"].strip()
+    if s["builtin"] or s["kind"] != "ambience":
+        return label
+    if desc.startswith(label):
+        return desc
+    return label.rpartition(" ")[0].rstrip(" ,;:-") + "\u2026" if len(label) == 40 and not grouped and " " in label else label
+
+
 def sounds():
-    uses = sound_uses()
-    return [{**s, "used": uses.get(s["slot"], 0)} for s in sfxlib.list_library()]
+    """The library for the Sound page: how many videos use each, its whole text, and for a background the studio made for a
+    set by itself `made_for` = the names of the places it is in now (None = any other sound). Nothing is changed on disk."""
+    import setgen
+    uses, own, places = sound_uses(), sfxlib.custom_slots(), {}
+    for sid, rec in setgen.load_all().items():            # (kept in memory; hidden ones too: they can come back)
+        if isinstance(rec.get("ambience"), str):
+            places.setdefault(rec["ambience"], []).append(str(rec.get("name") or sid))
+    out = []
+    for s in sfxlib.list_library():
+        grouped = "group" in own.get(s["slot"], {})         # added on this page: the user's own
+        made = s["kind"] == "ambience" and not s["builtin"] and not grouped and (s["generated"] or s["credit"] or not s["custom"])
+        out.append({**s, "used": uses.get(s["slot"], 0), "text": _sound_text(s, grouped), "made_for": places.get(s["slot"], []) if made else None})
+    return out
 
 
 def wave(h, files):

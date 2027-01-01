@@ -46,6 +46,8 @@ function sndPlay(row, takes) {
 
 /* ---- the rows: {id, name, note, takes, wave, find, group, more} */
 const sndCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// one the studio made for a place is called after it: "Old castle and 2 more"
+const sndMade = (s) => (s.made_for.length ? s.made_for[0] + (s.made_for.length > 1 ? ` and ${s.made_for.length - 1} more` : "") : sndCap(s.text));
 const sndName = (s) => sndCap(s.label.replace(/^(Ambience|Cue): /, ""));
 const sndUsed = (n) => (n ? `used in ${n} video${n > 1 ? "s" : ""}` : "");
 const sndFrom = (s) => (s.credit ? "A free recording you kept" : s.generated ? "Made here" : s.custom ? "Yours" : s.has_builtin ? "Comes with the studio" : "Empty");
@@ -54,13 +56,14 @@ const sndRow = (s) => `<div class="snd-row" data-snd="${esc(s.id)}" data-name="$
     <div class="snd-name"><b>${esc(s.name)}</b><div class="muted small">${esc(s.note)}</div></div><span class="snd-wave"${sndWave(s.wave)}></span>${s.button || `<button data-sndmore aria-label="More about ${esc(s.name)}">More</button>`}</div>`;
 
 function sndItems(lib, music, again) {
-  return [...lib.map((s) => ({ id: `s:${s.slot}`, name: sndName(s), group: s.group, takes: s.takes, kept: s.credit?.id, find: `${s.label} ${s.slot.replace(/_/g, " ")} ${s.words}`,
-    note: [sndFrom(s), s.takes.length > 1 && `${s.takes.length} takes`, sndUsed(s.used)].filter(Boolean).join(", "),
-    wave: s.takes.length && `/api/sfx/${s.slot}/wave?v=${encodeURIComponent(s.takes.map((t) => t.split("v=")[1]).join("-"))}`, more: () => soundMore(s, sndName, again) })),
+  return [...lib.map((s) => ({ id: `s:${s.slot}`, name: s.made_for ? sndMade(s) : sndCap(s.text.replace(/^Cue: /, "")), group: s.group, takes: s.takes, kept: s.credit?.id,
+    find: [s.label, s.slot.replace(/_/g, " "), s.words, s.text, ...(s.made_for || [])].join(" "), made: s.made_for && (s.made_for.length ? 1 : 2),
+    note: [s.made_for ? (s.made_for.length ? sndCap(s.text) : "No place uses it any more") : sndFrom(s), s.takes.length > 1 && `${s.takes.length} takes`, sndUsed(s.used)].filter(Boolean).join(", "),
+    wave: s.takes.length && `/api/sfx/${s.slot}/wave?v=${encodeURIComponent(s.takes.map((t) => t.split("v=")[1]).join("-"))}`, more: () => soundMore(s, () => (s.made_for ? (s.made_for.length ? `The sound of ${sndMade(s)}` : sndCap(s.text)) : sndName(s)), again) })),
   ...music.map((m) => ({ id: `m:${m.path}`, name: m.name.replace(/\.\w+$/, ""), group: "music", takes: [m.url], find: m.name,
     note: [m.default ? "Plays when a video doesn't pick its own" : "Yours", sndUsed(m.used)].filter(Boolean).join(", "),
     wave: `/api/music/${encodeURIComponent(m.name)}/wave?v=${m.size}`, more: () => musicMore(m, again) }))]
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (a.made || 0) - (b.made || 0) || a.name.localeCompare(b.name));
 }
 
 async function pageSound(group) {
@@ -93,7 +96,8 @@ async function pageSound(group) {
 function drawSounds() {
   const q = AS_Q.trim(), list = SND_LIST.filter((s) => (q ? asHas(s.find) : s.group === SND_GROUP));
   $$("[data-sndtab]").forEach((b) => { const on = !q && b.dataset.sndtab === SND_GROUP; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
-  asGrid("sound", list, q ? SND_LIST.length : list.length, (s) => sndRow(q ? { ...s, note: `${SND_GROUPS[s.group]}. ${s.note}` } : s),
+  const head = (s) => (s.made && s === pageSlice("sound", list, SND.size).items.find((x) => x.made) ? '<h3 class="snd-head">Made for your places</h3>' : "");
+  asGrid("sound", list, q ? SND_LIST.length : list.length, (s) => (q ? sndRow({ ...s, note: `${SND_GROUPS[s.group]}. ${s.note}` }) : head(s) + sndRow(s)),
     SND_GROUP === "music" ? "No music yet.</p><p><button data-asnew>Add music</button>" : "Nothing here yet.</p><p><button data-asnew>Add a sound</button>", (el) => $$("[data-snd]", el).forEach((row) => {
       const s = SND_LIST.find((x) => x.id === row.dataset.snd), play = $("[data-sndplay]", row);
       if (play) play.onclick = guard(() => sndPlay(row, s.takes));
@@ -172,7 +176,7 @@ function soundMore(s, name, again) {
     c ? `“${esc(c.title || "")}” by ${esc(c.creator || "?")}, ${esc(c.license || "CC0")}, ${link ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.provider || "source")}</a>` : esc(c.provider || "")}` : ""].filter(Boolean);
   return wordMenu(name(s), [
     ["Make a new one", async () => {
-      const desc = await uiPrompt("Make a new one", { label: "What should it sound like? The one there now goes to the trash.", value: s.description || name(s), multiline: true, ok: "Make it" });
+      const desc = await uiPrompt("Make a new one", { label: "What should it sound like? The one there now goes to the trash.", value: s.description || s.text, multiline: true, ok: "Make it" });
       if (desc === null) return;
       toast("Making it…");
       const r = await api("POST", `/api/sfx/${s.slot}/generate`, { description: desc });
@@ -187,7 +191,8 @@ function soundMore(s, name, again) {
       await api("PUT", `/api/sfx/${s.slot}`, { group: g }); toast(`It's in ${SND_GROUPS[g]} now`); await again();
     }]))],
     !s.builtin && ["Delete", async () => {
-      if (!(await uiConfirm(s.used ? `It's ${sndUsed(s.used)}. They stay as they are, but made again they'd be without it. It goes to the trash.` : "It goes to the trash.", { title: `Delete ${name(s)}?`, ok: "🗑 Delete", danger: true }))) return;
+      const quiet = s.made_for?.length ? `${sndMade(s)} ${s.made_for.length > 1 ? "stay, but have" : "stays, but has"} no background sound then. ` : "";
+      if (!(await uiConfirm(quiet + (s.used ? `It's ${sndUsed(s.used)}. They stay as they are, but made again they'd be without it. It goes to the trash.` : "It goes to the trash."), { title: `Delete ${name(s).replace(/^The/, "the")}?`, ok: "🗑 Delete", danger: true }))) return;
       const r = await api("DELETE", `/api/sfx/${s.slot}`); await refreshMeta();
       sndChanged(`${name(s)} is in the trash`, s.slot, r.undo, again); await again();
     }, { danger: true }],
@@ -195,8 +200,8 @@ function soundMore(s, name, again) {
 }
 
 function pickAmbience() {
-  const ambs = Object.entries(META.sfx).filter(([, s]) => s.kind === "ambience");
-  return openModal({ title: "What plays under new videos", body: `<label class="modal-field">Background sound<select id="x-amb">${options(["", "auto", ...ambs.map(([k]) => k)], META.settings.sfx.ambience, { "": "Nothing", auto: "What fits the place", ...Object.fromEntries(ambs.map(([k, s]) => [k, `Always: ${sndName(s)}`])) })}</select></label>`,
+  const ambs = SND_LIST.filter((s) => s.group === "places").map((s) => [s.id.slice(2), s.name]);
+  return openModal({ title: "What plays under new videos", body: `<label class="modal-field">Background sound<select id="x-amb">${options(["", "auto", ...ambs.map(([k]) => k)], META.settings.sfx.ambience, { "": "Nothing", auto: "What fits the place", ...Object.fromEntries(ambs.map(([k, name]) => [k, `Always: ${name}`])) })}</select></label>`,
     buttons: [{ label: "Cancel", value: null }, { label: "💾 Save", primary: true, onClick: async (m) => { await saveSettingsPatch({ sfx: { ambience: $("#x-amb", m).value } }); toast("Saved"); } }] });
 }
 

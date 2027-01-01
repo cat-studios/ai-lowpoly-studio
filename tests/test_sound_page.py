@@ -214,6 +214,56 @@ class Uses(Folders):
             self.assertEqual(A.sound_uses(), {"boom": 2, "purr": 1, "stomp": 1, "amb_room": 1, "amb_rain": 1, "amb_waves": 1, "assets/music/a.mp3": 1})
 
 
+class MadeForPlaces(Folders):
+    def setUp(self):
+        super().setUp()
+        import setgen
+        (self.root / "sets").mkdir()
+        for name, val in (("SETS_DIR", self.root / "sets"), ("READY_DIR", self.root / "ready"), ("HIDDEN", self.root / "sets" / ".hidden.json")):
+            p = mock.patch.object(setgen, name, val)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def made(self, slot, idea, kept=True, **more):
+        """As make_set.make_ambience does it: 40 characters in the label, all of it beside the sound."""
+        sfx.add_custom_slot(slot, "Ambience: " + idea[:40], "", "ambience", **more)
+        (sfx.CUSTOM / f"{slot}.wav").write_bytes(b"x")
+        if kept is not None:
+            (sfx.CUSTOM / f"{slot}.json").write_text(json.dumps({"source": "generated", **({"description": idea} if kept else {})}))
+
+    def place(self, sid, **more):
+        (self.root / "sets" / f"{sid}.json").write_text(json.dumps({"id": sid, **more}))
+
+    def row(self, slot):
+        return next(r for r in self.ask("GET", "sfx") if r["slot"] == slot)
+
+    def test_which_places_and_the_whole_description(self):
+        bell = "Distant castle bell tolling at night, with a cold wind"
+        self.made("amb_bell", bell)
+        self.made("amb_old", bell, kept=False)
+        for sid, name in (("a", "Castle yard"), ("b", "Old tower"), ("c", None)):
+            self.place(sid, ambience="amb_bell", **({"name": name} if name else {}))
+        (self.root / "sets" / ".hidden.json").write_text('["a"]')
+        (self.root / "sets" / "broken.json").write_text("{")
+        self.place("odd", ambience=["x"])
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        r = self.row("amb_bell")
+        self.assertEqual((r["text"], r["made_for"], r["label"]), (bell, ["Castle yard", "Old tower", "c"], "Ambience: " + bell[:40]))
+        r = self.row("amb_old")                                   # nothing but the cut label, no place left
+        self.assertEqual((r["text"], r["made_for"]), ("Distant castle bell tolling at night\u2026", []))
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)       # only looked at
+
+    def test_own_ones_are_not_made_for_a_place(self):
+        long = "Busy market with many voices and a far bell, all day long"
+        self.made("amb_mine", long, group="places")
+        self.made("amb_upload", "Rain", kept=None)
+        self.place("a", name="Market", ambience="amb_mine")
+        rows = self.ask("GET", "sfx")
+        self.assertEqual([r["slot"] for r in rows if r["made_for"] is not None], [])
+        self.assertEqual(self.row("amb_mine")["text"], long)
+        self.assertEqual((self.row("amb_rain")["text"], self.row("amb_upload")["text"], self.row("boom")["text"]), ("rain", "Rain", "Boom / explosion"))
+
+
 class Wave(Folders):
     @unittest.skipUnless(FFMPEG, "needs ffmpeg")
     def test_made_once_and_again_when_the_file_changed(self):
@@ -352,8 +402,8 @@ class Redirects(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "needs Node")
 class Page(unittest.TestCase):
-    LIB = [{"slot": "boom", "label": "Boom", "kind": "oneshot", "words": "bang", "group": "effects", "takes": ["/sfx/a.wav?v=1"], "has_builtin": True, "builtin": True, "used": 4},
-           {"slot": "step_wood", "label": "Steps on wood", "kind": "oneshot", "words": "", "group": "people", "takes": ["/1?v=1", "/2?v=2"], "has_builtin": True, "builtin": True, "used": 0}]
+    LIB = [{"slot": "boom", "label": "Boom", "kind": "oneshot", "words": "bang", "group": "effects", "text": "Boom", "made_for": None, "takes": ["/sfx/a.wav?v=1"], "has_builtin": True, "builtin": True, "used": 4},
+           {"slot": "step_wood", "label": "Steps on wood", "kind": "oneshot", "words": "", "group": "people", "text": "Steps on wood", "made_for": None, "takes": ["/1?v=1", "/2?v=2"], "has_builtin": True, "builtin": True, "used": 0}]
 
     def js(self, code):
         return page(f"""META = {{ settings: {{}} }}; location.hash = "#sound"; const asked = [], history = {{ replaceState() {{}} }};
@@ -369,6 +419,26 @@ class Page(unittest.TestCase):
         self.assertIn("People. Comes with the studio, 2 takes", got[1])
         self.assertIn("used in 1 video<", got[2])
         self.assertEqual(got[3], ["GET /api/sfx", "GET /api/music"])                        # typing asks nobody
+
+    def test_made_for_a_place_stand_under_their_own_heading(self):
+        base = {"kind": "ambience", "words": "", "group": "places", "builtin": False, "custom": "x.wav", "generated": True, "used": 0}
+        lib = [{**base, "slot": "amb_bell", "label": "Ambience: Distant castle bell tol", "text": "Distant castle bell tolling", "made_for": ["Yard", "Tower", "Hall"], "takes": ["/1?v=1"], "used": 2},
+               {**base, "slot": "amb_gone", "label": "Ambience: Apples", "text": "Apples falling", "made_for": [], "takes": ["/2?v=1"]},
+               {**base, "slot": "amb_birds", "label": "Ambience: birds", "text": "birds", "made_for": None, "builtin": True, "has_builtin": True, "generated": False, "custom": None, "takes": ["/3?v=1"]}]
+        with mock.patch.object(Page, "LIB", lib):
+            got = self.js("""SND_GROUP = "places"; drawSounds(); const all = list(), find = (q) => { type(q); return [...list().matchAll(/data-name="([^"]*)"/g)].map((m) => m[1]); };
+              const found = ["castle", "tower", "amb bell", "apples"].map(find); let menu; globalThis.openModal = async (o) => { menu = o.title; }; await SND_LIST.find((s) => s.id === "s:amb_bell").more();
+              META = { sfx: Object.fromEntries(answers["GET /api/sfx"].map((s) => [s.slot, s])), settings: { sfx: { ambience: "auto" } } }; let pick; globalThis.openModal = async (o) => { pick = o.body; }; await pickAmbience();
+              return [all, found, list(), menu, pick];""")
+        page_ = got[0]
+        at = [page_.index(x) for x in (">Birds<", "Made for your places", ">Yard and 2 more<", "Distant castle bell tolling", ">Apples falling<", "No place uses it any more")]
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(page_.count("Made for your places"), 1)
+        self.assertIn("used in 2 videos", page_)
+        self.assertEqual(got[1], [["Yard and 2 more"], ["Yard and 2 more"], ["Yard and 2 more"], ["Apples falling"]])
+        self.assertNotIn("Made for your places", got[2])
+        self.assertEqual(got[3], "The sound of Yard and 2 more")                             # deleting it is not deleting the place
+        self.assertIn("Always: Yard and 2 more", got[4])
 
     def test_a_tap_looks_and_says_when_it_is_closed(self):
         got = self.js("""const say = () => $("#snd-free").innerHTML; type("door"); const before = say(), at = "POST /api/sfx/free-recordings";
