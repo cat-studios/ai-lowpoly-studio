@@ -99,7 +99,7 @@ Files are served with byte ranges (206/416). JSON and text are gzipped; files ot
 
 ### Helper modules (no routes)
 
-- `episode_edit.apply(path, body)`: the video editor's save. `mend(ep)`: takes out a prop that acts or a room thing the render can't show; the answer's `mended` says which. Never a refusal. [episode_edit.py:apply,mend]
+- `episode_edit.apply(path, body)`: the video editor's save. `mend(ep)`: takes out a prop that acts, a room thing the render can't show, or a change by hand of somebody or something that isn't there any more; the answer's `mended` says which. Never a refusal. [episode_edit.py:apply,mend]
 - `jobsave.py`: `save`, `recover`, `interrupted`, `take`, `alive`, `kill_old`. [jobsave.py]
 - `gaming.py`: `loop`, `look`, `switch`, `apply`, `info`, `LIGHT` (jobs that run on while you play). [gaming.py]
 - `proctree.py`: `programs`, `tree`, `suspend`, `resume`, `kill`. [proctree.py]

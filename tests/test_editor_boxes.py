@@ -81,7 +81,7 @@ class Boxes(unittest.TestCase):
         self.assertEqual(got[1:], [None, "y", {"a": "t4"}])
 
     def test_split_cuts_the_picked_shot(self):
-        got = js("""const said = [], toast = (t, bad) => said.push(!!bad), push = () => {}, refresh = () => {}, actSplit = () => {}, edited = () => {}, fresh = () => false, groupNext = () => 1, META = { catalog: { anims: {} } };
+        got = js("""const said = [], toast = (t, bad) => said.push(!!bad), push = () => {}, refresh = () => {}, actSplit = () => {}, byhand = { split: () => {} }, edited = () => {}, fresh = () => false, groupNext = () => 1, META = { catalog: { anims: {} } };
           let ep; const words = (s) => (s.line || "").split(/\\s+/).filter(Boolean), lenOf = (s) => s.duration, lay = () => { let t = 0; return { st: ep.shots.map((s) => (t += s.duration) - s.duration) }; };
           const shotAt = (t, L) => { let i = L.st.length - 1; while (i > 0 && L.st[i] > t) i--; return i; };""" + SPLIT + """
           const cut = (t, i, shots = [{ duration: 4 }, { duration: 2 }]) => { ep = { shots }; T.t = t; split(i); return ep.shots.map((s) => s.duration); };

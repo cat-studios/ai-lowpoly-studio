@@ -835,7 +835,19 @@ a.tab { text-decoration: none; }
 .s3-top button, .s3-bar button { padding: 6px 10px; }
 .s3-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; }
 .s3-view canvas { display: block; }
-.s3.around .s3-view { touch-action: none; cursor: grab; } .s3.around .s3-side { display: none; }
+.s3-view { touch-action: none; } .s3.around .s3-view { cursor: grab; } .s3.around .s3-side { display: none; }
+.vt.s3-on { --h: var(--s3h, 74vh); } .vt.s3-on .vt-top { display: block; }      /* in 3D the picture gets the room of the boxes beside it and of the timeline */
+.vt.s3-on :is(.vt-rail, .vt-insp, .vt-bar, .vt-tracks, .vt-tip) { display: none; }
+/* moving people and things (shot3d_hand.js): their names, two handles, and what a change counts for */
+.s3-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.s3-tags button { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; padding: 4px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; background: rgba(15, 15, 16, .85); border-color: var(--line-strong); }
+.s3-tags button:active { transform: none; cursor: grabbing; } .s3-tags button[hidden] { display: none; }
+.s3-tags .s3-tag.on { z-index: 1; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.s3-tags .s3-turn, .s3-tags .s3-lift { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--accent-ink); font-size: 18px; }
+.s3-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 48px; padding: 5px 10px; color: var(--text2); }
+.s3-hand b { color: var(--text); font-weight: 500; } .s3-hand label { display: flex; align-items: center; gap: 8px; } .s3-hand select { width: auto; } .s3-hand button { padding: 6px 10px; }
+.s3-say.warn { border-color: var(--accent2); } .s3-tags ~ .s3-say:not(.bad) { top: auto; bottom: 12px; }
+.s3-times { width: fit-content; max-width: 100%; margin: 0 auto; padding: 0 10px; } .s3-times .s3-strip { padding: 0 0 3px; } .s3-span { position: relative; height: 4px; margin-bottom: 6px; } .s3-span i { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--accent); }
 .s3-side { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(15, 15, 16, .6); pointer-events: none; } .s3-side + .s3-side { left: auto; right: 0; }
 .s3-pic { position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; background-size: cover; background-position: center; image-rendering: pixelated; opacity: .55; }
 .s3-say { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 20px);
@@ -933,7 +945,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
   /* phone: the video, toolbar, tracks, one row of tools, then the open one (a picked shot opens in a popup instead) */
   .vt { display: flex; flex-direction: column; }
   .vt-top { display: contents; }
-  .vt { --h: 34vh; } .vt.s3-on { --h: 74vh; } .vt-stage { scroll-margin-top: 145px; }
+  .vt { --h: 34vh; } .vt.s3-on { --h: calc(100dvh - 165px); } .s3-tags .s3-turn, .s3-tags .s3-lift { width: 44px; height: 44px; } .s3-tags .s3-tag { padding: 8px 12px; } .s3-hand { min-height: 96px; align-content: center; }      /* (one height, or the picture jumps) */ .vt-stage { scroll-margin-top: 145px; }
   .s3-top { order: 1; padding-bottom: 8px; } .s3-top b { font-size: 13px; } .s3-notes ul { top: auto; bottom: 52px; }      /* (at the top the menu covers it when a job is running) */
   .vt-stage { order: 1; }
   .vt-bar { order: 2; } .vt-tracks { order: 3; }

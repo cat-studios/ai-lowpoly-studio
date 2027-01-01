@@ -300,7 +300,7 @@ function methodPanel(o) {
   const setStaging = async (el) => {
     const was = { staging: ep.staging, set: ep.set, start: ep.start }, st = el.value;
     if (!st || st === ep.staging) return;
-    if (!(await uiConfirm(`Film it ${MP_STAGING[st]}? The shots are made again from the script, with its own places and cameras. That means a full re-render. ↩ Undo brings the old shots back.`,
+    if (!(await uiConfirm(`Film it ${MP_STAGING[st]}? The shots are made again from the script, with its own places and cameras. That means a full re-render.${ep.shots.some((s) => s.hand) ? " What you moved by hand in them goes too." : ""} ↩ Undo brings the old shots back.`,
       { title: "Staging", ok: "🎬 Make the shots again" }))) { el.value = ep.staging || ""; return; }
     o.undoPoint("direct");                           // before anything changes: Undo brings the staging, place and shots back
     if (!mpOwnSet(ep, info.stagings)) { delete ep.set; delete ep.start; }

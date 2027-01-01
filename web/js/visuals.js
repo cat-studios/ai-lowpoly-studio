@@ -281,7 +281,7 @@ function visualPanel(o) {
         { label: "Use it", primary: true, onClick: async () => {
           if (!vzDrawn(kind)) { const r = made(); put(still(first, text), r); return; }
           const ask = made(), job = await api("POST", "/api/visuals/draw", { visual: ask, line: text, set: first.set || ep.set, title: ep.title,
-            ...(ep.set_variant === undefined ? {} : { set_variant: ep.set_variant }) });
+            ...((n) => (n === undefined ? {} : { set_variant: n }))(ep.set_variant ?? ep.set_variants?.[first.set || ep.set]) });
           const s = still(first, text), prev = s.visual;
           follow(job, prev);
           const had = prev?.file ? vzBare(prev) : prev?._prev;

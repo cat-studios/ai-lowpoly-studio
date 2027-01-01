@@ -1,0 +1,212 @@
+// Changes made by hand in the 3D view: where somebody or something goes instead. The same sum as the first half of pipeline/byhand.py (what
+// the fields mean stands there): this one shows it while you drag, that one goes into the video. tests/test_byhand.py runs both on
+// tests/byhand_cases.json, pipeline/shot_measure.py compares them in pixels. Change both or neither.
+// Metres and radians, z up. A turn is 9 numbers (rows), a place change 12: the turn, then the shift.
+const byhand = (() => {
+  const RAMP = 0.3, BLINK = 0.2, SOFT = 0.6, WALK = 0.3, STEP = 0.5, PACE = 0.42, HURRY = 0.24;
+  const HEM_TILT = Math.tan(8 * Math.PI / 180), HEM_NEAR = 0.2, LOW_NEAR = 3.6;
+  const rnd = (x) => Math.floor(x + 0.5);
+  const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
+  const ease = (u) => (u < 0.25 ? u * u / 0.375 : u > 0.75 ? 1 - (1 - u) * (1 - u) / 0.375 : (u - 0.125) / 0.75);
+  const wrap = (a) => a - 2 * Math.PI * rnd(a / (2 * Math.PI));
+  const rotZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
+  const rot = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
+  const times = (A, B) => [0, 3, 6].flatMap((i) => [0, 1, 2].map((j) => A[i] * B[j] + A[i + 1] * B[j + 3] + A[i + 2] * B[j + 6]));
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = (a) => { const d = Math.sqrt(dot(a, a)) || 1; return [a[0] / d, a[1] / d, a[2] / d]; };
+  const arc = (p, q) => {                       // the smallest turn from direction p to q
+    const a = unit(p), b = unit(q), x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0], k = 1 / Math.max(1e-6, 1 + dot(a, b));
+    return [1 - k * (y * y + z * z), k * x * y - z, k * x * z + y, k * x * y + z, 1 - k * (x * x + z * z), k * y * z - x, k * x * z - y, k * y * z + x, 1 - k * (x * x + y * y)];
+  };
+  const about = (R, p, q) => [...R, ...add(q, rot(R, p), -1)];          // turned by R, point p comes to lie on q
+  const after = (M, N) => [...times(M, N), ...add(rot(M, N.slice(9)), M.slice(9))];      // first N, then M
+  const atPoint = (M, p) => add(rot(M, p), M.slice(9));
+
+  // how much of a change counts at frame k of n, when nobody walks
+  const weight = (m, k, n, fps) => {
+    let a = rnd((m.at || 0) * (n - 1));
+    if (m.how === "now") {
+      const long = Math.max(1, rnd(BLINK * fps));
+      if (!m.cut) a = Math.max(0, Math.min(a, n - long));
+      return a <= k && k < a + long ? 1 : 0;
+    }
+    if (m.how === "on") return k >= a ? 1 : smooth(1 - (a - k) / Math.max(1, rnd(RAMP * fps)));
+    return smooth(1 - Math.abs(k - a) / Math.max(1, rnd((m.s || SOFT) * fps)));
+  };
+  // on straight legs on the floor and not walking already, from frame a to b
+  const standing = (P, a, b) => {
+    const r0 = P.root[Math.min(P.n - 1, Math.max(0, a))];
+    for (let k = Math.max(0, a); k <= Math.min(P.n - 1, b); k++) {
+      const r = P.root[k], L = P.legs[k];
+      if (Math.hypot(r[0] - r0[0], r[1] - r0[1]) > 0.1 || r[2] > 0.05) return false;
+      for (const i of [0, 3]) if (L[i][2] - L[i + 2][2] < 0.85 * P.leg || L[i + 2][2] - r[2] > 0.25 * P.leg) return false;
+    }
+    return true;
+  };
+  // the walks of a change: [first frame, last, 1 = there / -1 = back, steps (0 = no time to walk: there already)], null = nobody walks
+  const spans = (m, P) => {
+    const d = Math.hypot(m.by[0], m.by[1]), { n, fps } = P, a = rnd((m.at || 0) * (n - 1));
+    if (!P.legs || d < WALK || m.how === "now" || (m.how === "on" && a <= 0)) return null;
+    const steps = Math.max(1, Math.ceil(d / (STEP * P.leg / 0.8) - 1e-9)), need = rnd(Math.max(0.8, PACE * (steps + 1)) * fps), least = rnd(Math.max(0.6, HURRY * (steps + 1)) * fps);
+    const long = Math.max(need, rnd((m.s || SOFT) * fps)), back = a + rnd(0.3 * fps), done = [];
+    for (let [k0, k1, way] of m.how === "on" ? [[a - need, a, 1]] : [[a - long, a, 1], [back, back + long, -1]]) {
+      if (!m.cut) { k0 = Math.max(0, k0); if (way < 0) k1 = Math.min(n - 1, k1); }
+      if (k1 - k0 < least) done.push([k0, k1, way, 0]);
+      else if (!standing(P, k0, k1)) return null;
+      else done.push([k0, k1, way, steps]);
+    }
+    return done;
+  };
+  const plan = (P, moves) => moves.map((m) => [m, spans(m, P)]);
+  // [how far along they are at frame k, the walk they are on or null]
+  const share = (walks, k) => {
+    let at = 0;
+    for (const [k0, k1, way, steps] of walks) {
+      if (k <= k0 && (way < 0 || steps)) return [way < 0 ? 1 : 0, null];
+      if (!steps) at = 1;
+      else if (k >= k1) at = way > 0 ? 1 : 0;
+      else if (k > k0) { const u = (k - k0) / (k1 - k0); return [way > 0 ? ease(u) : 1 - ease(u), [k0, k1, way, steps, u]]; }
+    }
+    return [at, null];
+  };
+
+  // { by, turn } of something without legs
+  const thing = (moves, k, n, fps) => {
+    let by = [0, 0, 0], turn = 0;
+    for (const m of moves) { const w = weight(m, k, n, fps); by = add(by, m.by, w); turn += (m.turn || 0) * w; }
+    return { by, turn };
+  };
+  // { by, turn, all, and while they walk legL, kneeL, footL, armL ... } (P and the rest: byhand.py person)
+  const person = (P, planned, k) => {
+    let by = [0, 0, 0], turn = 0, walk = null;
+    for (const [m, walks] of planned) {
+      const t = m.turn || 0;
+      if (!walks) { const w = weight(m, k, P.n, P.fps); by = add(by, m.by, w); turn += t * w; continue; }
+      const [w, on] = share(walks, k);
+      if (on) {
+        if (walk) turn += (walk[0].turn || 0) * walk[1];      // (two walks at once: the later one has the legs)
+        walk = [m, w, on];
+      } else turn += t * w;
+      by = add(by, m.by, w);
+    }
+    const root = P.root[k].slice(0, 3);
+    if (!walk) return { by, turn, all: about(rotZ(turn), root, add(root, by)) };
+    const [m, w, [k0, k1, way, steps, u]] = walk, yaw = P.root[k][3], was = P.root[Math.max(0, k0)][3];
+    const ahead = Math.atan2(m.by[0] * way, -m.by[1] * way), mine = m.turn || 0, edge = Math.min(RAMP * P.fps, (k1 - k0) / 2);
+    const q = smooth(Math.min(k - k0, k1 - k) / edge), first = wrap(ahead - was - turn - (way > 0 ? 0 : mine));      // (they face the way they go)
+    const own = u < 0.5 ? (way < 0 ? mine : 0) : (way > 0 ? mine : 0);
+    turn += own + q * (wrap(ahead - was - turn - own) + was - yaw);
+    const R = rotZ(turn), L = P.legs[k];
+    // the feet: one swings while the other stays where it was put; every landing is a step further, the last two side by side
+    const x = ease(u) * steps + 0.5, j = Math.min(steps, Math.floor(x)), f = smooth(j === 0 ? (x - 0.5) * 2 : j === steps ? (x - steps) * 2 : x - j);
+    const lands = (i) => Math.min(1, Math.max(0, (i + 1) / steps)), low = first >= 0, goal = [];      // (the foot on the side they turn to goes first)
+    let drop = 0;
+    for (const i of [0, 3]) {
+      const swings = (j % 2 === 0) === ((i === 0) === low), g = swings ? lands(j - 2) + (lands(j) - lands(j - 2)) * f : lands(j - 1);
+      const lift = swings ? 0.07 * P.leg / 0.8 * Math.sin(Math.PI * f) : 0, place = (p) => add(add(root, rot(R, add(p, root, -1))), by);
+      const to = add(place(L[i + 2]), m.by, (way > 0 ? g : 1 - g) - w), hip = place(L[i]), v = add(L[i + 2], L[i], -1);
+      to[2] += lift;
+      const long = L[i + 1] ? Math.max(Math.sqrt(dot(v, v)), 0.995 * P.leg) : Math.sqrt(dot(v, v));
+      drop = Math.max(drop, hip[2] - to[2] - Math.sqrt(Math.max(0, long * long - (to[0] - hip[0]) ** 2 - (to[1] - hip[1]) ** 2)));
+      goal.push(to);
+    }
+    by = [by[0], by[1], by[2] - drop];
+    const M = about(R, root, add(root, by)), out = { by, turn, all: M }, wayAhead = [Math.sin(yaw + turn), -Math.cos(yaw + turn), 0];
+    for (const [i, side, to] of [[0, "L", goal[0]], [3, "R", goal[1]]]) {
+      const hip = atPoint(M, L[i]), foot = atPoint(M, L[i + 2]);
+      if (!L[i + 1]) { out["leg" + side] = after(about(arc(add(foot, hip, -1), add(to, hip, -1)), hip, hip), M); continue; }      // a leg without a knee
+      const knee = atPoint(M, L[i + 1]), ka = add(knee, hip, -1), kb = add(foot, knee, -1), a = Math.sqrt(dot(ka, ka)), b = Math.sqrt(dot(kb, kb)), t = add(to, hip, -1);
+      const far = Math.min(Math.max(Math.sqrt(dot(t, t)), Math.abs(a - b) + 0.02), a + b - 1e-5), v = unit(t), swing = arc(add(foot, hip, -1), v), e = rot(swing, ka);
+      const bend = add(add(e, v, -dot(e, v)), add(wayAhead, v, -dot(wayAhead, v)), 0.03);      // (a straight leg bends forward)
+      const along = (a * a - b * b + far * far) / (2 * far), e2 = add(add([0, 0, 0], v, along), unit(bend), Math.sqrt(Math.max(0, a * a - along * along)));
+      out["leg" + side] = after(about(times(arc(e, e2), swing), hip, hip), M);
+      out["knee" + side] = after(about(times(arc(rot(swing, kb), add(add([0, 0, 0], v, far), e2, -1)), swing), knee, add(hip, e2)), M);
+      out["foot" + side] = after([1, 0, 0, 0, 1, 0, 0, 0, 1, ...add(to, foot, -1)], M);
+    }
+    const c = -Math.cos(Math.PI * f) * ((j % 2 === 0) === low ? 1 : -1) * 0.25 * q;      // the arms swing against the legs
+    for (const [i, side, a] of [[6, "L", c], [7, "R", -c]]) {
+      if (!L[i] || (side === "R" && P.hold.slice(Math.max(0, k0), k1 + 1).some(Boolean))) continue;
+      const s = Math.sin(a), co = Math.cos(a), h = yaw + turn, p = atPoint(M, L[i]);
+      out["arm" + side] = after(about(times(rotZ(h), times([1, 0, 0, 0, co, -s, 0, s, co], rotZ(-h))), p, p), M);
+    }
+    return out;
+  };
+
+  const shadow = (z, up) => (1 + 0.8 * Math.max(0, z)) / (1 + 0.8 * Math.max(0, z + up));
+  // how high the hem is with the change S: points = [[x, y, z, x, y, z]], the middle of the two; hang = what each half hangs on
+  const hemNow = (S, points, hang) => Math.min(...points.map((p, i) => (atPoint(S[hang[i][0]] || S.all, p.slice(0, 3))[2] + atPoint(S[hang[i][1]] || S.all, p.slice(3))[2]) / 2));
+  const steep = (at, p) => (p[2] - at[2]) / Math.max(0.05, Math.hypot(at[0] - p[0], at[1] - p[1]) - HEM_NEAR);
+  const raised = (at, before, now) => {          // (the same people in the same order)
+    let up = 0;
+    now.forEach((p, i) => {
+      const was = before[i], far = Math.hypot(at[0] - p[0], at[1] - p[1]);
+      let low = p[2] - Math.max(0.05, far - HEM_NEAR) * Math.max(HEM_TILT, steep(at, was));
+      if (far < LOW_NEAR && !(Math.hypot(at[0] - was[0], at[1] - was[1]) < LOW_NEAR && at[2] < was[3])) low = Math.max(low, p[3]);
+      up = Math.max(up, low - at[2]);
+    });
+    return up > 1e-6 ? up : 0;
+  };
+
+  // ---- what stays true when shots are cut and joined (the moments are shares of their shot)
+  const whole = (m) => m.how === "on" && !(m.at > 0);
+  // shot s was cut: s is the first part now, b the second; c = where (share), len = how long it was (s)
+  const reach = (m) => Math.max(m.s || SOFT, Math.hypot(m.by[0], m.by[1]) < WALK ? 0 : PACE * (Math.ceil(Math.hypot(m.by[0], m.by[1]) / STEP) + 1)) + 0.3;      // s
+  const split = (s, b, c, len) => {
+    const moves = s.hand?.moves;
+    delete b.hand;
+    if (!moves) return;
+    const first = [], second = [], near = (m) => m.how !== "now" && Math.abs(m.at - c) * len < reach(m);      // (further off nothing of it is left)
+    for (const m of moves) {
+      if (whole(m) || (m.how === "on" && m.at <= 0)) { first.push(m); second.push({ ...m }); continue; }
+      const to = (at) => +at.toFixed(5), a = { ...m, at: to(m.at / c), cut: true }, z = { ...m, at: to((m.at - c) / (1 - c)), cut: true };
+      if (m.at <= c || near(m)) first.push(a);
+      if (m.how === "on" && m.at <= c) second.push({ ...m, at: 0 });
+      else if (m.at > c || near(m)) second.push(z);
+    }
+    if (first.length) s.hand = { v: 1, moves: first }; else delete s.hand;
+    if (second.length) b.hand = { v: 1, moves: second };
+  };
+  // shot n goes into s: the changes of s stay, those of n come behind them (len = how long each was)
+  const merge = (s, n, lenS, lenN) => {
+    const all = lenS + lenN, c = lenS / all, old = s.hand?.moves || [], out = old.map((m) => (whole(m) ? m : { ...m, at: +(m.at * c).toFixed(5) })), had = {};
+    for (const m of old) if (m.how === "on") { const h = (had[m.who] ||= { by: [0, 0, 0], turn: 0 }); h.by = add(h.by, m.by); h.turn += m.turn || 0; }      // (where the first one left everybody)
+    const moves = n.hand?.moves || [], start = {};
+    for (const m of moves) if (whole(m)) { const h = (start[m.who] ||= { ...m, by: [0, 0, 0], turn: 0 }); h.by = add(h.by, m.by); h.turn += m.turn || 0; }
+    for (const [who, m] of Object.entries(start)) {
+      const h = had[who] || { by: [0, 0, 0], turn: 0 }, by = add(m.by, h.by, -1).map((x) => +x.toFixed(4)), turn = +(m.turn - h.turn).toFixed(4);
+      if (Math.hypot(...by) > 0.01 || Math.abs(turn) > 0.01) out.push({ ...m, by, turn, at: +c.toFixed(5) });
+    }
+    for (const m of moves) if (!whole(m)) out.push({ ...m, at: +(c + m.at * (1 - c)).toFixed(5) });
+    if (out.length) s.hand = { v: 1, moves: out }; else delete s.hand;
+  };
+  // a save took the changes of some people or things out (sent -> kept): out of the open video too, and nothing else of it, which may have
+  // changed meanwhile. keys = which shots were sent, shotOf(key) = that shot as it is now
+  const takeOut = (ep, sent, kept, keys, shotOf) => {
+    const names = (list) => new Set((list || []).map((m) => m.who)), gone = (a, b) => { const left = names(b); return new Set([...names(a)].filter((w) => !left.has(w))); };
+    const without = (list, out) => (list || []).filter((m) => !out.has(m.who));
+    sent.shots.forEach((s, i) => {
+      const left = kept.shots[i]?.hand?.moves || [], out = gone(s.hand?.moves, left), many = (s.hand?.moves.length || 0) > left.length, now = many && shotOf(keys[i]);
+      if (!now?.hand) return;
+      const moves = out.size ? without(now.hand.moves, out) : now.hand.moves.slice(0, left.length);      // (the same people, fewer changes: there were too many)
+      if (moves.length) now.hand = { ...now.hand, moves }; else delete now.hand;
+    });
+    for (const [sid, list] of Object.entries(sent.hand?.places || {})) {
+      const out = gone(list, kept.hand?.places?.[sid]), now = ep.hand?.places?.[sid];
+      if (!out.size || !now) continue;
+      const moves = without(now, out), { [sid]: _, ...places } = ep.hand.places;
+      if (moves.length) places[sid] = moves;
+      if (Object.keys(places).length) ep.hand = { ...ep.hand, places }; else delete ep.hand;
+    }
+  };
+  // which way round a place stands is kept as long as something in it is moved by hand (byhand.py: set_variants); n = undefined: nothing new
+  const pin = (ep, sid, n) => {
+    const here = ep.hand?.places?.[sid]?.length || ep.shots.some((s) => (s.set || ep.set || "cafe") === sid && s.hand?.moves?.length), { [sid]: was, ...rest } = ep.set_variants || {};
+    if (here && (was ?? n) !== undefined) rest[sid] = was ?? n;
+    if (Object.keys(rest).length) ep.set_variants = rest; else delete ep.set_variants;
+  };
+  // where something is (at) without its change for the whole video, which counts in every shot by itself
+  const shotOnly = (at, all) => (at && all ? { by: add(at.by, all.by, -1), turn: at.turn - (all.turn || 0) } : at);
+  const unpin = (ep) => { for (const sid of Object.keys(ep.set_variants || {})) pin(ep, sid); };      // (its last changed shot may be gone)
+  return { split, merge, shotOnly, unpin, takeOut, pin, WALK, rnd, rotZ, rot, add, about, after, atPoint, weight, spans, plan, share, thing, person, shadow, hemNow, raised };
+})();

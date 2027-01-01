@@ -35,6 +35,7 @@ import overlays  # noqa: E402
 import sentence_text  # noqa: E402
 import transitions  # noqa: E402
 import blender_void  # noqa: E402  (the Void's walk length; no Blender needed)
+import byhand  # noqa: E402
 import propwords as PW  # noqa: E402
 import visual_plan as VP  # noqa: E402
 from sentence_text import TURN_RX, turn_line  # noqa: E402,F401  (found there; used here for the riser)
@@ -847,6 +848,11 @@ def keyword_copy(episode, ep, name, log=print):
     return None
 
 
+def without_byhand(code):
+    """Blender code without the lines between the two byhand marks: they change nothing in a video without `hand`."""
+    return re.sub(rb"[^\n]*# >>> byhand[\s\S]*?# <<< byhand[^\n]*\n", b"", code)
+
+
 def picture_data(ep):
     """The episode without what Blender never sees (sound, text on screen)."""
     data = {k: v for k, v in ep.items() if k not in PICTURE_SKIP}
@@ -858,7 +864,7 @@ def picture_data(ep):
 
 def place_recipe(ep, sid):
     """A place the way segment_episode gives it to Blender (None = built in code)."""
-    sub = {k: ep[k] for k in ("title", "set_variant", "neon", "dress") if k in ep}
+    sub = {k: ep[k] for k in ("title", "set_variant", "set_variants", "neon", "dress") if k in ep}
     sub["set"] = sid
     embed_set(sub)
     return sub.get("set_recipe")
@@ -914,8 +920,10 @@ def picture_key(ep, steady=True):
     for f in sorted({p.name for p in (ROOT / "pipeline").glob("blender_*.py")}) + PICTURE_CODE:
         p = ROOT / "pipeline" / f
         if p.exists():
-            code += p.read_bytes()
+            code += without_byhand(p.read_bytes())
     h.update(code)
+    if byhand.moves_of(ep):
+        h.update((ROOT / "pipeline" / "byhand.py").read_bytes())
     files = _file_refs(data, set()) | _anim_files(data, code.decode("utf-8", "replace"))
     if (ROOT / "assets" / "fx_overrides.json").exists():
         files.add((ROOT / "assets" / "fx_overrides.json").resolve())
@@ -3685,6 +3693,8 @@ def embed_set(ep):
         if isinstance(ep.get("dress"), dict) and ep["dress"].get("place") == sid:   # the things its script names (dress.plan)
             ready_sets.dress(recipe, ep["dress"])
         n = ep.get("set_variant")
+        if n is None and isinstance(ep.get("set_variants"), dict) and type(ep["set_variants"].get(sid)) is int:
+            n = ep["set_variants"][sid]       # (something was moved in it by hand: it stays this way round, byhand.py)
         if n is None and cfg_sets.get("ready_variants", True):
             n = ready_sets.variant_of(ep.get("title") or "", sid)
         if n:
@@ -3858,7 +3868,8 @@ def main():
                     "(one still per shot, no voice) or rough (small moving video with the voice, plain look); "
                     "nothing new is made (sets, props, animations) - stand-ins are used; blender = build the "
                     "scenes and open --shot N in the Blender that's open (MCP for Blender add-on); 3d = only build the place "
-                    "of --shot N, for the editor's 3D view")
+                    "of --shot N, for the editor's 3D view, without what was moved by hand: the view adds that itself")
+    ap.add_argument("--by-hand", action="store_true", help="with --preview 3d: with what was moved by hand (shot_measure.py)")
     ap.add_argument("--shot", type=int, default=0, help="with --preview blender / 3d: the shot to open (0-based)")
     args = ap.parse_args()
     global FRESH, AUDIO_LEAD, TAIL_PAD
@@ -3879,14 +3890,25 @@ def main():
         propgen.MAKING.update(off="this pass only repeats a finished render", repeat=True)      # repeat: visuals.draw
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
     ep = json.loads(args.episode.read_text(encoding="utf-8-sig"))
-    asked = copy.deepcopy(ep)
+    asked, before = copy.deepcopy(ep), []         # before: what the picture hung on, for the 3D view's key (shot_export)
     name = slug(args.episode.stem)
+
+    def remember(e):
+        if not (args.preview or args.no_keyword or args.no_render or ep.get("_no_render")):
+            import shot_export
+            try:
+                before.append((e, shot_export.video_key(e)))
+            except (SystemExit, Exception):           # (then key_at_render fails the same way, or gives no key)
+                before.append((e, None))
+    remember(asked)
     if args.preview:
         os.environ["STUDIO_PREVIEW"] = "1"        # propgen: stand-in props, no look checks or drawings
         if args.preview in ("storyboard", "3d"):
             args.no_tts = True
         args.no_render = False
         ep.pop("_no_render", None)
+        if args.preview == "3d" and not args.by_hand:
+            ep = byhand.without(ep)
         if args.preview in ("blender", "3d"):
             ep["_no_render"] = True               # the .blend files are the point: no frames
     kw_kept = None
@@ -3949,6 +3971,7 @@ def main():
     import pet
     pet.add_to_episode(ep, cfg)               # her cat, only in her room (Characters -> Her room and cat)
     embed_set(ep)
+    remember(json.loads(args.episode.read_text(encoding="utf-8-sig")))      # (with the places and outfits it found)
     stuck_walks(ep)                           # a method fake-out's walk off that can't leave the frame here
     if any(h.get("kind") in overlays.HEAD_KINDS for s in ep["shots"] for h in s.get("hud") or []):
         ep["_head_track"] = True              # Blender writes where the heads are on screen (HP bar, risk dial)
@@ -4119,7 +4142,7 @@ def main():
     if not (args.preview or args.no_keyword or args.no_render or ep.get("_no_render")):
         import shot_export
         try:
-            vkey = shot_export.key_at_render(args.episode, asked, ep)
+            vkey = shot_export.key_at_render(args.episode, asked, ep, before)
         except (SystemExit, Exception) as exc:    # never stops a render: the view builds its own scene then
             print(f"  (no key for the 3D view: {exc.__class__.__name__}: {str(exc)[:120]})")
 

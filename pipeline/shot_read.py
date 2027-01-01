@@ -18,12 +18,15 @@ import sys
 
 import bpy
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import byhand  # noqa: E402
+
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 BIG_TEXTURE = 512         # px: a bigger one is thinned out, the videos are small too
 OFF = 2.0                 # px of a 1080 x 1920 picture: a point further off than this is wrong
-SEAT_LOW, AIR_LOW = 1.15, 2.2       # m: blender_build's SEAT_CAM_Z / JUMP_CAM_Z, for looking around
 
 args = sys.argv[sys.argv.index("--") + 1:]
 F0, N, CAM, OUT = int(args[0]), int(args[1]), args[2], args[3]
@@ -39,7 +42,7 @@ def keep(name, a):
     """An array into the file, by name: [offset in bytes, its shape, its type]."""
     global at
     a = np.ascontiguousarray(a)
-    parts[name] = [at, list(a.shape), {"f": "f4", "u": f"u{a.dtype.itemsize}"}[a.dtype.kind]]
+    parts[name] = [at, list(a.shape), f"{a.dtype.kind}{a.dtype.itemsize}"]
     raw = a.tobytes()
     raw += bytes(-len(raw) % 4)
     blob.append(raw)
@@ -78,33 +81,46 @@ lamps = [o for o in scene.objects if o.type == "LIGHT" and o.name in DRAWN and n
 aim = next((c.target for c in cam.constraints if c.type in ("TRACK_TO", "DAMPED_TRACK") and c.target), None)
 
 
-def people():
-    """Skeletons with a skirt or thighs a camera could look under: [(rig, hips, hem bones, thighs, feet, size)]."""
-    out = []
-    for r in rigs:
-        names = r.data.bones.keys()
-        hips = next((n for n in names if n.endswith("_C_Hips")), None)
-        thigh = [n for n in names if re.search(r"_[LR]_UpperLeg$", n)]
-        if hips and len(thigh) == 2:
-            hem = [n for n in names if re.search(r"(Skirt|TopsUpperLeg)", n) and n.endswith("_end")]
-            out.append((r, hips, hem, thigh, [n for n in names if re.search(r"_[LR]_Foot$", n)],
-                        r.data.bones[hips].head_local.z / 0.915))
-    return out
+PEOPLE = byhand.people_below(rigs)
+
+# who and what can be moved by hand (blender_build: byhand.tag), what belongs to each, and what hangs on which joint
+WHO = [(o, json.loads(o["hand"])) for o in scene.objects if o.get("hand")]
+NAMES = [x["who"] for _, x in WHO]
+JOINTS = ("legL", "kneeL", "footL", "legR", "kneeR", "footR", "armL", "armR")
 
 
-PEOPLE = people()
+def whose(o):
+    while o and not o.get("hand"):
+        o = o.parent
+    return NAMES.index(json.loads(o["hand"])["who"]) if o else -1
 
 
-def below(person):
-    """x, y, the hem's height, and the lowest a camera near her may be at this frame (seated, off the ground)."""
-    r, hips, hem, thigh, feet, size = person
-    where = lambda n: (r.matrix_world @ r.pose.bones[n].matrix).translation
-    c = where(hips)
-    knee = [(r.matrix_world @ r.pose.bones[n].matrix @ Vector((0, r.pose.bones[n].length, 0))) for n in thigh]
-    low = min([where(n).z for n in hem] or [(c.z + k.z) / 2 for k in knee])
-    seated = min((c - k).normalized().z for k in knee) < 0.6
-    air = min(where(n).z for n in feet) > 0.3 * size if feet else False
-    return [c.x, c.y, low, AIR_LOW * size if air else SEAT_LOW * size if seated else 0.0]
+def joint(o, names, up=lambda x: x.parent):
+    """Which joint a bone or a part of a drawn body hangs on: 0 = none, else its place in JOINTS + 1."""
+    while o:
+        if o.name in names:
+            return names.index(o.name) + 1
+        o = up(o)
+    return 0
+
+
+def turns_to_camera(o):
+    """What always faces the camera (a name tag, a drawn picture): itself or what it hangs on."""
+    while o and not o.get("billboard"):
+        o = o.parent
+    return o
+
+
+rig_of = {}                # who -> their skeleton
+for i, r in enumerate(rigs):
+    if whose(r) >= 0:
+        rig_of.setdefault(whose(r), r)
+walkers = [(i, rig_of.get(i), x["joints"]) for i, (_, x) in enumerate(WHO) if x["joints"]]
+holders = {}               # thing -> (its constraint, whose hand)
+for i, (o, x) in enumerate(WHO):
+    for c in o.constraints:
+        if c.type == "COPY_LOCATION" and c.target and whose(c.target) >= 0:
+            holders[i] = c, whose(c.target)
 
 
 # ---- every frame, in order (what was baked frame by frame is read as it was made)
@@ -138,6 +154,12 @@ B = [np.zeros((N, len(r.pose.bones), 12), "f4") for r in rigs]
 K = [np.zeros((N, len(o.data.shape_keys.key_blocks)), "f4") for o in keyed]
 C, A, P = np.zeros((N, 32), "f4"), np.zeros((N, 3), "f4"), np.zeros((N, len(PEOPLE), 4), "f4")
 L, S = np.zeros((N, len(lamps), 9), "f4"), np.zeros((N, 9), "f4")
+ROOT = np.zeros((N, len(WHO), 4), "f4")                  # x, y, z, which way it faces
+LEGS = np.zeros((N, len(walkers), 8, 3), "f4")           # byhand.person's legs (nan = no such joint)
+IN_HAND = np.zeros((N, len(WHO)), "u1")                  # 1 + who holds it, 0 = nobody
+facing = [(j, t) for j, o in enumerate(objs) if (t := turns_to_camera(o))]
+HEM = np.full((N, len(PEOPLE), max([len(byhand.hem_points(p)) for p in PEOPLE] + [1]), 6), np.nan, "f4")
+FACING = np.zeros((N, len(facing), 2), "f4")             # where the thing that turns to the camera has its middle
 rest = [np.array([[list(row) for row in b.matrix_local.inverted()] for b in r.data.bones], "f8") for r in rigs]
 for k in range(N):
     scene.frame_set(F0 + k)
@@ -157,7 +179,17 @@ for k in range(N):
     C[k, 16:] = np.array(e.calc_matrix_camera(dg, x=1080, y=1920), "f4").ravel()
     A[k] = aim.evaluated_get(dg).matrix_world.translation if aim else e.matrix_world @ Vector((0, 0, -3))
     for j, p in enumerate(PEOPLE):
-        P[k, j] = below(p)
+        P[k, j] = byhand.below(p)
+        points = byhand.hem_points(p)
+        HEM[k, j, :len(points)] = points
+    for j, (o, _) in enumerate(WHO):
+        ROOT[k, j] = byhand.root_now(o)
+    for j, (_, r, names) in enumerate(walkers):
+        LEGS[k, j] = [p or [math.nan] * 3 for p in byhand.legs_now(r, names, bpy.data.objects)]
+    for j, (c, by) in holders.items():
+        IN_HAND[k, j] = by + 1 if c.influence > 0.5 else 0
+    for j, (_, o) in enumerate(facing):
+        FACING[k, j] = o.matrix_world.translation[:2]
     for j, o in enumerate(lamps):
         w = o.evaluated_get(dg).matrix_world
         L[k, j] = [*w.translation, *(w.to_3x3() @ Vector((0, 0, 1))).normalized(), *(c * o.data.energy for c in o.data.color)]
@@ -389,8 +421,7 @@ def ours(j, i, k):
 
 def compare(frames, per):
     """[{o, k, i, w: [Blender's], px: [x, y, depth]}] and, into `wrong`, what is further off than OFF."""
-    rng, out = random.Random(1), []
-    faces = {}
+    out, faces = [], {}
     for j in points:
         n = len(points[j]["co"])
         used = range(n)
@@ -398,7 +429,7 @@ def compare(frames, per):
             hit = np.empty(len(objs[j].data.loops), "i4")
             objs[j].data.loops.foreach_get("vertex_index", hit)
             used = np.unique(hit).tolist()
-        faces[j] = np.array(sorted(rng.sample(list(used), min(len(used), per[1] if "rig" in points[j] else per[0]))), "i4")
+        faces[j] = np.array(sorted(random.Random(objs[j].name).sample(list(used), min(len(used), per[1] if "rig" in points[j] else per[0]))), "i4")
     for k in frames:
         scene.frame_set(F0 + k)
         dg = bpy.context.evaluated_depsgraph_get()
@@ -453,13 +484,31 @@ for i, b in enumerate(B):
     keep(f"bones{i}", b)
 for i, v in enumerate(K):
     keep(f"keys{i}", v)
+keep("roots", ROOT)
+keep("legs", LEGS)
+keep("inhand", IN_HAND)
+keep("facing", FACING)
+keep("hems", HEM)
+for i, r in enumerate(rigs):
+    names = WHO[whose(r)][1]["joints"] if whose(r) >= 0 else {}
+    keep(f"heads{i}", np.array([list(b.head_local) for b in r.data.bones], "f4"))
+    keep(f"hang{i}", np.array([joint(b, [names.get(x) for x in JOINTS]) for b in r.data.bones], "u1"))
+meta_who = []
+for i, (o, x) in enumerate(WHO):
+    shade = [j for j, t in enumerate(objs) if t.get("hand_shadow") == x["who"] and j in points]
+    own = {j: joint(t, [x["joints"].get(n) for n in JOINTS]) for j, t in enumerate(objs) if j in points and not t.get("hand_shadow") and whose(t) == i}
+    meta_who.append({"who": x["who"], "label": x["label"], "kind": x["kind"], "objs": own, "shade": shade,
+                     "rig": rigs.index(rig_of[i]) if i in rig_of else -1, "legs": next((n for n, w in enumerate(walkers) if w[0] == i), -1),
+                     "seen": bool(any(V[:, j].any() for j in own))})
+lamp_of = [NAMES.index(o["hand_lamp"]) if o.get("hand_lamp") in NAMES else -1 for o in lamps]
 walls = [o.matrix_world @ Vector(c) for o in objs if o.get("room_wall") for c in o.bound_box]
 meta = {"v": 1, "frames": N, "fps": scene.render.fps, "parts": parts, "objs": [o.name for o in objs], "moving": moving, "shapes": shapes,
         "looks": [{k: v for k, v in x.items() if k != "no"} for x in looks.values()],
         "images": [{k: v for k, v in x.items() if k != "no"} for x in images.values()],
         "lamps": [{"type": o.data.type, "cone": getattr(o.data, "spot_size", 0), "soft": getattr(o.data, "spot_blend", 0)} for o in lamps],
         "room": [[min(c[i] for c in walls) for i in range(3)], [max(c[i] for c in walls) for i in range(3)]] if walls else None,
-        "wrong": wrong}
+        "who": meta_who, "facing": [j for j, _ in facing], "lamp_of": lamp_of, "place": json.loads(scene.get("hand") or "{}"),
+        "below": [whose(p[0]) for p in PEOPLE], "hem_hang": [byhand.hem_hang(p, WHO[whose(p[0])][1]["joints"] if whose(p[0]) >= 0 else {}) for p in PEOPLE], "wrong": wrong}
 with open(os.path.join(OUT, "shot.bin"), "wb") as fh:
     fh.write(b"".join(blob))
 with open(os.path.join(OUT, "shot.json"), "w", encoding="utf-8") as fh:

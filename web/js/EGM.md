@@ -80,9 +80,11 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ### One shot in 3D (`shot3d.js`)
 
-- `openShot3d({host, id, shot, picture, changed, again, closed})` puts the view over the video (`veTimeline.in3d` opens it) and returns `{close, check}`. It saves nothing. While it is open it takes Space, Escape and the arrow keys before the timeline does. A closed view tells the server, so building stops. [shot3d.js:openShot3d; vtimeline.js:in3d]
+- `openShot3d({host, id, shot, picture, changed, again, closed})` puts the view over the video (`veTimeline.in3d` opens it) and returns `{close, check}`. It saves nothing: a change by hand goes into the open video through `write` / `writeNext`, with the timeline's own Undo. While it is open it takes Space, Escape and the arrow keys before the timeline does. A closed view tells the server, so building stops. [shot3d.js:openShot3d; vtimeline.js:in3d]
 - `shot3dScene(THREE, meta, bin)` places everything as `pipeline/shot_read.py` wrote it: `show(k)`, `floor(p, k)` (the lowest a camera may be while looking around). It never works out a movement and never shows a moment between two frames. `pipeline/shot_measure.py` checks it against Blender. [shot3d.js:shot3dScene]
 - A read-out with anything in `wrong` isn't shown. [shot3d.js:show]
+- `shot3dHand(S, THREE, v)` (`shot3d_hand.js`) is the moving: names, handles, arrow keys, what is in the way (over the whole shot; for the whole video also the other shots of that place), what goes along (`group`), the question for furniture. [shot3d_hand.js:shot3dHand]
+- `byhand` (`byhand.js`) is the sum, the same as in `pipeline/byhand.py`: change both, then `python tests/test_byhand.py --store` and `pipeline/shot_measure.py --by-hand`. `split` and `merge` keep the changes when the timeline cuts or joins shots. [byhand.js:person,split,merge; vtimeline.js:split,merge]
 
 ### The method (`method.js`)
 

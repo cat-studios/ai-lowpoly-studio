@@ -116,6 +116,13 @@ class Scene(Files):
         (self.root / "build/a_test/video.key").unlink()
         self.assertIsNone(X.rendered(self.p, video(), 0))
 
+    def test_the_first_change_by_hand_opens_nothing_anew(self):
+        import ready_sets
+        ep = video(set="r_living_room")
+        pinned = {**ep, "set_variants": {"r_living_room": ready_sets.variant_of(ep["title"], "r_living_room")}, "hand": {"v": 1, "places": {}}}
+        self.assertEqual(X.video_key(pinned), X.video_key(ep))
+        self.assertNotEqual(X.video_key({**pinned, "set_variants": {"r_living_room": pinned["set_variants"]["r_living_room"] ^ 1}}), X.video_key(ep))
+
     def test_never_rendered(self):
         self.assertIsNone(X.rendered(self.p, video(), 0))
 
@@ -130,6 +137,21 @@ class Scene(Files):
         late["shots"][0]["camera"] = "closeup"
         self.save(late)                                             # ... or another camera
         self.assertEqual(X.key_at_render(self.p, asked, done), "")
+
+    def test_changed_while_the_voices_were_made(self):
+        asked, found = video(set="new:moon"), video(set="park", outfits={"cat": "dress"})
+        done = json.loads(json.dumps(found))
+        before = [(asked, X.video_key(asked)), (found, X.video_key(found))]
+        self.save(found)
+        key = X.key_at_render(self.p, asked, done, before)
+        self.assertEqual(key, X.video_key(found))                   # (only what the render wrote itself is different)
+        with mock.patch.object(R, "place_recipe", lambda ep, sid: {"props": ["a new lamp"]}):       # the place was edited
+            self.assertEqual(X.key_at_render(self.p, asked, done, before), "")
+        self.cfg["render"]["fps"] = 24                              # Settings
+        self.assertEqual(X.key_at_render(self.p, asked, done, before), "")
+        self.cfg["render"]["fps"] = 30
+        self.assertEqual(X.key_at_render(self.p, asked, done, before), key)
+        self.assertEqual(X.key_at_render(self.p, asked, done, [(asked, None)]), "")
 
 
 class Clothes(Files):
@@ -165,6 +187,7 @@ class Clothes(Files):
         self.actors[0]["clothes"] = False
         differs("an actor's answer")
         self.profiles["cat"]["about"] = self.actors[0]["history"] = "not in the picture"
+        self.profiles["cat"] |= {"sheet": {"pronouns": "they/them"}, "voice": {"shift": 2}, "gender": "female"}
         self.assertIn(X.video_key(ep), seen)
 
     def test_who_may_be_shown(self):
@@ -383,7 +406,7 @@ class DoubleClick(unittest.TestCase):
         src = (ROOT / "web/js/vtimeline.js").read_text(encoding="utf-8")
         a = src.index("  const in3d = async")
         code = """const ep = {shots: [{}]}, T = {m: 1}, c = {id: "x", TL: {}, tile: () => "", save: () => new Promise((r) => setTimeout(r, 30))};
-          let views = 0; const play = () => {}, unsaved = () => true, vtPicture = () => "", narrow = () => false, $ = () => 0, openShot3d = () => { views++; return {close() {}}; };
+          let views = 0; const play = () => {}, unsaved = () => true, vtPicture = () => "", narrow = () => false, vtKey = (s) => (s._k ||= 1), undo = () => {}, scrollTo = () => {}, $ = () => 0, openShot3d = () => { views++; return {close() {}}; };
           """ + src[a:src.index("  const reload = async", a)] + """
           Promise.all([in3d(0), in3d(0)]).then(async () => { const first = views; c.save = () => Promise.reject(Error("no")); await in3d(0).catch(() => 0); c.save = () => 0; await in3d(0); console.log(first, views); });"""
         out = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)

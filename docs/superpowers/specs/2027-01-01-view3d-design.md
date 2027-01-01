@@ -108,6 +108,8 @@ Checked: any change to `blender_build.py` changes every video's key, so an old v
 `byhand.py` isn't called `blender_*` and is counted only when a shot has `hand`. One change by hand renders that whole video again (today's rule).
 
 ## The steps
+**7a and 7b are built** (`docs/claude-history.md`, 2027-01-01). Whole-video furniture is kept in the video's own `hand.places`, by place.
+
 **All**: at most 2 px on the test shots, saving and opening gives the same shot, Undo gives back exactly what was there, an untouched shot has the same key,
 mouse and finger, 375 px wide. The comparison of both sums runs in the unit tests with stored numbers, and once for real in Blender before each push.
 - **7a. Look and play.** Open, play, strip of pictures, "Look around". Done when: sitting, jumping, a map, two places and an imported person are measured too;

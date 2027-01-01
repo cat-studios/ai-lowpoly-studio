@@ -82,7 +82,7 @@ function veTimeline(c) {
   // (directing, withScript "direct" or true: also what directing sets on the video - its staging, place, start...)
   // ("wear": only the clothes)
   const push = (withScript) => {
-    const now = JSON.stringify(withScript === "wear" ? { outfits: ep.outfits || null } : { shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
+    const now = JSON.stringify(withScript === "wear" ? { outfits: ep.outfits || null } : { shots: ep.shots, cast: ep.cast, hand: ep.hand || null, set_variants: ep.set_variants || null, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
       ...(withScript ? { top: Object.fromEntries(VT_DIRECTED.map((k) => [k, ep[k]])) } : {}) });
     if (T.undo[T.undo.length - 1] !== now) T.undo.push(now);         // (the inspector's own undo point may be there already)
     if (T.undo.length > 60) T.undo.shift();
@@ -92,7 +92,7 @@ function veTimeline(c) {
     if (!u) return toast("Nothing to undo");
     const v = JSON.parse(u);
     if ("outfits" in v) { if (v.outfits) ep.outfits = v.outfits; else delete ep.outfits; }
-    else { ep.shots = v.shots; if (v.cast) ep.cast = v.cast; else delete ep.cast; }
+    else { ep.shots = v.shots; if (v.cast) ep.cast = v.cast; else delete ep.cast; if (v.hand) ep.hand = v.hand; else if ("hand" in v) delete ep.hand; if (v.set_variants) ep.set_variants = v.set_variants; else if ("set_variants" in v) delete ep.set_variants; }
     if (v.top) for (const k of VT_DIRECTED) { if (k in v.top) ep[k] = v.top[k]; else delete ep[k]; }
     if ("script" in v) {
       if (ep.script !== v.script) ctaForget(ep);       // (its secret was about the script that goes)
@@ -397,7 +397,7 @@ function veTimeline(c) {
     if (out(off)) return toast(own ? "This shot is too short to split" : "Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
-    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual", "_k"]) delete b[k];      // (act: actSplit)
+    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual", "_k"]) delete b[k];      // (act: actSplit, hand: byhand.split)
     if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
       const wt = fresh(s) ? s._tl.word_t || [] : [];
       let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
@@ -413,6 +413,7 @@ function veTimeline(c) {
     }
     if (b.action && META.catalog.anims[b.action]?.moves) b.action = "idle";
     actSplit(s, b);
+    byhand.split(s, b, off / len, len);
     edited(s); edited(b);
     ep.shots.splice(i + 1, 0, b);
     T.sel = i + 1;
@@ -428,6 +429,7 @@ function veTimeline(c) {
     let still = false;
     const lost = vzKeep(ep.shots, () => {
       still = actMerge(s, n);
+      byhand.merge(s, n, lenOf(s, i), lenOf(n, i + 1));
       if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
       if (n.speaker && !s.speaker) s.speaker = n.speaker;
       for (const k of ["events", "arrive", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
@@ -475,11 +477,37 @@ function veTimeline(c) {
     T.d3?.close();
     T.opening = true;
     try { if (!c.id || unsaved()) await c.save(T.m); } finally { T.opening = false; }
-    const was = vtPicture(ep), p = s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
+    // (what is moved by hand comes on top in the view itself, so it makes nothing old)
+    const made = () => vtPicture({ ...ep, hand: undefined, set_variants: undefined, shots: ep.shots.map(({ hand, ...x }) => x) }), key = vtKey(s), here = () => ep.shots.find((x) => x._k === key);
+    const place = (x) => x.set || ep.set || "cafe", keep = (x, moves) => { if (moves.length) x.hand = { v: 1, moves }; else delete x.hand; };
+    let point = false;                     // (several shots in one go: one undo)
+    const was = made(), p = s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
     const d3 = T.d3 = openShot3d({ host: $(".vt-stage", T.m), id: c.id, shot: i, picture: p ? `background-image:url('${p}')` : s._tl ? c.tile(s._tl.tile) : "",
-      changed: () => vtPicture(ep) !== was, again: () => in3d(Math.max(0, ep.shots.indexOf(s))).catch((err) => toast(err.message, true)),
+      changed: () => made() !== was, undo, canUndo: () => T.undo.length > 0,
+      hand: () => { const x = here(); return x && { moves: x.hand?.moves || [], whole: ep.hand?.places?.[place(x)] || [] }; },
+      write: (moves, whole, same, variant) => {      // same = the step before went the same way (arrow keys): one Undo for all of them
+        const x = here(), places = { ...ep.hand?.places, [place(x)]: whole };
+        if (!same) push();
+        keep(x, moves);
+        if (!whole.length) delete places[place(x)];
+        if (Object.keys(places).length) ep.hand = { v: 1, places }; else delete ep.hand;
+        byhand.pin(ep, place(x), variant);
+        refresh();
+      },
+      next: () => {                        // the shots right after it that go on in the same place: the next one, and the rest of its sentence
+        const a = ep.shots.indexOf(here()) + 1, out = [];
+        for (let n = a; ep.shots[n] && place(ep.shots[n]) === place(here()) && !ep.shots[n].cutaway && (n === a || (ep.shots[n].beat_group ?? -1) === (ep.shots[a].beat_group ?? -2)); n++) out.push(n);
+        return out;
+      },
+      writeNext: (n, m) => {
+        if (!point) push();
+        point = true;
+        keep(ep.shots[n], [...(ep.shots[n].hand?.moves || []).filter((x) => x.who !== m.who || x.at > 0), m]);
+      },
+      done: () => { point = false; refresh(); },
+      again: () => in3d(Math.max(0, ep.shots.indexOf(here()))).catch((err) => toast(err.message, true)),
       closed: () => { if (T.d3 === d3) T.d3 = null; } });
-    if (narrow()) $(".vt-stage", T.m).scrollIntoView({ block: "start" });
+    if (narrow()) $(".vt-stage", T.m).scrollIntoView({ block: "start" }); else scrollTo({ top: 0 });      // (the title, Save and Render stay in reach)
   };
   const reload = async (src, sent) => {    // show another source (a preview, or the render again); sent = the order() it was made from
     const nt = await api("GET", `/api/episodes/${c.id}/timeline${src ? "?src=" + src : ""}`);
@@ -498,6 +526,7 @@ function veTimeline(c) {
     if (!ep.shots[T.sel]) T.sel = null;
     const off = actTidy(ep);                 // a prop that acts stays sound, whatever moved, was cut or deleted
     if (off) toast(off);
+    if (ep.set_variants) byhand.unpin(ep);
     ep.shots.forEach(vtKey);
     const sc = $(".vt-scroll", T.m), x = sc ? sc.scrollLeft : 0;
     $(".vt-tracks", T.m).innerHTML = tracksHtml();
@@ -611,7 +640,7 @@ function veTimeline(c) {
       move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
     });
     // undo for the inspector's fields: the shots as they were when a field got focus, kept once it changes
-    $(".vt-pick", m).addEventListener("focusin", () => { T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast }); });
+    $(".vt-pick", m).addEventListener("focusin", () => { T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast, hand: ep.hand || null, set_variants: ep.set_variants || null }); });
     $(".vt-pick", m).addEventListener("change", () => { if (T.pend) T.undo.push(T.pend); T.pend = null; }, true);
   };
   const key = (e) => {

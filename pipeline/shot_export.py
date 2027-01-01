@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import actors  # noqa: E402
+import byhand  # noqa: E402
 import closet  # noqa: E402
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
@@ -58,6 +59,11 @@ def _worn(cid, prof, ep):
     return [[oid, o.get("pattern"), o.get("version")] if (o := closet.get(oid)) else [oid] for oid in dict.fromkeys(oids) if oid]
 
 
+# what of a profile is in the picture or in the view (blender_build: VRoidRig, build_catgirl's DEFAULT_LOOK); who they are and how they sound isn't
+PICTURED = ("id", "name", "model", "clothes", "outfit", "camera_scale", "tail", "tail_color", "tail_tip", "ear_bones", "blush_color",
+            "hair", "hair_style", "skin", "dress", "apron", "eyes", "shoes", "inner_ear", "mouth")
+
+
 def _people(ep):
     """Everyone who can be in it as their files are now: profiles, actors, what they wear, their models."""
     cfg, over = S.load_settings(), ep.get("character")
@@ -65,7 +71,7 @@ def _people(ep):
     who += [c if isinstance(c, str) else c.get("id") for c in ep.get("co_stars") or []]
     out, files = [], []
     for cid in who:
-        prof = {k: v for k, v in S.load_character(cid).items() if k not in ("voice", "about")}
+        prof = {k: v for k, v in S.load_character(cid).items() if k in PICTURED}
         out.append([prof, _worn(cid, prof, ep)])
         files.append(prof.get("model"))
     if ep.get("cast"):                            # (who of them plays is decided by name and role: all of them count)
@@ -81,13 +87,14 @@ def _people(ep):
 
 def video_key(ep):
     """What the picture of this video depends on, before anything is worked out: run_episode.picture_key of the saved file, with
-    everything it only names (places, people and their clothes, the settings a scene is built by)."""
+    everything it only names (places, people and their clothes, the settings a scene is built by). Not what was moved by hand."""
+    ep = byhand.without(ep)
     cfg, data = S.load_settings(), dict(ep)
     look = S.deep_merge(S.deep_merge(cfg["look"], S.LOOK_PRESETS.get(ep.get("look_preset") or "", {})), ep.get("look") or {})
     audio, story = cfg.get("audio") or {}, cfg.get("story") or {}
     data["_set_by"] = [[bool(look.get(k)) for k in ("dof", "glide", "soft_light")], bool(R.pickup_rings_on(ep, cfg)), [cfg.get(k) for k in SAVING],
                        [audio.get(k) for k in ("lead", "tail_pad", "intro", "outro", "reactions")], story.get("simple", True)]
-    data["_people"] = _people(ep)
+    data["_people"], data["_tags"] = _people(ep), byhand.TAGS
     places = {}
     for sid in {s.get("set") or ep.get("set", "cafe") for s in ep["shots"]}:
         with QUIET, contextlib.redirect_stdout(io.StringIO()):
@@ -96,12 +103,14 @@ def video_key(ep):
             except (SystemExit, Exception):       # not made yet: its name is all there is
                 places[sid] = None
     data["_place"] = places
+    data.pop("set_variants", None)                # (it's in the places: pinned as it stood, nothing changes)
     return R.picture_key({**data, "set": "cafe", "_set": ep.get("set"), "shots": [{**s, "set": "cafe", "_set": s.get("set")} for s in ep["shots"]]})
 
 
-def key_at_render(path, asked, ep):
+def key_at_render(path, asked, ep, before=()):
     """video_key for a render that is about to start: `asked` = the file as the render read it, `ep` = what it worked out. "" when the
-    file was changed since by somebody else than the render itself (outfits, places and pictures it found): the scene isn't that video's."""
+    file was changed since by somebody else than the render itself (outfits, places and pictures it found): the scene isn't that video's.
+    `before` = [(episode, its video_key then)] from earlier in this render: a place, a person or Settings changed since = "" too."""
     def own(x):
         x = R.picture_data(x)
         x = {k: v for k, v in x.items() if k not in ("outfits", "set")}
@@ -118,7 +127,7 @@ def key_at_render(path, asked, ep):
     for a, b in zip(now["shots"], shots):
         if a.get("set") and a["set"] != b.get("set") or isinstance(a.get("visual"), dict) and a["visual"].get("file") != (b.get("visual") or {}).get("file"):
             return ""
-    return video_key(now)
+    return video_key(now) if all(video_key(e) == k for e, k in before) else ""
 
 
 def rendered(p, ep, shot):
@@ -132,6 +141,32 @@ def rendered(p, ep, shot):
         return have if have[0].is_file() else None
     except (OSError, ValueError, KeyError, IndexError, TypeError, StopIteration):
         return None
+
+
+def plain(p, have, key):
+    """The finished video's scene without what was moved by hand in it (the view adds that itself): built again from the render's own
+    notes, so its times are the video's. As rendered()."""
+    blend, *where = have
+    told = _read(blend.with_name("resolved.json"))
+    if not byhand.moves_of(told):
+        return have
+    build = ROOT / "build" / f"{R.slug(p.stem)}__3d"
+    mark, out = build / "made.json", build / "plain" / "scene.blend"
+    key = f"{key} plain {blend.parent.name} {blend.stat().st_mtime_ns}"
+    with contextlib.suppress(OSError, ValueError, KeyError):
+        if _read(mark)["key"] == key and out.is_file():
+            build.touch()
+            return out, *where
+    shutil.rmtree(build, ignore_errors=True)
+    out.parent.mkdir(parents=True)
+    (build / "resolved.json").write_text(json.dumps(byhand.without(told)), encoding="utf-8")       # (who is in it: people_in)
+    (out.parent / "resolved.json").write_text(json.dumps({**byhand.without(told), "_no_render": True, "_resume_frames": False}), encoding="utf-8")
+    code, said = R.run_blender(R.tool("blender", "BLENDER", R.BLENDER_DEFAULT), out.with_name("resolved.json"), out.parent / "frames", build / "blender.log", out)
+    if code or "Traceback" in said or not out.is_file():
+        print(said[-3000:])
+        raise Sorry("The scene couldn't be built. Details shows why.")
+    S.write_json(mark, {"key": key, "notes": []})
+    return out, *where
 
 
 # ---- nobody without clothes: what the scene holds is asked again, with today's answers (the user may have corrected one since)
@@ -262,6 +297,8 @@ def export(p, shot, truth=False):
     if not have or undressed(people_in(build)):
         build = ROOT / "build" / f"{R.slug(p.stem)}__3d"
         have, notes = built(p, ep, shot, video_key(ep))
+    else:
+        have = plain(p, have, video_key(ep))
     people = people_in(build)
     if who := undressed(people):
         raise Sorry(f"{who} has no clothes that work, so this shot isn't shown. Choose clothes for them on the Characters page, then open it again.")
@@ -278,7 +315,17 @@ def export(p, shot, truth=False):
     meta = _read(part / "shot.json")
     if ep["shots"][shot].get("camera") == "fisheye":
         notes.append("The video bends this picture like a fisheye. Here it's straight.")
-    S.write_json(part / "shot.json", {**meta, "notes": notes})
+    if any(ep["shots"][shot].get(k) for k in ("particles", "visual", "fire", "puff", "big")):
+        notes.append("Smoke, sparkles and pictures go along with who you move only in the video, not here.")
+    done = _read(build / "resolved.json")["shots"]           # the place's shots, by their number in the video (None = her room at the ends)
+    numbers, scenes = [], [i.get("scene") if i else None for i in _read(build / "timing.json")["shots"]] if (build / "timing.json").exists() else []
+    own = [i for i, s in enumerate(done) if not s.get("bookend")]
+    for i in range(len(done)):
+        if len(scenes) != len(done) or scenes[i] == scenes[own[shot]]:
+            numbers.append(own.index(i) if i in own else None)
+    told = (ep["shots"][shot].get("set") or ep.get("set", "cafe")) == (meta.get("place") or {}).get("place")
+    S.write_json(part / "shot.json", {**meta, "notes": notes, "numbers": numbers, "own_place": told,
+                                       "who": [{**w, "known": w["kind"] == "set" or byhand.known(ep, w["who"])} for w in meta.get("who") or []]})
     S.write_json(part / "people.json", people)
     put(part, out)
     tidy()

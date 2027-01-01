@@ -6082,3 +6082,26 @@ behind, or behind the sofa's arm (her face up to 141 degrees away). The cause go
   of them, asked with rays. No such place: the one with the least of those that keep the faces, or it stays, and the log says STILL.
 - Time: a lens asks first for the place that was seen last, and the slow questions come last. The same video on the same busy PC: 173 -> 11 s.
 - `python pipeline/blender_springs.py` in Blender is a self-check now (stands, sits, stands again).
+
+## 2027-01-01: moving people and things by hand, step 7b (Custard)
+Way A of the design: Blender builds the shot without the changes, the page puts them on top, Blender does the same sum for the video. `shot_measure.py --by-hand`: fourteen kinds of shot, at most 0.04 px apart.
+- **Walking** is worked out, not recorded: feet are put on the floor step by step (`byhand.person`), knees follow, the body sinks as far as the legs need, the arms swing unless the right hand holds something. The one they
+  stand on doesn't slide. It needs legs that stand: seated, in the air or walking already = no walk, and the page says so. No time for the steps = they stand there from the start.
+- **Delta transforms** (`delta_location`...) hold the changes in Blender, so the studio's own keys stay as they are and a shot next to it isn't touched. Only the legs and arms of a walk and the camera are keyed over.
+- **The camera**: read first, then pinned. Its constraint stays, switched off and aimed at where it looked before: `blender_rooms.hide` goes by it, and hiding by the new place hid two things the page still showed.
+  Somebody moved so near a low camera that it would look up a skirt lifts the camera, by the same sum on both sides.
+- **Whole-video furniture** is one entry in the video's `hand.places`, by place. The scene tells the page where everybody is in the other shots too (`scene["hand"]`), so it can say "In shot 3 Tom is in the way".
+- **No old video is drawn again**: the lines in `blender_build.py` stand between marks that the key leaves out. Checked against the code of the commit before: the rest is the same byte for byte.
+- **A render with changes in it** can't be the view's scene: it's built once more from its own `resolved.json` without them, so its times are the video's, not a guess.
+- Measuring: a case where nothing had moved also gave 0.000 px (the lamp had gone out of the picture). The table has a column for how far Blender itself moved things, and under 5 cm the case fails.
+- A character's description, pronouns or voice no longer open a scene anew (`shot_export.PICTURED`).
+- After Waffle's check of 7a: `video.key` was made after the voices, so a place or Settings changed meanwhile got the old scene. It's made before too now, and a difference leaves no key.
+- After Pancake's check:
+  - `raised` allowed centimetres, and nearer that is a steeper look (10 degrees became 14). Now it counts the angle, for each person in each frame: 8 degrees, or what the studio's own camera had there if that was more.
+    `shot_measure.py --by-hand` asks Blender itself at every frame and fails above it.
+  - A new title mirrors a ready place, and every change pointed the wrong way. With the first change the place is pinned as it stands (`set_variants`, by place), and let go with the last one. The pin is left out of the scene's key.
+  - Her cat and what flies come into the cast only at the render: a save took their change out. They stay now (`byhand.known`), and what a cutaway brings on isn't offered at all.
+  - Changes leaked into the shots between: `keyframe_insert` doesn't ask the preference for held keys, all came out BEZIER, and Blender glided from shot to shot. `byhand._write` says it on every key.
+    Nobody saw it because only the changed shot was measured: `shot_measure.py --others` compares all the others with the same video without changes.
+  - "In the next shot too" counted whole-video furniture twice; a save that took something out also took what was moved meanwhile.
+- Not in the page: smoke, sparkles and pictures on cue stay where they were (they go along in the video), and hair and skirts don't swing from a walk made by hand.

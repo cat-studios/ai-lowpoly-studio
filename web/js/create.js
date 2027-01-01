@@ -403,6 +403,8 @@ function scriptPanel(o) {
     making = true;
     try { return await shotsFrom(point); } finally { making = false; }
   };
+  const handGoes = () => { const n = ep.shots.filter((s) => s.hand).length; return n ? `This removes your changes by hand in ${n} shot${n === 1 ? "" : "s"}. Undo brings them back.` : ""; };
+  const mayGo = async () => !handGoes() || uiConfirm(handGoes(), { title: "Make the shots again", ok: "🎬 Make them again" });      // (asked before anything changes)
   const shotsFrom = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
     const r = await api("POST", "/api/autodirect", { script: ep.script, set: (ep.set !== S.off && ep.set) || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
@@ -526,6 +528,7 @@ function scriptPanel(o) {
       free();
       if (!needTitle()) return;
       if (!(ep.script || "").trim()) return toast("Write the script first - ✨ Write the script does it for you", true);
+      if (!(await mayGo())) return;
       await busy(b, "🎬 Making the shots…", async () => {
         await kindFromTitle();
         await makeShots();
@@ -534,6 +537,7 @@ function scriptPanel(o) {
     fix: async (b) => {                       // 🪄 the script rewritten with your note, then the shots again
       free();
       if (!needTitle()) return;
+      if (!(await mayGo())) return;
       const w = S.wrote, used = w && !(tpl().made_up && (w.idea || w.how === "found")) ? w : null;       // (not one that only stands in the box)
       await busy(b, "🪄 Rewriting…", async () => {
         const r = await alone(() => api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",

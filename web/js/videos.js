@@ -1224,9 +1224,12 @@ async function editorPage(id, root, preset) {
       <p class="muted small">Keep mine: your version is saved, the other one goes to the trash.<br>Open the other one: your changes here are gone.</p>`,
     buttons: [{ label: "Cancel", value: null }, { label: "Open the other one", danger: true, value: "other" }, { label: "Keep mine", primary: true, value: "mine" }] });
   // what the save had to take out of the file goes from the page too
-  const takeOut = (mended) => {
+  const takeOut = (mended, sent, keys) => {
     if (!Object.keys(mended || {}).length) return;
-    same(() => { if (mended.act) actOut(ep); if (mended.dress) delete ep.dress; });
+    same(() => { if (mended.act) actOut(ep); if (mended.dress) delete ep.dress;
+      if (mended.hand) {                    // (what was moved by hand and isn't there any more)
+        byhand.takeOut(ep, sent, known, keys, (k) => ep.shots.find((s) => s._k === k));
+      } });
     if (root.isConnected) draw(root);
   };
   // what the first render wrote into the file and this page never had (what they wore, the look): else the next save would take it out again
@@ -1249,13 +1252,13 @@ async function editorPage(id, root, preset) {
   const write = async () => {
     await SP.settled();                     // a link still being read belongs to the video too
     VZ.settle();
-    const clean = cleanEp(), state = stateNow();
+    const clean = cleanEp(), keys = ep.shots.map(vtKey), state = stateNow();
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
       id = episodeId(ep.title);
       const made = await api("PUT", `/api/episodes/${id}`, clean);
       known = JSON.parse(JSON.stringify(made.base || clean)); saved = state;
       startSaved(preset);                   // (its idea leaves the start page's box)
-      takeOut(made.mended);
+      takeOut(made.mended, clean, keys);
       if (document.body.contains(root)) {     // (a slow link: another page may be open by now)
         history.replaceState(null, "", "#create/" + encodeURIComponent(id));
         localStorage.setItem("lp_edit", id);
@@ -1276,7 +1279,7 @@ async function editorPage(id, root, preset) {
     });
     known = r.base; saved = state;
     keepCopies(clean);
-    takeOut(r.mended);
+    takeOut(r.mended, clean, keys);
     return r;
   };
   let saving = Promise.resolve();

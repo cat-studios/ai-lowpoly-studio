@@ -2,22 +2,27 @@
 Does the 3D view agree with Blender? Every kind of shot is built, read out and opened in a real browser (test_browser.mjs, never Edge), and
 points of everything in it are compared at ten moments, in pixels of a 1080 x 1920 picture. At most 2 may be off.
 
-    python pipeline/shot_measure.py [case ...]      (no renders, no AI; about half a minute a case)
+    python pipeline/shot_measure.py [case ...] [--by-hand]      (no renders, no AI; about half a minute a case)
 
-Run it after changing shot_read.py, the first half of web/js/shot3d.js, or how blender_build moves things. The cases are episodes made
+--by-hand: the same with people and things moved by hand (HAND): Blender builds the changed shot (byhand.build) and is asked where
+everything is, the browser opens the unchanged one and puts the changes on top itself (web/js/byhand.js).
+Run it after changing byhand.py / byhand.js, shot_read.py, the first half of web/js/shot3d.js, or how blender_build moves things. The cases are episodes made
 up here (CASES), the characters are the studio's own; a skeleton person and a game map are made on the spot.
 """
 import argparse
 import http.server
 import json
+import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import byhand  # noqa: E402
 import run_episode as R  # noqa: E402
 import shot_export as X  # noqa: E402
 
@@ -106,7 +111,146 @@ CASES = {
 }
 
 
-def build(name):
+def mv(by, turn=0.0, at=0.0, how="on", who="main", **more):
+    return {"who": who, "part": "all", "by": list(by), "turn": turn, "at": at, "how": how, **more}
+
+
+CASES |= {
+    "name tag": lambda: (one([{**STILL, "camera": "medium", "action": "idle", "events": [{"who": "toaster", "do": "appear"}]}], rings=True, cast={"toaster": {"type": "thing", "demo": True}}), 0),
+    "low camera": lambda: (one([{**STILL, "camera": "low", "action": "idle"}]), 0),
+    "low camera, far nearer": lambda: (one([{**STILL, "camera": "low", "action": "idle"}]), 0),
+    "your eyes, lifted": lambda: (one([{**STILL, "camera": "pov", "action": "idle"}]), 0),
+    "lamp at night": lambda: (one([{**STILL, "camera": "wide", "action": "idle", "light": "night"}, {**STILL, "camera": "wide", "action": "idle"}]), 0),
+}
+# case -> (this shot's moves, furniture moved in the whole video)
+HAND = {
+    "standing": ([mv((0.5, 0.2, 0), 0.6), mv((0.1, 0, 0.05), -0.3, 0.5, "soft", s=0.6), mv((0, 0.15, 0), 0, 0.9, "now")], [{"who": "set:st_pouf:16", "by": [-0.5, 0.2, 0], "turn": 0.7}]),
+    "walking": ([mv((0.3, -0.4, 0), 0.2, 0.5)], []),
+    "holding": ([mv((-0.9, 0.3, 0), 0.8, 0.7)], [{"who": "set:st_coffee_table:4", "by": [0.3, 0, 0], "turn": 0.4}]),
+    "two people": ([mv((-0.3, 0, 0), 0.4), mv((0.6, 0.4, 0), -0.7, 0.9, who="Tom")], []),
+    "sitting": ([mv((0.2, -0.2, 0), 0.2), mv((0.2, -0.2, 0), 0.2, who="set:st_couch:3"), mv((0, 0, 0.2), 0.3, 0.6, who="set:st_armchair:8")], []),
+    "jumping": ([mv((0.4, 0.3, 0.1), 1.0)], []),
+    "falling": ([mv((-0.5, 0, 0), 0.5)], []),
+    "game map": ([mv((0.4, -0.3, 0), 0.5)], []),
+    "second place": ([mv((0.7, 0.3, 0), 0, 0.6, "soft")], []),
+    "skeleton person": ([mv((0.8, 0.3, 0), 0.5, 0.9, who="Bob"), mv((-0.4, -0.5, 0), 0, 0.9)], []),
+    "fingers": ([mv((0, 0.1, 0), 0.3)], []),
+    "name tag": ([mv((0.3, 0.5, 0), 0.9, who="toaster")], []),
+    "low camera": ([mv((0, -1.1, 0), 0.3)], []),          # (so near that the camera has to go up)
+    "low camera, far nearer": ([mv((0, -1.6, 0), 0, 0.7)], []),
+    "your eyes, lifted": ([mv((0, -0.5, 1.2))], []),
+    "lamp at night": ([mv((0.6, -0.5, 0), 0.5, who="set:st_floor_lamp_tall:10")], [{"who": "set:st_monstera:13", "by": [0.9, -0.3, 0], "turn": 1}]),
+}
+
+
+def looks_up(before, now):
+    """In Blender itself, at every frame: how many degrees the camera looks up at a hem by more than it may (8, or the studio's own in
+    that frame), and the steepest it looks up in the changed shot."""
+    def rows(d):
+        m, raw = json.loads((d / "shot.json").read_text(encoding="utf-8")), (d / "shot.bin").read_bytes()
+        get = lambda name, at, n: struct.unpack_from(f"<{n}f", raw, m["parts"][name][0] + at * 4)        # noqa: E731
+        many = m["parts"]["people"][1][1]
+        return [(get("cam", k * 32, 16)[3::4][:3], [get("people", (k * many + j) * 4, 4) for j in range(many)]) for k in range(m["frames"])]
+    over, most = -90.0, -90.0
+    for (at0, people0), (at, people) in zip(rows(before), rows(now), strict=True):
+        for was, p in zip(people0, people, strict=True):
+            deg = math.degrees(math.atan(byhand.steep(at, p)))
+            over, most = max(over, deg - max(8.0, math.degrees(math.atan(byhand.steep(at0, was))))), max(most, deg)
+    return over, most
+
+
+def changed(name, out):
+    """The same shot with what HAND moves, built by Blender -> truth_hand.json and hand.json beside the unchanged read-out."""
+    ep, shot = CASES[name]()
+    moves, whole = HAND[name]
+    ep["shots"][shot]["hand"] = {"v": 1, "moves": moves}
+    if whole:
+        ep["hand"] = {"v": 1, "places": {ep["shots"][shot].get("set") or ep["set"]: whole}}
+    f = WORK / f"zz_3d_{R.slug(name)}.json"
+    f.write_text(json.dumps(ep, indent=1), encoding="utf-8")
+    at, blender = ROOT / "build" / f"{R.slug(f.stem)}__3d", R.tool("blender", "BLENDER", R.BLENDER_DEFAULT)
+    if name == "skeleton person":
+        told = json.loads((at / "resolved.json").read_text(encoding="utf-8"))
+        told["shots"][shot]["hand"] = ep["shots"][shot]["hand"]
+        (at / "resolved.json").write_text(json.dumps(told), encoding="utf-8")
+        code, said = R.run_blender(blender, at / "resolved.json", at / "frames", at / "blender.log", at / "scene.blend")
+        if code or "Traceback" in said:
+            raise X.Sorry(said[-1500:])
+    elif X.run([sys.executable, str(ROOT / "pipeline" / "run_episode.py"), str(f), "--preview", "3d", "--by-hand", "--shot", str(shot)], said := []):
+        raise X.Sorry("\n".join(said[-30:]))
+    (at / "made.json").unlink(missing_ok=True)        # (this scene has the changes in it: never taken for the unchanged one)
+    blend, f0, n, number, _ = X._where(at, shot)
+    there = WORK / f"{R.slug(name)}_hand"
+    shutil.rmtree(there, ignore_errors=True)
+    there.mkdir(parents=True)
+    if X.run([blender, "-b", "--factory-startup", str(blend), "--python-exit-code", "1", "--python", str(ROOT / "pipeline" / "shot_read.py"), "--",
+              str(f0), str(n), str(number), str(there), "--truth"]):
+        raise X.Sorry("the changed shot couldn't be read")
+    over, most = looks_up(out, there)
+    print(f"[hem] {name}: the camera looks up at a hem by {most:.1f} degrees at the most", flush=True)
+    if over > 0.05:
+        raise X.Sorry(f"the camera looks up at a hem by {over:.1f} degrees more than it may")
+    names = json.loads((there / "shot.json").read_text(encoding="utf-8"))["objs"]
+    (out / "truth_hand.json").write_text(json.dumps([{**p, "name": names[p["o"]]} for p in json.loads((there / "truth.json").read_text())]), encoding="utf-8")
+    (out / "hand.json").write_text(json.dumps({"moves": moves, "whole": whole}), encoding="utf-8")
+
+
+OTHERS = {1: [mv((-0.8, 0.5, 0), 0.6), mv((0.4, 0.2, 0), 0.3, who="Tom"), mv((0.6, -0.5, 0), 0.5, who="set:st_floor_lamp_tall:10"), mv((0.3, 0, 0.2), who="mug")],
+          3: [mv((0, -1.4, 0), 0, 0.7), mv((0.4, 0.3, 0), 1, who="set:st_pouf:16")]}
+
+
+def untouched(changes):
+    """A video of five shots with only some changed by hand: all the others must be what they are in the same video without, every thing, bone,
+    camera, light and hem at every frame -> how far the furthest is off (m)."""
+    shot = {"camera": "low", "move": "static", "action": "idle", "expression": "happy", "line": "I stand here.", "light": "night"}
+    ep = one([{**shot, "events": [{"who": "Tom", "do": "enter", "from": "right"}]}, {**shot, "camera": "medium", "events": [{"who": "mug", "do": "appear"}]}, shot, {**shot, "move": "push_in"}, shot],
+             cast={"Tom": {"type": "person"}, "mug": {"type": "thing", "demo": True}})
+    got = {}
+    for how in ("without", "with"):
+        for i, moves in changes.items() if how == "with" else ():
+            ep["shots"][i]["hand"] = {"v": 1, "moves": moves}
+        f = WORK / f"zz_3d_others_{how}.json"
+        f.write_text(json.dumps(ep), encoding="utf-8")
+        if X.run([sys.executable, str(ROOT / "pipeline" / "run_episode.py"), str(f), "--preview", "3d", "--by-hand"], said := []):
+            raise X.Sorry("\n".join(said[-30:]))
+        at = ROOT / "build" / f"{R.slug(f.stem)}__3d"
+        for i in [i for i in range(len(ep["shots"])) if i not in changes] + [min(changes)]:
+            blend, f0, n, number, _ = X._where(at, i)
+            there = WORK / f"others_{how}_{i}"
+            shutil.rmtree(there, ignore_errors=True)
+            there.mkdir(parents=True)
+            if X.run([R.tool("blender", "BLENDER", R.BLENDER_DEFAULT), "-b", "--factory-startup", str(blend), "--python-exit-code", "1", "--python", str(ROOT / "pipeline" / "shot_read.py"),
+                      "--", str(f0), str(n), str(number), str(there)]):
+                raise X.Sorry("a shot couldn't be read")
+            got[how, i] = there
+    far = {i: apart(got["without", i], got["with", i]) for i in range(len(ep["shots"])) if ("with", i) in got}
+    for i, (d, what) in far.items():
+        print(f"[others] shot {i + 1}{' (changed)' if i in changes else ''}: {d * 100:.3f} cm off at the most{f' ({what})' if d > 1e-5 else ''}", flush=True)
+    if far[min(changes)][0] < 0.05:
+        raise X.Sorry("the changed shot isn't changed: nothing was measured")
+    return max(d for i, (d, _) in far.items() if i not in changes)
+
+
+def apart(a, b):
+    """Two read-outs of one shot: (the largest difference between any two numbers in them, in what)."""
+    def all_of(d):
+        m, raw = json.loads((d / "shot.json").read_text(encoding="utf-8")), (d / "shot.bin").read_bytes()
+        get = lambda name: struct.unpack_from(f"<{math.prod(m['parts'][name][1])}f", raw, m["parts"][name][0])        # noqa: E731
+        out = {name: get(name) for name in m["parts"] if name in ("cam", "people", "lamps", "sky") or name.startswith("bones")}
+        still, move, n = get("still"), get("move"), len(m["moving"])
+        vis = raw[m["parts"]["vis"][0]:][:m["frames"] * len(m["objs"])]
+        for j, name in enumerate(m["objs"]):
+            seen = vis[j::len(m["objs"])]
+            way = [move[(k * n + m["moving"].index(j)) * 12:][:12] if j in m["moving"] else still[j * 12:j * 12 + 12] for k in range(0, m["frames"], 7)] if any(seen) else []
+            out["vis " + name], out[name] = list(seen), [x for w in way for x in w]
+        return out
+    A, B = all_of(a), all_of(b)
+    if A.keys() != B.keys() or any(len(A[n]) != len(B[n]) for n in A):
+        return 9.0, "not the same things"
+    return max((max((abs(x - y) for x, y in zip(A[n], B[n])), default=0.0), n) for n in A)
+
+
+def build(name, by_hand=False):
     """A case's episode, its shot read out with Blender's own points -> the folder."""
     ep, shot = CASES[name]()
     f = WORK / f"zz_3d_{R.slug(name)}.json"
@@ -127,6 +271,10 @@ def build(name):
         told = json.loads((out / "shot.json").read_text(encoding="utf-8"))
         if not any(told["objs"][s["o"]].startswith("visual_text") for s in told["shapes"]):
             raise X.Sorry("no words are seen in it: nothing was measured")
+    for old in ("truth_hand.json", "hand.json"):
+        (out / old).unlink(missing_ok=True)
+    if by_hand:
+        changed(name, out)
     return out
 
 
@@ -134,15 +282,23 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("case", nargs="*", help=", ".join(CASES))
     ap.add_argument("--read", help="a file with the folders of an earlier run: only the browser's half again")
+    ap.add_argument("--by-hand", action="store_true", help="with people and things moved by hand")
+    ap.add_argument("--others", action="store_true", help="some shots of a video changed by hand: are all the others untouched?")
     args = ap.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
+    if args.others:
+        try:
+            off = [untouched({i: OTHERS[i] for i in some}) for some in ((1, 3), (3,))]
+        except X.Sorry as exc:
+            sys.exit(f"FAILED {exc}")
+        sys.exit(f"FAILED {max(off) * 100:.2f} cm off in a shot nobody changed" if max(off) > 1e-4 else 0)
     known = WORK / "folders.json"
     done = json.loads(known.read_text()) if known.exists() else {}
-    names = args.case or list(CASES)
+    names = args.case or list(HAND if args.by_hand else CASES)
     for name in names if not args.read else ():
         print(f"--- {name}", flush=True)
         try:
-            done[name] = str(build(name))
+            done[name] = str(build(name, args.by_hand))
         except (X.Sorry, SystemExit, subprocess.CalledProcessError) as exc:
             done.pop(name, None)
             print(f"FAILED {name}: {exc}")
@@ -172,7 +328,7 @@ def main():
     sys.exit(r.returncode or (1 if any(n not in done for n in names) else 0))
 
 
-PAGE = '<!doctype html><meta charset="utf-8"><title>3D view against Blender</title><script src="/static/js/shot3d.js"></script>'
+PAGE = '<!doctype html><meta charset="utf-8"><title>3D view against Blender</title><script src="/static/js/byhand.js"></script><script src="/static/js/shot3d.js"></script>'
 
 if __name__ == "__main__":
     os.environ["STUDIO_PREVIEW"] = "1"

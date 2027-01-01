@@ -92,11 +92,12 @@ def catch_up(base, disk, ep, sets):
 
 
 def mend(ep):
-    """Takes out what the render would stop at (part 7: the prop, the room's things), so a save is never refused for it.
-    -> {"act" / "dress": what to tell}"""
+    """Takes out what the render would stop at (part 7: the prop, the room's things; what was moved by hand and isn't there any more), so a save is never refused for it.
+    -> {"act" / "dress" / "hand": what to tell}"""
     import act
+    import byhand
     import dress
-    return {k: said for k, m in (("act", act), ("dress", dress)) if (said := m.mend(ep))}
+    return {k: said for k, m in (("act", act), ("dress", dress), ("hand", byhand)) if (said := m.mend(ep))}
 
 
 def apply(path, body):

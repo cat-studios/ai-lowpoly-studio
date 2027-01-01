@@ -15,8 +15,11 @@ const ev = async (f, ...a) => {
 // in the page: each point as the graphics card would place it, from the arrays three.js was given
 const compare = async (at) => {
   const THREE = window.__THREE || (window.__THREE = await import("/static/three/three.module.js")), get = (f) => fetch(`/case/${at}/${f}`);
-  const meta = await (await get("shot.json")).json(), truth = await (await get("truth.json")).json(), S = shot3dScene(THREE, meta, await (await get("shot.bin")).arrayBuffer());
+  const meta = await (await get("shot.json")).json(), hand = await get("hand.json").then((r) => (r.ok ? r.json() : null)), truth = await (await get(hand ? "truth_hand.json" : "truth.json")).json(), S = shot3dScene(THREE, meta, await (await get("shot.bin")).arrayBuffer());
   const by = new Map(S.things.map((t) => [t.j, t])), out = { points: 0, most: 0, over: 0, lost: 0, worst: "", mm: 0, things: new Set(), wrong: meta.wrong, frames: meta.frames }, v = new THREE.Vector3(), t = new THREE.Vector3(), M = new THREE.Matrix4();
+  if (hand) {                                                // (and how far Blender itself moved something: 0 would prove nothing)
+    S.setHand(hand.moves, hand.whole); const was = new Map((await (await get("truth.json")).json()).map((p) => [`${p.k} ${meta.objs[p.o]} ${p.i}`, p.w])), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    out.cm = 0; for (const p of truth) { p.o = meta.objs.indexOf(p.name); out.cm = Math.max(out.cm, 100 * far(p.w, was.get(`${p.k} ${p.name} ${p.i}`) || p.w)); } }
   // truth names Blender's vertex; the nearest of ours is the same one (a vertex is several corners here, all in one place)
   for (const k of new Set(truth.map((p) => p.k))) {
     S.show(k);
@@ -52,8 +55,8 @@ try {
   for (let i = 0; i < 60 && !(await ev("() => typeof shot3dScene === 'function'").catch(() => 0)); i++) await nap(200);
   for (const c of cases) {
     const [at, name] = c.split("="), r = await ev(compare.toString(), at);
-    rows.push({ shot: name, points: r.points, things: r.things, "most px": +r.most.toFixed(3), "over 2 px": r.over, "not found": r.lost, mm: +r.mm.toFixed(2), worst: r.worst, "said not exact": Object.keys(r.wrong).join(", ") });
-    bad ||= r.most > MOST || r.lost > 0 || r.points < 200;
+    rows.push({ shot: name, ...(r.cm === undefined ? {} : { "moved cm": Math.round(r.cm) }), points: r.points, things: r.things, "most px": +r.most.toFixed(3), "over 2 px": r.over, "not found": r.lost, mm: +r.mm.toFixed(2), worst: r.worst, "said not exact": Object.keys(r.wrong).join(", ") });
+    bad ||= r.most > MOST || r.lost > 0 || r.points < 200 || r.cm < 5;
   }
 } catch (e) { console.log("FAILED", e.message); bad = true; } finally { await close(); }
 console.table(rows);
