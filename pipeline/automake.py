@@ -96,7 +96,7 @@ def fill(st, db, plan):
     for s in st["next"]:
         if s["style"] == "old" and not any(map(_yours, s["items"])):
             others = [i for x in [st["now"], *st["next"]] if x and x is not s for i in x["items"]]
-            if any(w.get("id") not in {i.get("id") for i in others} and w["topic"].lower() not in {i["topic"].lower() for i in others} for w in waiting):
+            if {w["topic"].lower() for w in waiting} - {i["topic"].lower() for i in others}:
                 s["items"] = []
             break
     lately = {*recent[:10], *(i["template"] for i in (st["now"] or {"items": []})["items"])}

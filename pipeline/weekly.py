@@ -88,7 +88,8 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=
         left = [x for x in left if not (x[0].get("starred") or autopick.by_hand(x[0]))]
     if style is None and method.ready():                   # (not before: nothing read, nothing changes)
         made = [k for k, _ in autopick.recent_videos(auto=True)] if made is None else list(made)
-    left.sort(key=lambda x: (not x[0].get("starred"), not autopick.by_hand(x[0])))
+    # (auto-make: yours before starred ones. A weak starred idea is never hidden: a few of them would hold yours back for ever)
+    left.sort(key=lambda x: (not x[0].get("starred"), not autopick.by_hand(x[0]))[::-1 if style else 1])
     own_topic = lambda kind: {"topic": randomvid.topic_for(kind, had + [t for k, t in used if k == kind], rng)}     # noqa: E731
     while len(out) < n:
         it, fits = left[0] if left else ({}, [])

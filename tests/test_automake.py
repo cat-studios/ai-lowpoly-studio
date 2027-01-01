@@ -110,6 +110,20 @@ class Ideas(Base):
             random.seed(5)
             before = self.fill(ideas)["next"]
 
+    def test_starred_ideas_dont_hold_yours_back(self):
+        self.videos = [("method", False)]
+        stars = [idea(f"s{n}", starred=True, added=9) for n in range(6)]
+        self.assertEqual(self.fill([*stars, idea("mine", source="mine")])["next"][0]["items"][0]["id"], "mine")
+        self.assertEqual(weekly.pick({"ideas": [idea("mine", source="mine"), *stars]}, 1)[0]["id"], "s0")      # the weekly plan: as before
+
+    def test_yours_stands_first_when_it_fills_a_gap(self):
+        self.videos, ideas = [("method", False)], [*many(), idea("mine", source="mine")]
+        mine, other, last = self.fill(ideas)["next"][0]["items"]
+        ideas = [i for i in ideas if other["id"] is None or i["id"] != other["id"]] + [idea("star", starred=True)]
+        with mock.patch.object(autopick, "used_topics", return_value=[(other["template"], other["topic"])]):
+            got = self.fill(ideas, automake.load())["next"][0]["items"]
+        self.assertEqual([i["topic"] for i in got], [mine["topic"], idea("star")["topic"], last["topic"]])
+
     def test_an_idea_of_yours_that_cant_be_made_changes_nothing(self):
         self.videos, ideas = [("method", False)], many()
         before = self.fill(ideas)["next"]
