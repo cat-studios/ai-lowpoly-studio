@@ -381,7 +381,7 @@ def apply(shots, jobs, staging, title, cast=None, log=print):
             if selfies % 2 == 0 and shots[k - 1].get("camera") != "selfie":    # every other one: her phone at arm's length
                 s["camera"] = "selfie"
             selfies += 1
-        if job not in ("number", "comparison", "thing"):
+        if job not in ("number", "comparison", "thing") and not (s.get("visual") or {}).get("aloud"):      # (she counts on any job)
             s.pop("visual", None)
         if job == "feeling" and free(s):             # her face, close (off-centre after a close-up: no jump cut)
             s["camera"] = "dramatic" if k and shots[k - 1].get("camera") == "closeup" else "closeup"
@@ -580,6 +580,10 @@ def finish(res, st, title, ollama, log=print, character=None):
     if st.get("case") == "mystery":
         res["captions"] = {"style": "phrase"}        # a mystery is quiet too (Q4)
         clear_face(shots, ask)                       # (again: the close cameras are known now, a feeling's came with apply)
+        import sfx
+        for s in shots:                              # no comic sound of a move (sfx.ACTION_SFX) under a scare; an asked one and a word's own stay
+            if s.get("sfx_auto") and s.get("sfx") in ("boing", "tada") and sfx.trigger(s.get("line")) != s["sfx"]:
+                s["sfx"] = ""
     walk_off(shots)
     if st["staging"] == "desk":
         import desk

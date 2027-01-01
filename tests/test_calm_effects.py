@@ -88,6 +88,13 @@ class Knocks(unittest.TestCase):
         self.assertEqual(self.heard(word_t=None), [3.73])
         self.assertEqual(self.heard(word_t=[0, .3, .6, 2.9, 3.0, 3.1, 3.2]), [3.73])          # counted too fast: no pause to knock in
 
+    def test_she_counts_in_the_middle_of_a_line(self):
+        louder = ("They say something is knocking", "Nobody was ever found", "It got louder, one\u2026 two\u2026 three knocks")
+        self.assertEqual(self.heard(louder, word_t=[0, .2, .4, .8, 1.7, 2.6, 2.9]), [9.61, 10.51, 11.73])        # (the third: no pause before the line's end)
+        for other in ("I went down, one\u2026 two\u2026 three steps", "Nobody knocked there, one\u2026 two\u2026 three seconds"):
+            times = [.2 * k for k in range(other.split().index("one\u2026"))]
+            self.assertEqual(self.heard((*louder[:2], other), word_t=[*times, .8, 1.7, 2.6, 2.9]), [3.73], other)
+
     def test_only_in_a_mystery_about_knocking_and_never_over_a_choice(self):
         self.assertEqual((self.heard(case="claim"), self.heard(case=None)), ([], []))
         self.assertEqual(self.heard(("Nobody was ever found", self.LINES[2])), [])

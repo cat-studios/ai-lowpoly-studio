@@ -66,6 +66,12 @@ class Sentences(unittest.TestCase):
         self.assertIs(other["aloud"], False)
         self.assertEqual((up["aloud"], up.get("count")), (False, True))
 
+    def test_her_count_stays_on_any_job_after_directing(self):
+        rule = next(x for x in (JS / "create.js").read_text(encoding="utf-8").splitlines() if "delete s.visual" in x and "s.job" in x)
+        left = js(f"for (const s of $v.s) {{ {rule} }} return $v.s.map((s) => !!s.visual);",
+                  s=[{"job": job, "visual": {"kind": "number", "aloud": aloud}} for job, aloud in (("twist", True), ("twist", False), ("number", False))])
+        self.assertEqual(left, [True, False, True])
+
     def test_a_second_picture_in_one_sentence_is_counted(self):
         join = "const [n] = s.splice(1, 1); s[0].line += ' ' + n.line; return [n, s[0]];"
         lost = lambda op, *b: js(f"const s = $v.s; return vzKeep(s, () => {{ {op} }})", s=shots(*b))        # noqa: E731

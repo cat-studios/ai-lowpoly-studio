@@ -6037,3 +6037,10 @@ another camera in the editor drops it. Cover and picture check skip the shot.
 - `propwords.words` takes accents off ("Blåhaj", "crème"). `imported.match`: what the stock knows as a toy is never an imported animal ("toy shark" was the 1.2 m Shark).
 - `stock_def`: a prop whose own name says "toy", "little" or "giant" keeps its size. The list of its words was never read right: "toy dinosaur" was 9 cm, "giant mushroom" 2.2 m. Some 55 names change.
 - The pudding is ribbed and wide, caramel runs down it. In normal videos the user's own imported pudding still comes first; skits skip that pack.
+
+## A knocking story from start to end: what had to be set by hand (Ginger, 2027-01-02)
+The last check of part 1: one story with the gasp, real knocks, an object full screen and no bar. It worked, with four things set by hand in the episode. Three are fixed:
+- Her count ("One... two... three...") lost its number when its line was the twist: `method.apply` and the Create page (`create.js`) drop pictures on other jobs; one with `aloud` stays.
+- "boing" on a surprised line of a scare: in a mystery `method.finish` takes the moves' own "boing" and "tada" off; a word's own ("a ball bounces") and `[sfx:]` stay.
+- `run_episode.knocks` only knew a count at the start of a line. In the middle it counts when that line says knock ("one... two... three knocks", not "three steps"); a number without a pause behind it gets its knock after the line.
+Open: furniture that stands in the room already never gets the object's close-up by itself (the director keeps the set's own things out of the cast).

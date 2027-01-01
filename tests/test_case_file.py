@@ -806,6 +806,19 @@ class QuietAndDark(unittest.TestCase):
     def evs(self, shots):
         return [[(e["who"], e["do"]) for e in s.get("events") or []] for s in shots]
 
+    def test_a_scare_has_no_comic_sound_and_keeps_her_count(self):
+        lines = "They say someone keeps knocking, nya.\nIt started last week.\n[scared] But then it got louder, one\u2026 two\u2026 three knocks.\nI looked.\n[surprised] And now it is right behind me."
+        res, _ = direct(lines, "Who keeps knocking?", "on_location")
+        shots = res["shots"]
+        self.assertEqual(shots[-1]["action"], "surprised")
+        self.assertFalse([s["sfx"] for s in shots if s.get("sfx") in ("boing", "tada")])
+        ball = direct(lines.replace("I looked.", "I heard a ball bounce down the stairs."), "Who keeps knocking?", "on_location")[0]["shots"]
+        self.assertEqual(ball[3]["sfx"], "boing")                # (the word's own sound, not her move's)
+        shots[2]["visual"] = {"kind": "number", "word": "one", "where": "auto", "value": 3, "aloud": True}
+        for job in ("twist", "her"):
+            method.apply(shots, ["her", "her", job, "her", "her"], "on_location", "Who keeps knocking?")
+            self.assertTrue(shots[2].get("visual"), job)
+
     def test_the_object_fills_the_screen_once(self):
         res, _ = direct("\n".join(self.NOTE), "The haunted clock", "on_location")
         shots = res["shots"]

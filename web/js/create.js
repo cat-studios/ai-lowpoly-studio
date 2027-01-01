@@ -418,7 +418,7 @@ function scriptPanel(o) {
     ep.shots = r.shots; ep.start = r.start;
     const lost = had - vzCarry(old, ep.shots);                         // pictures stay with the lines that stayed the same
     if (ep.template === "method") for (const s of ep.shots) {         // ...when the line's job still shows one
-      if (s.visual && s.job && !["number", "comparison", "thing"].includes(s.job)) delete s.visual;
+      if (s.visual && !s.visual.aloud && s.job && !["number", "comparison", "thing"].includes(s.job)) delete s.visual;
       if (s.visual && s.act) { s.act.visual = s.visual; delete s.visual; }     // its prop shows it now (act.py): one big thing a line
     }
     if (r.set) ep.set = r.set;

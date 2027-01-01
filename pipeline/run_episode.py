@@ -2034,14 +2034,17 @@ def knocks(ep, timing):
     if not any(KNOCK.search(x["text"]) for x in lines):
         return []
     free = [x for x in lines if not any("sfx" in s and not s.get("sfx_auto") for s in ep["shots"][x["k0"]:x["k1"] + 1])]
-    for k in (k for x in free for k in range(x["k0"], x["k1"] + 1)):
+    for x, k in ((x, k) for x in free for k in range(x["k0"], x["k1"] + 1)):
         s, t, count = ep["shots"][k], timing["shots"][k], []
         said, times = [re.sub(r"[^a-z]", "", w.lower()) for w in str(s.get("line_src") or s.get("line") or "").split()], s.get("word_t") or []
-        if len(times) != len(said) or said[:3] != list(COUNT[:3]):
+        at = next((i for i in range(len(said)) if said[i:i + 3] == list(COUNT[:3])), None)
+        if len(times) != len(said) or at is None or at and (not KNOCK.search(x["text"]) or NO_KNOCK.search(x["text"])):      # ("down, one... two... three steps")
             continue
         start = (t["f0"] - 1) / fps + float(s.get("lead", AUDIO_LEAD))
-        for w, a, b in zip(said, times, [*times[1:], float(s.get("talk") or 0)]):
+        for w, a, b in zip(said[at:], times[at:], [*times[at + 1:], float(s.get("talk") or 0)]):
             if w != COUNT[len(count) % 5] or b - a < 0.75:
+                if len(count) > 1 and w == COUNT[len(count) % 5]:      # "... three knocks.": that one in the pause after the line
+                    count.append(x["end"] + 0.08)
                 break
             count.append(start + min(a + 0.66, b - 0.2))
         if len(count) > 1:
