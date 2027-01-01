@@ -5843,3 +5843,11 @@ Every background loop faded out at its end and in at its start: 16-24 dB down fo
 `skit_sound.py` can leave the song out (`"song": null`) and play the recorded background of each place (`"places": [[name, start, end]]`, the names of `sfx.path_for`): from the first to the last
 second, the same one carries on over a cut, others glide into each other in 0.4 s, 21 dB under a voice (`PLACE`), as loud as the user liked it in "She talks". A place without a recording gets
 `amb_room`; a broken file never stops a video. Without `places` every sample is as before (compared on seven real skits). `skit.py` doesn't write the two fields yet.
+
+## 2027-01-01: she stands in her room again (Sherbet; checked by Pickles)
+An auto-made video in her room played outside the front wall: the backs of the furniture, no ceiling. `blender_build._obstacles` scaled a prop's height but not its radius, so a souvenir on her shelf
+(a skyline of 15 m at 2.7 %) was a 15 m wide obstacle, and `_clear_of` pushed all eight marks 8 to 14 m away.
+- The radius is scaled too, downwards only: the train on the platform is made bigger, and one circle round all its length would clear the platform.
+- A point that was in an indoor room stays between its walls (`ROOM`), whatever pushes it. Somebody coming in from outside isn't moved.
+- A walk round furniture takes the side where the room is, else straight on: detours had led behind the walls in 81 places. (Many of them still zigzag round big props: one circle a prop is coarse.)
+- Recalculated over 1,547 marks of all places, production's too: 159 move, 11 had been outside a room. Her live room built in Blender without rendering: every mark right.

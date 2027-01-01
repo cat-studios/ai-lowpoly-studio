@@ -4666,7 +4666,10 @@ def _obstacles():
             continue
         d = custom.get(kind) or {}
         r = float(d.get("radius") or 0) or float(table.get(d.get("kind") or kind, 0.0) or 0.0)
-        h = float(d.get("height") or 0) * float(p.get("scale") or 1.0)
+        k = float(p.get("scale") or 1.0)
+        h = float(d.get("height") or 0) * k
+        r *= min(1.0, k)                    # a 15 m skyline as a souvenir on her shelf pushed her out of the room (2027-01-01); a
+        #                                     made-bigger train keeps its own: one circle round all its length cleared the platform
         if d and 0 < h < FLAT_H:            # a rug / mat: walked on, never in the way (2026-12-05)
             continue
         if r > 0:
@@ -4694,9 +4697,23 @@ LENS_NEAR = 1.8                # ...or this near the lens inside the frame's wid
 OBST = _obstacles()
 
 
+def _room():
+    """(x0, x1, y0, y1) she can stand in between the walls of an indoor room, or None (outdoors, a game map)."""
+    rec = EP.get("set_recipe") or {}
+    if not rec.get("indoor") or rec.get("map"):
+        return None
+    w, d = (float(v) / 2 for v in rec.get("room") or (14.0, 12.0))
+    return -w + WALL_GAP, w - WALL_GAP, -d - 1.0 + WALL_GAP, d - WALL_GAP         # (the front wall: blender_sets.dollhouse_walls)
+
+
+WALL_GAP = 0.3
+ROOM = _room()
+
+
 def _clear_of(q, pad=WALK_MARGIN):
-    """Push a point out of any prop it sits in (a mark inside a table would walk her through it)."""
+    """Push a point out of any prop it sits in (a mark inside a table would walk her through it), never out of the room."""
     x, y = q
+    inside = ROOM and ROOM[0] <= x <= ROOM[1] and ROOM[2] <= y <= ROOM[3]
     for _ in range(3):
         moved = False
         for ox, oy, r in OBST:
@@ -4708,6 +4725,8 @@ def _clear_of(q, pad=WALK_MARGIN):
                 else:
                     x, y = ox + (x - ox) / d * need, oy + (y - oy) / d * need
                 moved = True
+        if inside:
+            x, y = min(max(x, ROOM[0]), ROOM[1]), min(max(y, ROOM[2]), ROOM[3])
         if not moved:
             break
     return (x, y)
@@ -4739,12 +4758,14 @@ def _route(a, b, depth=0):
     best = None
     for s in (1, -1):
         w = (ox + s * nx * (need + 0.1), oy + s * ny * (need + 0.1))
+        if ROOM and not (ROOM[0] <= w[0] <= ROOM[1] and ROOM[2] <= w[1] <= ROOM[3]):
+            continue                        # (behind a wall: the other way round, or straight on)
         r1 = _route(a, w, depth + 1)
         r = r1 + _route(w, b, depth + 1)[1:]
         plen = sum(math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]) for i in range(len(r) - 1))
         if best is None or plen < best[0]:
             best = (plen, r)
-    return best[1]
+    return best[1] if best else [a, b]
 
 
 def _pieces(anim, n, p0, p1, yaw, y1):
