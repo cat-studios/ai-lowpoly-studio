@@ -26,6 +26,7 @@ from skit_kit import S, V, stage
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 WIRE, WIRE_LONG = .004, .1                                                # thinner and longer than this (metres) = a wire, as of glasses
 SEAT, IN_BED = .51, .40                                                   # how high the hips are: on a couch, and in a bed or box
+UNDER = .25                                                               # how big a skirt stays under a lap blanket
 KNEE = .49                                                                # no knee is lower on a couch: short legs hang
 GROWN = .01                                                               # the shape key "wires" makes them this much wider on each side
 
@@ -177,13 +178,38 @@ class Person:
         self.hair = [b.name for b in self.arm.pose.bones if "J_Sec_Hair1" in b.name]
         # the front of a skirt: how far it can sink until it lies on the thigh
         self.skirt = []
+        self.hung = set()
+        self.cloth = []                                                   # every bone a skirt hangs on
         for b in self.arm.data.bones if body is None else ():             # (the handmade video stays as it is)
+            if group_of(b.name) == "skirt" and b.parent and b.parent.name.endswith("UpperLeg"):
+                self.cloth.append(b.name)
+                self.hung |= {b.name, *(k.name for k in b.children_recursive)}
             if group_of(b.name) == "skirt" and b.parent and b.parent.name.endswith("UpperLeg") and b.head_local.y < b.parent.head_local.y - .03:
                 self.skirt.append((b.name, b.parent.name, lap_room(self.arm, [(k, 0, 0) for k in (b, *b.children_recursive)], b.head_local, V((0, -1, 0)))))
+        self.hem = self._long_hem() if self.cloth else None
         self.arm.rotation_mode = "XYZ"                                    # the VRM add-on leaves QUATERNION: then nobody turns, without a word
         for b in self.arm.pose.bones:
             b.rotation_mode = "QUATERNION"
         self.show(False)
+
+    def _long_hem(self):
+        """The shape key that draws in what of a long skirt hangs on her shins, onto the legs: None = it isn't that long."""
+        o, legs, low = self.body_mesh, {e: self.arm.data.bones[f"J_Bip_{e}_LowerLeg"].head_local for e in "LR"}, []
+        names = {g.index: g.name for g in o.vertex_groups}
+        for v in o.data.vertices:
+            on = {names.get(g.group, "") for g in v.groups if g.weight > .01}
+            if on & self.hung and any(n.endswith("LowerLeg") for n in on):
+                low.append(v.index)
+        if not low:
+            return None
+        if not o.data.shape_keys:
+            o.shape_key_add(name="Basis")
+        key = o.shape_key_add(name="lap", from_mix=False)
+        for i in low:
+            at = key.data[i].co
+            leg = legs["L" if at.x > 0 else "R"]
+            key.data[i].co = leg.x, leg.y, at.z
+        return key
 
     def _take_off_foot_skin(self):
         if self.body["shoe_cut"] is None:
@@ -285,6 +311,10 @@ class Person:
         for b in bones:
             b.rotation_quaternion = (1, 0, 0, 0)
             b.location = (0, 0, 0)
+        for name in self.cloth:                                           # under a blanket nobody sees it: a long skirt or an apron came through
+            bones[name].scale = (UNDER,) * 3 if lap > 1 else (1, 1, 1)
+        if self.hem:
+            self.hem.value = lap > 1
         if feet:
             bpy.context.view_layer.update()
             for e, side, goal, toe in (("L", 1, feet[0], toes[0]), ("R", -1, feet[1], toes[1])):

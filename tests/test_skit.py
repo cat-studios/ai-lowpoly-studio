@@ -214,6 +214,7 @@ me = bpy.data.meshes.new("cloth"); me.from_pydata(points, [], [])
 o = bpy.data.objects.new("Cloth", me); bpy.context.scene.collection.objects.link(o); o.parent = rig
 for i, n in enumerate(names):
     (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([i], 1, "REPLACE")
+o.vertex_groups.new(name="J_Bip_L_LowerLeg").add([0], .5, "REPLACE")              # a long skirt: its hem goes with the shin too
 bpy.ops.object.select_all(action="DESELECT")
 bpy.context.view_layer.objects.active = body = bpy.data.objects["Body"]; body.select_set(True); o.select_set(True)
 bpy.ops.object.join()
@@ -230,6 +231,9 @@ def hem(p):                                                               # how 
     return ((at - a) - way * (at - a).dot(way)).length
 p.stand(0, 0, 0); out["standing"] = hem(p)
 p.sit(0, 0, 0); out["sitting"] = hem(p)
+key = p.body_mesh.data.shape_keys.key_blocks["lap"]
+out["drawn in"], out["moved"] = key.value, sum(1 for v, k in zip(p.body_mesh.data.vertices, key.data) if (v.co - k.co).length > .01)
+p.stand(0, 0, 0); out["again"], out["let go"] = hem(p), key.value
 p.pose((0, 0, 0), hip=.3, feet=((.07, -.45, .2), (-.07, -.45, .2))); out["kneeling"] = hem(p)
 K.setup()
 out["handmade"] = len(P.Person(blend, P.FIXED).skirt)
@@ -340,7 +344,9 @@ class People(unittest.TestCase):
         r = blender("skirt")
         self.assertEqual((r["plain"], r["handmade"]), (0, 0))               # without skirt bones, and in the handmade video: as before
         self.assertGreater(r["standing"], .19)
-        self.assertLess(r["sitting"], .11)                                # it stood up from her legs, through the blanket
+        self.assertLess(r["sitting"], .06)                                # it stood up from her legs, through the blanket: there it shrinks
+        self.assertEqual((r["drawn in"], r["moved"], r["let go"]), (1, 1, 0))           # and the hem of a long one goes to the legs, only then
+        self.assertAlmostEqual(r["again"], r["standing"], places=4)
         self.assertGreater(r["kneeling"], .06)                            # without a blanket it lies on them, not in them
         self.assertLess(r["kneeling"], .11)
 
