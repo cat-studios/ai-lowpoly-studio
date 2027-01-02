@@ -197,7 +197,7 @@ STARS = re.compile(r"(?<![\w*])(\*{1,3})(?=[^\s*])([^*\n]*[^\s*])\1(?![\w*])")
 
 def plain(text):
     """Without the stars of *a stressed word*: only Discord makes them bold, everywhere else they'd stand in the post."""
-    return STARS.sub(r"\2", text)
+    return STARS.sub(r"\2", STARS.sub(r"\2", text))        # (twice: **a *stress* in a stress**)
 
 
 def captions(video, chans=None, log=print):

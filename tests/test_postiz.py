@@ -49,6 +49,7 @@ class Captions(unittest.TestCase):
             out = self.caps()
         self.assertTrue(out["ig"]["content"].startswith("What's your biggest secret wish?"), out["ig"]["content"])
         self.assertEqual(out["ig"]["comment"], "Be honest!")
+        self.assertEqual(P.plain("**A really *big* deal**"), "A really big deal")
         for same in ("M*A*S*H", "2 * 3 * 4", "a 5* hotel", "***", "one * alone"):
             self.assertEqual(P.plain(same), same)
 

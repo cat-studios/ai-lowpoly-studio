@@ -782,6 +782,15 @@ class ClientGone(ConnectionAbortedError):
     to Ollama, ComfyUI, Instagram...: a real error.)"""
 
 
+def character_names():
+    """{id: the name from the Characters page}; without the ones that have none or whose file is damaged (the page shows the id then)."""
+    out = {}
+    for c in S.character_ids():
+        with contextlib.suppress(OSError, ValueError):
+            out[c] = S.load_character(c)["name"]
+    return {c: n for c, n in out.items() if n and n != c}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "LowPolyStudio/1.0"
 
@@ -1148,7 +1157,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if head == "meta" and method == "GET":
             return self.send_json({"catalog": catalog.as_dict(), "characters": S.character_ids(),
-                                   "names": {c: S.load_character(c)["name"] for c in S.character_ids()},
+                                   "names": character_names(),
                                    "settings": S.public_settings(), "defaults": S.DEFAULTS,
                                    "presets": S.LOOK_PRESETS, "tints": S.TINTS, "effects": S.CAPTION_EFFECTS,
                                    "related": [persona.FINE.pattern, persona.KIN.pattern],

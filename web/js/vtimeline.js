@@ -173,7 +173,7 @@ function veTimeline(c) {
     const voiceHtml = voice.map((v) => `<div class="vt-clip vt-voice ${v.who === c.main ? "main" : ""} ${T.sel !== null && T.sel >= v.i && T.sel <= v.end ? "on" : ""}"
         data-i="${v.i}" style="left:${px(v.a)}px;width:${px(Math.max(v.b - v.a, 0.2))}px" title="${esc(v.text)}">
         ${v.ticks.map((t) => `<i class="vt-tick" style="left:${px(t - v.a)}px"></i>`).join("")}
-        <span class="vt-lab">${v.who !== c.main ? `<b>${esc(titleCase(v.who))}:</b> ` : ""}${esc(v.text)}</span></div>`).join("");
+        <span class="vt-lab">${v.who !== c.main ? `<b>${esc(charName(v.who))}:</b> ` : ""}${esc(v.text)}</span></div>`).join("");
     const chips = (list) => list.map((x) => `<span class="vt-chip ${x[1] || ""}" title="${esc(x[0])}">${esc(x[0])}</span>`).join("");
     const hudText = (h) => h.text || h.name || (h.parts || []).join(" / ");
     const text = ep.shots.map((s, i) => (s.hud || []).length ? cell(i, chips(s.hud.map((h) =>

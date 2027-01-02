@@ -26,7 +26,7 @@ const ACT_PROPS = {
   act_globe: { name: "Globe", states: { spin: "Spins once" } },
 };
 const actWho = (ep) => Object.keys(ep.cast || {}).find((w) => ep.cast[w]?.act);
-const castName = (ep, w) => ACT_PROPS[ep.cast?.[w]?.act]?.name || titleCase(w || "");
+const castName = (ep, w) => ACT_PROPS[ep.cast?.[w]?.act]?.name || charName(w || "");
 const actStem = (w) => String(w ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 // does she say exactly it in this clip
 const actSays = (s, word) => !!actStem(word) && (s.line_src || s.line || "").split(/\s+/).some((w) => actStem(w) === actStem(word));

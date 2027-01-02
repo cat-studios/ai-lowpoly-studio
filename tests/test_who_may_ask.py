@@ -163,5 +163,13 @@ class Asked(unittest.TestCase):
         self.assertEqual(self.cookie("\xe9"), 401)
 
 
+class CharacterNames(unittest.TestCase):
+    def test_a_damaged_character_file_stops_no_page(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(server.S, "CHAR_DIR", Path(tmp)):
+            for name, text in (("anna", '{"name": "Anna"}'), ("old_cat", "{}"), ("torn", "{broken")):
+                (Path(tmp) / f"{name}.json").write_text(text, encoding="utf-8")
+            self.assertEqual(server.character_names(), {"anna": "Anna"})
+
+
 if __name__ == "__main__":
     unittest.main()
