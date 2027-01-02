@@ -88,8 +88,8 @@ class Page(unittest.TestCase):
         self.assertEqual(self.cam(None, f"console.log(JSON.stringify([byhand.same({json.dumps(a)}, {json.dumps(b)}), byhand.same({json.dumps(a)}, {json.dumps(c)}), byhand.same({json.dumps(a)}, {json.dumps({**a, 'camera': None})})]));"), [True, False, False])
 
     def test_who_it_follows_is_not_here(self):
-        html, was, now, kept = self.cam({"from": VIEW, "follow": "rosie"}, 'const was = ends(), html = cam.html(); cam.act("cam-nearer"); console.log(JSON.stringify([html, was, ends(), mine]));')
-        self.assertIn("Rosie isn't in this shot, so the studio's own camera films it, not yours", html)
+        html, was, now, kept = self.cam({"from": VIEW, "follow": "anna"}, 'const was = ends(), html = cam.html(); cam.act("cam-nearer"); console.log(JSON.stringify([html, was, ends(), mine]));')
+        self.assertIn("Anna isn't in this shot, so the studio's own camera films it, not yours", html)
         self.near(was, [[0, -4.3, 1.5]] * 2)
         self.near(now, [[0, -3.655, 1.425]] * 2)                # (nearer than what is seen, not than hers)
         self.assertNotIn("follow", kept)
