@@ -320,6 +320,30 @@ def _a_year(word, value, line):
     return False
 
 
+NOT = re.compile(r"no|not|never|nothing|nobody|none|nor|neither|without|hardly|barely|cannot|[a-z]+n't")
+CLAUSE = re.compile(r"[,.;:!?…]+(?=\s|$)|(?:^|\s)[-–—]+(?=\s)|—|\b(?:but|because|since|yet)\b", re.I)
+
+
+def _with_its_no(text, line):
+    """The words with the no that stands before them in their part of the sentence: "LEARN IT" of "Can't learn it" said the opposite
+    (2027-01-02). None when that is more than three words."""
+    want = _parts(text)
+    if any(map(NOT.fullmatch, want)):
+        return text
+    for part in CLAUSE.split(line):
+        words = [w for w in part.split() if _parts(w)]
+        at = next((i for i, w in enumerate(words) if any(_forms(p) & _forms(want[0]) for p in _parts(w))), None)
+        if at is None:
+            continue
+        end = max((i for i, w in enumerate(words) if i >= at and any(_said(x, w) for x in want)), default=at)
+        no = next((i for i, w in enumerate(words[:end]) if any(map(NOT.fullmatch, _parts(w)))), None)
+        if no is None:
+            return text
+        whole = " ".join(words[min(no, at):end + 1]).strip("\"'“”‘’()")
+        return None if end + 1 - min(no, at) > 3 else whole.upper() if text.isupper() else whole
+    return text
+
+
 def clean(visual, line):
     """The visual with only what may be shown in this sentence, or None. Words and numbers must be ones she says: that is for what
     the studio picks, what the user types in the editor is shown as it is."""
@@ -342,6 +366,10 @@ def clean(visual, line):
         if not isinstance(text, str) or len(text.split()) > 3 or not _whole(text, line):
             return None
         out["text"] = " ".join(text.split())
+        if visual.get("cross") is not True:           # (a red X over them is a no already)
+            out["text"] = _with_its_no(out["text"], line)
+            if not out["text"]:
+                return None
     elif kind == "number":
         out["value"] = _number(visual.get("value"), spoken_numbers(line))
         if out["value"] is None:

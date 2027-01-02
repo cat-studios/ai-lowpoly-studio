@@ -6164,3 +6164,7 @@ The phone's bar has two rows since 2027-01-01, the 3D view still counted on 145 
 - **The status dot** opened its popup only when every check had answered (up to 8 s). It opens at once with what was known last and fills in the rest.
 - **Names**: `/api/meta` has `names`, `charName` in `core.js` shows them where the editor and the Script panel said "Catgirl". Two with the same name also show their id.
 - **Ideas**: `BLOCK` knew "murder", not "murders", and no mayor or governor.
+
+## 2027-01-02: words on the screen take their no along (Mocha; found by Sherbet and Wasabi)
+She said "Can't learn it", the screen "LEARN IT": `visuals.clean` only asked whether the words are in the line. `_with_its_no` looks for a no before them in the same part of the sentence: it comes along
+("CAN'T LEARN IT"), and when that is more than three words nothing is shown. Words with a red X over them stay, and so does what the user types.

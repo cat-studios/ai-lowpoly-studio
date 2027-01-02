@@ -161,6 +161,23 @@ class Clean(unittest.TestCase):
         for text in ("", "big ear", "men have a bigger", None, ["nose"]):
             self.assertIsNone(clean({"kind": "words", "text": text, "word": "nose"}, NOSE))
 
+    def test_words_never_say_the_opposite(self):
+        for line, text, want in (
+                ("Can't learn it.", "LEARN IT", "CAN'T LEARN IT"), ("You can’t learn it", "learn it", "can’t learn it"),
+                ("It is not a planet!", "a planet", "not a planet"), ("There is no cure.", "CURE", "NO CURE"), ("Never mix them.", "mix them", "Never mix them"),
+                ("You can't just learn it.", "learn it", None), ("It isn't really round", "round", "isn't really round"),
+                ("Without water you die", "water", "Without water"), ("Can't learn it.", "can't learn", "can't learn"),
+                ("No, it's a planet.", "a planet", "a planet"), ("It's not magic, it's muscle", "muscle", "muscle"),
+                ("It's not magic but muscle", "MUSCLE", "MUSCLE"), ("It's not magic — it's muscle", "muscle", "muscle"),
+                ("You learn it, not me", "learn it", "learn it"), ("Nobody knows why", "knows why", "Nobody knows why"),
+                ("A known knot", "known", "known"), ("A heart-shaped box, a heart", "heart", "heart")):
+            got = clean({"kind": "words", "text": text, "word": text.split()[-1]}, line)
+            self.assertEqual(got and got["text"], want, line)
+            if got:
+                self.assertEqual(clean(got, line), got)                 # what was kept is still fine the next time
+        crossed = clean({"kind": "words", "text": "LEARN IT", "word": "learn", "cross": True}, "Can't learn it.")
+        self.assertEqual(crossed["text"], "LEARN IT")
+
     def test_subjects_refused(self):
         line = "Yesterday my nose met Elon. The volcano erupted."
         ok = lambda subject: bool(clean({"kind": "icon", "subject": subject, "word": "nose"}, line))  # noqa: E731
