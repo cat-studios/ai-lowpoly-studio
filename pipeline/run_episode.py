@@ -495,7 +495,8 @@ def word_starts(text, wav, total):
     if not timed:
         return None
     from difflib import SequenceMatcher
-    a, b = [_norm_word(w) for w in words], [_norm_word(str(w[0])) for w in timed]
+    spelled = lambda w: dict(zip("12345", COUNT)).get(_norm_word(w), _norm_word(w))        # noqa: E731  (Whisper hears "one" as 1)
+    a, b = [spelled(w) for w in words], [spelled(str(w[0])) for w in timed]
     starts = [None] * len(words)
     for blk in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
         for k in range(blk.size):
@@ -2020,8 +2021,66 @@ def sfx_events(ep, timing, sx, asked=None):
 
 
 KNOCK, COUNT = re.compile(r"(?i)\bknock(?:s|ed|ing)?\b(?! (?:\w+ )?(?:out|off|over|down)\b)"), ("one", "two", "three", "four", "five")
+MANY_KNOCKS = re.compile(r"(?i)\b(two|three|four|five) (?:\w+ )?knocks\b")
 NEW_KNOCK = re.compile(r"(?i)\b(?:another|again|(?:once|one) more|now)\b")      # after her count: one of its own, not "three knocks" again
 NO_KNOCK = re.compile(r"(?i)\b(?:nobody|no one|nothing|never|not|stopped)\b|n['\u2019]t\b")
+
+
+def _bare(line):
+    return [re.sub(r"[^a-z]", "", w.lower()) for w in str(line or "").split()]
+
+
+def _count_from(said, line):
+    """Which word her count of knocks starts on, or None: in the middle of a line only when it says knock ("down, one... two... three steps")."""
+    at = next((i for i in range(len(said)) if said[i:i + 3] == list(COUNT[:3])), None)
+    return None if at and (not KNOCK.search(line) or NO_KNOCK.search(line)) else at
+
+
+KNOCK_ROOM = 0.95                                    # seconds from one number to the next: the word, then a knock
+
+
+def room_to_knock(ep, idx, text, wav, total):
+    """A mystery about knocking: where she counts too fast for a knock after each number ("One... two... three"), silence goes into the
+    pause she makes there, in the video's copy of the take (idx: the line's shots). Only where knocks() will use it. -> how long it is now."""
+    if (ep.get("case_file") or {}).get("kind") != "mystery":
+        return total
+    import igreply
+    lines = [str(s.get("line_src") or s.get("line") or "") for s in ep["shots"]]
+    if not any(map(KNOCK.search, lines)) or any("sfx" in ep["shots"][k] and not ep["shots"][k].get("sfx_auto") for k in idx) \
+            or set(idx) & set(igreply.keyword_shots(ep)) or any(_count_from(_bare(x), x) is not None for x in lines[:idx[0]]) \
+            or not any(_count_from(_bare(lines[k]), text) is not None for k in idx):
+        return total
+    words, said, marks = text.split(), _bare(text), word_starts(text, wav, total)
+    at = _count_from(said, text)
+    if at is None or not marks or len(said) != len(marks):
+        return total
+    with wave.open(str(wav), "rb") as w:
+        rate, form, a = w.getframerate(), w.getparams(), array.array("h", w.readframes(w.getnframes())) if (w.getsampwidth(), w.getnchannels()) == (2, 1) else None
+    if a is None:
+        return total
+    cuts, step = [], rate // 50                       # [(where, how much)], seconds
+    level = lambda k: sum(map(abs, a[k:k + step]))                # noqa: E731
+    silent = 0.08 * max(map(level, range(0, len(a), step)), default=0)
+    for n, i in enumerate(range(at, len(said) - 1)):
+        more = KNOCK_ROOM - (marks[i + 1] - marks[i])
+        if said[i] != COUNT[n % 5] or words[i][-1].isalnum():      # ("three knocks": no pause to make longer)
+            break
+        if more > 0:                                 # the quietest 20 ms between the two words
+            quiet = min(range(int((marks[i] + 0.2) * rate), int(marks[i + 1] * rate) - step, step), key=level, default=None)
+            if quiet is None or level(quiet) > silent:             # (a comma she didn't pause at: never into a word)
+                break
+            cuts.append(((quiet + step // 2) / rate, more))
+    if not cuts:
+        return total
+    for where, more in reversed(cuts):
+        a[int(where * rate):int(where * rate)] = array.array("h", bytes(2 * int(more * rate)))
+    with wave.open(str(wav), "wb") as w:
+        w.setparams(form)
+        w.writeframes(a.tobytes())
+    f = Path(wav).with_suffix(".words.json")
+    late = lambda t: round(t + sum(m for where, m in cuts if t > where), 3)      # noqa: E731
+    f.write_text(json.dumps([[x[0], late(x[1]), late(x[2])] for x in json.loads(f.read_text(encoding="utf-8"))]), encoding="utf-8")
+    return wav_seconds(wav)
 
 
 def knocks(ep, timing):
@@ -2035,12 +2094,18 @@ def knocks(ep, timing):
     if not any(KNOCK.search(x["text"]) for x in lines):
         return []
     free = [x for x in lines if not any("sfx" in s and not s.get("sfx_auto") for s in ep["shots"][x["k0"]:x["k1"] + 1])]
+    ends = speech_spans(ep, timing)[-1]["end"]
+
+    def after(x):                                    # "Three knocks, right behind me": three, when nobody talks after it
+        many = MANY_KNOCKS.search(x["text"]) if x["end"] == ends else None
+        n = COUNT.index(many[1].lower()) + 1 if many else 1
+        return [x["end"] + 0.08 + min(0.38, 0.9 / n) * i for i in range(n)]      # (all over before the video is: 1.55 s left at least)
     last = [x for x in free if KNOCK.search(x["text"]) and not NO_KNOCK.search(x["text"])][-1:]
     for x, k in ((x, k) for x in free for k in range(x["k0"], x["k1"] + 1)):
         s, t, count = ep["shots"][k], timing["shots"][k], []
-        said, times = [re.sub(r"[^a-z]", "", w.lower()) for w in str(s.get("line_src") or s.get("line") or "").split()], s.get("word_t") or []
-        at = next((i for i in range(len(said)) if said[i:i + 3] == list(COUNT[:3])), None)
-        if len(times) != len(said) or at is None or at and (not KNOCK.search(x["text"]) or NO_KNOCK.search(x["text"])):      # ("down, one... two... three steps")
+        said, times = _bare(s.get("line_src") or s.get("line")), s.get("word_t") or []
+        at = _count_from(said, x["text"])
+        if len(times) != len(said) or at is None:
             continue
         start = (t["f0"] - 1) / fps + float(s.get("lead", AUDIO_LEAD))
         for w, a, b in zip(said[at:], times[at:], [*times[at + 1:], float(s.get("talk") or 0)]):
@@ -2050,8 +2115,8 @@ def knocks(ep, timing):
                 break
             count.append(start + min(a + 0.66, b - 0.2))
         if len(count) > 1:
-            return count + [y["end"] + 0.08 for y in last if y["k0"] > x["k1"] and NEW_KNOCK.search(y["text"])]      # ("And now? Another knock.")
-    return [x["end"] + 0.08 for x in last]
+            return count + [t for y in last if y["k0"] > x["k1"] and NEW_KNOCK.search(y["text"]) for t in after(y)]      # ("And now? Another knock.")
+    return [t for x in last for t in after(x)]
 
 
 def speech_spans(ep, timing):
@@ -3934,6 +3999,8 @@ def main():
             wav = audio_dir / f"line_{idx[0]:02d}.wav"
             total = tts(text, wav, voice_for(ep, cfg, first), ffmpeg,
                         ROOT / "build" / "tts_cache")
+            if (cfg.get("sfx") or {}).get("auto", True):
+                total = room_to_knock(ep, idx, text, wav, total)
             wavs.append((idx[0], wav))
         weights = [sum(len(w) + 2 for w in ep["shots"][j].get("line", "").split()) or 1 for j in idx]
         marks = None if args.no_tts else word_starts(text, wav, total)
@@ -4007,6 +4074,8 @@ def main():
                 wav = audio_dir / f"line_{i:02d}.wav"
                 talk = tts(shot["line"], wav, voice_for(ep, cfg, shot), ffmpeg,
                            ROOT / "build" / "tts_cache")
+                if (cfg.get("sfx") or {}).get("auto", True):
+                    talk = room_to_knock(ep, [i], shot["line"], wav, talk)
                 wavs.append((i, wav))
                 marks = word_starts(shot["line"], wav, talk)
                 if marks:

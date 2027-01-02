@@ -104,6 +104,53 @@ class Knocks(unittest.TestCase):
             times = [.2 * k for k in range(other.split().index("one\u2026"))]
             self.assertEqual(self.heard((*louder[:2], other), word_t=[*times, .8, 1.7, 2.6, 2.9]), [3.73], other)
 
+    def test_as_many_as_the_last_line_says(self):
+        many = ("They say something is knocking", "I hid", "Three knocks, right behind me, now")
+        self.assertEqual(self.heard(many, word_t=None), [11.73, 12.03, 12.33])
+        five = self.heard((*many[:2], "Five knocks, right behind me, now"), word_t=None)
+        self.assertEqual((len(five), five[-1] < 11.65 + 1.55 - 0.39), (5, True), five)
+        self.assertEqual(self.heard((many[0], many[2], "I hid"), word_t=None), [7.73])           # (she goes on talking: no room)
+
+    def test_a_fast_count_gets_room_for_the_knocks(self):
+        import array
+        import json
+        import math
+        import wave
+        rate, text = 44100, "One\u2026 two\u2026 three."
+        words = [["One,", 0.0, 0.4], ["two,", 0.64, 0.92], ["three.", 1.46, 1.86]]      # a real take (2027-01-02)
+        tone = array.array("h", [int(8000 * math.sin(k / 20)) if any(a <= k / rate < b for _, a, b in words) else 0 for k in range(int(2.2 * rate))])
+        with tempfile.TemporaryDirectory() as d:
+            wav = Path(d) / "line_01.wav"
+
+            def take(line=text, kind="mystery", other="Something knocks", tone=tone, words=words, more=None):
+                with wave.open(str(wav), "wb") as w:
+                    w.setparams((1, 2, rate, 0, "NONE", ""))
+                    w.writeframes(tone.tobytes())
+                wav.with_suffix(".words.json").write_text(json.dumps(words), encoding="utf-8")
+                ep = {"case_file": {"kind": kind}, "shots": [{"line": other, "lead": .15, "talk": 3.5}, {"line": line, "lead": .15}]}
+                ep["shots"][1].update(more or {})
+                return ep, R.room_to_knock(ep, [1], line, wav, 2.2)
+            ep, long = take()
+            marks = R.word_starts(text, wav, long)
+            self.assertEqual([round(b - a, 2) for a, b in zip(marks, marks[1:])], [0.95, 0.95])
+            self.assertAlmostEqual(long, 2.2 + 0.31 + 0.13, places=2)
+            with wave.open(str(wav), "rb") as w:
+                got = array.array("h", w.readframes(w.getnframes()))
+            sound = lambda x: sum(abs(v) for v in x)                          # noqa: E731
+            self.assertEqual(sound(got), sound(tone))                          # nothing of her voice is cut
+            ep["shots"][1].update(talk=long, word_t=marks)
+            beat = {"fps": 24, "shots": [{"f0": 1, "n": 96}, {"f0": 97, "n": 96}]}
+            heard = R.knocks(ep, beat)
+            self.assertEqual(len(heard), 3)
+            for k in heard[:2]:                                                # each in the silence: 0.25 s and more before the next number
+                t = k - 4.15
+                self.assertEqual(sound(got[int(t * rate):int((t + 0.2) * rate)]), 0, t)
+            self.assertAlmostEqual(take(words=[[str(n), a, b] for n, (_, a, b) in enumerate(words, 1)])[1], long, places=2)       # Whisper: "1 2 3"
+            loud = array.array("h", [int(8000 * math.sin(k / 20)) for k in range(len(tone))])                                     # no pause at all
+            for other in ({"kind": "claim"}, {"other": "I hid"}, {"line": "One two three."}, {"tone": loud}, {"more": {"sfx": "boing"}},
+                          {"other": "It knocks, one\u2026 two\u2026 three\u2026"}):
+                self.assertEqual(take(**other)[1], 2.2, other)
+
     def test_only_in_a_mystery_about_knocking_and_never_over_a_choice(self):
         self.assertEqual((self.heard(case="claim"), self.heard(case=None)), ([], []))
         self.assertEqual(self.heard(("Nobody was ever found", self.LINES[2])), [])

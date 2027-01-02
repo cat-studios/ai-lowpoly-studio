@@ -6046,3 +6046,8 @@ The last check of part 1: one story with the gasp, real knocks, an object full s
 Open: furniture that stands in the room already never gets the object's close-up by itself (the director keeps the set's own things out of the cast).
 Then, from Wasabi's look at it: a later line that says a knock ("And now? Another knock.") gets its own, also after a count; `method.near_scares`: a line she is scared on is
 filmed `dramatic` (after a close view `waist`) instead of from far, so the gasp is seen and no hand is before it. Not the first shot, not a camera the script asked for.
+The same with nothing set by hand ("Three knocks from the empty attic"): she counted only 0.64 s apart, so no knock fitted. `run_episode.room_to_knock` puts silence into her
+own pauses after each number (0.95 s from one to the next) in the video's copy of the take, never in `tts_cache`; no pause written ("three knocks") or no
+silence there = nothing is added. "Three knocks, right behind me" as the last words of the video: three are heard.
+Open: her spirit "board" became an imported cutting board; a horror idea is made a fake-out in 11 of 30 tries (`pick_shape` keeps that on purpose), then it is no mystery.
+A test through the API must not send `staging` the first time: that means "directed before", and no pictures or numbers are chosen.
