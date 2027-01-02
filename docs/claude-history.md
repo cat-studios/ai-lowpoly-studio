@@ -6049,7 +6049,7 @@ filmed `dramatic` (after a close view `waist`) instead of from far, so the gasp 
 The same with nothing set by hand ("Three knocks from the empty attic"): she counted only 0.64 s apart, so no knock fitted. `run_episode.room_to_knock` puts silence into her
 own pauses after each number (0.95 s from one to the next) in the video's copy of the take, never in `tts_cache`; no pause written ("three knocks") or no
 silence there = nothing is added. "Three knocks, right behind me" as the last words of the video: three are heard.
-Open: her spirit "board" became an imported cutting board; a horror idea is made a fake-out in 11 of 30 tries (`pick_shape` keeps that on purpose), then it is no mystery.
+Open: her spirit "board" became an imported cutting board; a horror idea is made a fake-out in 11 of 30 tries (`pick_shape` kept that on purpose), then it is no mystery. The user, 2027-01-02: "Yes, always scary": such an idea is a story now, the AI isn't asked.
 A test through the API must not send `staging` the first time: that means "directed before", and no pictures or numbers are chosen.
 The next try was a story, but staged on the theatre stage (a number and things score high there), which is no mystery either: `method.stage` now picks a scary
 idea's staging from `case_file.STORY_STAGINGS` only. Seen in passing: a writer's "loser_l" stayed in the spoken words.
@@ -6148,3 +6148,5 @@ Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on 
 - Swimwear under a frill or a wrap is made to be seen: cloth named Tops, Bottoms or Bow never counts as shorts (`OUTSIDE`), any other name does. Of 104 dressed models with a skirt 98 have a mesh named Shorts, the other six wear
   swimwear or trousers. The edge of a frill is a hem like any other: 8 degrees.
 - Time: a camera that is never lower than an edge costs nothing now. Skeletons are read once a picture (`pose`).
+`case_file.scary` says which ideas those are. Two more ways to a joke closed: `weekly.pick` leaves them to a method video (an old kind took 26 of 60), and "Write a new one" on a
+video opened again sends its `case`. Still their own kind: an idea the user starred or wrote, a counted title, a co-star.

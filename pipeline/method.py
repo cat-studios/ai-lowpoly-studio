@@ -86,21 +86,22 @@ DESK_RX = re.compile(r"(?i)\b(?:computers?|desktops?|laptops?|pcs?)\b")
 
 def pick_shape(title, others, source, url, model, log=print, mystery=False):
     """The shape of a method video: a counted title = list, a co-star = conversation, else one AI call (story when it
-    can't say; a mystery idea from a horror subreddit is never an explainer: a story). source: the page it is written
+    can't say). A mystery idea from a horror subreddit is always a story, never a joke (the user, 2027-01-02). source: the page it is written
     from ({title, ...} or None), named to the AI."""
     t = str(title or "").strip()
     if LIST_RX.search(t):
         return "list"
     if others:
         return "conversation"
+    if mystery:                                      # ("What does the radio want?" lost its Case File)
+        log("  [method] shape: story (a scary idea)")
+        return "story"
     page = str((source or {}).get("title") or "").strip()
     try:
         got = llm.chat_json(url, model, crew.brief("director", model) + PICK, f"Title: {t}" + (f"\nWritten from the page: {page[:120]}" if page else ""),
                             0.2, max_tokens=40)
         s = got.get("shape") if isinstance(got, dict) else None
         s = s.strip(" .").lower() if isinstance(s, str) else ""
-        if mystery and s == "explainer":              # ("What does the radio want?" lost its Case File)
-            s = "story"
         if s in SHAPES and s != "conversation":       # (a chat needs someone to talk with)
             log(f"  [method] shape: {s}")
             return s

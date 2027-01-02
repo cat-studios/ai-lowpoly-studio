@@ -72,6 +72,7 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=
     own (those keep their kind); "old" = none. planned: the items planned already: their ideas, topics and kinds don't come
     again, their stagings count as made."""
     import autopick
+    import case_file
     import method
     import randomvid
     import templates
@@ -106,7 +107,8 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=
             stagings.insert(0, it["staging"])
         else:
             kind = autopick.pick_kind(fresh, recent, rng)
-            at = next((i for i, (_, f) in enumerate(left) if kind in f), None)
+            # (a scary idea waits for a method video: an old kind has no dark, no knocks, no scare)
+            at = next((i for i, (x, f) in enumerate(left) if kind in f and not case_file.scary(x.get("topic"), case_file.idea_text(x), x.get("where"))), None)
             it = own_topic(kind) if at is None else left.pop(at)[0]
         out.append({**{k: it.get(k) for k in FIELDS}, "template": kind,
                     **({"staging": it["staging"]} if kind == "method" else {})})

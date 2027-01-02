@@ -236,7 +236,7 @@ def handle(h, method, parts):
                                         source_idea=bool(b.get("source_idea")),
                                         note=str(b.get("extra") or ""),
                                         learned=bool(b.get("learn")),      # made without you (batch.py)
-                                        idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))
+                                        idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""), case=str(b.get("case") or ""))
             if b.get("template") == "how_it_works":
                 import propgen
                 lines = propgen.only_ready_shows(lines)

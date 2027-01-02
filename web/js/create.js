@@ -500,7 +500,7 @@ function scriptPanel(o) {
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
           co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, source_idea: !!idea, caption_style: (ep.captions || {}).style || "",
-          idea: S.topic, idea_where: S.where,       // a mystery: told as a story, the idea's names taken out (llm_writer)
+          idea: S.topic, idea_where: S.where, case: ep.case_file?.kind || "",       // a mystery: told as a story, the idea's names taken out (llm_writer)
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         if ((ep.script || "").trim()) o.undoPoint(true);       // ↩ Undo brings the replaced one back
         ep.script = r.script; ctaForget(ep);

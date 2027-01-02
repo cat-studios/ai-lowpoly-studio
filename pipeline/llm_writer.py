@@ -1120,7 +1120,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
                     kind="", drafts=4, varied=False, log=print, report=None, source=None, sentences=False,
-                    source_idea=False, idea="", idea_where="", learned=False, note=""):
+                    source_idea=False, idea="", idea_where="", learned=False, note="", case=""):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
@@ -1141,6 +1141,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     idea, idea_where: the idea it came from ("topic - angle") and its subreddit: a method story they make a mystery
     (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra; a claim ends on
     method.CLAIM_RULE's question.
+    case: the Case File the video has already ("mystery": opened again, its idea isn't known any more).
     note: the user's own note, also inside extra (a feeling it asks for in brackets may open the video: free_opening).
     learned: a video made without you - your best scripts may be among its examples (report["examples"] = their titles)."""
     if hook_style not in HOOK_STYLES:
@@ -1162,8 +1163,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         import case_file
         import method
         import templates
-        mystery = (str(idea_where or "").strip().lower() in case_file.HORROR_SUBS     # (a question on any other idea
-                   and case_file.kind_of(title, idea, "story", "on_location", idea_where) == "mystery")  # stays the AI's)
+        mystery = case == "mystery" or case_file.scary(title, idea, idea_where)      # (a question on any other idea stays the AI's)
         shape = shape_examples = method.pick_shape(title, others, source, url, model, log, mystery=mystery)
         kind, own_rules = method.SHAPE_KIND[shape], method.SHAPE_RULES[shape]
         extra = " ".join(x for x in (own_rules, extra) if x)
@@ -1175,7 +1175,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             off = off | {"status"}         # (after the note above: never mentioned, only dropped)
         if report is not None:
             report["shape"] = shape
-        if case_file.kind_of(title, idea, shape, "on_location", idea_where) == "mystery":    # part 6: told as a story
+        if case_file.kind_of(title, idea, shape, "on_location", idea_where, case) == "mystery":    # part 6: told as a story
             for part in sorted({idea, *str(idea or "").split(" - ")} - {""}, key=len, reverse=True):
                 extra = extra.replace(part, case_file.strip_names(part))          # the idea's own names never reach it
             learned = False                # (quiet and eerie: none of the others sounds like it)

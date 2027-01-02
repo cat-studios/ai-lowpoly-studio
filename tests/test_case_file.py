@@ -526,9 +526,25 @@ class Writer(unittest.TestCase):
         self.assertNotIn("Pickles", said)
         self.assertIn("She hates spiders.", said)              # your own note stays
 
+    def test_a_scary_idea_is_never_a_joke(self):
+        out, sent, report = write_mystery("Something under the stairs", self.IDEA, "r/nosleep", "fakeout")      # (what the AI would pick)
+        self.assertTrue(any(method.CASE_RULES in s + u for s, u in sent))
+        import test_method_writer as TW
+        out, sent, _ = TW.write("The thing under the stairs", "fakeout", case="mystery")         # (opened again: the idea isn't known any more)
+        self.assertTrue(any(method.CASE_RULES in s + u for s, u in sent))
+
+    def test_an_old_kind_leaves_a_scary_idea_to_the_method(self):
+        import random
+        import weekly
+        idea = {"id": "a", "topic": "The thing under the stairs", "angle": "something creepy waits there every night", "where": "r/nosleep", "source": "reddit"}
+        for seed in range(30):
+            with mock.patch.object(weekly, "unused", return_value=[dict(idea)]):
+                got = weekly.pick({}, 1, rng=random.Random(seed), style="old")[0]
+                self.assertNotEqual(got["topic"], idea["topic"], got["template"])
+                self.assertEqual(weekly.pick({}, 1, rng=random.Random(seed), style="method", stagings=[])[0]["topic"], idea["topic"])
+
     def test_not_a_mystery_no_rules(self):
-        for title, shape, idea, where in (("Something under the stairs", "fakeout", self.IDEA, "r/nosleep"),
-                                          ("My lazy cat", "story", "", ""),
+        for title, shape, idea, where in (("My lazy cat", "story", "", ""), ("My lazy cat", "fakeout", "", ""),
                                           ("A cosy bakery", "story", "A cosy bakery - warm bread", "r/nosleep")):
             out, sent, report = write_mystery(title, idea, where, shape)
             self.assertNotIn(method.CASE_RULES, "\n".join(s + u for s, u in sent), title)

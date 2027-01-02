@@ -101,6 +101,11 @@ def idea_text(idea):
     return " - ".join(x for x in (str(idea.get("topic") or ""), str(idea.get("angle") or "")) if x)
 
 
+def scary(title, idea, where):
+    """An idea from a horror subreddit that makes a mystery: always told as a story, never a joke (the user, 2027-01-02)."""
+    return str(where or "").strip().lower() in HORROR_SUBS and kind_of(title, idea, "story", "on_location", where) == "mystery"
+
+
 def unnamed(idea):
     """A mystery idea (kind_of told as a story on location) without its own names in topic and angle (strip_names) and
     without the titles that had one (stripped, one read "?"); None for any other idea."""
