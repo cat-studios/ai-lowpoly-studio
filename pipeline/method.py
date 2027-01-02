@@ -280,12 +280,12 @@ def score(jobs, shape, cards=0):
     return out
 
 
-def pick_staging(scores, last, n_speakers):
+def pick_staging(scores, last, n_speakers, ready=READY):
     """Two or more speakers = together; else the best ready one (nothing fits = face to face), never the last video's:
-    then the next best - one speaker's script can always be told on the stage or on location."""
+    then the next best - one speaker's script can always be told on the stage or on location. ready: the ones to choose from."""
     if n_speakers >= 2:
         return "together"
-    ranked = sorted((st for st in READY if st != "together"), key=lambda st: -scores.get(st, 0))
+    ranked = sorted((st for st in ready if st != "together"), key=lambda st: -scores.get(st, 0))
     best = ranked[0] if scores.get(ranked[0], 0) else "face_to_face"
     return best if best != last else next(st for st in ranked if st != last)
 
@@ -475,8 +475,11 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     if fresh:
         voices, last, want = {_speaker(ln, names) for ln in lines if _said(ln)}, last_staging(), b.get("want_staging")
         # auto-make's even spread (autopick.next_staging): taken when it fits at all, never twice in a row or alone together
-        fits = want in READY and want not in ("together", last) and len(voices) < 2 and scores.get(want, 0) > 0
-        staging = want if fits else pick_staging(scores, last, len(voices))
+        # a scary idea stays where it can be a mystery (on the stage it had no dark, no knocks, no scare)
+        ready = case_file.STORY_STAGINGS if b.get("case_file") is not False and case_file.kind_of(
+            b.get("title"), b.get("idea"), shape, "on_location", b.get("idea_where")) == "mystery" else READY
+        fits = want in ready and want not in ("together", last) and len(voices) < 2 and scores.get(want, 0) > 0
+        staging = want if fits else pick_staging(scores, last, len(voices), ready)
     set_id = b.get("set")
     if not set_id or set_id == "auto":
         sets = catalog.all_sets()

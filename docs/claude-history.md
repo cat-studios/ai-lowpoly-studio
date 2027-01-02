@@ -6051,3 +6051,5 @@ own pauses after each number (0.95 s from one to the next) in the video's copy o
 silence there = nothing is added. "Three knocks, right behind me" as the last words of the video: three are heard.
 Open: her spirit "board" became an imported cutting board; a horror idea is made a fake-out in 11 of 30 tries (`pick_shape` keeps that on purpose), then it is no mystery.
 A test through the API must not send `staging` the first time: that means "directed before", and no pictures or numbers are chosen.
+The next try was a story, but staged on the theatre stage (a number and things score high there), which is no mystery either: `method.stage` now picks a scary
+idea's staging from `case_file.STORY_STAGINGS` only. Seen in passing: a writer's "loser_l" stayed in the spoken words.

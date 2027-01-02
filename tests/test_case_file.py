@@ -677,6 +677,20 @@ class Alone(unittest.TestCase):
             self.assertIn(st["staging"], case_file.STORY_STAGINGS)
             self.assertEqual(st["case"], "mystery")
 
+    def test_a_scary_story_is_never_told_on_the_stage(self):
+        # the real one (2027-01-02): a number and things, the stage scored 8 and there was no dark, no knock and no scare
+        b = {"script": "They say three knocks at the cellar door.\nIt is a rumour.\nOne\u2026 two\u2026 three.\nA black rose.", "title": "Three knocks at the cellar door", "shape": "story",
+             "idea": "The knocking from the cellar door - every night something creepy knocks three times", "idea_where": "r/nosleep", "want_staging": "stage"}
+
+        def staged(last="", **more):
+            with mock.patch.object(method, "label", return_value=["thing", "number", "thing", "thing"]), mock.patch.object(method, "last_staging", return_value=last):
+                st = method.stage({**b, **more}, {}, {"url": "", "model": ""}, log=lambda *a: None)
+            return st["staging"], st.get("case")
+        self.assertEqual(staged()[1], "mystery")
+        self.assertEqual({staged(last)[0] for last in case_file.STORY_STAGINGS}, set(case_file.STORY_STAGINGS))       # (still never twice in a row)
+        self.assertEqual(staged(idea_where="r/aww", idea="A rose"), ("stage", None))
+        self.assertEqual(staged(case_file=False)[0], "stage")                     # taken off by hand
+
     def test_a_colon_that_is_no_speaker(self):
         same = ["They say: run.", "Number 3: the cellar door.", "[sfx: creak] One rule: never look back.",
                 "[+ghost appear ghost] Lavender: It knew my name.", "Lavender, the plant, was gone."]
