@@ -170,7 +170,9 @@ class Clean(unittest.TestCase):
                 ("No, it's a planet.", "a planet", "a planet"), ("It's not magic, it's muscle", "muscle", "muscle"),
                 ("It's not magic but muscle", "MUSCLE", "MUSCLE"), ("It's not magic — it's muscle", "muscle", "muscle"),
                 ("You learn it, not me", "learn it", "learn it"), ("Nobody knows why", "knows why", "Nobody knows why"),
-                ("A known knot", "known", "known"), ("A heart-shaped box, a heart", "heart", "heart")):
+                ("A known knot", "known", "known"), ("A heart-shaped box, a heart", "heart", "heart"),
+                ("It's not a planet, it's a star.", "a star", "a star"), ("It's not the sun, it's the moon.", "the moon", "the moon"),
+                ("It's not your brain, it's your stomach.", "your stomach", "your stomach"), ("It never was a big red star", "big star", None)):
             got = clean({"kind": "words", "text": text, "word": text.split()[-1]}, line)
             self.assertEqual(got and got["text"], want, line)
             if got:

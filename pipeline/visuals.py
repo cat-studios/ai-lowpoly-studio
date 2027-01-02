@@ -326,22 +326,22 @@ CLAUSE = re.compile(r"[,.;:!?…]+(?=\s|$)|(?:^|\s)[-–—]+(?=\s)|—|\b(?:but
 
 def _with_its_no(text, line):
     """The words with the no that stands before them in their part of the sentence: "LEARN IT" of "Can't learn it" said the opposite
-    (2027-01-02). None when that is more than three words."""
+    (2027-01-02). None when that is more than three words, or when the line has a no and the words don't stand side by side in it."""
     want = _parts(text)
     if any(map(NOT.fullmatch, want)):
         return text
     for part in CLAUSE.split(line):
-        words = [w for w in part.split() if _parts(w)]
-        at = next((i for i, w in enumerate(words) if any(_forms(p) & _forms(want[0]) for p in _parts(w))), None)
-        if at is None:
+        words = part.split()
+        flat = [(i, p) for i, w in enumerate(words) for p in _parts(w)]
+        k = next((k for k in range(len(flat) - len(want) + 1) if all(_forms(a) & _forms(p) for a, (_, p) in zip(want, flat[k:]))), None)
+        if k is None:
             continue
-        end = max((i for i, w in enumerate(words) if i >= at and any(_said(x, w) for x in want)), default=at)
-        no = next((i for i, w in enumerate(words[:end]) if any(map(NOT.fullmatch, _parts(w)))), None)
+        no, end = next((i for i, p in flat[:k] if NOT.fullmatch(p)), None), flat[k + len(want) - 1][0] + 1
         if no is None:
             return text
-        whole = " ".join(words[min(no, at):end + 1]).strip("\"'“”‘’()")
-        return None if end + 1 - min(no, at) > 3 else whole.upper() if text.isupper() else whole
-    return text
+        whole = " ".join(words[no:end]).strip("\"'“”‘’()")
+        return None if end - no > 3 else whole.upper() if text.isupper() else whole
+    return None if any(map(NOT.fullmatch, _parts(line))) else text
 
 
 def clean(visual, line):
