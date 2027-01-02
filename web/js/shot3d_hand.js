@@ -18,6 +18,7 @@ function shot3dHand(S, THREE, v) {
   const seen = (i, k) => parts[i].some((t) => T.vis[k * many + t.j] > 0), holder = (i, k) => T.inhand[k * who.length + i] - 1;
   const spot = (i, k) => { const r = P[i].root[k], m = S.at(i, k); return { p: m ? add(r, m.by) : r.slice(0, 3), yaw: r[3] + (m?.turn || 0), lift: m ? m.by[2] : 0 }; };
   const person = (i) => who[i].kind === "person", name = (i) => who[i].label;
+  const inTheWay = (i) => (person(i) ? `${name(i)} is in the way` : `In the way: ${name(i)}`);          // ("Plants is" is no English)
 
   // ---- how big everything is: its box, in the way it faces
   S.setHand();
@@ -133,7 +134,7 @@ function shot3dHand(S, THREE, v) {
       for (const c of list) {
         if (g.all.includes(c)) continue;
         const t = shape(c, k), d = t && deep(s, t);
-        if (d) out.push([d, `${name(c)} is in the way${k === v.k() ? "" : ` at ${(k / S.fps).toFixed(1)} s`}`, `${k} ${b} ${c}`]);
+        if (d) out.push([d, `${inTheWay(c)}${k === v.k() ? "" : ` at ${(k / S.fps).toFixed(1)} s`}`, `${k} ${b} ${c}`]);
       }
     }
     if (video) (meta.place?.shots || []).forEach((x, n) => {     // furniture in the whole video: nobody stands in it in the other shots
@@ -455,7 +456,7 @@ function shot3dHand(S, THREE, v) {
           }
         }
         o.done();
-        if (blocked.length) v.tell(`${name(blocked[0][1])} is in the way in shot ${blocked[0][0] + 1}, so nothing moves there`, true);
+        if (blocked.length) v.tell(`${inTheWay(blocked[0][1])} in shot ${blocked[0][0] + 1}, so nothing moves there`, true);
         else if (gone.length) v.tell(`${name(pick)} isn't in the next shot`, true);
         else v.tell(`${name(pick)} stands there in the next shot too`);
       }

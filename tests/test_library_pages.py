@@ -76,6 +76,12 @@ class Assets(unittest.TestCase):
 
 
 class Menu(unittest.TestCase):
+    def test_the_3d_picture_stands_right_under_the_bar_however_high_it_is(self):
+        css, boot = ((Path(__file__).resolve().parent.parent / f).read_text(encoding="utf-8") for f in ("web/style.css", "web/js/boot.js"))
+        self.assertEqual(set(re.findall(r"scroll-margin-top: ([^;]+);", css[css.index(".vt.s3-on { --h: calc"):].split("\n")[0])), {"var(--bar, 145px)"})
+        self.assertIn("100dvh - var(--bar", css)
+        self.assertRegex(boot, r'ResizeObserver\(.*"--bar".*offsetHeight.*observe\(\$\("\.top"\)\)')
+
     def test_the_bar_with_the_menus_never_scrolls(self):
         """An iPhone cut the dropdowns off in a bar that scrolls sideways (the user, 2027-01-01)."""
         css = (Path(__file__).resolve().parent.parent / "web" / "style.css").read_text(encoding="utf-8")

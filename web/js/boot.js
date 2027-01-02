@@ -108,6 +108,8 @@ async function openStatus() {
     onOpen: (m, close) => { m.addEventListener("click", (e) => { if (e.target.closest("[data-jobs]")) { close(null); toggleJobPanel(true); } }); },
     buttons: [{ label: "🔄 Check again", left: true, onClick: async (m) => { await refreshStatus(); $("#stt", m).innerHTML = statusHtml(); return false; } }, { label: "Close" }] });
 }
+// how high the bar on top really is, for what has to stand right under it (it grows with a second row, and while a job runs)
+new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${$(".top").offsetHeight}px`)).observe($(".top"));
 document.getElementById("status-dot")?.addEventListener("click", () => openStatus());
 refreshStatus();
 setInterval(refreshStatus, 120000);
