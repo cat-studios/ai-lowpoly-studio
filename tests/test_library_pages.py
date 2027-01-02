@@ -80,6 +80,7 @@ class Menu(unittest.TestCase):
         css, boot = ((Path(__file__).resolve().parent.parent / f).read_text(encoding="utf-8") for f in ("web/style.css", "web/js/boot.js"))
         self.assertEqual(set(re.findall(r"scroll-margin-top: ([^;]+);", css[css.index(".vt.s3-on { --h: calc"):].split("\n")[0])), {"var(--bar, 145px)"})
         self.assertIn("100dvh - var(--bar", css)
+        self.assertIn("html:has(.vt.s3-on) { overflow-anchor: none; }", css)           # (the bar grows while a job runs)
         self.assertRegex(boot, r'ResizeObserver\(.*"--bar".*offsetHeight.*observe\(\$\("\.top"\)\)')
 
     def test_the_bar_with_the_menus_never_scrolls(self):

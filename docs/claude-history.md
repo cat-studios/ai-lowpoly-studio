@@ -6151,3 +6151,10 @@ Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on 
 `case_file.scary` says which ideas those are. Two more ways to a joke closed: `weekly.pick` leaves them to a method video (an old kind took 26 of 60), and "Write a new one" on a
 video opened again sends its `case`. Still their own kind: an idea the user starred or wrote, a counted title, a co-star.
 The sparkle (its sound and the coloured squares round a picture or number) is out of scary stories too, the user's yes; `[sfx: sparkle]` stays. The pop stays.
+
+
+## 2027-01-02: the 3D view on a phone stands right under the bar (Pixel)
+The phone's bar has two rows since 2027-01-01, the 3D view still counted on 145 px: its first 14 px lay under it.
+- `boot.js` measures the bar (`--bar`, a ResizeObserver) and `style.css` goes by that. A job's notice makes the bar grow while the view is open: the browser then scrolled along and put the picture under it again, so scroll anchoring is off
+  for the page while a shot is open in 3D (on the box alone it wasn't enough: the browser takes the text below it as its anchor).
+- "Plants is in the way" became "In the way: Plants" for things; people stay "Lavender is in the way".

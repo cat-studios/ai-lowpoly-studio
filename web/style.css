@@ -948,7 +948,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
   /* phone: the video, toolbar, tracks, one row of tools, then the open one (a picked shot opens in a popup instead) */
   .vt { display: flex; flex-direction: column; }
   .vt-top { display: contents; }
-  .vt { --h: 34vh; } .vt.s3-on { --h: calc(100dvh - var(--bar, 145px) - 20px); } .s3-tags .s3-turn, .s3-tags .s3-lift { width: 44px; height: 44px; } .s3-tags .s3-tag { padding: 8px 12px; } .s3-hand { min-height: 96px; align-content: center; }      /* (one height, or the picture jumps) */ .vt-stage { scroll-margin-top: var(--bar, 145px); }
+  .vt { --h: 34vh; } .vt.s3-on { --h: calc(100dvh - var(--bar, 145px) - 20px); } html:has(.vt.s3-on) { overflow-anchor: none; }      /* (the bar grows: the browser would scroll the picture under it) */ .s3-tags .s3-turn, .s3-tags .s3-lift { width: 44px; height: 44px; } .s3-tags .s3-tag { padding: 8px 12px; } .s3-hand { min-height: 96px; align-content: center; }      /* (one height, or the picture jumps) */ .vt-stage { scroll-margin-top: var(--bar, 145px); }
   body:has(.s3) .toast { bottom: 96px; }
   .s3-top { order: 1; padding-bottom: 8px; } .s3-top b { font-size: 13px; } .s3-notes ul { top: auto; bottom: 52px; }      /* (at the top the menu covers it when a job is running) */
   .vt-stage { order: 1; }
