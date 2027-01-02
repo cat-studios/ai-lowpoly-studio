@@ -37,6 +37,18 @@ class PictureSparkles(unittest.TestCase):
         with mock.patch.object(R.sfxlib, "path_for", path):
             return R.episode_sounds(ep, ep["shots"], tm, (216, 384), cap(style), {}, {**S.DEFAULTS["sfx"], **(sx or {})})
 
+    def test_none_in_a_scary_story(self):
+        for kind, there in (("claim", True), ("mystery", False)):
+            ep, tm = video()
+            ep["case_file"] = {"kind": kind}
+            ep["shots"][1].update(line="It was magic", sfx="sparkle", sfx_auto=True)            # (a word's own sparkle goes too)
+            with mock.patch.object(R.sfxlib, "path_for", lambda slot: "x.wav"):
+                got = lambda: [s for s, *_ in R.episode_sounds(ep, ep["shots"], tm, (216, 384), cap("phrase"), {}, S.DEFAULTS["sfx"])]      # noqa: E731
+                self.assertEqual("sparkle" in got(), there, kind)
+                self.assertEqual(bool(R.picture_pops(ep, ep["shots"], tm)[0]), there, kind)
+                ep["shots"][1].pop("sfx_auto")                                                     # [sfx: sparkle] in the script stays
+                self.assertIn("sparkle", got(), kind)
+
     def squares(self, style="phrase", res=(216, 384), **more):
         ep, tm = video(**more)
         with tempfile.TemporaryDirectory() as d:

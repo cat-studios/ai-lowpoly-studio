@@ -1497,10 +1497,14 @@ def sentence_cuts(ep, shots, timing, cap):
     return transitions.cuts(shots, timing["shots"], timing["fps"], AUDIO_LEAD, ep.get("set", "cafe"))
 
 
+def is_mystery(ep):
+    return (ep.get("case_file") or {}).get("kind") == "mystery"
+
+
 def picture_pops(ep, shots, timing):
     """(pops, heads) for sentence_text.picture_sparkles: where and when each picture on cue pops in and the half second its
-    squares fly (cut off with its shot; one that can't be seen has none), and the faces they keep off."""
-    if not any((s.get("visual_on") or {}).get("pop") for s in shots):
+    squares fly (cut off with its shot; one that can't be seen has none), and the faces they keep off. None in a scary story (the user)."""
+    if is_mystery(ep) or not any((s.get("visual_on") or {}).get("pop") for s in shots):
         return [], []
     fps, pops, pictures = timing["fps"], [], []
     heads = [(a, b, l, min(ears, top), r, chin) for a, b, l, ears, top, r, chin in text_boxes(ep, shots, timing, pictures) if ears != top]
@@ -1539,9 +1543,9 @@ def episode_sounds(ep, shots, timing, res, cap, brand, sx):
 def one_sparkle(ep, shots, timing, res, cap, brand, sx, sounds, asked, spans):
     """sounds with at most one sparkle of the studio's own, none when the script or the user asked for one (asked): as a
     picture on cue pops in, on a word of the sentence text or on a trigger word ("shiny"). The first picture or big word
-    from the turn on, else the first other one there; no turn, or nothing after it = the last one of the video."""
+    from the turn on, else the first other one there; no turn, or nothing after it = the last one of the video. A scary story has none (the user)."""
     out = [o for o in sounds if o[0] != "sparkle" or o in asked]
-    mode = sx.get("sparkle", "all")
+    mode = "off" if is_mystery(ep) else sx.get("sparkle", "all")
     if mode == "off" or any(o[0] == "sparkle" for o in out) or not sfxlib.path_for("sparkle"):
         return out
     scale, big = float(sx.get("volume", 0.55)) / 0.55, sentence_text.SPARKLE_BIG
@@ -2050,7 +2054,7 @@ KNOCK_ROOM = 0.95                                    # seconds from one number t
 def room_to_knock(ep, idx, text, wav, total):
     """A mystery about knocking: where she counts too fast for a knock after each number ("One... two... three"), silence goes into the
     pause she makes there, in the video's copy of the take (idx: the line's shots). Only where knocks() will use it. -> how long it is now."""
-    if (ep.get("case_file") or {}).get("kind") != "mystery":
+    if not is_mystery(ep):
         return total
     import igreply
     lines = [str(s.get("line_src") or s.get("line") or "") for s in ep["shots"]]
@@ -2094,7 +2098,7 @@ def room_to_knock(ep, idx, text, wav, total):
 def knocks(ep, timing):
     """When something knocks in a mystery that is about knocking, always in a pause: after each number when she counts ("One... two...
     three...") and after a later line with a new one, else once, after the last line that does. Not on a line whose sound the script or the user chose."""
-    if (ep.get("case_file") or {}).get("kind") != "mystery":
+    if not is_mystery(ep):
         return []
     import igreply
     skip, fps = set(igreply.keyword_shots(ep)), float(timing["fps"])

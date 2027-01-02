@@ -6150,3 +6150,4 @@ Her rays over other moves and places: `duck_down` at `low` 50 x 50 px, lying on 
 - Time: a camera that is never lower than an edge costs nothing now. Skeletons are read once a picture (`pose`).
 `case_file.scary` says which ideas those are. Two more ways to a joke closed: `weekly.pick` leaves them to a method video (an old kind took 26 of 60), and "Write a new one" on a
 video opened again sends its `case`. Still their own kind: an idea the user starred or wrote, a counted title, a co-star.
+The sparkle (its sound and the coloured squares round a picture or number) is out of scary stories too, the user's yes; `[sfx: sparkle]` stays. The pop stays.
