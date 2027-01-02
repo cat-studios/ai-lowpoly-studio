@@ -579,6 +579,7 @@ def finish(res, st, title, ollama, log=print, character=None):
         direct_story.vary_moves(shots, title, st["kwargs"].get("avoid", ()), bool(st["kwargs"].get("calm")), framed=False)
     if st.get("case") == "mystery":
         res["captions"] = {"style": "phrase"}        # a mystery is quiet too (Q4)
+        near_scares(shots, asked)
         clear_face(shots, ask)                       # (again: the close cameras are known now, a feeling's came with apply)
         import sfx
         for s in shots:                              # no comic sound of a move (sfx.ACTION_SFX) under a scare; an asked one and a word's own stay
@@ -718,6 +719,31 @@ def clear_face(shots, ask=()):
         for a, key in [(s, "action"), *((a, "anim") for a in s.get("actions") or [] if isinstance(a, dict))]:
             if a.get(key) and (a[key] in catalog.FACE_HANDS or a[key] not in catalog.BUILTIN_ANIMS or near and a[key] == "kneel"):
                 a[key] = "shiver" if a[key] == "scared" or s.get("expression") == "scared" else "idle"
+
+
+def near_scares(shots, asked=()):
+    """A mystery: a line she is scared on is filmed near enough to see her face (the gasp), when it's simply her talking. Not
+    the first shot, nor one whose camera the script asked for (asked: their indexes). Never the view of the line before or
+    after (a jump cut); from the waist up while she holds something or a picture is beside her. A wide gesture becomes a shiver."""
+    import autodirect
+    import catalog
+    import direct_story as DS
+    holding = set()                                  # (as direct_story.frame_holds counts it)
+    for k, s in enumerate(shots):
+        for e in s.get("events") or []:
+            (holding.add if e.get("do") == "hold" else holding.discard)(e.get("who"))
+        if not k or s.get("expression") != "scared" or k in asked or s.get("camera") in NEAR_CAMS or s.get("events") or s.get("fire") or s.get("set") \
+                or any(s.get(x) for x in NOT_ALONE) or any(a in (*WHOLE_BODY, *autodirect.JUMPS, *catalog.MOVE_ANIMS) for a in
+                                                          [s.get("action"), *(a.get("anim") for a in s.get("actions") or [] if isinstance(a, dict))]):
+            continue
+        before, after = shots[k - 1].get("camera"), shots[k + 1].get("camera") if k + 1 < len(shots) else None
+        near = next((c for c in ("dramatic", "waist") if c not in (before, after)
+                     and not (c == "dramatic" and (holding or s.get("visual") or before in CLOSE_CAMS))), None)
+        if near:
+            s["camera"] = near
+            for a, key in [(s, "action"), *((a, "anim") for a in s.get("actions") or [] if isinstance(a, dict))]:
+                if a.get(key) in (*DS.ROOMY, *DS.FRAMED):
+                    a[key] = "shiver"
 
 
 # the whole of her, in a place of its own: no close-up (the shots _fixed leaves alone; a script's camera doesn't count)

@@ -2020,12 +2020,13 @@ def sfx_events(ep, timing, sx, asked=None):
 
 
 KNOCK, COUNT = re.compile(r"(?i)\bknock(?:s|ed|ing)?\b(?! (?:\w+ )?(?:out|off|over|down)\b)"), ("one", "two", "three", "four", "five")
+NEW_KNOCK = re.compile(r"(?i)\b(?:another|again|(?:once|one) more|now)\b")      # after her count: one of its own, not "three knocks" again
 NO_KNOCK = re.compile(r"(?i)\b(?:nobody|no one|nothing|never|not|stopped)\b|n['\u2019]t\b")
 
 
 def knocks(ep, timing):
     """When something knocks in a mystery that is about knocking, always in a pause: after each number when she counts ("One... two...
-    three..."), else once, after the last line that says it. Not on a line whose sound the script or the user chose."""
+    three...") and after a later line with a new one, else once, after the last line that does. Not on a line whose sound the script or the user chose."""
     if (ep.get("case_file") or {}).get("kind") != "mystery":
         return []
     import igreply
@@ -2034,6 +2035,7 @@ def knocks(ep, timing):
     if not any(KNOCK.search(x["text"]) for x in lines):
         return []
     free = [x for x in lines if not any("sfx" in s and not s.get("sfx_auto") for s in ep["shots"][x["k0"]:x["k1"] + 1])]
+    last = [x for x in free if KNOCK.search(x["text"]) and not NO_KNOCK.search(x["text"])][-1:]
     for x, k in ((x, k) for x in free for k in range(x["k0"], x["k1"] + 1)):
         s, t, count = ep["shots"][k], timing["shots"][k], []
         said, times = [re.sub(r"[^a-z]", "", w.lower()) for w in str(s.get("line_src") or s.get("line") or "").split()], s.get("word_t") or []
@@ -2048,8 +2050,8 @@ def knocks(ep, timing):
                 break
             count.append(start + min(a + 0.66, b - 0.2))
         if len(count) > 1:
-            return count
-    return [x["end"] + 0.08 for x in free if KNOCK.search(x["text"]) and not NO_KNOCK.search(x["text"])][-1:]
+            return count + [y["end"] + 0.08 for y in last if y["k0"] > x["k1"] and NEW_KNOCK.search(y["text"])]      # ("And now? Another knock.")
+    return [x["end"] + 0.08 for x in last]
 
 
 def speech_spans(ep, timing):

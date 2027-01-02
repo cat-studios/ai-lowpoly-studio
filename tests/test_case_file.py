@@ -819,6 +819,24 @@ class QuietAndDark(unittest.TestCase):
             method.apply(shots, ["her", "her", job, "her", "her"], "on_location", "Who keeps knocking?")
             self.assertTrue(shots[2].get("visual"), job)
 
+    def test_a_scared_line_is_filmed_near(self):
+        scared = lambda **x: {"line": "It moved.", "camera": "wide", "action": "scared", "expression": "scared", **x}      # noqa: E731
+        shots = [scared(), scared(), scared(), scared(camera="waist"), scared(expression="neutral"), scared(cutaway="box"), scared(action="walk_to"),
+                 scared(events=[{"who": "box", "do": "appear"}]), scared()]
+        method.near_scares(shots, {8})
+        self.assertEqual([s["camera"] for s in shots], ["wide", "dramatic", "wide", "waist", "wide", "wide", "wide", "wide", "wide"])      # (3rd: both near views are beside it)
+        method.clear_face(shots)
+        self.assertEqual([shots[k]["action"] for k in (1, 3)], ["shiver", "shiver"])        # (no hands before her mouth)
+        near = lambda *s: (method.near_scares(s), [(x["camera"], x["action"]) for x in s])[1]             # noqa: E731
+        calm = scared(expression="neutral", action="idle")
+        self.assertEqual(near(dict(calm), scared(), {**calm, "camera": "dramatic"})[1][0], "waist")
+        self.assertEqual(near(dict(calm), scared(visual={"kind": "number"}))[1][0], "waist")
+        self.assertEqual(near({**calm, "events": [{"who": "note", "do": "hold"}]}, dict(calm), scared())[2][0], "waist")
+        self.assertEqual(near(dict(calm), scared(action="overwhelmed"))[1], ("dramatic", "shiver"))
+        res, _ = direct("They say it knocks.\n[scared] It came back.\nI looked.\n[wide, scared] It was open.\nAnd then it was quiet.", "Who keeps knocking?", "on_location")
+        self.assertIn(res["shots"][1]["camera"], method.NEAR_CAMS)
+        self.assertEqual(res["shots"][3]["camera"], "wide")
+
     def test_the_object_fills_the_screen_once(self):
         res, _ = direct("\n".join(self.NOTE), "The haunted clock", "on_location")
         shots = res["shots"]

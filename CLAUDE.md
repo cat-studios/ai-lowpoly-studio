@@ -180,7 +180,7 @@ Every word with examples: the wiki's Script Brackets page (the main ones: README
 - **The method** (`method.py`, template `method`, `templates.INTERNAL`): shapes; a `job` a line, one `staging` a video
   (`pick_staging`; Desk = `desk.py`), own cameras (`cams_first`: they beat the mood's, no medium / closeup from the AI) + `drift`; `apply` spares `_special_cam` shots. An idea's page only for explainer /
   list. Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark` (also after a blackout), `show_object`,
-  `clear_face`, `scare_end` (a scare ends close on her scared face). Claim: `CLAIM_RULE` = her verdict, then a yes-or-no question alone on the last
+  `clear_face`, `near_scares`, `scare_end` (a scare ends on her face). Claim: `CLAIM_RULE` = her verdict, then a yes-or-no question alone on the last
   line (`own_question`; not for "A or B?" titles).
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).

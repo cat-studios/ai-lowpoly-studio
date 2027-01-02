@@ -6044,3 +6044,5 @@ The last check of part 1: one story with the gasp, real knocks, an object full s
 - "boing" on a surprised line of a scare: in a mystery `method.finish` takes the moves' own "boing" and "tada" off; a word's own ("a ball bounces") and `[sfx:]` stay.
 - `run_episode.knocks` only knew a count at the start of a line. In the middle it counts when that line says knock ("one... two... three knocks", not "three steps"); a number without a pause behind it gets its knock after the line.
 Open: furniture that stands in the room already never gets the object's close-up by itself (the director keeps the set's own things out of the cast).
+Then, from Wasabi's look at it: a later line that says a knock ("And now? Another knock.") gets its own, also after a count; `method.near_scares`: a line she is scared on is
+filmed `dramatic` (after a close view `waist`) instead of from far, so the gasp is seen and no hand is before it. Not the first shot, not a camera the script asked for.

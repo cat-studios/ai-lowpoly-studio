@@ -91,6 +91,15 @@ class Knocks(unittest.TestCase):
     def test_she_counts_in_the_middle_of_a_line(self):
         louder = ("They say something is knocking", "Nobody was ever found", "It got louder, one\u2026 two\u2026 three knocks")
         self.assertEqual(self.heard(louder, word_t=[0, .2, .4, .8, 1.7, 2.6, 2.9]), [9.61, 10.51, 11.73])        # (the third: no pause before the line's end)
+        self.assertEqual(self.heard((self.LINES[2], "I hid", "And now? Another knock"), word_t=None), [11.73])
+        ep = {"case_file": {"kind": "mystery"}, "shots": [{"line": x, "lead": .15, "talk": 3.5} for x in (self.LINES[2], "I hid", "And now? Another knock")]}
+        ep["shots"][0]["word_t"] = [0, .9, 1.8, 2.9, 3.0, 3.1, 3.2]
+        timing = {"fps": 24, "shots": [{"f0": 1 + 96 * k, "n": 96} for k in range(3)]}
+        self.assertEqual([round(t, 2) for t in R.knocks(ep, timing)], [0.81, 1.71, 2.61, 11.73])        # the count's, and the scare's own
+        ep["shots"][2]["line"] = "Three knocks on my door"
+        self.assertEqual(len(R.knocks(ep, timing)), 3)          # (the same ones told again)
+        ep["shots"][0]["line"], ep["shots"][2]["line"] = "One\u2026 two\u2026 three\u2026 it knocks once more", "I hid again"
+        self.assertEqual([round(t, 2) for t in R.knocks(ep, timing)], [0.81, 1.71, 2.61])        # (no fourth in her own count's line)
         for other in ("I went down, one\u2026 two\u2026 three steps", "Nobody knocked there, one\u2026 two\u2026 three seconds"):
             times = [.2 * k for k in range(other.split().index("one\u2026"))]
             self.assertEqual(self.heard((*louder[:2], other), word_t=[*times, .8, 1.7, 2.6, 2.9]), [3.73], other)
