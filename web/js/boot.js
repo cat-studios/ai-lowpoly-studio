@@ -101,12 +101,11 @@ function statusHtml() {
     ${notes.length ? `<h4>Good to know</h4>${notes.map(row).join("")}` : ""}
     <details class="stt-fine"><summary>${need.length || notes.length ? "Everything else is fine" : "What was checked"} (${fine.length})</summary>${fine.map((c) => `<p><span>${esc(c.name)}</span><span class="muted">${esc(c.detail)}</span></p>`).join("")}</details>`;
 }
-async function openStatus() {
-  await refreshStatus();
-  if (!STATUS) return toast("Couldn't ask the studio how it is", true);
-  openModal({ title: "Does everything work?", body: `<div id="stt">${statusHtml()}</div>`,
-    onOpen: (m, close) => { m.addEventListener("click", (e) => { if (e.target.closest("[data-jobs]")) { close(null); toggleJobPanel(true); } }); },
-    buttons: [{ label: "🔄 Check again", left: true, onClick: async (m) => { await refreshStatus(); $("#stt", m).innerHTML = statusHtml(); return false; } }, { label: "Close" }] });
+function openStatus() {
+  const show = async (m) => { await refreshStatus(); $("#stt", m).innerHTML = STATUS ? statusHtml() : "<p>Couldn't ask the studio how it is.</p>"; };     // (the asking takes seconds)
+  openModal({ title: "Does everything work?", body: `<div id="stt">${STATUS ? statusHtml() : '<p class="muted">Looking...</p>'}</div>`,
+    onOpen: (m, close) => { show(m); m.addEventListener("click", (e) => { if (e.target.closest("[data-jobs]")) { close(null); toggleJobPanel(true); } }); },
+    buttons: [{ label: "🔄 Check again", left: true, onClick: async (m) => { await show(m); return false; } }, { label: "Close" }] });
 }
 // how high the bar on top really is, for what has to stand right under it (it grows with a second row, and while a job runs)
 new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${$(".top").offsetHeight}px`)).observe($(".top"));

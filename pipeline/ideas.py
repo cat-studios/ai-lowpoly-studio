@@ -67,10 +67,10 @@ PER_SOURCE_OF = {"reddit": 90}   # Reddit's subreddits are the richest source of
 STALE_HOURS = 12             # the Ideas page fetches again when the newest batch is older than this
 
 # never a cute catgirl video: the AI filter checks too, this keeps the obvious ones from ever reaching it
-BLOCK = re.compile(r"\b(dies|died|dead|death|killed|kill|murder|shooting|shot|stabbed|crash|war|attack|bomb|"
+BLOCK = re.compile(r"\b(dies|died|dead|death|killed|kill|killings|murder\w*|shootings?|shot|stabbed|crash|war|attack|bomb|"
                    r"terror\w*|suicide|abuse|assault|rape|arrest\w*|court|trial|lawsuit|sentenced|prison|election|"
-                   r"vote|voting|president|senator|minister|parliament|trump|biden|putin|israel|gaza|ukraine|"
-                   r"russia|politic\w*|democrat\w*|republican\w*|nazi|porn\w*|sex\w*|drugs?|cocaine|overdose|"
+                   r"vote|voting|president|senator|governors?|mayors?|minister|parliament|trump|biden|putin|israel|gaza|ukraine|"
+                   r"russia|(?:geo)?politic\w*|democrat\w*|republican\w*|nazi|porn\w*|sex\w*|drugs?|cocaine|overdose|"
                    r"cancers?|obituar\w*|funerals?|earthquakes?|hurricanes?|floods?|flooding|wildfires?|fires?|famine|"
                    r"massacre\w*|genocide|disasters?|explosions?|riots?|invasions?|secession|occup\w*|scandals?|"
                    r"divorce|nfl|nba|body\s+dumps?|true\s+crime|serial\s+killers?|"

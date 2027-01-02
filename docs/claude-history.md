@@ -6158,3 +6158,9 @@ The phone's bar has two rows since 2027-01-01, the 3D view still counted on 145 
 - `boot.js` measures the bar (`--bar`, a ResizeObserver) and `style.css` goes by that. A job's notice makes the bar grow while the view is open: the browser then scrolled along and put the picture under it again, so scroll anchoring is off
   for the page while a shot is open in 3D (on the box alone it wasn't enough: the browser takes the text below it as its anchor).
 - "Plants is in the way" became "In the way: Plants" for things; people stay "Lavender is in the way".
+
+## 2027-01-02: four small things from the last look at part 1 (Mocha; found by Sherbet)
+- **Stars in post texts**: "What's *your* biggest..." was posted with its stars, on Instagram, Facebook and TikTok. `postiz.plain` takes them off the title and what the AI wrote; Discord keeps its own (bold there), and so does the user's own first comment.
+- **The status dot** opened its popup only when every check had answered (up to 8 s). It opens at once with what was known last and fills in the rest.
+- **Names**: `/api/meta` has `names`, `charName` in `core.js` shows them where the editor and the Script panel said "Catgirl". Two with the same name also show their id.
+- **Ideas**: `BLOCK` knew "murder", not "murders", and no mayor or governor.

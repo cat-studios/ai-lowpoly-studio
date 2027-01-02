@@ -1148,6 +1148,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if head == "meta" and method == "GET":
             return self.send_json({"catalog": catalog.as_dict(), "characters": S.character_ids(),
+                                   "names": {c: S.load_character(c)["name"] for c in S.character_ids()},
                                    "settings": S.public_settings(), "defaults": S.DEFAULTS,
                                    "presets": S.LOOK_PRESETS, "tints": S.TINTS, "effects": S.CAPTION_EFFECTS,
                                    "related": [persona.FINE.pattern, persona.KIN.pattern],

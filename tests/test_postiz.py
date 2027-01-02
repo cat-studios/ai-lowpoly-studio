@@ -43,6 +43,15 @@ class Captions(unittest.TestCase):
         self.assertNotIn("comment", out["tt"])                 # TikTok / YouTube have no comment part
         self.assertNotIn("comment", out["yt"])
 
+    def test_no_stars_round_a_stressed_word(self):
+        """"What's *your* biggest..." went out with its stars (2027-01-02); only Discord makes them bold."""
+        with mock.patch.dict(AI, caption="What's *your* biggest **secret wish**?", comment="*Be honest!*", discord="**New:** *wow*"):
+            out = self.caps()
+        self.assertTrue(out["ig"]["content"].startswith("What's your biggest secret wish?"), out["ig"]["content"])
+        self.assertEqual(out["ig"]["comment"], "Be honest!")
+        for same in ("M*A*S*H", "2 * 3 * 4", "a 5* hotel", "***", "one * alone"):
+            self.assertEqual(P.plain(same), same)
+
     def test_own_comment_and_off(self):
         self.assertEqual(self.caps(first_comment="More: {title}")["ig"]["comment"], "More: How heavy is a cloud?")
         self.assertNotIn("comment", self.caps(first_comment_on=False)["ig"])

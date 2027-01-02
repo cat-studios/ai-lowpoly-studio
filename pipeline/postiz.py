@@ -192,12 +192,20 @@ def episode_for(video):
     return {"title": name or video.replace("_", " "), "shots": []}
 
 
+STARS = re.compile(r"(?<![\w*])(\*{1,3})(?=[^\s*])([^*\n]*[^\s*])\1(?![\w*])")
+
+
+def plain(text):
+    """Without the stars of *a stressed word*: only Discord makes them bold, everywhere else they'd stand in the post."""
+    return STARS.sub(r"\2", text)
+
+
 def captions(video, chans=None, log=print):
     """Per-channel text: {integration id: {"platform", "content", "title"?, "tags"?}}. AI-written, with relevant
     topic hashtags plus each platform's trendy ones; falls back to a plain template if Ollama is offline."""
     c = cfg()
     ep = episode_for(video)
-    title = ep.get("title") or video.replace("_", " ")
+    title = plain(ep.get("title") or video.replace("_", " "))
     import igreply
     cta = igreply.cta_of(ep)                      # the comment keyword the Instagram auto-reply answers
     drop = set(igreply.keyword_shots(ep))        # the AI never sees the keyword line: only Instagram's text asks for it
@@ -216,6 +224,7 @@ def captions(video, chans=None, log=print):
             ai = llm.social_copy(o["url"], o["model"], title, lines) or {}
     except Exception as exc:
         log(f"[postiz] AI captions unavailable ({exc.__class__.__name__}) - using a simple caption")
+    ai = {k: plain(v) if isinstance(v, str) and k != "discord" else v for k, v in ai.items()}
     if cta:                                       # ...and if it mentions it anyway, that sentence goes
         ai = {k: (igreply.scrub_keyword(v, cta["word"]) if isinstance(v, str) else v) for k, v in ai.items()}
     hook = str(ai.get("caption") or f"{title} 🐾").strip()

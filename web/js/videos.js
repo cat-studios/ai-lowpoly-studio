@@ -907,9 +907,9 @@ async function editorPage(id, root, preset) {
     [`camera: ${nameOfWord("move", s.move).toLowerCase()}`, (s.move || "static") !== "static"], ["who comes on", !!(s.events || []).length]].filter(([, on]) => on);
   const shotRow = (s, i) => {
     const multi = Array.isArray(s.actions);
-    return `<div data-i="${i}"><label class="vt-say">What ${esc(!s.speaker || s.speaker === mainId(ep) ? "she" : titleCase(s.speaker))} says<textarea data-act="shot" data-k="line" rows="2" placeholder="Empty = nothing is said">${esc(s.line || "")}</textarea></label>
+    return `<div data-i="${i}"><label class="vt-say">What ${esc(!s.speaker || s.speaker === mainId(ep) ? "she" : charName(s.speaker))} says<textarea data-act="shot" data-k="line" rows="2" placeholder="Empty = nothing is said">${esc(s.line || "")}</textarea></label>
       <div class="row">
-        ${speakersOf(ep).length > 1 ? `<label>Who says it<select data-act="shot" data-k="speaker">${pairOpts(speakersOf(ep).map((c) => [c, titleCase(c)]), s.speaker || mainId(ep))}</select></label>` : ""}
+        ${speakersOf(ep).length > 1 ? `<label>Who says it<select data-act="shot" data-k="speaker">${pairOpts(speakersOf(ep).map((c) => [c, charName(c)]), s.speaker || mainId(ep))}</select></label>` : ""}
         <label>Place<select data-act="shot" data-k="set">${sceneOpts(s.set || "", setsNow()[ep.set] ? `${placeName(ep.set)}, as the video` : "As the video")}</select></label>
         <label>Camera<select data-act="shot" data-k="camera">${wordOptions("camera", Object.keys(cat().cameras), s.camera || "medium")}</select></label>
         ${multi ? `<label>Action<input type="text" disabled value="several, from the script"></label>`
@@ -1056,7 +1056,7 @@ async function editorPage(id, root, preset) {
         <span style="flex:1"><span class="muted small">shot ${i + 1} · “${esc((s.line || "").slice(0, 40))}”</span> → 📷 ${esc(s.cutaway)}</span>
         <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
     const said = (who) => ep.shots.filter((s) => s.line && (s.speaker || mainId(ep)) === who).length;
-    const stars = [mainId(ep), ...(ep.co_stars || []).filter((who) => !ep.cast?.[who])].map((who, k) => `<div class="panel" data-star="${esc(who)}" style="margin-bottom:8px"><b>${esc(titleCase(who))}</b>
+    const stars = [mainId(ep), ...(ep.co_stars || []).filter((who) => !ep.cast?.[who])].map((who, k) => `<div class="panel" data-star="${esc(who)}" style="margin-bottom:8px"><b>${esc(charName(who))}</b>
         <span class="muted small">${k ? "also in it" : "main character"} · says ${said(who)} line${said(who) === 1 ? "" : "s"}</span>${WR.html(who)}</div>`).join("");
     return `<p class="muted small" style="margin-top:0">Everyone and everything in this video. You see a change in the video after the next 🎬 Render.</p>
       ${stars}${rows}

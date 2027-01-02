@@ -75,7 +75,20 @@ class Assets(unittest.TestCase):
                          [["🗑 Delete", "Rename", "It looks right, use it", "Close"], ["Close"]])
 
 
+@unittest.skipUnless(NODE, "needs Node")
+class Names(unittest.TestCase):
+    def test_a_character_has_the_name_of_the_characters_page(self):
+        self.assertEqual(page("""META = { names: { catgirl: "Anna", b: "Kim", c: "Kim" } }; const got = ["catgirl", "b", "old_man"].map(charName);
+          META = {}; return [...got, charName("catgirl")];"""), ["Anna", "Kim (b)", "Old Man", "Catgirl"])
+
+
 class Menu(unittest.TestCase):
+    def test_the_status_popup_opens_before_the_studio_has_answered(self):
+        boot = (Path(__file__).resolve().parent.parent / "web/js/boot.js").read_text(encoding="utf-8")
+        opens = boot[boot.index("function openStatus()"):boot.index("// how high the bar on top")]
+        self.assertNotIn("async function openStatus", boot)
+        self.assertIn("show(m);", opens[opens.index("onOpen"):])
+
     def test_the_3d_picture_stands_right_under_the_bar_however_high_it_is(self):
         css, boot = ((Path(__file__).resolve().parent.parent / f).read_text(encoding="utf-8") for f in ("web/style.css", "web/js/boot.js"))
         self.assertEqual(set(re.findall(r"scroll-margin-top: ([^;]+);", css[css.index(".vt.s3-on { --h: calc"):].split("\n")[0])), {"var(--bar, 145px)"})

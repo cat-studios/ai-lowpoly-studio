@@ -123,6 +123,9 @@ class PullMore(unittest.TestCase):
         self.assertIsNone(ideas.blocked(post))
         self.assertEqual(ideas.blocked(post | {"source": "bluesky"}), "sex")
         self.assertEqual(ideas.blocked({"text": "The brutal murder of", "source": "reddit"}), "murder")
+        for text in ("Old Town murders (1950)", "The first black mayor of the city", "A geopolitical Wild West"):
+            self.assertTrue(ideas.blocked({"text": text, "source": "reddit"}), text)
+        self.assertIsNone(ideas.blocked({"text": "Killing time at the airport", "source": "reddit"}))
 
     def test_week_tops_up_a_quiet_day(self):
         day = [{"text": f"d{i}"} for i in range(3)]

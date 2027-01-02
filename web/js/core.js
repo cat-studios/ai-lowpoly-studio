@@ -134,6 +134,8 @@ function options(list, selected, labels = {}) {
 }
 const ago = (t) => { const s = Date.now() / 1000 - t; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t * 1000).toLocaleDateString(); };
 const titleCase = (s) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+// a character's name from the Characters page (anyone else: the word itself); two with the same name also show their id
+const charName = (id) => { const all = META.names || {}, name = all[id] || titleCase(id); return Object.values(all).filter((n) => n === name).length > 1 ? `${name} (${id})` : name; };
 
 const WHERE = { "": "🎲 Inside or outside", inside: "Inside", outside: "Outside", air: "In the air (sky, space, sea)" };
 const LIGHT = { "": "🎲 Any time", day: "Day", sunset: "Sunset", night: "Night" };

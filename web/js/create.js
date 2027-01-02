@@ -338,9 +338,9 @@ function scriptPanel(o) {
       <div class="sp-source ${S.given.trim() ? "room" : ""}" data-sp-source aria-live="polite">${sourceHtml()}</div>
       <label class="sp-l"><span>Anything the AI should know? <span class="muted small">- or leave it empty</span></span> <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
       <details class="sp-opts" data-sp-opts ${open ? "open" : ""}><summary>Options <span class="muted small">- who is in it, length, places, style</span></summary><div class="sp">
-      ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
+      ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, charName(c)]), star())}</select></label>` : ""}
       ${others.length ? `<p class="sp-h">Also in it <span class="muted small">- they talk too</span></p><div class="chips">${others.map((c) =>
-        `<button class="chip-btn ${(ep.co_stars || []).includes(c) ? "on" : ""}" data-sp-co="${esc(c)}">${esc(titleCase(c))}</button>`).join("")}</div>` : ""}
+        `<button class="chip-btn ${(ep.co_stars || []).includes(c) ? "on" : ""}" data-sp-co="${esc(c)}">${esc(charName(c))}</button>`).join("")}</div>` : ""}
       ${S.regs && S.regs.length ? `<p class="sp-h">⭐ Regulars <span class="muted small">- they come in and say their own lines</span></p><div class="chips">${S.regs.map((a) =>
         `<button class="chip-btn ${S.regulars.includes(a.id) ? "on" : ""}" data-sp-reg="${esc(a.id)}">${esc(a.name)}</button>`).join("")}</div>` : ""}
       <div class="sp-grid">
