@@ -124,6 +124,12 @@ class Start(unittest.TestCase):
         self.assertEqual(got, [1, ["The shots are being made, one moment"] * 2 + ["The script is being written, one moment"] * 2,
                                ["/api/autodirect", "/api/ai/script", "/api/ai/fix", "/api/autodirect"], "New"])
 
+    def test_a_scary_video_opened_again_stays_scary(self):
+        got = js("""say["/api/ai/script"] = { script: "New" }; const scary = () => ({ script: "Hi", shots: [{ line: "Hi" }], case_file: { kind: "mystery" } });
+          const sent = async (ep, o) => { await panel(ep, o).press("write"); return asked.filter((a) => a[0] === "/api/ai/script").pop()[1].case; };
+          return [await sent(scary()), await sent(scary(), { topic: "My lazy cat" }), await sent({ script: "Hi" })];""")
+        self.assertEqual(got, ["mystery", "", ""])                  # (a new idea decides for itself)
+
     def test_the_script_comes_first_once_there_are_shots(self):
         got = js("""const seen = (shots) => { const h = panel({ script: "Hi", shots }).html(); return ['data-sp="script"', 'data-sp="fix"', 'data-sp="direct"', "data-sp-new", 'data-sp="source"', 'data-sp="write"'].map((x) => h.indexOf(x)); };
           return [seen([{ line: "Hi" }]), seen([])];""")
